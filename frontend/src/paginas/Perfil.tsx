@@ -239,7 +239,7 @@ function PuntosPorTienda({ perfil, tiendas }: { perfil: DatosPerfil; tiendas: Ti
       </ul>
       <p className="font-body-sm text-body-sm text-outline flex items-start gap-2">
         <Icono nombre="info" className="text-[14px] mt-0.5" />
-        Las barras usan los puntos de TopDeck sin descartes. La posición es la de la tabla de cada tienda, con su regla.
+        Las barras usan los puntos de cada fecha sin descartes. La posición es la de la tabla de cada tienda, con su regla.
       </p>
     </section>
   )

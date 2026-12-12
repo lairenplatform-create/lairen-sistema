@@ -15,18 +15,14 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Un torneo de TopDeck jugado en una tienda, dentro de una semana.
- * Si la tienda no jugó esa semana, la fecha queda en estado NO_JUGADA y sin TID.
+ * Un torneo jugado en una tienda, dentro de una semana.
+ * Si la tienda no jugó esa semana, la fecha queda en estado NO_JUGADA.
  */
 @Entity
 @Getter
 @Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Fecha extends EntidadBase {
-
-    /** ID del torneo en TopDeck. Null solo si la fecha es NO_JUGADA. */
-    @Column(unique = true, length = 100)
-    private String tid;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "tienda_id")
@@ -38,14 +34,14 @@ public class Fecha extends EntidadBase {
 
     private LocalDate dia;
 
-    /** Hora de inicio según TopDeck (startDate). Null si TopDeck no la informa. */
+    /** Hora de inicio programada. */
     private Instant inicio;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private EstadoFecha estado;
 
-    /** True cuando se hizo la última sincronización después de terminar (RF-05). */
+    /** True cuando los resultados ya no cambian (la fecha terminó). Cierra la semana en las tablas. */
     @Column(nullable = false)
     private boolean definitiva;
 
@@ -53,12 +49,7 @@ public class Fecha extends EntidadBase {
     @JoinColumn(name = "cargada_por_id")
     private Usuario cargadaPor;
 
-    @Column(name = "ultima_sincronizacion")
-    private Instant ultimaSincronizacion;
-
-    /** Fecha de un torneo de TopDeck. */
-    public Fecha(String tid, Tienda tienda, Semana semana, EstadoFecha estado, Usuario cargadaPor) {
-        this.tid = tid;
+    public Fecha(Tienda tienda, Semana semana, EstadoFecha estado, Usuario cargadaPor) {
         this.tienda = tienda;
         this.semana = semana;
         this.estado = estado;
@@ -67,7 +58,7 @@ public class Fecha extends EntidadBase {
 
     /** Fecha que la tienda no jugó esa semana (RF-09). */
     public static Fecha noJugada(Tienda tienda, Semana semana, Usuario cargadaPor) {
-        Fecha fecha = new Fecha(null, tienda, semana, EstadoFecha.NO_JUGADA, cargadaPor);
+        Fecha fecha = new Fecha(tienda, semana, EstadoFecha.NO_JUGADA, cargadaPor);
         fecha.definitiva = true;
         return fecha;
     }

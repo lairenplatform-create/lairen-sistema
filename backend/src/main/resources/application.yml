@@ -2,13 +2,9 @@ spring:
   application:
     name: torneo
   config:
-    # Secretos locales (TOPDECK_API_KEY, etc.) en backend/.env, que no se sube al repo.
+    # Secretos locales (JWT_SECRET, admins, etc.) en backend/.env, que no se sube al repo.
     # En producción no existe el archivo y las variables llegan por el entorno de Render.
     import: optional:file:.env[.properties]
-  http:
-    clients:
-      connect-timeout: 5s
-      read-timeout: 15s
   datasource:
     hikari:
       maximum-pool-size: 5   # alcanza para este tráfico y deja margen en el pooler de Supabase free
@@ -54,12 +50,6 @@ torneo:
   # Dominios del front que pueden llamar a la API (CORS), separados por coma.
   # Por defecto, el servidor de desarrollo de Vite.
   front-url: ${FRONT_URL:http://localhost:5173}
-  juego: "Lairen: La Historia"            # exacto, distingue mayúsculas (RES-05)
-  zona-horaria: America/Argentina/Buenos_Aires
-  sync:
-    habilitada: true
-    intervalo: 60s                         # fechas en curso (RNF-03)
-    anticipacion-proximas: 1h              # una fecha próxima se consulta desde 1 h antes del inicio
 
 seguridad:
   jwt:
@@ -86,28 +76,3 @@ seguridad:
     - usuario: ${ADMIN2_USER:}
       clave: ${ADMIN2_PASS:}
 
-topdeck:
-  base-url: https://topdeck.gg/api
-  api-key: ${TOPDECK_API_KEY:}   # vacía por defecto: la app arranca igual, pero TopDeck responde 401
-
-resilience4j:
-  retry:
-    instances:
-      topdeck:
-        # 1 intento + 3 reintentos, esperando 2 s, 4 s y 8 s (backoff exponencial)
-        max-attempts: 4
-        wait-duration: 2s
-        enable-exponential-backoff: true
-        exponential-backoff-multiplier: 2
-        # solo errores transitorios; 404 y 401 no se reintentan
-        retry-exceptions:
-          - com.lairen.torneo.client.TopDeckLimiteException
-          - com.lairen.torneo.client.TopDeckNoDisponibleException
-          - org.springframework.web.client.ResourceAccessException
-  ratelimiter:
-    instances:
-      topdeck:
-        # por debajo del límite de 50/min de TopDeck (RES-03), para todos los endpoints juntos
-        limit-for-period: 40
-        limit-refresh-period: 1m
-        timeout-duration: 30s   # cuánto espera un pedido a que se libere un cupo

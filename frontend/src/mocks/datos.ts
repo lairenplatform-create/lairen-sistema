@@ -58,9 +58,9 @@ export const TABLAS_TIENDA: Record<number, Tabla> = {
 function fecha(id: number, tiendaId: number, semana: number, dia: string, estado: Fecha['estado']): Fecha {
   const tienda = TIENDAS.find((t) => t.id === tiendaId)!
   return {
-    id, tid: estado === 'NO_JUGADA' ? null : `lairen-${tienda.regla.toLowerCase()}-s${semana}`, tiendaId,
+    id, tiendaId,
     tienda: tienda.nombre, semana, dia, inicio: `${dia}T22:00:00Z`, estado,
-    provisoria: estado !== 'TERMINADA' && estado !== 'NO_JUGADA', ultimaSincronizacion: `${dia}T23:30:00Z`,
+    provisoria: estado !== 'TERMINADA' && estado !== 'NO_JUGADA',
   }
 }
 

@@ -11,7 +11,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Una fila del standing de TopDeck para una fecha. Base de todas las tablas. */
+/** Una fila del standing de una fecha. Base de todas las tablas. */
 @Entity
 @Getter
 @Setter
@@ -29,11 +29,11 @@ public class ResultadoFecha extends EntidadBase {
     @Column(nullable = false)
     private Integer posicion;
 
-    /** Los pone TopDeck: el sistema nunca los inventa ni los edita. */
+    /** Puntos de la fecha: 3 por victoria, 1 por empate (salen de los partidos). */
     @Column(nullable = false)
     private Integer puntos;
 
-    /** opponentWinRate de TopDeck (0 a 1), usado para desempatar. Se guardan 10 decimales. */
+    /** % de victorias de los oponentes, OMW% (0 a 1), usado para desempatar. Se guardan 10 decimales. */
     @Column(name = "dato_oponente", precision = 12, scale = 10)
     private BigDecimal datoOponente;
 

@@ -14,7 +14,7 @@ public record FilaTabla(int posicion, long jugadorId, String nombre, int fechasJ
                         BigDecimal promedioOponente, List<FechaDeJugador> fechas) {
 
     /**
-     * @param puntos   puntos de TopDeck, o null si fue ausencia
+     * @param puntos   puntos de la fecha, o null si fue ausencia
      * @param posicion puesto en esa fecha, o null si fue ausencia
      * @param valor    lo que cuenta para la tabla (con el +1 de asistencia si aplica)
      */

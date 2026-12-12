@@ -26,7 +26,7 @@ public interface ReglaTienda {
     int fechasADescartar();
 
     /**
-     * @param puntos puntos de TopDeck en cada fecha terminada de la tienda, en orden;
+     * @param puntos puntos en cada fecha terminada de la tienda, en orden;
      *               null = ausencia
      */
     default ResultadoRegla aplicar(List<Integer> puntos) {

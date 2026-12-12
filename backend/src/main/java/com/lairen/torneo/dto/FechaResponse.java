@@ -9,14 +9,12 @@ import java.time.LocalDate;
 /**
  * Una fecha, como la devuelve la API.
  *
- * @param tid        null si la fecha es NO_JUGADA
- * @param definitiva true cuando ya tuvo su sincronización final
+ * @param definitiva true cuando los resultados ya no cambian (la fecha terminó)
  * @param cargadaPor usuario que la cargó (null si no se sabe); a un usuario de tienda, en lugar del
  *                   nombre de un admin se le muestra "Admin" (ver {@link #paraTienda})
  */
-public record FechaResponse(long id, String tid, long tiendaId, String tienda, int semana, LocalDate dia,
-                            Instant inicio, EstadoFecha estado, boolean definitiva,
-                            Instant ultimaSincronizacion, String cargadaPor) {
+public record FechaResponse(long id, long tiendaId, String tienda, int semana, LocalDate dia,
+                            Instant inicio, EstadoFecha estado, boolean definitiva, String cargadaPor) {
 
     /** La fecha tiene que venir con tienda, semana y cargadaPor ya cargados (FechaRepository.buscarConDetalle). */
     public static FechaResponse de(Fecha f) {
@@ -36,8 +34,7 @@ public record FechaResponse(long id, String tid, long tiendaId, String tienda, i
     public static final String NOMBRE_ADMIN = "Admin";
 
     private static FechaResponse de(Fecha f, String cargadaPor) {
-        return new FechaResponse(f.getId(), f.getTid(), f.getTienda().getId(), f.getTienda().getNombre(),
-                f.getSemana().getNumero(), f.getDia(), f.getInicio(), f.getEstado(), f.isDefinitiva(),
-                f.getUltimaSincronizacion(), cargadaPor);
+        return new FechaResponse(f.getId(), f.getTienda().getId(), f.getTienda().getNombre(),
+                f.getSemana().getNumero(), f.getDia(), f.getInicio(), f.getEstado(), f.isDefinitiva(), cargadaPor);
     }
 }

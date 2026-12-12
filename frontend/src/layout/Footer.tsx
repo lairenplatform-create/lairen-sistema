@@ -1,4 +1,4 @@
-// Footer: design/stitch/inicio_tabla_general. Lleva la atribución obligatoria a TopDeck (RES-01).
+// Footer: design/stitch/inicio_tabla_general.
 
 import { Link } from 'react-router'
 import { useTiendas } from '../api/consultas'
@@ -11,13 +11,6 @@ export function Footer() {
       <div className="contenedor flex flex-col md:flex-row items-center justify-between gap-space-lg">
         <div className="flex flex-col sm:flex-row items-center gap-space-md text-center sm:text-left">
           <EstadoServidor />
-          <span className="hidden sm:inline text-outline-variant">•</span>
-          <span className="font-body-sm text-body-sm text-outline">
-            Data provided by{' '}
-            <a className="text-primary hover:underline font-medium" href="https://topdeck.gg" target="_blank" rel="noopener noreferrer">
-              TopDeck.gg
-            </a>
-          </span>
         </div>
         <div className="flex items-center gap-space-lg">
           <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">{TEMPORADA}</span>

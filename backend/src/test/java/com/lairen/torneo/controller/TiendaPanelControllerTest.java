@@ -2,7 +2,6 @@ package com.lairen.torneo.controller;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -10,14 +9,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import com.lairen.torneo.CargaDePrueba;
 import com.lairen.torneo.TestcontainersConfiguration;
-import com.lairen.torneo.client.TopDeckClient;
-import com.lairen.torneo.client.dto.TopDeckInfo;
-import com.lairen.torneo.client.dto.TopDeckStanding;
-import com.lairen.torneo.client.dto.TopDeckTorneo;
+import com.lairen.torneo.entity.EstadoFecha;
 import com.lairen.torneo.entity.ReglaEnum;
-import com.lairen.torneo.repository.TiendaRepository;
-import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,46 +23,41 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * Usuarios de tienda: el admin los crea y cada uno maneja solo las fechas de su tienda.
- * App completa, Postgres real y TopDeck simulado.
+ * App completa y Postgres real.
  */
 @SpringBootTest(properties = {
-        "torneo.sync.habilitada=false",
         "seguridad.admins[0].usuario=admin",
         "seguridad.admins[0].clave=clave-del-admin-123",
         "seguridad.admins[1].usuario=",
-        "seguridad.admins[1].clave=",
-        "resilience4j.retry.instances.topdeck.max-attempts=1"
+        "seguridad.admins[1].clave="
 })
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, CargaDePrueba.class})
 class TiendaPanelControllerTest {
-
-    @MockitoBean TopDeckClient topdeck;
 
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
-    @Autowired TiendaRepository tiendas;
+    @Autowired CargaDePrueba carga;
 
     long dealers, antigua, citadel;
+    long mateo, carlos, lucia;
     String admin, deDealers;
 
     @BeforeEach
     void setUp() throws Exception {
-        jdbc.update("delete from partido");
-        jdbc.update("delete from resultado_fecha");
-        jdbc.update("delete from fecha");
-        jdbc.update("delete from semana");
-        jdbc.update("delete from jugador");
+        carga.limpiar();
         jdbc.update("delete from usuario where rol = 'TIENDA'");
-        dealers = tiendas.buscarPorRegla(ReglaEnum.DEALERS).orElseThrow().getId();
-        antigua = tiendas.buscarPorRegla(ReglaEnum.ANTIGUA).orElseThrow().getId();
-        citadel = tiendas.buscarPorRegla(ReglaEnum.CITADEL).orElseThrow().getId();
+        dealers = carga.tienda(ReglaEnum.DEALERS);
+        antigua = carga.tienda(ReglaEnum.ANTIGUA);
+        citadel = carga.tienda(ReglaEnum.CITADEL);
+        mateo = carga.jugador("Mateo");
+        carlos = carga.jugador("Carlos");
+        lucia = carga.jugador("Lucía");
 
         admin = login("admin", "clave-del-admin-123");
         crearUsuario("dealers", "clave-de-dealers", dealers).andExpect(status().isCreated());
@@ -91,33 +81,22 @@ class TiendaPanelControllerTest {
                 "{\"username\":\"" + usuario + "\",\"password\":\"" + clave + "\",\"tiendaId\":" + tienda + "}"));
     }
 
-    /** Un torneo terminado en TopDeck: Mateo 9 y Carlos 6 (y Lucía, si se pide). */
-    void torneo(String tid, boolean conLucia) {
-        when(topdeck.obtenerInfo(tid)).thenReturn(
-                new TopDeckInfo(tid, tid, "Lairen: La Historia", "", 1764295200L, null, "Complete"));
-        List<TopDeckStanding> filas = new java.util.ArrayList<>(List.of(
-                new TopDeckStanding(1, "Mateo", "td-mateo", 9, null, new BigDecimal("0.5")),
-                new TopDeckStanding(2, "Carlos", "td-carlos", 6, null, new BigDecimal("0.5"))));
+    /** Una fecha terminada: Mateo 9 y Carlos 6 (y Lucía 3, si se pide). */
+    long fecha(long tienda, int semana, String cargadaPor, boolean conLucia) {
+        var f = carga.fecha(tienda, semana, EstadoFecha.TERMINADA).cargadaPor(cargadaPor)
+                .resultado(mateo, 1, 9).resultado(carlos, 2, 6);
         if (conLucia) {
-            filas.add(new TopDeckStanding(3, "Lucía", "td-lucia", 3, null, new BigDecimal("0.5")));
+            f.resultado(lucia, 3, 3);
         }
-        when(topdeck.obtenerTorneo(tid)).thenReturn(new TopDeckTorneo(null, filas, List.of()));
+        return f.guardar();
     }
 
-    long alta(String token, String url, String json) throws Exception {
-        String r = pedir(token, post(url).content(json)).andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
-        return ((Number) JsonPath.read(r, "$.id")).longValue();
+    long altaDealers(int semana) {
+        return fecha(dealers, semana, "dealers", false);
     }
 
-    long altaDealers(String tid, int semana) throws Exception {
-        torneo(tid, false);
-        return alta(deDealers, "/api/tienda/fechas", "{\"link\":\"" + tid + "\",\"semana\":" + semana + "}");
-    }
-
-    long altaAdmin(String tid, long tienda, int semana, boolean conLucia) throws Exception {
-        torneo(tid, conLucia);
-        return alta(admin, "/api/admin/fechas", "{\"link\":\"" + tid + "\",\"tiendaId\":" + tienda + ",\"semana\":" + semana + "}");
+    long altaAdmin(long tienda, int semana, boolean conLucia) {
+        return fecha(tienda, semana, "admin", conLucia);
     }
 
     // ---------------------------------------------------------------- usuarios
@@ -195,7 +174,7 @@ class TiendaPanelControllerTest {
 
     @Test
     void aLaTiendaNoSeLeMuestraElNombreDelAdmin() throws Exception {
-        altaAdmin("d-admin", dealers, 1, false);
+        altaAdmin(dealers, 1, false);
 
         pedir(deDealers, get("/api/tienda/fechas")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].cargadaPor").value("Admin"));
@@ -221,17 +200,15 @@ class TiendaPanelControllerTest {
     // ------------------------------------------------------------------ fechas
 
     @Test
-    void laTiendaCargaSusFechasYNoPuedeTocarLasDeOtra() throws Exception {
-        long propia = altaDealers("d1", 1);
-        long ajena = altaAdmin("a1", antigua, 1, false);
+    void laTiendaVeSusFechasYNoPuedeTocarLasDeOtra() throws Exception {
+        long propia = altaDealers(1);
+        long ajena = altaAdmin(antigua, 1, false);
 
         pedir(deDealers, get("/api/tienda/fechas")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].id", contains((int) propia)))
                 .andExpect(jsonPath("$[0].tienda").value("Magic Dealers"))
                 .andExpect(jsonPath("$[0].cargadaPor").value("dealers"));
 
-        pedir(deDealers, post("/api/tienda/fechas/" + propia + "/sync")).andExpect(status().isOk());
-        pedir(deDealers, post("/api/tienda/fechas/" + ajena + "/sync")).andExpect(status().isForbidden());
         pedir(deDealers, delete("/api/tienda/fechas/" + ajena)).andExpect(status().isForbidden());
 
         // no jugada: siempre en su tienda
@@ -244,9 +221,9 @@ class TiendaPanelControllerTest {
 
     @Test
     void conLaSemanaCerradaSoloElAdminBorra() throws Exception {
-        long propia = altaDealers("d1", 1);
-        altaAdmin("a1", antigua, 1, false);
-        altaAdmin("c1", citadel, 1, false); // las tres terminadas: la semana 1 cerró
+        long propia = altaDealers(1);
+        altaAdmin(antigua, 1, false);
+        altaAdmin(citadel, 1, false); // las tres terminadas: la semana 1 cerró
 
         pedir(deDealers, delete("/api/tienda/fechas/" + propia)).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("ya cerró")));
@@ -257,7 +234,7 @@ class TiendaPanelControllerTest {
 
     @Test
     void laTiendaCargaLosPremiosDeSuFechaYSeVenEnElDetalle() throws Exception {
-        long propia = altaDealers("d1", 1);
+        long propia = altaDealers(1);
         String premios = """
                 {"premios":[{"posicion":2,"descripcion":"$10.000 en crédito"},
                             {"posicion":1,"descripcion":"  $20.000 en crédito  "},
@@ -281,8 +258,8 @@ class TiendaPanelControllerTest {
 
     @Test
     void losPremiosSeValidanYSoloSonDeLaPropiaTienda() throws Exception {
-        long propia = altaDealers("d1", 1);
-        long ajena = altaAdmin("a1", antigua, 1, false);
+        long propia = altaDealers(1);
+        long ajena = altaAdmin(antigua, 1, false);
         String uno = "{\"premios\":[{\"posicion\":1,\"descripcion\":\"Display\"}]}";
 
         pedir(deDealers, post("/api/tienda/fechas/" + ajena + "/premios").content(uno)).andExpect(status().isForbidden());
@@ -309,10 +286,10 @@ class TiendaPanelControllerTest {
 
     @Test
     void lasEstadisticasCuentanAsistenciaNuevosYHabituales() throws Exception {
-        altaDealers("d1", 1);           // Mateo y Carlos
-        altaAdmin("d2", dealers, 2, true); // Mateo, Carlos y Lucía (nueva)
+        altaDealers(1);                // Mateo y Carlos
+        altaAdmin(dealers, 2, true);   // Mateo, Carlos y Lucía (nueva)
         pedir(deDealers, post("/api/tienda/semanas/3/no-jugada")).andExpect(status().isCreated());
-        altaAdmin("a1", antigua, 1, true); // de otra tienda: no cuenta
+        altaAdmin(antigua, 1, true);   // de otra tienda: no cuenta
 
         pedir(deDealers, get("/api/tienda/estadisticas")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.fechasJugadas").value(2))

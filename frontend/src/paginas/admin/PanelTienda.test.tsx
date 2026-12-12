@@ -28,20 +28,13 @@ describe('Panel de una tienda', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/fechas'))
   })
 
-  it('lista solo sus fechas y carga una nueva sin elegir tienda', async () => {
+  it('lista solo sus fechas, sin filtro por tienda', async () => {
     comoTienda()
     renderizarEn('/admin/tienda/fechas')
     const lista = await screen.findByRole('region', { name: 'Fechas cargadas' })
     await waitFor(() => expect(within(lista).getAllByRole('listitem'))
       .toHaveLength(FECHAS.filter((f) => f.tiendaId === TIENDA_DEL_MOCK.id).length))
     expect(within(lista).queryByRole('group', { name: 'Filtrar por tienda' })).not.toBeInTheDocument()
-
-    const alta = screen.getByRole('region', { name: 'Cargar fecha' })
-    expect(within(alta).queryByRole('combobox')).not.toBeInTheDocument()
-    await userEvent.type(within(alta).getByPlaceholderText('https://topdeck.gg/event/…'), 'https://topdeck.gg/event/antigua-fecha-9')
-    await userEvent.type(within(alta).getByRole('spinbutton'), '6')
-    await userEvent.click(within(alta).getByRole('button', { name: /Validar y cargar fecha/ }))
-    expect(await screen.findByText(/Fecha cargada/)).toHaveTextContent('Fecha cargada: Antigua, semana 6')
   })
 
   it('con la semana cerrada no puede borrar: lo dice el back', async () => {

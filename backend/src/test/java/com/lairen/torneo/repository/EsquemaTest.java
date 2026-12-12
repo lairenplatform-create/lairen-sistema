@@ -64,8 +64,8 @@ class EsquemaTest {
         dealers = tiendas.buscarPorRegla(ReglaEnum.DEALERS).orElseThrow();
         antigua = tiendas.buscarPorRegla(ReglaEnum.ANTIGUA).orElseThrow();
         semana1 = semanas.guardar(new Semana(1));
-        mateo = jugadores.guardar(new Jugador("td-mateo", "Mateo"));
-        carlos = jugadores.guardar(new Jugador("td-carlos", "Carlos"));
+        mateo = jugadores.guardar(new Jugador("Mateo"));
+        carlos = jugadores.guardar(new Jugador("Carlos"));
     }
 
     @Test
@@ -79,21 +79,17 @@ class EsquemaTest {
     }
 
     @Test
-    void buscaPorCamposUnicos() {
-        Fecha fecha = fechas.guardar(new Fecha("tid-1", dealers, semana1, EstadoFecha.EN_CURSO, null));
+    void buscaPorNumeroDeSemanaYPorEstado() {
+        Fecha fecha = fechas.guardar(new Fecha(dealers, semana1, EstadoFecha.EN_CURSO, null));
 
         assertThat(semanas.buscarPorNumero(1)).contains(semana1);
-        assertThat(jugadores.buscarPorTopdeckId("td-mateo")).contains(mateo);
-        assertThat(fechas.buscarPorTid("tid-1")).contains(fecha);
-        assertThat(fechas.existeTid("tid-1")).isTrue();
-        assertThat(fechas.existeTid("tid-inexistente")).isFalse();
         assertThat(fechas.listarPorEstado(EstadoFecha.EN_CURSO)).containsExactly(fecha);
         assertThat(fechas.listarPorEstado(EstadoFecha.TERMINADA)).isEmpty();
     }
 
     @Test
     void guardaUnaFechaConResultadosYPartidos() {
-        Fecha fecha = fechas.guardar(new Fecha("tid-1", dealers, semana1, EstadoFecha.TERMINADA, null));
+        Fecha fecha = fechas.guardar(new Fecha(dealers, semana1, EstadoFecha.TERMINADA, null));
         resultados.guardar(new ResultadoFecha(fecha, carlos, 2, 6, new BigDecimal("0.5000"), false));
         resultados.guardar(new ResultadoFecha(fecha, mateo, 1, 9, new BigDecimal("0.6250"), false));
         partidos.guardar(new Partido(fecha, 2, "2", carlos, null, carlos, false)); // bye
@@ -112,34 +108,28 @@ class EsquemaTest {
     }
 
     @Test
-    void unaFechaNoJugadaNoTieneTid() {
+    void unaFechaNoJugadaNaceDefinitiva() {
         Fecha noJugada = fechas.guardar(Fecha.noJugada(antigua, semana1, null));
         fechas.flush();
 
-        assertThat(noJugada.getTid()).isNull();
+        assertThat(noJugada.getEstado()).isEqualTo(EstadoFecha.NO_JUGADA);
         assertThat(noJugada.isDefinitiva()).isTrue();
         assertThat(fechas.listarPorSemana(semana1.getId())).containsExactly(noJugada);
     }
 
     @Test
-    void unaFechaJugadaSinTidSeRechaza() {
-        // con IDs IDENTITY, Hibernate hace el INSERT en el persist: el error salta en guardar()
-        assertThatThrownBy(() -> fechas.guardar(new Fecha(null, dealers, semana1, EstadoFecha.EN_CURSO, null)))
-                .isInstanceOf(DataIntegrityViolationException.class);
-    }
-
-    @Test
     void noPuedeHaberDosFechasDeLaMismaTiendaEnUnaSemana() {
-        fechas.guardar(new Fecha("tid-1", dealers, semana1, EstadoFecha.TERMINADA, null));
+        fechas.guardar(new Fecha(dealers, semana1, EstadoFecha.TERMINADA, null));
 
-        assertThatThrownBy(() -> fechas.guardar(new Fecha("tid-2", dealers, semana1, EstadoFecha.PROXIMA, null)))
+        // con IDs IDENTITY, Hibernate hace el INSERT en el persist: el error salta en guardar()
+        assertThatThrownBy(() -> fechas.guardar(new Fecha(dealers, semana1, EstadoFecha.PROXIMA, null)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void elGanadorTieneQueSerUnoDeLosDosJugadores() {
-        Jugador otro = jugadores.guardar(new Jugador("td-otro", "Otro"));
-        Fecha fecha = fechas.guardar(new Fecha("tid-1", dealers, semana1, EstadoFecha.EN_CURSO, null));
+        Jugador otro = jugadores.guardar(new Jugador("Otro"));
+        Fecha fecha = fechas.guardar(new Fecha(dealers, semana1, EstadoFecha.EN_CURSO, null));
 
         assertThatThrownBy(() -> partidos.guardar(new Partido(fecha, 1, "1", mateo, carlos, otro, true)))
                 .isInstanceOf(DataIntegrityViolationException.class);
@@ -147,7 +137,7 @@ class EsquemaTest {
 
     @Test
     void borrarPorFechaReemplazaLosResultadosDeEsaFecha() {
-        Fecha fecha = fechas.guardar(new Fecha("tid-1", dealers, semana1, EstadoFecha.EN_CURSO, null));
+        Fecha fecha = fechas.guardar(new Fecha(dealers, semana1, EstadoFecha.EN_CURSO, null));
         resultados.guardar(new ResultadoFecha(fecha, mateo, 1, 3, null, true));
         partidos.guardar(new Partido(fecha, 1, "1", mateo, carlos, mateo, true));
         em.flush();
@@ -160,7 +150,7 @@ class EsquemaTest {
 
     @Test
     void borrarUnaFechaBorraSusResultadosYPartidos() {
-        Fecha fecha = fechas.guardar(new Fecha("tid-1", dealers, semana1, EstadoFecha.TERMINADA, null));
+        Fecha fecha = fechas.guardar(new Fecha(dealers, semana1, EstadoFecha.TERMINADA, null));
         resultados.guardar(new ResultadoFecha(fecha, mateo, 1, 9, null, false));
         partidos.guardar(new Partido(fecha, 1, "1", mateo, carlos, null, false)); // empate
         em.flush();

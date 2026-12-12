@@ -73,24 +73,24 @@ describe('sesión de admin', () => {
     guardarSesion({ token: 'tok-123', tipo: 'Bearer', expiraEn: enUnaHora() })
     const headers: Record<string, string | null> = {}
     servidor.use(
-      http.post(url('/api/admin/fechas/5/sync'), ({ request }) => {
+      http.delete(url('/api/admin/fechas/5'), ({ request }) => {
         headers.admin = request.headers.get('Authorization')
-        return HttpResponse.json({})
+        return new HttpResponse(null, { status: 204 })
       }),
       http.get(url('/api/tablas/general'), ({ request }) => {
         headers.publico = request.headers.get('Authorization')
         return HttpResponse.json({ filas: [] })
       }),
     )
-    await api.sincronizarFecha(5)
+    await api.borrarFecha(5)
     await api.tablaGeneral()
     expect(headers).toEqual({ admin: 'Bearer tok-123', publico: null })
   })
 
   it('un 401 en un pedido de admin cierra la sesión', async () => {
     guardarSesion({ token: 'vencido', tipo: 'Bearer', expiraEn: enUnaHora() })
-    servidor.use(http.post(url('/api/admin/fechas'), () => HttpResponse.json({ title: 'No autorizado', status: 401 }, { status: 401 })))
-    await expect(api.altaFecha({ link: 'x', tiendaId: 1, semana: 1 })).rejects.toMatchObject({ status: 401 })
+    servidor.use(http.post(url('/api/admin/semanas'), () => HttpResponse.json({ title: 'No autorizado', status: 401 }, { status: 401 })))
+    await expect(api.crearSemana(1)).rejects.toMatchObject({ status: 401 })
     expect(leerSesion()).toBeNull()
   })
 

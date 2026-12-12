@@ -10,15 +10,15 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Jugador identificado por su ID de TopDeck (RF-06). */
+/**
+ * Un jugador del torneo (lo que suma en las tablas). En S3 se vincula a su cuenta de usuario; los que
+ * agregan la tienda o el juez sin cuenta quedan sin vincular hasta que se unan (merge).
+ */
 @Entity
 @Getter
 @Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Jugador extends EntidadBase {
-
-    @Column(name = "topdeck_id", nullable = false, unique = true, length = 100)
-    private String topdeckId;
 
     @Column(nullable = false, length = 200)
     private String nombre;
@@ -28,8 +28,7 @@ public class Jugador extends EntidadBase {
     @JoinColumn(name = "unido_a_id")
     private Jugador unidoA;
 
-    public Jugador(String topdeckId, String nombre) {
-        this.topdeckId = topdeckId;
+    public Jugador(String nombre) {
         this.nombre = nombre;
     }
 }

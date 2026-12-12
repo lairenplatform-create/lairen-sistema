@@ -13,11 +13,6 @@ public class FechaRepository extends RepositorioBase<Fecha> {
         super(Fecha.class);
     }
 
-    public Optional<Fecha> buscarPorTid(String tid) {
-        return primero(em.createQuery("from Fecha f where f.tid = :tid", Fecha.class)
-                .setParameter("tid", tid));
-    }
-
     /** Una fecha con tienda, semana y quién la cargó, para devolverla en la API. */
     public Optional<Fecha> buscarConDetalle(Long id) {
         return primero(em.createQuery("""
@@ -29,13 +24,6 @@ public class FechaRepository extends RepositorioBase<Fecha> {
                 .setParameter("id", id));
     }
 
-    public boolean existeTid(String tid) {
-        return em.createQuery("select count(f) > 0 from Fecha f where f.tid = :tid", Boolean.class)
-                .setParameter("tid", tid)
-                .getSingleResult();
-    }
-
-    /** Para el sincronizador: solo se consultan las fechas en curso (RNF-03). */
     public List<Fecha> listarPorEstado(EstadoFecha estado) {
         return em.createQuery("""
                         from Fecha f

@@ -38,7 +38,7 @@ export function Buscar() {
         <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[36rem] h-96 bg-primary-container/10 blur-[120px] pointer-events-none rounded-full" />
         <div className="contenedor relative py-space-lg md:py-space-xl flex flex-col items-center text-center gap-space-sm">
           <span className="hidden md:flex items-center gap-1.5 px-3 py-1 bg-surface-container-high font-label-sm text-label-sm uppercase tracking-widest text-secondary">
-            <span className="w-1.5 h-1.5 rounded-full bg-secondary" /> Registro TopDeck
+            <span className="w-1.5 h-1.5 rounded-full bg-secondary" /> Jugadores del torneo
           </span>
           <h1 className="hidden md:block font-display-hero text-display-hero text-on-surface">Buscador de jugadores</h1>
           <p className="hidden md:block font-body-md text-body-md text-on-surface-variant max-w-xl">

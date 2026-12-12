@@ -9,11 +9,11 @@ import com.lairen.torneo.entity.Jugador;
  * @param id        id de la cuenta unida
  * @param principal jugador al que está unida (el que cuenta en las tablas)
  */
-public record JugadorUnidoResponse(long id, String topdeckId, String nombre, JugadorRef principal) {
+public record JugadorUnidoResponse(long id, String nombre, JugadorRef principal) {
 
     /** El jugador tiene que venir con unidoA cargado (JugadorRepository.listarUnidos). */
     public static JugadorUnidoResponse de(Jugador j) {
-        return new JugadorUnidoResponse(j.getId(), j.getTopdeckId(), j.getNombre(),
+        return new JugadorUnidoResponse(j.getId(), j.getNombre(),
                 new JugadorRef(j.getUnidoA().getId(), j.getUnidoA().getNombre()));
     }
 }

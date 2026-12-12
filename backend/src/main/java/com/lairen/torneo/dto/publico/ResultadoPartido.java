@@ -6,6 +6,6 @@ public enum ResultadoPartido {
     DERROTA,
     EMPATE,
     BYE,
-    /** Todavía sin resultado en TopDeck. */
+    /** Todavía sin resultado. */
     EN_JUEGO
 }

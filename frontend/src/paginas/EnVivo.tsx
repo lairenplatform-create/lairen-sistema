@@ -10,7 +10,7 @@ import { VistaFecha } from '../componentes/fecha/VistaFecha'
 import { useTitulo } from '../layout/useTitulo'
 import { nombreRonda } from '../torneo/fecha'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
-import { haceCuanto, momentoArgentina } from '../ui/formato'
+import { momentoArgentina } from '../ui/formato'
 import { Icono } from '../ui/Icono'
 import { LogoTienda } from '../ui/LogoTienda'
 
@@ -36,16 +36,13 @@ export function EnVivo() {
         <div className="flex flex-col gap-2">
           <span className="flex items-center gap-2 font-label-sm text-label-sm uppercase tracking-widest text-primary-container">
             <span className="w-2 h-2 rounded-full bg-primary-container animate-pulse" />
-            Sincronizado con TopDeck
-            {fecha.ultimaSincronizacion && (
-              <span className="text-outline">· actualizado {haceCuanto(Date.parse(fecha.ultimaSincronizacion))}</span>
-            )}
+            En vivo
           </span>
           <h1 className="font-display-hero-mobile text-display-hero-mobile md:font-display-hero md:text-display-hero text-on-surface">
             {(enCurso.data?.length ?? 0) > 1 ? 'Fechas en curso' : 'Fecha en curso'}
           </h1>
           <p className="font-body-md text-body-md text-on-surface-variant max-w-2xl">
-            Standing provisorio y mesas de la ronda, tal cual los publica TopDeck. Se actualiza solo cada minuto.
+            Standing provisorio y mesas de la ronda. Se actualiza solo cada minuto.
           </p>
         </div>
         <div className="flex bg-surface-container-low divide-x divide-surface-container-highest self-start lg:self-auto">

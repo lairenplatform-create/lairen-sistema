@@ -1,15 +1,10 @@
 package com.lairen.torneo.controller;
 
-import com.lairen.torneo.client.TopDeckException;
-import com.lairen.torneo.client.TopDeckLimiteException;
-import com.lairen.torneo.client.TopDeckNoDisponibleException;
-import com.lairen.torneo.client.TorneoNoEncontradoException;
 import com.lairen.torneo.service.CredencialesInvalidasException;
 import com.lairen.torneo.service.DatoInvalidoException;
 import com.lairen.torneo.service.DemasiadosIntentosException;
 import com.lairen.torneo.service.NoEncontradoException;
 import com.lairen.torneo.service.SinPermisoException;
-import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -22,7 +17,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
@@ -54,13 +48,6 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
         return problema(HttpStatus.FORBIDDEN, "Sin permiso", e.getMessage());
     }
 
-    /** RNF-04: si TopDeck no encuentra el torneo, el link se informa como inválido. */
-    @ExceptionHandler(TorneoNoEncontradoException.class)
-    ProblemDetail linkInvalido(TorneoNoEncontradoException e) {
-        return problema(HttpStatus.BAD_REQUEST, "Link inválido",
-                "TopDeck no encontró ese torneo. Revisá el link o el TID.");
-    }
-
     @ExceptionHandler(CredencialesInvalidasException.class)
     ProblemDetail credenciales(CredencialesInvalidasException e) {
         return problema(HttpStatus.UNAUTHORIZED, "No autorizado", e.getMessage());
@@ -71,23 +58,6 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.getSegundos()))
                 .body(problema(HttpStatus.TOO_MANY_REQUESTS, "Demasiados intentos", e.getMessage()));
-    }
-
-    /** TopDeck caído, lento o limitándonos, después de los reintentos: es temporal. */
-    @ExceptionHandler({TopDeckNoDisponibleException.class, TopDeckLimiteException.class,
-            ResourceAccessException.class, RequestNotPermitted.class})
-    ProblemDetail topdeckNoDisponible(Exception e) {
-        log.warn("TopDeck no disponible: {}", e.getMessage());
-        return problema(HttpStatus.SERVICE_UNAVAILABLE, "TopDeck no disponible",
-                "TopDeck no responde en este momento. Probá de nuevo en unos minutos.");
-    }
-
-    /** Otros errores con TopDeck (por ejemplo, la API key rechazada): un problema de configuración nuestro. */
-    @ExceptionHandler(TopDeckException.class)
-    ProblemDetail topdeck(TopDeckException e) {
-        log.error("Error con TopDeck: {}", e.getMessage());
-        return problema(HttpStatus.SERVICE_UNAVAILABLE, "TopDeck no disponible",
-                "No se pudo consultar TopDeck. Si sigue pasando, revisar la configuración del servidor.");
     }
 
     /** Dos pedidos chocaron (por ejemplo, la misma fecha cargada dos veces al mismo tiempo). */

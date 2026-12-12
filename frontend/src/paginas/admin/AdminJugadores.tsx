@@ -21,7 +21,7 @@ export function AdminJugadores() {
   return (
     <div className="flex flex-col gap-space-lg max-w-6xl">
       <CabeceraAdmin titulo="Jugadores"
-        descripcion="Si alguien jugó con dos cuentas de TopDeck, uní los registros: todas sus fechas y partidos pasan a contarse como el principal. No se borra nada y se puede separar." />
+        descripcion="Si alguien jugó con dos registros distintos (por ejemplo, uno cargado sin cuenta y después su cuenta), uní los registros: todas sus fechas y partidos pasan a contarse como el principal. No se borra nada y se puede separar." />
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
       <Unir avisar={setResultado} />
       <Unidos avisar={setResultado} />
@@ -175,7 +175,6 @@ function Unidos({ avisar }: { avisar: (r: Resultado) => void }) {
             <li key={j.id} className="flex flex-wrap items-center justify-between gap-space-sm py-3">
               <span className="flex flex-wrap items-center gap-2 min-w-0 font-body-md text-body-md">
                 <span className="text-on-surface font-semibold">{j.nombre}</span>
-                <span className="text-outline font-body-sm text-body-sm">({j.topdeckId})</span>
                 <Icono nombre="arrow_forward" className="text-[16px] text-primary-container" />
                 <Link to={`/jugadores/${j.principal.id}`} className="text-on-surface hover:text-primary">{j.principal.nombre}</Link>
               </span>

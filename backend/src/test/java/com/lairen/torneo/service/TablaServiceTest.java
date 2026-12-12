@@ -70,26 +70,26 @@ class TablaServiceTest {
         antigua = tiendas.buscarPorRegla(ReglaEnum.ANTIGUA).orElseThrow();
         citadel = tiendas.buscarPorRegla(ReglaEnum.CITADEL).orElseThrow();
 
-        mateo = em.persist(new Jugador("td-mateo", "Mateo"));
-        carlos = em.persist(new Jugador("td-carlos", "Carlos"));
-        mateoSegundaCuenta = new Jugador("td-mateo-2", "Mateo (2da cuenta)");
+        mateo = em.persist(new Jugador("Mateo"));
+        carlos = em.persist(new Jugador("Carlos"));
+        mateoSegundaCuenta = new Jugador("Mateo (2da cuenta)");
         mateoSegundaCuenta.setUnidoA(mateo);
         em.persist(mateoSegundaCuenta);
 
         Semana s1 = em.persist(new Semana(1));
-        Fecha antigua1 = terminada("a1", antigua, s1);
+        Fecha antigua1 = terminada(antigua, s1);
         resultado(antigua1, carlos, 1, 12);
         resultado(antigua1, mateo, 2, 10);
-        Fecha dealers1 = terminada("d1", dealers, s1);
+        Fecha dealers1 = terminada(dealers, s1);
         resultado(dealers1, mateo, 1, 15);
         resultado(dealers1, carlos, 2, 10);
         em.persist(new Partido(dealers1, 1, "1", mateo, carlos, mateo, false));
-        Fecha citadel1 = terminada("c1", citadel, s1);
+        Fecha citadel1 = terminada(citadel, s1);
         resultado(citadel1, mateoSegundaCuenta, 1, 15);
         resultado(citadel1, carlos, 2, 9);
 
         Semana s2 = em.persist(new Semana(2));
-        Fecha dealers2 = em.persist(new Fecha("d2", dealers, s2, EstadoFecha.EN_CURSO, null));
+        Fecha dealers2 = em.persist(new Fecha(dealers, s2, EstadoFecha.EN_CURSO, null));
         em.persist(new ResultadoFecha(dealers2, carlos, 1, 6, new BigDecimal("0.5"), true));
         em.persist(new ResultadoFecha(dealers2, mateo, 2, 3, new BigDecimal("0.5"), true));
         em.persist(Fecha.noJugada(antigua, s2, null));
@@ -98,8 +98,8 @@ class TablaServiceTest {
         em.clear();
     }
 
-    Fecha terminada(String tid, Tienda tienda, Semana semana) {
-        Fecha f = new Fecha(tid, tienda, semana, EstadoFecha.TERMINADA, null);
+    Fecha terminada(Tienda tienda, Semana semana) {
+        Fecha f = new Fecha(tienda, semana, EstadoFecha.TERMINADA, null);
         f.setDefinitiva(true);
         return em.persist(f);
     }

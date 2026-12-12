@@ -1,7 +1,6 @@
 package com.lairen.torneo.controller;
 
 import com.lairen.torneo.config.OpenApiConfig;
-import com.lairen.torneo.dto.AltaFechaRequest;
 import com.lairen.torneo.dto.FechaResponse;
 import com.lairen.torneo.dto.JugadorResponse;
 import com.lairen.torneo.dto.JugadorUnidoResponse;
@@ -80,24 +79,6 @@ public class AdminController {
     }
 
     // ------------------------------------------------------------------ fechas
-
-    @Operation(summary = "Alta de fecha por link o TID (RF-01, RF-02)",
-            description = "Valida contra TopDeck que exista, que sea de Lairen y que no esté cargada. "
-                    + "Si ya empezó o terminó, la sincroniza en el momento. "
-                    + "400 si el link es inválido; 503 si TopDeck no responde.")
-    @PostMapping("/fechas")
-    public ResponseEntity<FechaResponse> altaFecha(@Valid @RequestBody AltaFechaRequest pedido,
-                                                   @AuthenticationPrincipal Jwt admin) {
-        long id = fechas.alta(pedido.link(), pedido.tiendaId(), pedido.semana(), usuarioId(admin));
-        return creada(id);
-    }
-
-    @Operation(summary = "Re-sincronizar una fecha con TopDeck (RF-07)")
-    @PostMapping("/fechas/{id}/sync")
-    public FechaResponse sincronizar(@PathVariable long id) {
-        fechas.sincronizar(id);
-        return fechas.resumen(id);
-    }
 
     @Operation(summary = "Cargar los premios de una fecha",
             description = "Uno por puesto, en texto libre. Reemplaza los que había; una lista vacía los borra.")

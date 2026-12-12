@@ -7,7 +7,7 @@ import { renderizarEn } from '../test/renderizar'
 import { FECHA_EN_CURSO, servidor, url } from '../test/servidor'
 
 describe('layout público', () => {
-  it('muestra la navegación, la atribución a TopDeck y el acceso al panel', async () => {
+  it('muestra la navegación y el acceso al panel, sin atribución a TopDeck', async () => {
     renderizarEn('/')
     const [desktop, mobile] = screen.getAllByRole('navigation', { name: 'Principal' })
     for (const seccion of ['Inicio', 'En vivo', 'Fechas']) {
@@ -17,7 +17,7 @@ describe('layout público', () => {
     expect(within(desktop).queryByRole('link', { name: /buscar/i })).not.toBeInTheDocument()
     expect(within(mobile).getByRole('link', { name: /buscar/i })).toHaveAttribute('href', '/buscar')
     expect(screen.getByPlaceholderText('Buscar jugador...')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'TopDeck.gg' })).toHaveAttribute('href', 'https://topdeck.gg')
+    expect(screen.queryByRole('link', { name: 'TopDeck.gg' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /panel admin/i })).toHaveAttribute('href', '/admin')
     expect(await screen.findByText('Servidor activo')).toBeInTheDocument()
   })
@@ -96,7 +96,7 @@ describe('layout público', () => {
   it('una ruta inexistente muestra el 404 dentro del layout', () => {
     renderizarEn('/no-existe')
     expect(screen.getByRole('heading', { name: 'Página no encontrada' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'TopDeck.gg' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Panel admin/ })).toBeInTheDocument()
   })
 })
 

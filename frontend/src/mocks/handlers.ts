@@ -3,25 +3,13 @@
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
 import type {
-  AltaFecha, EstadisticasTienda, EstadoFecha, Fecha, FechaAdmin, Inscriptos, JugadorUnido, NuevoUsuarioTienda, Premio,
+  EstadisticasTienda, EstadoFecha, Fecha, FechaAdmin, JugadorUnido, NuevoUsuarioTienda, Premio,
   UsuarioTienda,
 } from '../api/tipos'
 import { detalleDeFecha, FECHAS, NOMBRES, TABLA_GENERAL, TABLAS_TIENDA, TIENDAS } from './datos'
 import { buscarJugadores, caraACara, existeJugador, partidosDe, perfilDe } from './jugadores'
 
 export const url = (ruta: string) => API_URL + ruta
-
-/** Inscriptos de la fecha próxima: tres que ya jugaron y una nueva. */
-export const INSCRIPTOS_DE_EJEMPLO: Inscriptos = {
-  cantidad: 4,
-  inscriptos: [
-    { nombre: NOMBRES[1], jugador: { id: 2, nombre: NOMBRES[1] } },
-    { nombre: NOMBRES[0], jugador: { id: 1, nombre: NOMBRES[0] } },
-    { nombre: NOMBRES[2], jugador: { id: 3, nombre: NOMBRES[2] } },
-    { nombre: 'Valentina Nueva', jugador: null },
-  ].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
-  actualizado: '2026-12-04T18:00:00Z',
-}
 
 const noEncontrado = (detail: string) =>
   HttpResponse.json({ type: 'about:blank', title: 'No encontrado', status: 404, detail }, { status: 404 })
@@ -54,16 +42,6 @@ export function crearHandlers(espera = 0) {
       await esperar()
       const detalle = detalleDeFecha(Number(params.id))
       return detalle ? HttpResponse.json(detalle) : noEncontrado(`No existe la fecha ${params.id}`)
-    }),
-    http.get(url('/api/fechas/:id/inscriptos'), async ({ params }) => {
-      await esperar()
-      const f = FECHAS.find((x) => x.id === Number(params.id))
-      if (!f) return noEncontrado(`No existe la fecha ${params.id}`)
-      if (f.estado !== 'PROXIMA') {
-        return HttpResponse.json({ title: 'Dato inválido', status: 400,
-          detail: 'La inscripción solo está abierta en las fechas próximas' }, { status: 400 })
-      }
-      return HttpResponse.json(INSCRIPTOS_DE_EJEMPLO)
     }),
     http.get(url('/api/jugadores'), async ({ request }) => {
       await esperar()
@@ -111,13 +89,13 @@ const sinToken = (request: Request) =>
 
 function fechaAdmin(f: Fecha): FechaAdmin {
   return {
-    id: f.id, tid: f.tid, tiendaId: f.tiendaId, tienda: f.tienda, semana: f.semana, dia: f.dia, inicio: f.inicio,
-    estado: f.estado, definitiva: !f.provisoria, ultimaSincronizacion: f.ultimaSincronizacion, cargadaPor: 'admin',
+    id: f.id, tiendaId: f.tiendaId, tienda: f.tienda, semana: f.semana, dia: f.dia, inicio: f.inicio,
+    estado: f.estado, definitiva: !f.provisoria, cargadaPor: 'admin',
   }
 }
 
 export const UNIDOS_DE_EJEMPLO: JugadorUnido[] = [
-  { id: 16, topdeckId: 'td-16', nombre: NOMBRES[15], principal: { id: 1, nombre: NOMBRES[0] } },
+  { id: 16, nombre: NOMBRES[15], principal: { id: 1, nombre: NOMBRES[0] } },
 ]
 
 export const USUARIOS_DE_EJEMPLO: UsuarioTienda[] = [
@@ -165,27 +143,6 @@ function handlersTienda(esperar: () => Promise<void> | undefined) {
       await esperar()
       return sinToken(request) ?? HttpResponse.json(propias().map(fechaAdmin))
     }),
-    http.post(url('/api/tienda/fechas'), async ({ request }) => {
-      await esperar()
-      const falta = sinToken(request)
-      if (falta) return falta
-      const { link, semana } = (await request.json()) as { link: string; semana: number }
-      if (link.includes('no-existe')) return invalido('TopDeck no encontró ese torneo. Revisá el link o el TID.', 'Link inválido')
-      const tid = link.split('/').filter(Boolean).at(-1)!.split('?')[0]
-      return HttpResponse.json(fechaAdmin({
-        id: 97, tid, tiendaId: TIENDA_DEL_MOCK.id, tienda: TIENDA_DEL_MOCK.nombre, semana, dia: '2026-12-08',
-        inicio: '2026-12-08T22:30:00Z', estado: 'PROXIMA', provisoria: false, ultimaSincronizacion: new Date().toISOString(),
-      }), { status: 201 })
-    }),
-    http.post(url('/api/tienda/fechas/:id/sync'), async ({ params, request }) => {
-      await esperar()
-      const falta = sinToken(request)
-      if (falta) return falta
-      const f = FECHAS.find((x) => x.id === Number(params.id))
-      if (!f) return noEncontrado(`No existe la fecha ${params.id}`)
-      if (f.tiendaId !== TIENDA_DEL_MOCK.id) return prohibido(`Esa fecha es de ${f.tienda}, no de tu tienda`)
-      return HttpResponse.json(fechaAdmin({ ...f, ultimaSincronizacion: new Date().toISOString() }))
-    }),
     http.delete(url('/api/tienda/fechas/:id'), async ({ params, request }) => {
       await esperar()
       const falta = sinToken(request)
@@ -203,8 +160,8 @@ function handlersTienda(esperar: () => Promise<void> | undefined) {
       const semana = Number(params.numero)
       if (propias().some((f) => f.semana === semana)) return invalido(`La semana ${semana} ya tiene una fecha de ${TIENDA_DEL_MOCK.nombre}`)
       return HttpResponse.json(fechaAdmin({
-        id: 96, tid: null, tiendaId: TIENDA_DEL_MOCK.id, tienda: TIENDA_DEL_MOCK.nombre, semana, dia: null, inicio: null,
-        estado: 'NO_JUGADA', provisoria: false, ultimaSincronizacion: null,
+        id: 96, tiendaId: TIENDA_DEL_MOCK.id, tienda: TIENDA_DEL_MOCK.nombre, semana, dia: null, inicio: null,
+        estado: 'NO_JUGADA', provisoria: false,
       }), { status: 201 })
     }),
     http.post(url('/api/tienda/fechas/:id/premios'), async ({ params, request }) => {
@@ -238,29 +195,6 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       })
     }),
     http.post(url('/api/auth/logout'), () => new HttpResponse(null, { status: 204 })),
-    http.post(url('/api/admin/fechas'), async ({ request }) => {
-      await esperar()
-      const falta = sinToken(request)
-      if (falta) return falta
-      const { link, tiendaId, semana } = (await request.json()) as AltaFecha
-      if (link.includes('no-existe')) return invalido('TopDeck no encontró ese torneo. Revisá el link o el TID.', 'Link inválido')
-      const tid = link.split('/').filter(Boolean).at(-1)!.split('?')[0]
-      if (FECHAS.some((f) => f.tid === tid)) return invalido(`El torneo ${tid} ya está cargado`)
-      const tienda = TIENDAS.find((t) => t.id === tiendaId)!
-      return HttpResponse.json(fechaAdmin({
-        id: 99, tid, tiendaId, tienda: tienda.nombre, semana, dia: '2026-11-28', inicio: '2026-11-28T22:00:00Z',
-        estado: 'TERMINADA', provisoria: false, ultimaSincronizacion: new Date().toISOString(),
-      }), { status: 201 })
-    }),
-    http.post(url('/api/admin/fechas/:id/sync'), async ({ params, request }) => {
-      await esperar()
-      const falta = sinToken(request)
-      if (falta) return falta
-      const f = FECHAS.find((x) => x.id === Number(params.id))
-      if (!f) return noEncontrado(`No existe la fecha ${params.id}`)
-      if (f.estado === 'NO_JUGADA') return invalido('Una fecha no jugada no tiene torneo en TopDeck para sincronizar')
-      return HttpResponse.json(fechaAdmin({ ...f, ultimaSincronizacion: new Date().toISOString() }))
-    }),
     http.delete(url('/api/admin/fechas/:id'), async ({ params, request }) => {
       await esperar()
       const falta = sinToken(request)
@@ -304,8 +238,8 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
         return invalido(`La semana ${semana} ya tiene una fecha de ${tienda.nombre}`)
       }
       return HttpResponse.json(fechaAdmin({
-        id: 98, tid: null, tiendaId, tienda: tienda.nombre, semana, dia: null, inicio: null,
-        estado: 'NO_JUGADA', provisoria: false, ultimaSincronizacion: null,
+        id: 98, tiendaId, tienda: tienda.nombre, semana, dia: null, inicio: null,
+        estado: 'NO_JUGADA', provisoria: false,
       }), { status: 201 })
     }),
     http.get(url('/api/admin/jugadores/unidos'), async ({ request }) => {
@@ -318,7 +252,7 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       if (falta) return falta
       const { origenId, destinoId } = (await request.json()) as { origenId: number; destinoId: number }
       if (origenId === destinoId) return invalido('No se puede unir un jugador consigo mismo')
-      return HttpResponse.json({ id: origenId, topdeckId: `td-${origenId}`, nombre: NOMBRES[origenId - 1], unidoAId: destinoId })
+      return HttpResponse.json({ id: origenId, nombre: NOMBRES[origenId - 1], unidoAId: destinoId })
     }),
     http.get(url('/api/admin/usuarios'), async ({ request }) => {
       await esperar()
@@ -350,7 +284,7 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       const falta = sinToken(request)
       if (falta) return falta
       const id = Number(params.id)
-      return HttpResponse.json({ id, topdeckId: `td-${id}`, nombre: NOMBRES[id - 1], unidoAId: null })
+      return HttpResponse.json({ id, nombre: NOMBRES[id - 1], unidoAId: null })
     }),
   ]
 }

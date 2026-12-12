@@ -15,7 +15,7 @@ export interface TextoRegla {
 export const REGLA_GENERAL: TextoRegla = {
   resumen: 'Suma de todas las semanas. Al cerrar cada semana se descarta la fecha con menos puntos de cada jugador.',
   puntos: [
-    'Los puntos de cada fecha son los del standing de TopDeck.',
+    'En cada fecha, una victoria vale 3 puntos, un empate 1 y una derrota 0.',
     'Una semana son 3 fechas, una por tienda. Mientras está abierta, sus fechas suman sin descarte y la tabla es provisoria; la fecha en curso también suma, en vivo.',
     'La semana se cierra cuando sus 3 fechas terminaron o se marcaron como no jugadas. Ahí se descarta la fecha con menos puntos de cada jugador.',
     'Faltar a una fecha vale 0 puntos, y si faltaste, la ausencia es lo que se descarta.',

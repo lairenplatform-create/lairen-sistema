@@ -5,14 +5,12 @@ import { Link } from 'react-router'
 import { ApiError } from '../api/cliente'
 import { useFecha, useTiendas } from '../api/consultas'
 import type { FechaDetalle } from '../api/tipos'
-import { Participantes } from '../componentes/fecha/Participantes'
 import { PremiosFecha } from '../componentes/fecha/PremiosFecha'
 import { VistaFecha } from '../componentes/fecha/VistaFecha'
-import { linkTopDeck } from '../torneo/fecha'
 import { useIdParam, useTitulo } from '../layout/useTitulo'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
 import { EstadoFecha } from '../ui/EstadoFecha'
-import { diaCorto, haceCuanto, momentoArgentina } from '../ui/formato'
+import { diaCorto, momentoArgentina } from '../ui/formato'
 import { Icono } from '../ui/Icono'
 import { LogoTienda } from '../ui/LogoTienda'
 import { heraldica } from '../ui/tiendas'
@@ -84,11 +82,6 @@ function Cabecera({ detalle }: { detalle: FechaDetalle }) {
             <span className="text-outline"> · Resultados {fecha.provisoria ? 'provisorios' : 'definitivos'}</span>
           )}
         </span>
-        {fecha.ultimaSincronizacion && fecha.estado !== 'NO_JUGADA' && (
-          <span className="font-body-sm text-body-sm text-outline">
-            Sincronizado con TopDeck {haceCuanto(Date.parse(fecha.ultimaSincronizacion))}
-          </span>
-        )}
       </div>
 
       <div className="relative flex flex-col gap-space-xs md:items-end shrink-0">
@@ -106,21 +99,6 @@ function Cabecera({ detalle }: { detalle: FechaDetalle }) {
           <Link to="/en-vivo" className="flex items-center gap-2 px-4 py-2 bg-primary-container hover:bg-inverse-primary text-on-primary font-label-md text-label-md uppercase tracking-wider shadow-brasa-fuerte transition-colors">
             Ver en vivo <Icono nombre="bolt" className="text-[16px]" />
           </Link>
-        )}
-        {fecha.estado === 'PROXIMA' && fecha.tid && (
-          <div className="flex flex-col sm:flex-row gap-space-sm">
-            <a href={linkTopDeck(fecha.tid)} target="_blank" rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 px-5 py-2.5 bg-primary-container hover:bg-inverse-primary text-on-primary font-label-md text-label-md uppercase tracking-wider shadow-brasa-fuerte transition-colors">
-              <Icono nombre="how_to_reg" className="text-[18px]" /> Inscribirse
-            </a>
-            <Participantes fechaId={fecha.id} />
-          </div>
-        )}
-        {fecha.tid && fecha.estado !== 'PROXIMA' && (
-          <a href={linkTopDeck(fecha.tid)} target="_blank" rel="noopener noreferrer"
-            className="flex items-center gap-1 font-label-sm text-label-sm uppercase tracking-widest text-primary hover:underline">
-            Ver en TopDeck.gg <Icono nombre="open_in_new" className="text-[14px]" />
-          </a>
         )}
       </div>
     </header>

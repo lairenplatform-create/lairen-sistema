@@ -11,50 +11,12 @@ beforeEach(() => {
 })
 
 describe('Admin · Fechas', () => {
-  it('carga una fecha nueva con link, tienda y semana', async () => {
-    renderizarEn('/admin/fechas')
-    const alta = await screen.findByRole('region', { name: 'Cargar fecha' })
-    await userEvent.type(within(alta).getByPlaceholderText('https://topdeck.gg/event/…'), 'https://topdeck.gg/event/fecha-nueva')
-    await userEvent.selectOptions(within(alta).getByRole('combobox'), 'Antigua')
-    await userEvent.type(within(alta).getByRole('spinbutton'), '5')
-    await userEvent.click(within(alta).getByRole('button', { name: /Validar y cargar fecha/ }))
-
-    const ok = (await screen.findByText(/Fecha cargada/)).closest<HTMLElement>('[role=status]')!
-    expect(ok).toHaveTextContent('Fecha cargada: Antigua, semana 5')
-    expect(within(ok).getByRole('link', { name: /Ver fecha/ })).toHaveAttribute('href', '/fechas/99')
-    expect(within(alta).getByPlaceholderText('https://topdeck.gg/event/…')).toHaveValue('')
-  })
-
-  it('muestra el error del back si TopDeck no encuentra el torneo', async () => {
-    renderizarEn('/admin/fechas')
-    const alta = await screen.findByRole('region', { name: 'Cargar fecha' })
-    await userEvent.type(within(alta).getByPlaceholderText('https://topdeck.gg/event/…'), 'esto-no-existe')
-    await userEvent.selectOptions(within(alta).getByRole('combobox'), 'Antigua')
-    await userEvent.click(within(alta).getByRole('button', { name: /Validar y cargar fecha/ }))
-    const error = await screen.findByRole('alert')
-    expect(error).toHaveTextContent('Link inválido')
-    expect(error).toHaveTextContent('TopDeck no encontró ese torneo')
-  })
-
-  it('avisa si el torneo ya está cargado', async () => {
-    renderizarEn('/admin/fechas')
-    const alta = await screen.findByRole('region', { name: 'Cargar fecha' })
-    await userEvent.type(within(alta).getByPlaceholderText('https://topdeck.gg/event/…'), `https://topdeck.gg/event/${FECHAS[1].tid}`)
-    await userEvent.selectOptions(within(alta).getByRole('combobox'), 'Antigua')
-    await userEvent.click(within(alta).getByRole('button', { name: /Validar y cargar fecha/ }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('ya está cargado')
-  })
-
-  it('lista las fechas y las sincroniza (no las no jugadas)', async () => {
+  it('lista las fechas cargadas, sin alta por link ni sincronización', async () => {
     renderizarEn('/admin/fechas')
     const lista = await screen.findByRole('region', { name: 'Fechas cargadas' })
     await waitFor(() => expect(within(lista).getAllByRole('listitem')).toHaveLength(FECHAS.length))
-    const noJugada = FECHAS.find((f) => f.estado === 'NO_JUGADA')!
-    expect(within(lista).getByRole('button', { name: `Sincronizar ${noJugada.tienda} semana ${noJugada.semana}` })).toBeDisabled()
-
-    const f = FECHAS.find((x) => x.estado === 'TERMINADA')!
-    await userEvent.click(within(lista).getByRole('button', { name: `Sincronizar ${f.tienda} semana ${f.semana}` }))
-    expect(await screen.findByText(/Sincronizada:/)).toHaveTextContent(`Sincronizada: ${f.tienda}, semana ${f.semana}`)
+    expect(screen.queryByRole('region', { name: 'Cargar fecha' })).not.toBeInTheDocument()
+    expect(within(lista).queryByRole('button', { name: /Sincronizar/ })).not.toBeInTheDocument()
   })
 
   it('borrar pide confirmación y se puede cancelar', async () => {
@@ -146,7 +108,7 @@ describe('Admin · Jugadores', () => {
     renderizarEn('/admin/jugadores')
     const unidos = await screen.findByRole('region', { name: 'Cuentas unidas' })
     const item = await within(unidos).findByRole('listitem')
-    expect(item).toHaveTextContent(`${NOMBRES[15]}(td-16)`)
+    expect(item).toHaveTextContent(NOMBRES[15])
     expect(within(item).getByRole('link', { name: NOMBRES[0] })).toHaveAttribute('href', '/jugadores/1')
 
     await userEvent.click(within(item).getByRole('button', { name: /Separar/ }))

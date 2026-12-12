@@ -46,16 +46,6 @@ public class PanelTiendaService {
         return fechas.listarDeTienda(tiendaDe(usuarioId).getId()).stream().map(FechaResponse::paraTienda).toList();
     }
 
-    /** @return id de la fecha creada */
-    public long alta(Long usuarioId, String link, int semana) {
-        return fechaService.alta(link, tiendaDe(usuarioId).getId(), semana, usuarioId);
-    }
-
-    public void sincronizar(Long usuarioId, long fechaId) {
-        propia(usuarioId, fechaId);
-        fechaService.sincronizar(fechaId);
-    }
-
     public void borrar(Long usuarioId, long fechaId) {
         Fecha fecha = propia(usuarioId, fechaId);
         if (semanaCerrada(fecha)) {

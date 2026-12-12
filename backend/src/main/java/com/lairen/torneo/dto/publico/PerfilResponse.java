@@ -19,7 +19,7 @@ public record PerfilResponse(long id, String nombre, Integer posicionGeneral, in
                              List<FechaJugada> historial) {
 
     /**
-     * @param puntosBrutos  suma de los puntos de TopDeck en esa tienda
+     * @param puntosBrutos  suma de los puntos que hizo en esa tienda
      * @param porcentaje    qué parte de sus puntos brutos hizo en esa tienda (0 a 100)
      * @param totalTabla    total en la tabla de la tienda (con su regla); 0 si no jugó ahí
      * @param posicionTabla posición en la tabla de la tienda; null si no jugó ahí

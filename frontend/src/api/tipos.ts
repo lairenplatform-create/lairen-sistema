@@ -60,8 +60,6 @@ export interface Tabla {
 
 export interface Fecha {
   id: number
-  /** null si la fecha es NO_JUGADA. */
-  tid: string | null
   tiendaId: number
   tienda: string
   semana: number
@@ -70,7 +68,6 @@ export interface Fecha {
   estado: EstadoFecha
   /** true mientras los resultados pueden cambiar. */
   provisoria: boolean
-  ultimaSincronizacion: Instante | null
 }
 
 export interface FiltrosFechas {
@@ -102,7 +99,7 @@ export interface Partido {
 
 export interface Ronda {
   ronda: number
-  /** Lo que manda TopDeck: "1", "2"... o "Top 8", "Finals". */
+  /** Cómo se muestra: "1", "2"... o "Top 8", "Final". */
   etiqueta: string
   partidos: Partido[]
 }
@@ -120,21 +117,6 @@ export interface FechaDetalle {
 export interface Premio {
   posicion: number
   descripcion: string
-}
-
-/** Inscriptos a una fecha próxima, según TopDeck (el back guarda la lista un minuto). */
-export interface Inscriptos {
-  cantidad: number
-  /** Ordenados por nombre. */
-  inscriptos: Inscripto[]
-  actualizado: Instante
-}
-
-export interface Inscripto {
-  /** Como figura en TopDeck. */
-  nombre: string
-  /** null si todavía no jugó ninguna fecha. */
-  jugador: JugadorRef | null
 }
 
 // ------------------------------------------------------------- jugadores
@@ -269,7 +251,6 @@ export interface Semana {
 /** Fecha como la devuelven los endpoints de admin. */
 export interface FechaAdmin {
   id: number
-  tid: string | null
   tiendaId: number
   tienda: string
   semana: number
@@ -277,13 +258,11 @@ export interface FechaAdmin {
   inicio: Instante | null
   estado: EstadoFecha
   definitiva: boolean
-  ultimaSincronizacion: Instante | null
   cargadaPor: string | null
 }
 
 export interface JugadorAdmin {
   id: number
-  topdeckId: string
   nombre: string
   unidoAId: number | null
 }
@@ -291,17 +270,10 @@ export interface JugadorAdmin {
 /** Cuenta unida a otra (merge), con su principal. */
 export interface JugadorUnido {
   id: number
-  topdeckId: string
   nombre: string
   principal: JugadorRef
 }
 
-export interface AltaFecha {
-  /** Link de TopDeck o el TID solo. */
-  link: string
-  tiendaId: number
-  semana: number
-}
 
 /** Error con formato ProblemDetail (RFC 9457). */
 export interface ProblemDetail {

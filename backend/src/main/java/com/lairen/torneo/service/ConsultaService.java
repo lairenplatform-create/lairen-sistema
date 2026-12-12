@@ -110,7 +110,7 @@ public class ConsultaService {
                 .toList();
     }
 
-    /** Standing de TopDeck tal cual y rondas de una fecha (vista en vivo si está en curso). */
+    /** Standing y rondas de una fecha (vista en vivo si está en curso). */
     public FechaDetalleResponse fecha(long fechaId) {
         Fecha fecha = fechas.buscarConDetalle(fechaId)
                 .orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));

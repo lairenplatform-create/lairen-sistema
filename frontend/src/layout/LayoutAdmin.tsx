@@ -12,14 +12,14 @@ import { useSesion } from '../api/useSesion'
 import { Icono } from '../ui/Icono'
 
 const SECCIONES_ADMIN = [
-  { ruta: '/admin/fechas', etiqueta: 'Fechas', icono: 'event_available', ayuda: 'Alta, sincronización y borrado' },
+  { ruta: '/admin/fechas', etiqueta: 'Fechas', icono: 'event_available', ayuda: 'Premios y borrado' },
   { ruta: '/admin/semanas', etiqueta: 'Semanas', icono: 'date_range', ayuda: 'Semanas y fechas no jugadas' },
   { ruta: '/admin/jugadores', etiqueta: 'Jugadores', icono: 'group', ayuda: 'Unir y separar cuentas' },
   { ruta: '/admin/usuarios', etiqueta: 'Usuarios', icono: 'manage_accounts', ayuda: 'Usuarios de las tiendas' },
 ]
 
 const SECCIONES_TIENDA = [
-  { ruta: '/admin/tienda/fechas', etiqueta: 'Fechas', icono: 'event_available', ayuda: 'Cargar y sincronizar' },
+  { ruta: '/admin/tienda/fechas', etiqueta: 'Fechas', icono: 'event_available', ayuda: 'Premios y borrado' },
   { ruta: '/admin/tienda/semanas', etiqueta: 'Semanas', icono: 'date_range', ayuda: 'Pendientes y no jugadas' },
   { ruta: '/admin/tienda/estadisticas', etiqueta: 'Estadísticas', icono: 'monitoring', ayuda: 'Asistencia y jugadores' },
 ]

@@ -28,7 +28,7 @@ public class Partido extends EntidadBase {
     @Column(nullable = false)
     private Integer ronda;
 
-    /** Cómo la llama TopDeck: "1", "2"... o "Top 8", "Finals". */
+    /** Cómo se muestra: "1", "2"... o "Top 8", "Final". */
     @Column(name = "etiqueta_ronda", nullable = false, length = 30)
     private String etiquetaRonda;
 
@@ -47,7 +47,7 @@ public class Partido extends EntidadBase {
     @Column(nullable = false)
     private boolean provisorio;
 
-    /** Número de mesa en TopDeck; null en la mesa de byes. */
+    /** Número de mesa; null en un bye. */
     private Integer mesa;
 
     /** Games del ganador y del perdedor (1 contra 1); null en empates, byes o partidos sin terminar. */
@@ -57,7 +57,7 @@ public class Partido extends EntidadBase {
     @Column(name = "games_perdedor")
     private Integer gamesPerdedor;
 
-    /** True si TopDeck todavía no tiene el resultado (así no se confunde con un empate). */
+    /** True si todavía no tiene resultado (así no se confunde con un empate). */
     @Column(name = "en_juego", nullable = false)
     private boolean enJuego;
 

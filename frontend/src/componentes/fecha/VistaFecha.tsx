@@ -23,7 +23,7 @@ export function VistaFecha({ detalle }: { detalle: FechaDetalle }) {
   if (detalle.standing.length === 0 && detalle.rondas.length === 0) {
     return (
       <Vacio titulo="Todavía no hay emparejamientos">
-        Cuando TopDeck publique la primera ronda, el standing y las mesas aparecen acá.
+        Cuando empiece la primera ronda, el standing y las mesas aparecen acá.
       </Vacio>
     )
   }

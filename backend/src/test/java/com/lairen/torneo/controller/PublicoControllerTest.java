@@ -3,38 +3,25 @@ package com.lairen.torneo.controller;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.lairen.torneo.CargaDePrueba;
 import com.lairen.torneo.TestcontainersConfiguration;
-import com.lairen.torneo.client.TopDeckClient;
-import com.lairen.torneo.client.dto.TopDeckInfo;
-import com.lairen.torneo.client.dto.TopDeckRonda;
-import com.lairen.torneo.client.dto.TopDeckRonda.JugadorMesa;
-import com.lairen.torneo.client.dto.TopDeckRonda.Mesa;
-import com.lairen.torneo.client.dto.TopDeckStanding;
-import com.lairen.torneo.client.dto.TopDeckTorneo;
+import com.lairen.torneo.entity.EstadoFecha;
 import com.lairen.torneo.entity.ReglaEnum;
-import com.lairen.torneo.repository.JugadorRepository;
-import com.lairen.torneo.repository.TiendaRepository;
-import com.lairen.torneo.service.FechaService;
 import com.lairen.torneo.service.JugadorService;
-import java.math.BigDecimal;
-import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * Endpoints públicos con datos cargados por el flujo real de alta (TopDeck simulado):
+ * Endpoints públicos con datos cargados directo en la base (CargaDePrueba):
  *
  * Semana 1
  *   Dealers (terminada): Mateo 9, Carlos 6, Lucía 3
@@ -46,79 +33,47 @@ import org.springframework.test.web.servlet.MockMvc;
  *   Citadel (terminada): "Mateo 2da cuenta" 6, Carlos 3   <- después se une a Mateo
  *     R1 Mateo 2da le gana 2-1 a Carlos
  */
-@SpringBootTest(properties = {"torneo.sync.habilitada=false", "resilience4j.retry.instances.topdeck.max-attempts=1"})
+@SpringBootTest
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, CargaDePrueba.class})
 class PublicoControllerTest {
 
-    static final long INICIO = 1764295200L;
-
-    @MockitoBean TopDeckClient topdeck;
-
     @Autowired MockMvc mvc;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired TiendaRepository tiendas;
-    @Autowired JugadorRepository jugadores;
-    @Autowired FechaService fechaService;
+    @Autowired CargaDePrueba carga;
     @Autowired JugadorService jugadorService;
 
     long dealers, antigua, citadel;
-    long fechaDealers, fechaAntigua;
-    long mateo, carlos, mateoSegunda;
-
-    static TopDeckStanding fila(int posicion, String id, String nombre, int puntos) {
-        return new TopDeckStanding(posicion, nombre, id, puntos, null, new BigDecimal("0.5"));
-    }
-
-    static final java.util.Map<String, String> NOMBRES = java.util.Map.of(
-            "mateo", "Mateo", "carlos", "Carlos", "lucia", "Lucía", "mateo-2", "Mateo 2da cuenta");
-
-    static Mesa mesa(int numero, String a, String b, String ganador, String status, Integer gg, Integer gp) {
-        return new Mesa(String.valueOf(numero),
-                List.of(new JugadorMesa(NOMBRES.get(a), a), new JugadorMesa(NOMBRES.get(b), b)),
-                null, ganador, status, gg, gp);
-    }
-
-    long cargar(String tid, long tienda, String status, TopDeckTorneo torneo) {
-        return cargar(tid, tienda, status, torneo, 1);
-    }
-
-    long cargar(String tid, long tienda, String status, TopDeckTorneo torneo, int semana) {
-        when(topdeck.obtenerInfo(tid))
-                .thenReturn(new TopDeckInfo(tid, tid, "Lairen: La Historia", "", INICIO, null, status));
-        when(topdeck.obtenerTorneo(tid)).thenReturn(torneo);
-        return fechaService.alta(tid, tienda, semana, null);
-    }
+    long fechaDealers, fechaAntigua, fechaCitadel;
+    long mateo, carlos, lucia, mateoSegunda;
 
     @BeforeEach
     void setUp() {
-        jdbc.update("delete from partido");
-        jdbc.update("delete from resultado_fecha");
-        jdbc.update("delete from fecha");
-        jdbc.update("delete from semana");
-        jdbc.update("delete from jugador");
-        dealers = tiendas.buscarPorRegla(ReglaEnum.DEALERS).orElseThrow().getId();
-        antigua = tiendas.buscarPorRegla(ReglaEnum.ANTIGUA).orElseThrow().getId();
-        citadel = tiendas.buscarPorRegla(ReglaEnum.CITADEL).orElseThrow().getId();
+        carga.limpiar();
+        dealers = carga.tienda(ReglaEnum.DEALERS);
+        antigua = carga.tienda(ReglaEnum.ANTIGUA);
+        citadel = carga.tienda(ReglaEnum.CITADEL);
+        mateo = carga.jugador("Mateo");
+        carlos = carga.jugador("Carlos");
+        lucia = carga.jugador("Lucía");
+        mateoSegunda = carga.jugador("Mateo 2da cuenta");
 
-        fechaDealers = cargar("d1", dealers, "Complete", new TopDeckTorneo(null,
-                List.of(fila(1, "mateo", "Mateo", 9), fila(2, "carlos", "Carlos", 6), fila(3, "lucia", "Lucía", 3)),
-                List.of(new TopDeckRonda("1", List.of(
-                                mesa(1, "mateo", "carlos", "mateo", "Completed", 2, 1),
-                                new Mesa("Byes", List.of(new JugadorMesa("Lucía", "lucia")), null, null, "Bye"))),
-                        new TopDeckRonda("2", List.of(mesa(1, "carlos", "lucia", "Draw", "Completed", null, null))),
-                        new TopDeckRonda("Finals", List.of(mesa(1, "mateo", "lucia", "mateo", "Completed", 2, 0))))));
-        fechaAntigua = cargar("a1", antigua, "Ongoing", new TopDeckTorneo(null,
-                List.of(fila(1, "carlos", "Carlos", 3), fila(2, "mateo", "Mateo", 0)),
-                List.of(new TopDeckRonda("1", List.of(mesa(1, "carlos", "mateo", "carlos", "Completed", 2, 0))),
-                        new TopDeckRonda("2", List.of(mesa(1, "mateo", "carlos", null, "Active", null, null))))));
-        cargar("c1", citadel, "Complete", new TopDeckTorneo(null,
-                List.of(fila(1, "mateo-2", "Mateo 2da cuenta", 6), fila(2, "carlos", "Carlos", 3)),
-                List.of(new TopDeckRonda("1", List.of(mesa(1, "mateo-2", "carlos", "mateo-2", "Completed", 2, 1))))));
+        fechaDealers = carga.fecha(dealers, 1, EstadoFecha.TERMINADA)
+                .resultado(mateo, 1, 9).resultado(carlos, 2, 6).resultado(lucia, 3, 3)
+                .ganada(1, 1, mateo, carlos, 2, 1)
+                .bye(1, lucia)
+                .empate(2, 1, carlos, lucia)
+                .partido(3, "Finals", 1, mateo, lucia, mateo, 2, 0, false)
+                .guardar();
+        fechaAntigua = carga.fecha(antigua, 1, EstadoFecha.EN_CURSO)
+                .resultado(carlos, 1, 3).resultado(mateo, 2, 0)
+                .ganada(1, 1, carlos, mateo, 2, 0)
+                .enJuego(2, 1, mateo, carlos)
+                .guardar();
+        fechaCitadel = carga.fecha(citadel, 1, EstadoFecha.TERMINADA)
+                .resultado(mateoSegunda, 1, 6).resultado(carlos, 2, 3)
+                .ganada(1, 1, mateoSegunda, carlos, 2, 1)
+                .guardar();
 
-        mateo = jugadores.buscarPorTopdeckId("mateo").orElseThrow().getId();
-        carlos = jugadores.buscarPorTopdeckId("carlos").orElseThrow().getId();
-        mateoSegunda = jugadores.buscarPorTopdeckId("mateo-2").orElseThrow().getId();
         jugadorService.unir(mateoSegunda, mateo);
     }
 
@@ -159,13 +114,13 @@ class PublicoControllerTest {
         mvc.perform(get("/api/fechas"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(3)))
-                .andExpect(jsonPath("$[0].tid").value("c1")) // la más reciente primero
+                .andExpect(jsonPath("$[0].id").value(fechaCitadel)) // la más reciente primero
                 .andExpect(jsonPath("$[0].cargadaPor").doesNotExist());
         mvc.perform(get("/api/fechas").param("estado", "EN_CURSO"))
-                .andExpect(jsonPath("$[*].tid", contains("a1")))
+                .andExpect(jsonPath("$[*].id", contains((int) fechaAntigua)))
                 .andExpect(jsonPath("$[0].provisoria").value(true));
         mvc.perform(get("/api/fechas").param("tienda", String.valueOf(dealers)))
-                .andExpect(jsonPath("$[*].tid", contains("d1")));
+                .andExpect(jsonPath("$[*].id", contains((int) fechaDealers)));
     }
 
     @Test
@@ -257,26 +212,5 @@ class PublicoControllerTest {
                 .andExpect(jsonPath("$.partidos", hasSize(4)));
 
         mvc.perform(get("/api/jugadores/" + mateo + "/vs/" + mateoSegunda)).andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void losInscriptosDeUnaFechaProximaSalenDeTopDeck() throws Exception {
-        long proxima = cargar("p1", dealers, TopDeckInfo.NO_EMPEZADO, new TopDeckTorneo(null, List.of(), List.of()), 2);
-        // ya en TopDeck se anotaron: la 2da cuenta de Mateo (unida), Carlos y alguien que nunca jugó
-        when(topdeck.obtenerTorneo("p1")).thenReturn(new TopDeckTorneo(null, List.of(
-                fila(1, "nuevo", "Valentina Nueva", 0), fila(2, "mateo-2", "Mateo 2da cuenta", 0),
-                fila(3, "carlos", "Carlos", 0)), List.of()));
-
-        mvc.perform(get("/api/fechas/" + proxima + "/inscriptos"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.cantidad").value(3))
-                .andExpect(jsonPath("$.inscriptos[*].nombre", contains("Carlos", "Mateo 2da cuenta", "Valentina Nueva")))
-                .andExpect(jsonPath("$.inscriptos[0].jugador.id").value(carlos))
-                .andExpect(jsonPath("$.inscriptos[1].jugador.nombre").value("Mateo")) // la cuenta unida va como su principal
-                .andExpect(jsonPath("$.inscriptos[2].jugador").value(nullValue()));
-
-        // una fecha que ya empezó no tiene inscripción
-        mvc.perform(get("/api/fechas/" + fechaAntigua + "/inscriptos")).andExpect(status().isBadRequest());
-        mvc.perform(get("/api/fechas/999999/inscriptos")).andExpect(status().isNotFound());
     }
 }

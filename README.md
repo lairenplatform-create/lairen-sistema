@@ -1,8 +1,10 @@
 # Torneo Entretienda Lairen
 
-Plataforma web pública para seguir el torneo de **Lairen: La Historia** que se juega entre tres tiendas: **Magic Dealers**, **Antigua** y **Card Citadel**. Toma los resultados de cada fecha desde la API de [TopDeck.gg](https://topdeck.gg), los guarda en una base propia y arma la tabla general, las tablas de cada tienda y las estadísticas de cada jugador.
+Plataforma web pública para seguir el torneo de **Lairen: La Historia** que se juega entre tres tiendas: **Magic Dealers**, **Antigua** y **Card Citadel**. Cada tienda crea y corre sus fechas en la plataforma: inscripción por link, rondas suizas, resultados y standing. Con eso se arman la tabla general, las tablas de cada tienda y las estadísticas de cada jugador.
 
-> **Principio rector:** los puntos los pone TopDeck. El sistema nunca inventa ni edita puntos: solo los guarda y les aplica las reglas del torneo.
+> **Principio rector:** los puntos de cada fecha salen de los partidos jugados (3 por victoria, 1 por empate). Las tablas solo les aplican las reglas del torneo.
+>
+> Hasta diciembre de 2026 los resultados venían de TopDeck.gg. Desde S1 ya no: el torneo corre entero acá (ver [Cómo se juega una fecha](#cómo-se-juega-una-fecha)).
 
 ## Índice
 
@@ -11,7 +13,7 @@ Plataforma web pública para seguir el torneo de **Lairen: La Historia** que se 
 - [Funcionalidades](#funcionalidades)
 - [Reglas del torneo](#reglas-del-torneo)
 - [Modelo de datos](#modelo-de-datos)
-- [Integración con TopDeck](#integración-con-topdeck)
+- [Cómo se juega una fecha](#cómo-se-juega-una-fecha)
 - [Requerimientos funcionales](#requerimientos-funcionales)
 - [Requerimientos no funcionales](#requerimientos-no-funcionales)
 - [API propia](#api-propia)
@@ -28,7 +30,7 @@ Plataforma web pública para seguir el torneo de **Lairen: La Historia** que se 
 
 | Capa | Tecnología | Hosting |
 |---|---|---|
-| Back | Java 25, Spring Boot 4 (Web, Data JPA, Security, Validation, Actuator), Lombok, JWT, Flyway, Resilience4j, springdoc-openapi | Render (Docker) |
+| Back | Java 25, Spring Boot 4 (Web, Data JPA, Security, Validation, Actuator), Lombok, JWT, Flyway, springdoc-openapi | Render (Docker) |
 | Front | React + Vite + Tailwind CSS | Vercel |
 | Base de datos | PostgreSQL | Supabase |
 | Keep-alive | cron-job.org pegándole a `/actuator/health` cada 10 min los días de fecha | — |
@@ -49,7 +51,7 @@ design/     Exports de Stitch (una carpeta por pantalla, con code.html y screen.
 
 Requisitos: Java 25 y Docker Desktop abierto. No hace falta instalar Maven (se usa el wrapper).
 
-Antes de la primera vez: copiar `backend/.env.example` como `backend/.env` y completar al menos `JWT_SECRET` (sin él la app no arranca). `TOPDECK_API_KEY` y los admins son necesarios para cargar fechas y entrar al panel.
+Antes de la primera vez: copiar `backend/.env.example` como `backend/.env` y completar al menos `JWT_SECRET` (sin él la app no arranca). Los admins son necesarios para entrar al panel.
 
 ```bash
 cd backend
@@ -79,7 +81,7 @@ Estructura de `frontend/src`:
 | Carpeta | Qué tiene |
 |---|---|
 | `api/` | `tipos.ts` (espejo de los DTO del back), `cliente.ts` (`fetch` + errores ProblemDetail), `endpoints.ts` (una función por endpoint), `consultas.ts` (hooks de TanStack Query) y la sesión del admin |
-| `layout/` | Header, barra inferior mobile, footer con la atribución a TopDeck, layout del panel admin |
+| `layout/` | Header, barra inferior mobile, footer, layout del panel admin |
 | `ui/` | Piezas comunes: íconos, chips de tienda, estados de carga/error/vacío |
 | `paginas/` | Una pantalla por ruta (ver `rutas.tsx`) |
 
@@ -91,7 +93,7 @@ Estructura de `frontend/src`:
 
 - **Tabla general:** suma de todas las semanas, aplicando el descarte semanal.
 - **Tabla de cada tienda:** con las reglas propias de cada tienda.
-- **Tabla de cada fecha:** el standing de TopDeck tal cual. Si la fecha está en curso, se ve en vivo y se marca como provisoria.
+- **Tabla de cada fecha:** el standing de la fecha. Si está en curso, se ve en vivo y se marca como provisoria.
 - **Perfil de jugador:**
   - Puntos totales y puntos repartidos por tienda.
   - Promedio de puntos de oponente.
@@ -101,10 +103,10 @@ Estructura de `frontend/src`:
 
 ### Admin (con login)
 
-Hay solo 2 usuarios admin. No hay registro ni cuentas de jugadores.
+Hay hasta 2 usuarios admin, uno por tienda y jueces (ver [usuarios](#usuarios)).
 
-- Cargar una fecha pegando el link o el TID de TopDeck y eligiendo tienda y semana.
-- Re-sincronizar o borrar una fecha.
+- Crear y correr las fechas de una tienda (S5 a S7).
+- Cargar premios, marcar fechas no jugadas y borrar fechas.
 - Unir dos registros de jugador que son la misma persona.
 
 ---
@@ -113,10 +115,10 @@ Hay solo 2 usuarios admin. No hay registro ni cuentas de jugadores.
 
 ### Conceptos
 
-- **Fecha:** un torneo de TopDeck jugado en una tienda.
+- **Fecha:** un torneo suizo jugado en una tienda.
 - **Semana:** grupo de 3 fechas, una por tienda (por ejemplo: lunes Dealers, martes Antigua, viernes Citadel). El admin asigna la semana al cargar la fecha.
-- **Puntos de una fecha:** los que figuran en el standing de TopDeck para ese jugador.
-- **Ausencia:** si un jugador no aparece en el standing de una fecha, cuenta como ausencia y vale 0 puntos. Esto incluye a los jugadores que TopDeck omite por no llegar al mínimo de partidas (ver RES-07).
+- **Puntos de una fecha:** los del standing de la fecha: 3 por victoria, 1 por empate, 0 por derrota (el bye vale una victoria).
+- **Ausencia:** si un jugador no aparece en el standing de una fecha, cuenta como ausencia y vale 0 puntos.
 - **Fecha no jugada:** si una tienda no hace su fecha en una semana, esa fecha vale 0 para todos en la tabla general. En la tabla de esa tienda no cuenta: solo entran las fechas que se jugaron.
 
 ### Tabla general
@@ -136,7 +138,7 @@ Ejemplo, semana 1:
 
 Desempate de la tabla general, en este orden:
 
-1. **Promedio de oponente:** el promedio del dato de oponente que da TopDeck en cada fecha, calculado solo sobre las fechas que cuentan para ese jugador. Las ausencias no tienen dato, y la fecha descartada se excluye por completo. Quien no tiene ningún dato queda último entre los empatados.
+1. **Promedio de oponente:** el promedio del % de victorias de los oponentes (OMW%) de cada fecha, calculado solo sobre las fechas que cuentan para ese jugador. Las ausencias no tienen dato, y la fecha descartada se excluye por completo. Quien no tiene ningún dato queda último entre los empatados.
 2. **Cara a cara:** gana el que más veces le ganó al otro. Si hay 3 o más empatados, es una mini-liga: gana el que más victorias tiene contra los otros empatados. Los empates y los byes no suman.
 3. **Mejor puesto:** gana quien tenga el mejor puesto individual en una fecha que cuente; si coincide, se compara el segundo mejor, y así.
 4. **Si sigue igual:** comparten la posición (1, 2, 2, 4) y se listan en orden alfabético.
@@ -228,73 +230,61 @@ Las tablas no se guardan: se calculan a partir de los resultados guardados cada 
 ## Modelo de datos
 
 ```
-Tienda          id, nombre, regla (DEALERS | ANTIGUA | CITADEL)
-Semana          id, numero, noJugadas (tiendas sin fecha esa semana)
-Fecha           id, tid, tienda, semana, dia, estado (PROXIMA | EN_CURSO | TERMINADA),
-                definitiva, cargadaPor, ultimaSincronizacion
-Jugador         id, topdeckId, nombre, unidoA (nullable, para el merge)
-ResultadoFecha  id, fecha, jugador, posicion, puntos, datoOponente, provisorio
-Partido         id, fecha, ronda, jugadorA, jugadorB, ganador (nullable = empate), provisorio
-Usuario         id, username, passwordHash
+Tienda          id, nombre, regla (DEALERS | ANTIGUA | CITADEL), diaJuego, direccion
+Semana          id, numero
+Fecha           id, tienda, semana, dia, inicio, estado (PROXIMA | EN_CURSO | TERMINADA | NO_JUGADA),
+                definitiva, cargadaPor
+Jugador         id, nombre, unidoA (nullable, para el merge)
+ResultadoFecha  id, fecha, jugador, posicion, puntos, datoOponente (OMW%), provisorio
+Partido         id, fecha, ronda, etiquetaRonda, mesa, jugadorA, jugadorB (null = bye),
+                ganador (null = empate), gamesGanador, gamesPerdedor, enJuego, provisorio
+PremioFecha     id, fecha, posicion, descripcion
+Usuario         id, username, passwordHash, rol (ADMIN | TIENDA), tienda, versionToken
 ```
 
-- `ResultadoFecha` sale de `/standings` y es la base de todas las tablas.
-- `Partido` sale de `/rounds` y alimenta el historial y los cara a cara. Incluye los partidos de jugadores omitidos del standing.
+- `ResultadoFecha` es el standing de cada fecha y la base de todas las tablas.
+- `Partido` alimenta el historial y los cara a cara.
 - Un jugador con `unidoA` se trata como el jugador destino en todos los cálculos.
+- En S2 a S7 se suman las cuentas de jugador, los jueces, la inscripción y las rondas.
 
 ---
 
-## Integración con TopDeck
+## Cómo se juega una fecha
 
-Documentación oficial: https://topdeck.gg/docs/tournaments-v2
+Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 a S8.
 
-### Restricciones
+### Usuarios
 
-- **RES-01 – Atribución obligatoria.** Toda pantalla que muestre datos de TopDeck tiene que tener un crédito visible con link a TopDeck.gg, por ejemplo "Data provided by TopDeck.gg" en el footer.
-- **RES-02 – Autenticación.** Cada request lleva la API key en el header `Authorization`, más `Content-Type: application/json`. Base URL: `https://topdeck.gg/api`.
-- **RES-03 – Límite por minuto** (por API key):
-  - 50/min para `GET /v2/tournaments/{TID}`, `/standings`, `/players/{ID}` y `/rounds`.
-  - 5/min para `POST /v2/tournaments` y `POST /v2/tournaments/create`.
-  - 100/min para el resto.
-  - Si se supera, la API responde HTTP 429.
-- **RES-04 – Límite diario.** 1.000.000 documentos leídos por día (UTC) por cuenta. Cuando se agota, los endpoints de 5/min devuelven 429 hasta la medianoche UTC.
-- **RES-05 – Nombre del juego.** Se usa exactamente `"Lairen: La Historia"`, con el formato vacío (`""`). En `GET /v2/tournaments`, el juego y el formato distinguen mayúsculas y minúsculas.
-- **RES-06 – Torneos en curso.** Se pueden consultar standings y rondas, pero las decklists quedan ocultas hasta que termina el evento, salvo que el organizador active "Show Decks".
-- **RES-07 – Jugadores omitidos.** Los jugadores que no llegan al mínimo de partidas del evento no aparecen en `/standings`.
-- **RES-08 – Endpoints restringidos.** No usar `/attendees`, `/register` ni los endpoints de clock: requieren rol de staff en el torneo. `POST /v2/tournaments` solo sirve para torneos terminados.
+- Una sola tabla `usuario` con un tipo: `JUGADOR`, `ADMIN`, `TIENDA` o `JUEZ`.
+- **Tiendas:** un usuario por tienda (`dealers`, `antigua`, `citadel`). Se crean con un script SQL que no está en el repo (el repo es público).
+- **Jueces:** los crea solo un admin. Una tienda puede tener varios, pero solo el activo puede entrar.
+- **Tienda y juez** pueden hacer todo sobre las fechas de su tienda.
+- **Jugadores:** se registran con nombre completo, usuario, email y contraseña, o con Google. Mail de confirmación y "olvidé mi contraseña" (Resend).
 
-> Los límites y nombres de RES-03 a RES-05 salen de la documentación oficial. Pueden cambiar: revisarlos antes de cada entrega.
+### Una fecha
 
-### Formato real verificado (T3, torneo `mini-liga-2-fecha-4`)
-
-- **TID:** es el slug del link: `https://topdeck.gg/event/{TID}`.
-- **Endpoints usados:** `GET /v2/tournaments/{TID}/info` (estado) y `GET /v2/tournaments/{TID}` (datos, standings y rondas en una sola llamada).
-- **Estado** (`/info` → `status`): `"Not Started"`, `"Ongoing"` o `"Complete"`.
-- **Standings:** `standing` (posición), `id` (jugador), `name`, `points` (entero, 3 por victoria) y `opponentWinRate` (0 a 1, sin redondear: se guarda con 10 decimales).
-- **Rondas:** `round` es un número en las suizas o un texto en los playoffs (`"Top 8"`, `"Finals"`). Cada mesa trae `players[{id, name}]`, `winner_id` (id del ganador, `"Draw"` si fue empate o `null` si no terminó) y `status` (`"Completed"`, `"Active"` o `"Bye"`; la mesa de byes tiene `table: "Byes"`).
-- **Prueba manual contra la API real:** `./mvnw test -Dtest=TopDeckRealTest -Dtopdeck.real=true` (necesita `TOPDECK_API_KEY` en `backend/.env`).
+- La crea la tienda: semana, día y hora, cupo opcional, top cut opcional y premios.
+- **Inscripción:** link público por fecha, con cupo opcional y lista de espera. Se cierra al empezar. La tienda o el juez también pueden anotar a un jugador sin cuenta.
+- **Rondas:** suizo automático, sin repetir rivales; la cantidad se propone según los inscriptos y se puede ajustar. El juez revisa cada ronda y la publica. Drops sí, llegadas tarde no.
+- **Resultados:** los reportan los jugadores desde el celular (vale el primero) y el juez corrige.
+- **Puntos y desempates de la fecha:** 3/1/0, el bye vale una victoria 2-0. Desempates: OMW% (mínimo 33 % por oponente), GW% y OGW%.
+- **Top cut (opcional):** los puntos de la fecha son los del suizo; el corte define el puesto final, siempre con desempates.
 
 ---
 
 ## Requerimientos funcionales
 
-- **RF-01 – Alta de fecha por link.** El admin pega el link de TopDeck (o el TID solo) y elige tienda y número de semana. El sistema extrae el TID. Si la semana no existe, se crea en el momento. Si el torneo ya empezó o terminó, se sincroniza en el mismo alta.
-- **RF-02 – Validación al dar de alta.** Antes de guardar, el sistema consulta `/info` y verifica que el torneo exista, que sea de Lairen y que el TID no esté cargado.
-- **RF-03 – Estado de la fecha.** Cada fecha guarda su estado (próxima, en curso o terminada) según `/info`.
-- **RF-04 – Resultados provisorios.** Mientras la fecha está en curso, cada sincronización reemplaza los resultados provisorios de esa fecha, sin acumularlos.
-- **RF-05 – Cierre de fecha.** Cuando la fecha termina, se hace una última sincronización y los resultados quedan como definitivos. Si con eso se completan las 3 fechas de la semana, la semana se cierra y se aplica el descarte.
-- **RF-06 – Identidad del jugador.** Los jugadores se unen entre fechas por su ID de TopDeck. El admin puede unir manualmente dos registros que sean la misma persona.
-- **RF-07 – Re-sincronización manual.** El admin puede volver a sincronizar o borrar una fecha si hubo correcciones en TopDeck.
+- **RF-05 – Cierre de fecha.** Cuando la fecha termina, sus resultados quedan como definitivos. Si con eso se completan las 3 fechas de la semana, la semana se cierra y se aplica el descarte.
+- **RF-06 – Identidad del jugador.** El admin puede unir manualmente dos registros que sean la misma persona.
+- **RF-07 – Borrado.** El admin (o la tienda, mientras la semana no cerró) puede borrar una fecha con sus resultados.
 - **RF-08 – Vistas.** Una vista "fecha en vivo" (provisoria, se actualiza por ronda), una tabla por tienda y una tabla general que suma las semanas.
-- **RF-09 – Fecha no jugada.** El admin puede marcar que una tienda no hizo su fecha en una semana. Esa fecha vale 0 para todos.
+- **RF-09 – Fecha no jugada.** El admin o la tienda pueden marcar que una tienda no hizo su fecha en una semana. Esa fecha vale 0 para todos.
+
+Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 a S7.
 
 ## Requerimientos no funcionales
 
-- **RNF-01 – Seguridad de la key.** La API key de TopDeck se guarda en una variable de entorno del back. Nunca se expone al front ni se sube al repositorio.
-- **RNF-02 – Independencia de TopDeck.** El front consume solo el back propio. Los datos se guardan en la base local, así la app sigue funcionando aunque TopDeck esté caído o devuelva 429.
-- **RNF-03 – Frecuencia de sincronización.** Solo se consultan las fechas en curso, como máximo cada 1–2 minutos (configurado en 60 s, `torneo.sync.intervalo`). Las fechas terminadas no se vuelven a consultar, salvo una re-sincronización manual. Excepciones: una fecha próxima se consulta (solo `/info`) desde 1 hora antes de su inicio, para detectar cuándo arranca; y una terminada a la que le falló la sincronización final se reintenta.
-- **RNF-04 – Manejo de errores.** Ante un 429 se reintenta con espera creciente (backoff), usando `@Retry` de Resilience4j, y un `RateLimiter` mantiene las llamadas por debajo del límite de RES-03. Ante un 404, el link se informa como inválido. Cualquier error se registra en el log sin cortar el resto de la sincronización.
-- **RNF-05 – Seguridad del admin.** Contraseñas hasheadas con BCrypt. Los usuarios admin se crean al arrancar, con las credenciales leídas de variables de entorno. Rutas `/api/admin/**` protegidas con JWT (header `Authorization: Bearer ...`, vence a las 12 h); el resto de los GET son públicos. El login acepta como máximo 10 intentos por minuto (después responde 429).
+- **RNF-05 – Seguridad del panel.** Contraseñas hasheadas con BCrypt. Los admins se crean al arrancar, con las credenciales leídas de variables de entorno. Rutas `/api/admin/**` y `/api/tienda/**` protegidas con JWT (header `Authorization: Bearer ...`); el resto de los GET públicos se listan uno por uno. El login tiene límites por IP, por usuario y global (después responde 429).
 
 ---
 
@@ -308,8 +298,7 @@ Documentación oficial: https://topdeck.gg/docs/tournaments-v2
 | GET | `/api/tablas/general` | Tabla general con descartes y desempates (incluye la fecha en curso, marcada como provisoria) |
 | GET | `/api/tablas/tiendas/{tiendaId}` | Tabla de una tienda con su regla |
 | GET | `/api/fechas?tienda=&semana=&estado=` | Listado de fechas, la más reciente primero (`estado=EN_CURSO` para las fechas en vivo) |
-| GET | `/api/fechas/{id}` | Standing de TopDeck con el récord de cada jugador, las rondas con sus mesas (en vivo si está en curso) y los premios por puesto |
-| GET | `/api/fechas/{id}/inscriptos` | Inscriptos a una fecha próxima según TopDeck (se guarda un minuto) |
+| GET | `/api/fechas/{id}` | Standing con el récord de cada jugador, las rondas con sus mesas (en vivo si está en curso) y los premios por puesto |
 | GET | `/api/jugadores?buscar=` | Buscador por nombre, sin importar mayúsculas ni acentos (máximo 20) |
 | GET | `/api/jugadores/{id}` | Perfil: posición y total general, promedio de oponente, récord y % de victorias, puntos por tienda (brutos y en cada tabla) e historial con las fechas descartadas |
 | GET | `/api/jugadores/{id}/partidos?tienda=&fecha=` | Enfrentamientos filtrados, con rival, mesa y games |
@@ -327,8 +316,6 @@ Documentación oficial: https://topdeck.gg/docs/tournaments-v2
 | POST | `/api/admin/semanas` | Crea una semana (`{numero}`) |
 | DELETE | `/api/admin/semanas/{numero}` | Borra una semana, solo si está vacía |
 | POST | `/api/admin/semanas/{numero}/no-jugada` | Marca la fecha de una tienda como no jugada (`{tiendaId}`) |
-| POST | `/api/admin/fechas` | Alta de fecha por link o TID (`{link, tiendaId, semana}`) |
-| POST | `/api/admin/fechas/{id}/sync` | Re-sincroniza una fecha |
 | DELETE | `/api/admin/fechas/{id}` | Borra una fecha y sus resultados |
 | POST | `/api/admin/fechas/{id}/premios` | Premios por puesto, en texto libre (`{premios: [{posicion, descripcion}]}`); reemplaza los anteriores |
 | POST | `/api/admin/jugadores/merge` | Une dos jugadores (`{origenId, destinoId}`); siempre al principal final |
@@ -353,8 +340,6 @@ Lo mismo que el admin con las fechas, pero solo las de su tienda. Con la semana 
 |---|---|---|
 | GET | `/api/tienda` | Su tienda |
 | GET | `/api/tienda/fechas` | Sus fechas, la más reciente primero |
-| POST | `/api/tienda/fechas` | Alta de fecha de su tienda (`{link, semana}`) |
-| POST | `/api/tienda/fechas/{id}/sync` | Re-sincroniza una de sus fechas |
 | DELETE | `/api/tienda/fechas/{id}` | Borra una de sus fechas, si su semana no cerró |
 | POST | `/api/tienda/fechas/{id}/premios` | Premios por puesto de una de sus fechas (se pueden cambiar siempre) |
 | POST | `/api/tienda/semanas/{numero}/no-jugada` | Marca su fecha de esa semana como no jugada |
@@ -370,13 +355,12 @@ Todos los errores usan el formato estándar **ProblemDetail** (RFC 9457, `applic
 
 | Código | Cuándo |
 |---|---|
-| 400 | Dato inválido (con `errores` por campo si falla la validación) o link de TopDeck inválido |
+| 400 | Dato inválido (con `errores` por campo si falla la validación) |
 | 401 | Falta el token, es inválido o venció; o usuario/contraseña incorrectos en el login |
 | 403 | El token no tiene permiso |
 | 404 | No existe lo pedido (fecha, semana, tienda, jugador) |
 | 409 | Choque con datos existentes (por ejemplo, la misma fecha cargada dos veces a la vez) |
 | 429 | Demasiados intentos de login |
-| 503 | TopDeck no responde (después de los reintentos) |
 | 500 | Error inesperado (sin detalles; el detalle queda en el log) |
 
 ## Librerías clave del back
@@ -384,7 +368,6 @@ Todos los errores usan el formato estándar **ProblemDetail** (RFC 9457, `applic
 | Librería | Para qué | Cómo se usa |
 |---|---|---|
 | Flyway | Versionar el esquema de la base | Scripts en `src/main/resources/db/migration` (`V1__init.sql`, `V2__...sql`). Nunca se edita una migración ya aplicada: cada cambio es un script nuevo. Hibernate queda en `spring.jpa.hibernate.ddl-auto=validate`. |
-| Resilience4j | Llamadas a TopDeck que no se caen ni pasan los límites | `@Retry` con backoff exponencial ante 429 y errores de red. `@RateLimiter` configurado por debajo de 50 requests por minuto. Un 404 no se reintenta. Configuración en `application.yml`. |
 | springdoc-openapi | Documentación automática de la API | Swagger UI en `/swagger-ui.html`. Endpoints de admin marcados con el esquema de seguridad JWT. Apagado por defecto (`SWAGGER_HABILITADO`): en producción mostraría el mapa de los endpoints de admin. |
 
 ---
@@ -412,7 +395,7 @@ Tema medieval minimalista:
 6. Cara a cara
 7. Panel admin
 
-En todas las pantallas públicas hay un header con buscador, una barra inferior (Inicio, En vivo, Fechas, Buscar) y el footer de atribución a TopDeck.
+En todas las pantallas públicas hay un header con buscador, una barra inferior (Inicio, En vivo, Fechas, Buscar) y el footer.
 
 ### Exportar desde Stitch
 
@@ -447,7 +430,6 @@ En el `<head>` del HTML exportado, Stitch suele incluir la configuración de Tai
 | `SPRING_DATASOURCE_URL` | URL JDBC del Session Pooler de Supabase (`jdbc:postgresql://...pooler.supabase.com:5432/postgres`). Obligatoria en producción: el jar no incluye el Postgres de Docker Compose de desarrollo. La app usa como máximo 5 conexiones |
 | `SPRING_DATASOURCE_USERNAME` | Usuario de la base |
 | `SPRING_DATASOURCE_PASSWORD` | Contraseña de la base |
-| `TOPDECK_API_KEY` | API key de TopDeck |
 | `JWT_SECRET` | Clave para firmar los tokens (HS256). Obligatoria, mínimo 32 caracteres: sin ella la app no arranca |
 | `ADMIN1_USER` / `ADMIN1_PASS` | Primer admin. Se crea al arrancar; si cambia la contraseña, se actualiza en el próximo arranque (y se cortan sus sesiones abiertas). Conviene una contraseña de 12 caracteres o más: si es más corta, el arranque lo avisa en el log |
 | `ADMIN2_USER` / `ADMIN2_PASS` | Segundo admin (opcional: si faltan las variables, se saltea) |
@@ -508,13 +490,13 @@ En el `<head>` del HTML exportado, Stitch suele incluir la configuración de Tai
 ## Plan de desarrollo
 
 1. **Setup:** proyecto Spring, conexión a Postgres, migración inicial de Flyway (`V1__init.sql`), entidades, repositorios y Swagger.
-2. **Cliente TopDeck:** RestClient con API key, Resilience4j (retry con backoff ante 429 y rate limiter), y prueba contra un torneo real de Lairen para confirmar los campos.
-3. **Alta y sincronización de fechas:** RF-01 a RF-05, con un `@Scheduled` para las fechas en curso.
-4. **Reglas:** Strategy por tienda, tabla general con descarte semanal y desempates. Con tests unitarios usando el ejemplo de este README.
-5. **Seguridad:** admins, login y JWT.
-6. **Endpoints públicos:** tablas, fechas, jugadores y cara a cara.
-7. **Front:** React + Vite + Tailwind. Tema extraído de los exports de Stitch (`design/stitch/`): tablas, fecha en vivo, buscador, perfil de jugador, cara a cara, panel admin y footer con atribución.
-8. **Deploy y CI:** Docker, Render, Vercel y GitHub Actions corriendo los tests en cada push.
+2. ~~Cliente TopDeck~~ y ~~alta y sincronización de fechas~~ (T3 y T6): reemplazados en S1 por el torneo propio.
+3. **Reglas:** Strategy por tienda, tabla general con descarte semanal y desempates. Con tests unitarios usando el ejemplo de este README.
+4. **Seguridad:** admins, login y JWT.
+5. **Endpoints públicos:** tablas, fechas, jugadores y cara a cara.
+6. **Front:** React + Vite + Tailwind. Tema extraído de los exports de Stitch (`design/stitch/`): tablas, fecha en vivo, buscador, perfil de jugador, cara a cara, panel admin y footer.
+7. **Deploy y CI:** Docker, Render, Vercel y GitHub Actions corriendo los tests en cada push.
+8. **Sin TopDeck (S1 a S8):** S1 sacar TopDeck, S2 usuarios y jueces, S3 cuentas de jugador, S4 login con Google, S5 fechas de la tienda e inscripción, S6 motor suizo, S7 resultados y standing, S8 prueba completa.
 
 ---
 

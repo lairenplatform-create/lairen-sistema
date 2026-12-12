@@ -4,9 +4,9 @@ import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } 
 import { ApiError } from './cliente'
 import { api } from './endpoints'
 import { guardarSesion } from './sesion'
-import type { AltaFecha, FiltrosFechas, FiltrosPartidos, NuevoUsuarioTienda, Premio } from './tipos'
+import type { FiltrosFechas, FiltrosPartidos, NuevoUsuarioTienda, Premio } from './tipos'
 
-/** Cada cuánto se refresca lo que está en vivo (el back sincroniza con TopDeck cada 60 s). */
+/** Cada cuánto se refresca lo que está en vivo. */
 export const REFRESCO_EN_VIVO_MS = 60_000
 
 export function crearQueryClient() {
@@ -35,7 +35,6 @@ export const claves = {
   fechas: ['fechas'] as const,
   listaFechas: (f: FiltrosFechas) => ['fechas', 'lista', f] as const,
   fecha: (id: number) => ['fechas', 'detalle', id] as const,
-  inscriptos: (id: number) => ['fechas', 'inscriptos', id] as const,
   jugadores: ['jugadores'] as const,
   busqueda: (texto: string) => ['jugadores', 'buscar', texto] as const,
   perfil: (id: number) => ['jugadores', 'perfil', id] as const,
@@ -97,16 +96,6 @@ export function useFecha(id: number | undefined, { enVivo = false } = {}) {
   })
 }
 
-/** Inscriptos a una fecha próxima. Se refresca cada minuto mientras la página está abierta. */
-export function useInscriptos(id: number | undefined) {
-  return useQuery({
-    queryKey: claves.inscriptos(id ?? 0),
-    queryFn: ({ signal }) => api.inscriptos(id!, { signal }),
-    enabled: id !== undefined,
-    refetchInterval: REFRESCO_EN_VIVO_MS,
-  })
-}
-
 export function useBuscarJugadores(texto: string) {
   return useQuery({
     queryKey: claves.busqueda(texto.trim()),
@@ -153,16 +142,6 @@ export function useLogin() {
 function useInvalidarTodo() {
   const qc = useQueryClient()
   return () => qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'tiendas' })
-}
-
-export function useAltaFecha() {
-  const invalidar = useInvalidarTodo()
-  return useMutation({ mutationFn: (alta: AltaFecha) => api.altaFecha(alta), onSuccess: invalidar })
-}
-
-export function useSincronizarFecha() {
-  const invalidar = useInvalidarTodo()
-  return useMutation({ mutationFn: (id: number) => api.sincronizarFecha(id), onSuccess: invalidar })
 }
 
 export function useBorrarFecha() {
@@ -240,19 +219,6 @@ export function useFechasDeMiTienda({ enabled = true } = {}) {
 
 export function useEstadisticasMiTienda() {
   return useQuery({ queryKey: claves.miTiendaEstadisticas, queryFn: ({ signal }) => api.estadisticasMiTienda({ signal }) })
-}
-
-export function useAltaFechaMiTienda() {
-  const invalidar = useInvalidarTodo()
-  return useMutation({
-    mutationFn: ({ link, semana }: { link: string; semana: number }) => api.altaFechaMiTienda(link, semana),
-    onSuccess: invalidar,
-  })
-}
-
-export function useSincronizarFechaMiTienda() {
-  const invalidar = useInvalidarTodo()
-  return useMutation({ mutationFn: (id: number) => api.sincronizarFechaMiTienda(id), onSuccess: invalidar })
 }
 
 export function useBorrarFechaMiTienda() {

@@ -1,7 +1,6 @@
 package com.lairen.torneo.controller;
 
 import com.lairen.torneo.config.OpenApiConfig;
-import com.lairen.torneo.dto.AltaFechaTiendaRequest;
 import com.lairen.torneo.dto.EstadisticasTiendaResponse;
 import com.lairen.torneo.dto.FechaResponse;
 import com.lairen.torneo.dto.PremiosRequest;
@@ -54,21 +53,6 @@ public class TiendaPanelController {
     @GetMapping("/fechas")
     public List<FechaResponse> fechas(@AuthenticationPrincipal Jwt usuario) {
         return panel.fechas(usuarioId(usuario));
-    }
-
-    @Operation(summary = "Alta de fecha de la tienda",
-            description = "Igual que la del admin, con la tienda del usuario. 400 si el link es inválido.")
-    @PostMapping("/fechas")
-    public ResponseEntity<FechaResponse> alta(@Valid @RequestBody AltaFechaTiendaRequest pedido,
-                                              @AuthenticationPrincipal Jwt usuario) {
-        return creada(panel.alta(usuarioId(usuario), pedido.link(), pedido.semana()));
-    }
-
-    @Operation(summary = "Re-sincronizar una fecha de la tienda", description = "403 si es de otra tienda.")
-    @PostMapping("/fechas/{id}/sync")
-    public FechaResponse sincronizar(@PathVariable long id, @AuthenticationPrincipal Jwt usuario) {
-        panel.sincronizar(usuarioId(usuario), id);
-        return fechas.resumenParaTienda(id);
     }
 
     @Operation(summary = "Cargar los premios de una fecha de la tienda",

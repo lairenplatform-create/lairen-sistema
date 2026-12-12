@@ -37,7 +37,6 @@ jobs:
           java-version: "25"
           cache: maven
 
-      # Los tests de la API real de TopDeck no corren acá (necesitan -Dtopdeck.real=true y la key)
       - name: Tests
         run: ./mvnw -B verify
 

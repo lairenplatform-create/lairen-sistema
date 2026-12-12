@@ -1,65 +1,35 @@
 package com.lairen.torneo.service;
 
-import com.lairen.torneo.client.TopDeckClient;
-import com.lairen.torneo.client.dto.TopDeckInfo;
-import com.lairen.torneo.client.dto.TopDeckTorneo;
 import com.lairen.torneo.dto.FechaResponse;
-import com.lairen.torneo.entity.EstadoFecha;
 import com.lairen.torneo.entity.Fecha;
+import com.lairen.torneo.entity.Semana;
+import com.lairen.torneo.entity.Tienda;
+import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.repository.FechaRepository;
-import com.lairen.torneo.service.sync.EstadoTopDeck;
-import com.lairen.torneo.service.sync.SincronizacionPersistencia;
-import com.lairen.torneo.service.sync.Tid;
+import com.lairen.torneo.repository.JugadorRepository;
+import com.lairen.torneo.repository.SemanaRepository;
+import com.lairen.torneo.repository.TiendaRepository;
+import com.lairen.torneo.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Alta, sincronización, fecha no jugada y borrado de fechas (RF-01 a RF-05, RF-07, RF-09).
- *
- * Las llamadas a TopDeck se hacen acá, FUERA de una transacción; lo que llega se escribe en
- * SincronizacionPersistencia, en una transacción corta.
+ * Fechas: consulta para el panel, fecha no jugada y borrado (RF-07, RF-09).
+ * El alta y la gestión de una fecha jugada (inscripción, rondas, resultados) llegan en S5 a S7.
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class FechaService {
 
-    private final TopDeckClient topdeck;
     private final FechaRepository fechas;
-    private final SincronizacionPersistencia persistencia;
-    private final TorneoProperties props;
-
-    /**
-     * Alta de una fecha pegando el link o el TID (RF-01). Valida contra TopDeck que exista, que sea
-     * de Lairen y que no esté cargada (RF-02). Si ya empezó o terminó, la sincroniza en el momento.
-     *
-     * @return id de la fecha creada
-     * @throws com.lairen.torneo.client.TorneoNoEncontradoException si TopDeck no la encuentra
-     */
-    public long alta(String linkOTid, long tiendaId, int numeroSemana, Long usuarioId) {
-        String tid = Tid.extraer(linkOTid);
-        if (fechas.existeTid(tid)) {
-            throw new DatoInvalidoException("El torneo " + tid + " ya está cargado");
-        }
-
-        TopDeckInfo info = topdeck.obtenerInfo(tid);
-        if (!props.juego().equals(info.game())) {
-            throw new DatoInvalidoException("El torneo " + tid + " no es de " + props.juego()
-                    + " (es de " + info.game() + ")");
-        }
-        return persistencia.crear(tid, tiendaId, numeroSemana, usuarioId, info, traerSiEmpezo(tid, info));
-    }
-
-    /** Sincroniza una fecha con TopDeck: la usan el sincronizador programado y el admin (RF-07). */
-    public void sincronizar(long fechaId) {
-        Fecha fecha = fechas.buscarPorId(fechaId)
-                .orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));
-        if (fecha.getEstado() == EstadoFecha.NO_JUGADA) {
-            throw new DatoInvalidoException("Una fecha no jugada no tiene torneo en TopDeck para sincronizar");
-        }
-        TopDeckInfo info = topdeck.obtenerInfo(fecha.getTid());
-        persistencia.aplicar(fechaId, info, traerSiEmpezo(fecha.getTid(), info));
-    }
+    private final TiendaRepository tiendas;
+    private final SemanaRepository semanas;
+    private final JugadorRepository jugadores;
+    private final UsuarioRepository usuarios;
 
     /** Una fecha lista para devolver en la API. */
     @Transactional(readOnly = true)
@@ -77,20 +47,47 @@ public class FechaService {
                 .orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));
     }
 
-    /** La tienda no hizo su fecha esa semana (RF-09). Devuelve el id de la fecha. */
+    /** La tienda no hizo su fecha esa semana (RF-09): vale 0 para todos. Devuelve el id de la fecha. */
     public long marcarNoJugada(long tiendaId, int numeroSemana, Long usuarioId) {
-        return persistencia.marcarNoJugada(tiendaId, numeroSemana, usuarioId);
+        Tienda tienda = tiendas.buscarPorId(tiendaId)
+                .orElseThrow(() -> new NoEncontradoException("No existe la tienda " + tiendaId));
+        Semana semana = semanaObtenerOCrear(numeroSemana);
+        verificarQueLaTiendaNoTengaFecha(semana, tienda);
+        Usuario usuario = usuarioId == null ? null : usuarios.referencia(usuarioId);
+        Fecha fecha = fechas.guardar(Fecha.noJugada(tienda, semana, usuario));
+        log.info("{} marcada como no jugada en la semana {}", tienda.getNombre(), numeroSemana);
+        return fecha.getId();
     }
 
-    /** Borra una fecha con sus resultados y partidos (RF-07). */
+    /**
+     * Borra la fecha; sus resultados, partidos y premios se borran en cascada (RF-07). Después borra
+     * los jugadores que quedaron sin ningún resultado (solo jugaban esa fecha), para que no sigan
+     * apareciendo en el buscador.
+     */
     public void borrar(long fechaId) {
-        persistencia.borrar(fechaId);
+        Fecha fecha = fechas.buscarPorId(fechaId)
+                .orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));
+        fechas.borrar(fecha);
+        fechas.flush(); // el borrado en cascada ocurre en la base: hay que enviarlo antes de mirar huérfanos
+        int jugadoresBorrados = jugadores.borrarSinResultados();
+        log.info("Fecha {} borrada ({} jugadores sin resultados borrados)", fechaId, jugadoresBorrados);
     }
 
-    /** Standings y rondas, solo si el torneo ya empezó (antes no hay nada que traer). */
-    private TopDeckTorneo traerSiEmpezo(String tid, TopDeckInfo info) {
-        return EstadoTopDeck.aEstadoFecha(info.status()) == EstadoFecha.PROXIMA
-                ? null
-                : topdeck.obtenerTorneo(tid);
+    private Semana semanaObtenerOCrear(int numero) {
+        if (numero <= 0) {
+            throw new DatoInvalidoException("El número de semana tiene que ser mayor que 0");
+        }
+        return semanas.buscarPorNumero(numero).orElseGet(() -> {
+            log.info("Semana {} creada", numero);
+            return semanas.guardar(new Semana(numero));
+        });
+    }
+
+    private void verificarQueLaTiendaNoTengaFecha(Semana semana, Tienda tienda) {
+        if (semana.getId() != null && fechas.listarPorSemana(semana.getId()).stream()
+                .anyMatch(f -> f.getTienda().equals(tienda))) {
+            throw new DatoInvalidoException("La semana " + semana.getNumero() + " ya tiene una fecha de "
+                    + tienda.getNombre());
+        }
     }
 }

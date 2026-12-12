@@ -2,7 +2,7 @@
 
 import { consulta, pedir } from './cliente'
 import type {
-  AltaFecha, CaraACara, JugadorUnido, Fecha, FechaAdmin, FechaDetalle, FiltrosFechas, FiltrosPartidos, Inscriptos, JugadorAdmin,
+  CaraACara, JugadorUnido, Fecha, FechaAdmin, FechaDetalle, FiltrosFechas, FiltrosPartidos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Semana, Tabla, Tienda,
   EstadisticasTienda, NuevoUsuarioTienda, Premio, UsuarioTienda,
 } from './tipos'
@@ -18,7 +18,6 @@ export const api = {
   fechas: (filtros: FiltrosFechas = {}, { signal }: Senal = {}) =>
     pedir<Fecha[]>(`/api/fechas${consulta(filtros)}`, { signal }),
   fecha: (id: number, { signal }: Senal = {}) => pedir<FechaDetalle>(`/api/fechas/${id}`, { signal }),
-  inscriptos: (id: number, { signal }: Senal = {}) => pedir<Inscriptos>(`/api/fechas/${id}/inscriptos`, { signal }),
   buscarJugadores: (texto: string, { signal }: Senal = {}) =>
     pedir<JugadorBusqueda[]>(`/api/jugadores${consulta({ buscar: texto.trim() })}`, { signal }),
   perfil: (id: number, { signal }: Senal = {}) => pedir<Perfil>(`/api/jugadores/${id}`, { signal }),
@@ -38,10 +37,6 @@ export const api = {
     pedir<void>(`/api/admin/semanas/${numero}`, { metodo: 'DELETE', admin: true }),
   marcarNoJugada: (semana: number, tiendaId: number) =>
     pedir<FechaAdmin>(`/api/admin/semanas/${semana}/no-jugada`, { metodo: 'POST', cuerpo: { tiendaId }, admin: true }),
-  altaFecha: (alta: AltaFecha) =>
-    pedir<FechaAdmin>('/api/admin/fechas', { metodo: 'POST', cuerpo: alta, admin: true }),
-  sincronizarFecha: (id: number) =>
-    pedir<FechaAdmin>(`/api/admin/fechas/${id}/sync`, { metodo: 'POST', admin: true }),
   borrarFecha: (id: number) => pedir<void>(`/api/admin/fechas/${id}`, { metodo: 'DELETE', admin: true }),
   guardarPremios: (id: number, premios: Premio[]) =>
     pedir<Premio[]>(`/api/admin/fechas/${id}/premios`, { metodo: 'POST', cuerpo: { premios }, admin: true }),
@@ -60,10 +55,6 @@ export const api = {
 
   // ------------------------------------------------- panel de una tienda
   fechasDeMiTienda: ({ signal }: Senal = {}) => pedir<FechaAdmin[]>('/api/tienda/fechas', { admin: true, signal }),
-  altaFechaMiTienda: (link: string, semana: number) =>
-    pedir<FechaAdmin>('/api/tienda/fechas', { metodo: 'POST', cuerpo: { link, semana }, admin: true }),
-  sincronizarFechaMiTienda: (id: number) =>
-    pedir<FechaAdmin>(`/api/tienda/fechas/${id}/sync`, { metodo: 'POST', admin: true }),
   borrarFechaMiTienda: (id: number) => pedir<void>(`/api/tienda/fechas/${id}`, { metodo: 'DELETE', admin: true }),
   guardarPremiosMiTienda: (id: number, premios: Premio[]) =>
     pedir<Premio[]>(`/api/tienda/fechas/${id}/premios`, { metodo: 'POST', cuerpo: { premios }, admin: true }),

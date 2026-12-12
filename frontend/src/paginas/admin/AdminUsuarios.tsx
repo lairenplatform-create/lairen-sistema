@@ -18,7 +18,7 @@ export function AdminUsuarios() {
   return (
     <div className="flex flex-col gap-space-lg max-w-5xl">
       <CabeceraAdmin titulo="Usuarios de tienda"
-        descripcion="Cada tienda puede tener su usuario para cargar, sincronizar y borrar sus propias fechas, marcar las que no se jugaron y ver sus estadísticas. Entran por el mismo login del panel." />
+        descripcion="Cada tienda puede tener su usuario para manejar sus propias fechas, marcar las que no se jugaron y ver sus estadísticas. Entran por el mismo login del panel." />
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-space-lg items-start">
         <div className="lg:col-span-2"><FormCrear avisar={setResultado} /></div>

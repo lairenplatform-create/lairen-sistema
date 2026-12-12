@@ -43,9 +43,4 @@ public class JugadorRepository extends RepositorioBase<Jugador> {
                                           where p.jugadorA = j or p.jugadorB = j or p.ganador = j)""")
                 .executeUpdate();
     }
-
-    public Optional<Jugador> buscarPorTopdeckId(String topdeckId) {
-        return primero(em.createQuery("from Jugador j where j.topdeckId = :topdeckId", Jugador.class)
-                .setParameter("topdeckId", topdeckId));
-    }
 }
