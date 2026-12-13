@@ -5,6 +5,12 @@ import {
   AdminFechas, AdminJugadores, AdminSemanas, AdminUsuarios, TiendaEstadisticas, TiendaFechas, TiendaJueces, TiendaSemanas,
 } from './paginas/admin/secciones'
 import { Login } from './paginas/admin/Login'
+import { Confirmar } from './paginas/cuenta/Confirmar'
+import { Entrar } from './paginas/cuenta/Entrar'
+import { MiCuenta } from './paginas/cuenta/MiCuenta'
+import { NuevaClave } from './paginas/cuenta/NuevaClave'
+import { OlvideClave } from './paginas/cuenta/OlvideClave'
+import { Registro } from './paginas/cuenta/Registro'
 import { ErrorDeRuta, NoEncontrada } from './paginas/Errores'
 import { Inicio } from './paginas/Inicio'
 import { EnVivo } from './paginas/EnVivo'
@@ -22,6 +28,7 @@ import { TablaTienda } from './paginas/TablaTienda'
  *   3 En vivo                      /en-vivo             7 Panel admin   /admin/*
  *     Fechas (listado y detalle)   /fechas, /fechas/:id
  *   4 Buscador                     /buscar?q=
+ *     Cuenta de jugador            /entrar, /registro, /cuenta, /cuenta/confirmar, /cuenta/olvide, /cuenta/nueva-clave
  */
 export const rutas: RouteObject[] = [
   {
@@ -36,6 +43,12 @@ export const rutas: RouteObject[] = [
       { path: 'buscar', element: <Buscar /> },
       { path: 'jugadores/:jugadorId', element: <Perfil /> },
       { path: 'jugadores/:jugadorId/vs/:rivalId', element: <CaraACara /> },
+      { path: 'entrar', element: <Entrar /> },
+      { path: 'registro', element: <Registro /> },
+      { path: 'cuenta', element: <MiCuenta /> },
+      { path: 'cuenta/confirmar', element: <Confirmar /> },
+      { path: 'cuenta/olvide', element: <OlvideClave /> },
+      { path: 'cuenta/nueva-clave', element: <NuevaClave /> },
       { path: '*', element: <NoEncontrada /> },
     ],
   },

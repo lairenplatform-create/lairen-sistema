@@ -28,15 +28,16 @@ public class AuthController {
 
     private final AuthService auth;
 
-    @Operation(summary = "Login del panel (admin o tienda)",
-            description = "Devuelve un JWT y el rol: un admin usa /api/admin/**; un usuario de tienda, /api/tienda/**. "
-                    + "401 si el usuario o la contraseña son incorrectos; 429 si hubo demasiados intentos "
-                    + "(desde esa IP o contra ese usuario).")
+    @Operation(summary = "Login (admin, tienda, juez o jugador)",
+            description = "Con el nombre de usuario o el email. Devuelve un JWT y el rol: un admin usa /api/admin/**; "
+                    + "una tienda o su juez, /api/tienda/**; un jugador, /api/cuenta/**. "
+                    + "401 si el usuario o la contraseña son incorrectos; 403 si está desactivado, si es un juez que "
+                    + "no es el activo o si es un jugador sin el email confirmado (codigo EMAIL_SIN_CONFIRMAR); "
+                    + "429 si hubo demasiados intentos (desde esa IP o contra ese usuario).")
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest pedido, HttpServletRequest request) {
         Token token = auth.login(pedido.username(), pedido.password(), IpCliente.de(request));
-        return new LoginResponse(token.valor(), "Bearer", token.expiraEn(), token.rol(),
-                token.tiendaId() == null ? null : new LoginResponse.TiendaRef(token.tiendaId(), token.tiendaNombre()));
+        return LoginResponse.de(token);
     }
 
     @Operation(summary = "Cerrar la sesión (Salir)",

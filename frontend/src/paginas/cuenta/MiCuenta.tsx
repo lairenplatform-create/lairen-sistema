@@ -1,0 +1,105 @@
+// Mi cuenta (jugador): sus datos, link a su perfil, cambiar la contraseña y salir.
+
+import { useState, type FormEvent } from 'react'
+import { Link, Navigate, useLocation } from 'react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { api } from '../../api/endpoints'
+import { useCambiarMiClave, useMiCuenta } from '../../api/consultas'
+import { cerrarSesion } from '../../api/sesion'
+import { useSesion } from '../../api/useSesion'
+import { INICIO_PANEL } from '../../layout/panel'
+import { useTitulo } from '../../layout/useTitulo'
+import { Cargando, MensajeError } from '../../ui/Estados'
+import { Icono } from '../../ui/Icono'
+import { AvisoOk, BotonCuenta, CampoClave, ErrorFormulario, PantallaCuenta } from './piezas'
+import { problemaClave } from './validar'
+
+export function MiCuenta() {
+  useTitulo('Mi cuenta')
+  const sesion = useSesion()
+  const estado = useLocation().state as { bienvenida?: boolean; claveCambiada?: boolean } | null
+  if (!sesion) return <Navigate to="/entrar" replace state={{ volverA: '/cuenta' }} />
+  if (sesion.rol !== 'JUGADOR') return <Navigate to={INICIO_PANEL[sesion.rol]} replace />
+  return <Datos bienvenida={!!estado?.bienvenida} claveCambiada={!!estado?.claveCambiada} />
+}
+
+function Datos({ bienvenida, claveCambiada }: { bienvenida: boolean; claveCambiada: boolean }) {
+  const qc = useQueryClient()
+  const cuenta = useMiCuenta()
+  const salir = () => {
+    api.logout().catch(() => {})
+    cerrarSesion()
+    qc.clear()
+  }
+
+  return (
+    <PantallaCuenta titulo="Mi cuenta">
+      {bienvenida && <AvisoOk>¡Listo! Tu cuenta quedó confirmada.</AvisoOk>}
+      {claveCambiada && <AvisoOk>Contraseña cambiada. Las otras sesiones se cerraron.</AvisoOk>}
+      {cuenta.isPending ? (
+        <Cargando />
+      ) : cuenta.isError ? (
+        <MensajeError error={cuenta.error} reintentar={() => void cuenta.refetch()} />
+      ) : (
+        <dl className="grid grid-cols-[auto_1fr] gap-x-space-md gap-y-2 font-body-md text-body-md">
+          <dt className="text-outline">Nombre</dt><dd className="text-on-surface">{cuenta.data.nombre}</dd>
+          <dt className="text-outline">Usuario</dt><dd className="text-on-surface">{cuenta.data.username}</dd>
+          <dt className="text-outline">Email</dt><dd className="text-on-surface break-all">{cuenta.data.email}</dd>
+        </dl>
+      )}
+      {cuenta.data?.jugadorId && (
+        <Link to={`/jugadores/${cuenta.data.jugadorId}`} className="flex items-center gap-2 font-body-md text-body-md text-secondary hover:underline">
+          <Icono nombre="person" className="text-[20px]" /> Ver mi perfil y mis resultados
+        </Link>
+      )}
+      <CambiarClave />
+      <BotonCuenta type="button" icono="logout" onClick={salir}>Salir</BotonCuenta>
+    </PantallaCuenta>
+  )
+}
+
+function CambiarClave() {
+  const cambiar = useCambiarMiClave()
+  const [abierto, setAbierto] = useState(false)
+  const [actual, setActual] = useState('')
+  const [nueva, setNueva] = useState('')
+  const [intento, setIntento] = useState(false)
+
+  if (!abierto) {
+    return (
+      <div className="flex flex-col gap-space-sm">
+        {cambiar.isSuccess && <AvisoOk>Contraseña cambiada. Las otras sesiones se cerraron.</AvisoOk>}
+        <button type="button" onClick={() => { cambiar.reset(); setAbierto(true) }}
+          className="self-start flex items-center gap-2 font-body-md text-body-md text-secondary hover:underline">
+          <Icono nombre="key" className="text-[20px]" /> Cambiar la contraseña
+        </button>
+      </div>
+    )
+  }
+  const enviar = (e: FormEvent) => {
+    e.preventDefault()
+    setIntento(true)
+    if (problemaClave(nueva) || !actual) return
+    cambiar.mutate({ actual, nueva }, {
+      onSuccess: () => {
+        setAbierto(false)
+        setActual('')
+        setNueva('')
+        setIntento(false)
+      },
+    })
+  }
+  return (
+    <form onSubmit={enviar} noValidate aria-label="Cambiar la contraseña" className="flex flex-col gap-space-md border-t border-surface-container pt-space-md">
+      <CampoClave etiqueta="Contraseña actual" valor={actual} cambiar={setActual} autoComplete="current-password" />
+      <CampoClave etiqueta="Contraseña nueva" valor={nueva} cambiar={setNueva} autoComplete="new-password"
+        ayuda="Mínimo 8 caracteres, con letras y números." error={intento ? problemaClave(nueva) ?? undefined : undefined} />
+      <ErrorFormulario error={cambiar.error} />
+      <div className="flex gap-space-sm">
+        <BotonCuenta icono="save" ocupado={cambiar.isPending}>Guardar</BotonCuenta>
+        <button type="button" onClick={() => setAbierto(false)}
+          className="px-4 font-label-md text-label-md uppercase text-on-surface-variant hover:text-on-surface">Cancelar</button>
+      </div>
+    </form>
+  )
+}

@@ -7,6 +7,8 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
+import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -15,7 +17,7 @@ import lombok.Setter;
 /**
  * Usuario. Los admins (hasta 2) se crean al arrancar desde las variables de entorno (T7). Los de tienda
  * (uno por tienda) los crea un script SQL o un admin, y los jueces un admin (V10).
- * Las cuentas de jugador llegan en S3.
+ * Los jugadores se registran solos con email y contraseña, y entran recién al confirmar el email (V11).
  */
 @Entity
 @Getter
@@ -41,6 +43,23 @@ public class Usuario extends EntidadBase {
     /** Nombre completo (obligatorio para los jueces). */
     @Column(length = 120)
     private String nombre;
+
+    /** Email de un jugador (en minúsculas). Los demás usuarios no tienen. */
+    @Column(length = 254)
+    private String email;
+
+    /** Un jugador no puede entrar hasta confirmar su email con el link del mail. */
+    @Column(name = "email_confirmado", nullable = false)
+    private boolean emailConfirmado;
+
+    /** El jugador de las tablas de esta cuenta: se crea al confirmar el email. */
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "jugador_id")
+    private Jugador jugador;
+
+    @Setter(AccessLevel.NONE)
+    @Column(name = "creado_en", nullable = false, updatable = false)
+    private Instant creadoEn = Instant.now();
 
     /** Un usuario desactivado no puede entrar; no se borra nada. */
     @Column(nullable = false)
@@ -77,6 +96,15 @@ public class Usuario extends EntidadBase {
         return u;
     }
 
+    /** Una cuenta de jugador, sin confirmar todavía. */
+    public static Usuario jugador(String username, String passwordHash, String nombre, String email) {
+        Usuario u = new Usuario(username, passwordHash);
+        u.rol = RolUsuario.JUGADOR;
+        u.nombre = nombre;
+        u.email = email;
+        return u;
+    }
+
     public boolean esAdmin() {
         return rol == RolUsuario.ADMIN;
     }
@@ -85,12 +113,21 @@ public class Usuario extends EntidadBase {
         return rol == RolUsuario.JUEZ;
     }
 
+    public boolean esJugador() {
+        return rol == RolUsuario.JUGADOR;
+    }
+
+    /** Un jugador que todavía no confirmó su email. */
+    public boolean faltaConfirmarEmail() {
+        return esJugador() && !emailConfirmado;
+    }
+
     /**
-     * Si puede entrar: tiene que estar activo y, si es juez, ser el juez activo de su tienda.
-     * La tienda tiene que venir cargada (si es juez).
+     * Si puede entrar: tiene que estar activo; si es juez, ser el juez activo de su tienda; y si es
+     * jugador, haber confirmado su email. La tienda tiene que venir cargada (si es juez).
      */
     public boolean puedeEntrar() {
-        if (!activo) {
+        if (!activo || faltaConfirmarEmail()) {
             return false;
         }
         return !esJuez() || (tienda.getJuezActivo() != null && tienda.getJuezActivo().getId().equals(getId()));

@@ -29,11 +29,12 @@ const SECCIONES_SOLO_TIENDA = [
   { ruta: '/admin/tienda/jueces', etiqueta: 'Jueces', icono: 'gavel', ayuda: 'Quién arbitra' },
 ]
 
-/** Solo deja pasar con sesión (admin o tienda); si no, manda al login y vuelve después. */
+/** Solo deja pasar con sesión del panel (admin, tienda o juez); si no, manda al login y vuelve después. */
 export function RutaProtegida() {
   const sesion = useSesion()
   const { pathname } = useLocation()
   if (!sesion) return <Navigate to="/admin/login" replace state={{ volverA: pathname }} />
+  if (sesion.rol === 'JUGADOR') return <Navigate to={INICIO_PANEL.JUGADOR} replace />
   return <LayoutAdmin />
 }
 

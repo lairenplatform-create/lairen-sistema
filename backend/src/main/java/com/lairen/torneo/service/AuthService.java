@@ -8,13 +8,14 @@ import com.lairen.torneo.repository.TokenRevocadoRepository;
 import com.lairen.torneo.security.LimitadorPorClave;
 import com.lairen.torneo.security.LimitesProperties;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.Optional;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Login y logout del panel (admins y usuarios de tienda).
+ * Login y logout de todos: admins, tiendas, jueces y jugadores (estos, con usuario o email).
  *
  * Contra la fuerza bruta hay tres límites (seguridad.limites en application.yml):
  * - por IP: cuántos intentos puede hacer una misma IP;
@@ -68,22 +69,27 @@ public class AuthService {
             throw new DemasiadosIntentosException("Demasiados intentos de login. Probá de nuevo en un minuto.",
                     limites.loginPorIp().ventana());
         }
+        // el mismo usuario o email con otras mayúsculas cuenta como el mismo para el límite
+        String clave = username.trim().toLowerCase(Locale.ROOT);
         // se mira antes de comparar la clave: con el usuario bloqueado ni la correcta entra hasta que pase la espera
-        if (fallosPorUsuario.agotado(username)) {
+        if (fallosPorUsuario.agotado(clave)) {
             throw new DemasiadosIntentosException("Demasiados intentos fallidos con ese usuario. "
                     + "Probá de nuevo en unos minutos.", limites.fallosPorUsuario().ventana());
         }
 
-        Optional<Usuario> usuario = usuarios.buscarPorUsername(username);
+        Optional<Usuario> usuario = usuarios.buscarParaLogin(username.trim());
         // se compara siempre, exista o no el usuario, para no revelar cuáles existen por el tiempo de respuesta
         String hash = usuario.map(Usuario::getPasswordHash).orElse(hashDeRelleno);
         boolean coincide = encoder.matches(password, hash);
         if (usuario.isEmpty() || !coincide) {
-            fallosPorUsuario.registrar(username);
+            fallosPorUsuario.registrar(clave);
             throw new CredencialesInvalidasException();
         }
-        fallosPorUsuario.olvidar(username);
+        fallosPorUsuario.olvidar(clave);
         // la clave es correcta: recién ahora se dice por qué no puede entrar (no revela usuarios a quien no la sabe)
+        if (usuario.get().faltaConfirmarEmail()) {
+            throw new EmailSinConfirmarException(usuario.get().getEmail());
+        }
         if (!usuario.get().puedeEntrar()) {
             throw new SinPermisoException(usuario.get().isActivo()
                     ? "No sos el juez activo de " + usuario.get().getTienda().getNombre()

@@ -14,15 +14,23 @@ export class ApiError extends Error {
   readonly errores: Record<string, string>
   /** Segundos a esperar (429). */
   readonly reintentarEn: number | null
+  /** El ProblemDetail completo, para los errores con datos extra (codigo, email). */
+  readonly problema: ProblemDetail
 
   constructor(status: number, titulo: string, detalle: string, errores: Record<string, string> = {},
-              reintentarEn: number | null = null) {
+              reintentarEn: number | null = null, problema: ProblemDetail = {}) {
     super(detalle)
     this.name = 'ApiError'
     this.status = status
     this.titulo = titulo
     this.errores = errores
     this.reintentarEn = reintentarEn
+    this.problema = problema
+  }
+
+  /** Por ejemplo EMAIL_SIN_CONFIRMAR. */
+  get codigo() {
+    return this.problema.codigo ?? null
   }
 
   get sinConexion() {
@@ -35,7 +43,7 @@ type Metodo = 'GET' | 'POST' | 'DELETE'
 interface Opciones {
   metodo?: Metodo
   cuerpo?: unknown
-  /** Manda el JWT del admin; si el back responde 401, cierra la sesión. */
+  /** Manda el JWT de la sesión; si el back responde 401, cierra la sesión. */
   admin?: boolean
   signal?: AbortSignal
 }
@@ -95,6 +103,7 @@ async function aError(respuesta: Response): Promise<ApiError> {
     problema.detail ?? 'Ocurrió un error inesperado.',
     problema.errores ?? {},
     Number.isFinite(reintentar) && reintentar > 0 ? reintentar : null,
+    problema,
   )
 }
 

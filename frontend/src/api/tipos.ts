@@ -204,15 +204,22 @@ export interface CaraACara {
 
 // ----------------------------------------------------------------- admin
 
-/** ADMIN: todo el panel. TIENDA: las fechas de su tienda y elegir su juez. JUEZ: las fechas de su tienda. */
-export type Rol = 'ADMIN' | 'TIENDA' | 'JUEZ'
+/**
+ * ADMIN: todo el panel. TIENDA: las fechas de su tienda y elegir su juez. JUEZ: las fechas de su tienda.
+ * JUGADOR: su cuenta (sin panel).
+ */
+export type Rol = 'ADMIN' | 'TIENDA' | 'JUEZ' | 'JUGADOR'
 
 export interface LoginRespuesta {
   token: string
   tipo: 'Bearer'
   expiraEn: Instante
   rol: Rol
-  /** La tienda del usuario (tienda o juez); null si es admin. */
+  /** Nombre de usuario. */
+  usuario?: string
+  /** Nombre completo (jueces y jugadores). */
+  nombre?: string | null
+  /** La tienda del usuario (tienda o juez); null si es admin o jugador. */
   tienda: { id: number; nombre: string } | null
 }
 
@@ -304,4 +311,27 @@ export interface ProblemDetail {
   instance?: string
   /** Errores por campo cuando falla la validación (400). */
   errores?: Record<string, string>
+  /** Código de algunos errores, por ejemplo EMAIL_SIN_CONFIRMAR (403 del login). */
+  codigo?: string
+  /** Con EMAIL_SIN_CONFIRMAR: el email de la cuenta. */
+  email?: string
+}
+
+// ------------------------------------------------------------ cuenta de jugador
+
+export interface NuevaCuenta {
+  nombre: string
+  username: string
+  email: string
+  password: string
+}
+
+/** La cuenta del jugador logueado. */
+export interface Cuenta {
+  id: number
+  username: string
+  nombre: string
+  email: string
+  /** Su jugador de las tablas (para ir a su perfil). */
+  jugadorId: number | null
 }

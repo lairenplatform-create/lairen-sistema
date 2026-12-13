@@ -40,6 +40,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/cuenta/registro", "/api/cuenta/confirmar",
+                                "/api/cuenta/reenviar-confirmacion", "/api/cuenta/olvide-clave",
+                                "/api/cuenta/nueva-clave").permitAll()
+                        .requestMatchers("/api/cuenta", "/api/cuenta/**").hasRole(TokenService.ROL_JUGADOR)
                         .requestMatchers("/api/admin/**").hasRole(TokenService.ROL_ADMIN)
                         .requestMatchers(HttpMethod.POST, "/api/tienda/juez").hasRole(TokenService.ROL_TIENDA)
                         .requestMatchers("/api/tienda/**").hasAnyRole(TokenService.ROL_TIENDA, TokenService.ROL_JUEZ)

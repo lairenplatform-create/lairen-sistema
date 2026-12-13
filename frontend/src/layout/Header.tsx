@@ -4,6 +4,8 @@
 import { Fragment, useState, type FormEvent } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { useFechasEnCurso } from '../api/consultas'
+import { useSesion } from '../api/useSesion'
+import { INICIO_PANEL } from './panel'
 import { Icono } from '../ui/Icono'
 import { MenuTiendas } from './MenuTiendas'
 import { SECCIONES, TEMPORADA } from './navegacion'
@@ -37,8 +39,9 @@ function Marca({ centrada = false }: { centrada?: boolean }) {
 /** Mobile: solo el título, centrado. El buscador está en la barra inferior. */
 function HeaderMobile() {
   return (
-    <div className="md:hidden h-16 px-margin flex items-center justify-center">
+    <div className="md:hidden h-16 px-margin flex items-center justify-center relative">
       <Marca centrada />
+      <div className="absolute right-margin top-1/2 -translate-y-1/2"><BotonSesion compacto /></div>
     </div>
   )
 }
@@ -68,7 +71,23 @@ function HeaderDesktop() {
           </Fragment>
         ))}
       </nav>
+      <BotonSesion />
     </div>
+  )
+}
+
+/** "Entrar" sin sesión; con sesión, el nombre (jugador: su cuenta; tienda, juez o admin: su panel). */
+function BotonSesion({ compacto = false }: { compacto?: boolean }) {
+  const sesion = useSesion()
+  const destino = sesion ? INICIO_PANEL[sesion.rol] : '/entrar'
+  const texto = !sesion ? 'Entrar' : sesion.rol === 'JUGADOR' ? sesion.usuario ?? 'Mi cuenta' : 'Panel'
+  const etiqueta = !sesion ? 'Entrar' : sesion.rol === 'JUGADOR' ? 'Mi cuenta' : 'Ir al panel'
+  return (
+    <Link to={destino} aria-label={compacto || sesion ? etiqueta : undefined} title={etiqueta}
+      className="flex items-center gap-1.5 font-label-md text-label-md uppercase tracking-wider text-on-surface-variant hover:text-primary transition-colors min-w-max">
+      <Icono nombre={sesion ? 'account_circle' : 'login'} className={compacto ? 'text-[26px]' : 'text-[20px]'} />
+      {!compacto && <span className="max-w-[10rem] truncate">{texto}</span>}
+    </Link>
   )
 }
 

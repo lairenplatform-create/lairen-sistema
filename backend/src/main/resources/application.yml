@@ -51,10 +51,17 @@ torneo:
   # Por defecto, el servidor de desarrollo de Vite.
   front-url: ${FRONT_URL:http://localhost:5173}
 
+# Mails de la cuenta del jugador (S3), con la API de Resend. Sin RESEND_API_KEY se escriben en el log.
+mail:
+  remitente: ${MAIL_REMITENTE:Torneo Entretienda <onboarding@resend.dev>}
+  resend-api-key: ${RESEND_API_KEY:}
+  resend-url: https://api.resend.com
+  timeout: 10s
+
 seguridad:
   jwt:
     secreto: ${JWT_SECRET:}                # obligatorio, mínimo 32 caracteres: sin él la app no arranca
-    duracion: ${JWT_DURACION:8h}           # después hay que volver a entrar; "Salir" corta la sesión antes
+    duracion: ${JWT_DURACION:30d}          # después hay que volver a entrar; "Salir" o cambiar la clave la cortan antes
   # Contra la fuerza bruta y el abuso (ver AuthService y FiltroLimiteApi). Se cuentan por ventanas fijas.
   limites:
     login-por-ip:          # intentos de login desde una misma IP
@@ -69,6 +76,12 @@ seguridad:
     api-por-ip:            # pedidos a /api/** desde una misma IP (holgado: el wifi de una tienda la comparte)
       cantidad: 300
       ventana: 1m
+    mails-por-ip:          # registros, reenvíos y "olvidé mi contraseña" desde una misma IP (holgado: el wifi de la tienda)
+      cantidad: 30
+      ventana: 15m
+    mails-por-email:       # mails de cuenta a un mismo email
+      cantidad: 5
+      ventana: 1h
   # Admins creados (o con la contraseña actualizada) en cada arranque. Si faltan variables, se saltean.
   admins:
     - usuario: ${ADMIN1_USER:}

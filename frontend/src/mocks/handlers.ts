@@ -3,8 +3,8 @@
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
 import type {
-  EstadisticasTienda, EstadoFecha, Fecha, FechaAdmin, Jueces, JugadorUnido, NuevoUsuario, Premio,
-  UsuarioPanel,
+  Cuenta, EstadisticasTienda, EstadoFecha, Fecha, FechaAdmin, Jueces, JugadorUnido, LoginRespuesta, NuevaCuenta,
+  NuevoUsuario, Premio, UsuarioPanel,
 } from '../api/tipos'
 import { detalleDeFecha, FECHAS, NOMBRES, TABLA_GENERAL, TABLAS_TIENDA, TIENDAS } from './datos'
 import { buscarJugadores, caraACara, existeJugador, partidosDe, perfilDe } from './jugadores'
@@ -114,7 +114,21 @@ export const JUECES_DE_EJEMPLO: Jueces = {
   ],
 }
 
-/** En el mock, "antigua" es la tienda y "martin" su juez; cualquier otro, admin. */
+/** La cuenta del jugador del mock ("juanp"). */
+export const CUENTA_DE_EJEMPLO: Cuenta = { id: 30, username: 'juanp', nombre: 'Juan Pérez', email: 'juan@mail.com', jugadorId: 1 }
+
+/** Los links de los mails del mock: este código sirve; cualquier otro, no. */
+export const CODIGO_VALIDO = 'codigo-bueno'
+
+const sesionDeJugador = (): LoginRespuesta => ({
+  token: 'token-de-jugador', tipo: 'Bearer', expiraEn: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+  rol: 'JUGADOR', usuario: CUENTA_DE_EJEMPLO.username, nombre: CUENTA_DE_EJEMPLO.nombre, tienda: null,
+})
+
+/**
+ * En el mock, "antigua" es la tienda y "martin" su juez; "juanp" (o juan@mail.com) un jugador y
+ * "sinconfirmar" un jugador que no confirmó el email; cualquier otro, admin.
+ */
 export const TIENDA_DEL_MOCK = { id: 2, nombre: 'Antigua' }
 
 export const ESTADISTICAS_DE_EJEMPLO: EstadisticasTienda = {
@@ -213,6 +227,13 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       if (password === 'mala') {
         return HttpResponse.json({ title: 'No autorizado', status: 401, detail: 'Usuario o contraseña incorrectos' }, { status: 401 })
       }
+      if (username === 'sinconfirmar') {
+        return HttpResponse.json({
+          title: 'Email sin confirmar', status: 403, codigo: 'EMAIL_SIN_CONFIRMAR', email: 'sin@mail.com',
+          detail: 'Todavía no confirmaste tu email. Buscá el mail que te mandamos a sin@mail.com (fijate en spam) o pedí que te lo reenviemos.',
+        }, { status: 403 })
+      }
+      if (username === CUENTA_DE_EJEMPLO.username || username === CUENTA_DE_EJEMPLO.email) return HttpResponse.json(sesionDeJugador())
       const rol = username === 'antigua' ? 'TIENDA' : username === 'martin' ? 'JUEZ' : 'ADMIN'
       return HttpResponse.json({
         token: 'token-de-ejemplo', tipo: 'Bearer', expiraEn: new Date(Date.now() + 12 * 3_600_000).toISOString(),
@@ -220,6 +241,7 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       })
     }),
     http.post(url('/api/auth/logout'), () => new HttpResponse(null, { status: 204 })),
+    ...handlersCuenta(esperar),
     http.delete(url('/api/admin/fechas/:id'), async ({ params, request }) => {
       await esperar()
       const falta = sinToken(request)
@@ -344,6 +366,56 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       if (falta) return falta
       const id = Number(params.id)
       return HttpResponse.json({ id, nombre: NOMBRES[id - 1], unidoAId: null })
+    }),
+  ]
+}
+
+// ---------------------------------------------------------- cuenta de jugador
+
+function handlersCuenta(esperar: () => Promise<void> | undefined) {
+  const linkMalo = (detail: string) => invalido(detail)
+  return [
+    http.post(url('/api/cuenta/registro'), async ({ request }) => {
+      await esperar()
+      const nueva = (await request.json()) as NuevaCuenta
+      if (nueva.username.toLowerCase() === CUENTA_DE_EJEMPLO.username) {
+        return invalido(`El usuario ${nueva.username} ya está en uso. Probá con otro.`)
+      }
+      if (nueva.email.toLowerCase() === CUENTA_DE_EJEMPLO.email) {
+        return invalido('Ya hay una cuenta con ese email. Entrá con él o recuperá la contraseña.')
+      }
+      return HttpResponse.json({ email: nueva.email.toLowerCase() }, { status: 201 })
+    }),
+    http.post(url('/api/cuenta/confirmar'), async ({ request }) => {
+      await esperar()
+      const { codigo } = (await request.json()) as { codigo: string }
+      return codigo === CODIGO_VALIDO ? HttpResponse.json(sesionDeJugador())
+        : linkMalo('El link para confirmar no sirve: ya se usó, venció o pediste otro más nuevo. Si ya confirmaste, entrá con tu usuario; si no, pedí que te lo reenviemos.')
+    }),
+    http.post(url('/api/cuenta/reenviar-confirmacion'), async () => {
+      await esperar()
+      return new HttpResponse(null, { status: 202 })
+    }),
+    http.post(url('/api/cuenta/olvide-clave'), async () => {
+      await esperar()
+      return new HttpResponse(null, { status: 202 })
+    }),
+    http.post(url('/api/cuenta/nueva-clave'), async ({ request }) => {
+      await esperar()
+      const { codigo } = (await request.json()) as { codigo: string }
+      return codigo === CODIGO_VALIDO ? HttpResponse.json(sesionDeJugador())
+        : linkMalo('El link para cambiar la contraseña no sirve: ya se usó, venció o pediste otro más nuevo. Pedí uno nuevo.')
+    }),
+    http.get(url('/api/cuenta'), async ({ request }) => {
+      await esperar()
+      return sinToken(request) ?? HttpResponse.json(CUENTA_DE_EJEMPLO)
+    }),
+    http.post(url('/api/cuenta/clave'), async ({ request }) => {
+      await esperar()
+      const falta = sinToken(request)
+      if (falta) return falta
+      const { actual } = (await request.json()) as { actual: string }
+      return actual === 'mala' ? invalido('La contraseña actual no es correcta') : HttpResponse.json(sesionDeJugador())
     }),
   ]
 }

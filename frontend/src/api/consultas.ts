@@ -4,7 +4,7 @@ import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } 
 import { ApiError } from './cliente'
 import { api } from './endpoints'
 import { guardarSesion } from './sesion'
-import type { FiltrosFechas, FiltrosPartidos, NuevoUsuario, Premio, Reemplazo } from './tipos'
+import type { FiltrosFechas, FiltrosPartidos, NuevaCuenta, NuevoUsuario, Premio, Reemplazo } from './tipos'
 
 /** Cada cuánto se refresca lo que está en vivo. */
 export const REFRESCO_EN_VIVO_MS = 60_000
@@ -43,6 +43,7 @@ export const claves = {
   unidos: ['jugadores', 'unidos'] as const,
   usuarios: ['usuarios'] as const,
   misJueces: ['usuarios', 'misJueces'] as const,
+  miCuenta: ['miCuenta'] as const,
   miTiendaFechas: ['mi-tienda', 'fechas'] as const,
   miTiendaEstadisticas: ['mi-tienda', 'estadisticas'] as const,
 }
@@ -278,5 +279,44 @@ export function useElegirMiJuez() {
   return useMutation({
     mutationFn: (juezId: number | null) => api.elegirMiJuez(juezId),
     onSuccess: (jueces) => qc.setQueryData(claves.misJueces, jueces),
+  })
+}
+
+// ------------------------------------------------------- cuenta de jugador
+
+export function useRegistrar() {
+  return useMutation({ mutationFn: (nueva: NuevaCuenta) => api.registrar(nueva) })
+}
+
+/** Confirma el email con el código del link y deja la sesión iniciada. */
+export function useConfirmarCuenta() {
+  return useMutation({ mutationFn: (codigo: string) => api.confirmarCuenta(codigo), onSuccess: guardarSesion })
+}
+
+export function useReenviarConfirmacion() {
+  return useMutation({ mutationFn: (email: string) => api.reenviarConfirmacion(email) })
+}
+
+export function useOlvideClave() {
+  return useMutation({ mutationFn: (email: string) => api.olvideClave(email) })
+}
+
+/** Elige la contraseña nueva con el código del link y deja la sesión iniciada. */
+export function useNuevaClave() {
+  return useMutation({
+    mutationFn: ({ codigo, password }: { codigo: string; password: string }) => api.nuevaClave(codigo, password),
+    onSuccess: guardarSesion,
+  })
+}
+
+export function useMiCuenta() {
+  return useQuery({ queryKey: claves.miCuenta, queryFn: ({ signal }) => api.miCuenta({ signal }) })
+}
+
+/** Cambia la contraseña: las otras sesiones se cierran y esta sigue con el token nuevo. */
+export function useCambiarMiClave() {
+  return useMutation({
+    mutationFn: ({ actual, nueva }: { actual: string; nueva: string }) => api.cambiarMiClave(actual, nueva),
+    onSuccess: guardarSesion,
   })
 }

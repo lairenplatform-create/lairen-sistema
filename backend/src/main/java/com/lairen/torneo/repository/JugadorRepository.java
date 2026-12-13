@@ -29,7 +29,8 @@ public class JugadorRepository extends RepositorioBase<Jugador> {
     /**
      * Borra los jugadores que ya no aparecen en ningún resultado ni partido (por ejemplo, porque se
      * borró la única fecha que jugaron). No toca a los que participan de un merge (unidos a otro, o
-     * con cuentas unidas a ellos): así, si la fecha se vuelve a cargar, la unión sigue en pie.
+     * con cuentas unidas a ellos) ni a los que son de una cuenta de jugador: así, si la fecha se vuelve
+     * a cargar, la unión sigue en pie.
      *
      * @return cuántos se borraron
      */
@@ -38,6 +39,7 @@ public class JugadorRepository extends RepositorioBase<Jugador> {
                         delete from Jugador j
                         where j.unidoA is null
                           and not exists (select 1 from Jugador u where u.unidoA = j)
+                          and not exists (select 1 from Usuario c where c.jugador = j)
                           and not exists (select 1 from ResultadoFecha r where r.jugador = j)
                           and not exists (select 1 from Partido p
                                           where p.jugadorA = j or p.jugadorB = j or p.ganador = j)""")

@@ -13,10 +13,33 @@ public class UsuarioRepository extends RepositorioBase<Usuario> {
         super(Usuario.class);
     }
 
-    /** Con su tienda ya cargada (si es de tienda). */
+    /** Sin importar mayúsculas ("Juan" y "juan" son el mismo usuario), con su tienda ya cargada. */
     public Optional<Usuario> buscarPorUsername(String username) {
-        return primero(em.createQuery("from Usuario u left join fetch u.tienda where u.username = :username", Usuario.class)
+        return primero(em.createQuery(
+                        "from Usuario u left join fetch u.tienda where lower(u.username) = lower(:username)", Usuario.class)
                 .setParameter("username", username));
+    }
+
+    /** Sin importar mayúsculas. */
+    public Optional<Usuario> buscarPorEmail(String email) {
+        return primero(em.createQuery("from Usuario u where lower(u.email) = lower(:email)", Usuario.class)
+                .setParameter("email", email));
+    }
+
+    /** Para el login: por email si tiene "@", si no por nombre de usuario. Con su tienda cargada. */
+    public Optional<Usuario> buscarParaLogin(String usuarioOEmail) {
+        if (!usuarioOEmail.contains("@")) {
+            return buscarPorUsername(usuarioOEmail);
+        }
+        return primero(em.createQuery(
+                        "from Usuario u left join fetch u.tienda where lower(u.email) = lower(:email)", Usuario.class)
+                .setParameter("email", usuarioOEmail));
+    }
+
+    /** Un jugador con su jugador de las tablas. */
+    public Optional<Usuario> buscarConJugador(Long id) {
+        return primero(em.createQuery("from Usuario u left join fetch u.jugador where u.id = :id", Usuario.class)
+                .setParameter("id", id));
     }
 
     /** Con su tienda ya cargada (si es de tienda). */

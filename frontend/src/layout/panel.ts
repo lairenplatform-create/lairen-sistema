@@ -5,4 +5,5 @@ export const INICIO_PANEL: Record<Rol, string> = {
   ADMIN: '/admin/fechas',
   TIENDA: '/admin/tienda/fechas',
   JUEZ: '/admin/tienda/fechas',
+  JUGADOR: '/cuenta',
 }

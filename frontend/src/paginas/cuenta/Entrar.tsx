@@ -1,0 +1,65 @@
+// Entrar: el login de todos (jugadores con usuario o email; también tiendas, jueces y admins, que
+// después van a su panel). Si el jugador no confirmó el email, ofrece reenviarle el mail.
+
+import { useState, type FormEvent } from 'react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
+import { ApiError } from '../../api/cliente'
+import { useLogin, useReenviarConfirmacion } from '../../api/consultas'
+import { useSesion } from '../../api/useSesion'
+import { INICIO_PANEL } from '../../layout/panel'
+import { useTitulo } from '../../layout/useTitulo'
+import { AvisoOk, BotonCuenta, CampoClave, CampoTexto, ErrorFormulario, PantallaCuenta } from './piezas'
+
+export function Entrar() {
+  useTitulo('Entrar')
+  const sesion = useSesion()
+  const navegar = useNavigate()
+  const volverA = (useLocation().state as { volverA?: string } | null)?.volverA
+  const login = useLogin()
+  const reenviar = useReenviarConfirmacion()
+  const [usuario, setUsuario] = useState('')
+  const [clave, setClave] = useState('')
+
+  if (sesion && !login.isSuccess) return <Navigate to={volverA ?? INICIO_PANEL[sesion.rol]} replace />
+
+  const enviar = (e: FormEvent) => {
+    e.preventDefault()
+    reenviar.reset()
+    login.mutate({ usuario: usuario.trim(), clave }, {
+      onSuccess: (r) => navegar(r.rol === 'JUGADOR' ? volverA ?? INICIO_PANEL.JUGADOR : INICIO_PANEL[r.rol], { replace: true }),
+    })
+  }
+  const sinConfirmar = login.error instanceof ApiError && login.error.codigo === 'EMAIL_SIN_CONFIRMAR' ? login.error : null
+  const error = login.error instanceof ApiError && login.error.status === 401
+    ? new ApiError(401, 'No autorizado', 'El usuario o la contraseña no son correctos.')
+    : login.error
+
+  return (
+    <PantallaCuenta titulo="Entrar" bajada="Con tu usuario o tu email.">
+      <form onSubmit={enviar} className="flex flex-col gap-space-md">
+        <CampoTexto etiqueta="Usuario o email" valor={usuario} cambiar={setUsuario} autoComplete="username" required maxLength={254} />
+        <CampoClave valor={clave} cambiar={setClave} autoComplete="current-password" />
+        {sinConfirmar ? (
+          <div className="flex flex-col gap-space-sm">
+            {reenviar.isSuccess
+              ? <AvisoOk>Te mandamos otro mail a <strong>{sinConfirmar.problema.email}</strong>. Abrí el link para confirmar tu cuenta.</AvisoOk>
+              : <ErrorFormulario error={reenviar.error ?? sinConfirmar} />}
+            {!reenviar.isSuccess && (
+              <BotonCuenta type="button" icono="forward_to_inbox" ocupado={reenviar.isPending}
+                onClick={() => reenviar.mutate(sinConfirmar.problema.email ?? '')}>
+                Reenviar el mail
+              </BotonCuenta>
+            )}
+          </div>
+        ) : (
+          <ErrorFormulario error={error} />
+        )}
+        <BotonCuenta icono="login" ocupado={login.isPending} disabled={!usuario.trim() || !clave}>Entrar</BotonCuenta>
+      </form>
+      <nav aria-label="Otras opciones" className="flex flex-col gap-2 font-body-md text-body-md text-on-surface-variant">
+        <Link to="/cuenta/olvide" className="text-secondary hover:underline">Me olvidé la contraseña</Link>
+        <span>¿No tenés cuenta? <Link to="/registro" className="text-secondary hover:underline">Creá una</Link></span>
+      </nav>
+    </PantallaCuenta>
+  )
+}

@@ -10,9 +10,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param fallosPorUsuario logins fallidos contra un mismo usuario (desde cualquier IP)
  * @param loginGlobal      fusible: intentos de login en total, entre todos
  * @param apiPorIp         pedidos a /api/** desde una misma IP
+ * @param mailsPorIp       mails de cuenta (registro, reenviar, olvidé la contraseña) pedidos desde una misma IP
+ * @param mailsPorEmail    mails de cuenta mandados a un mismo email
  */
 @ConfigurationProperties(prefix = "seguridad.limites")
-public record LimitesProperties(Limite loginPorIp, Limite fallosPorUsuario, Limite loginGlobal, Limite apiPorIp) {
+public record LimitesProperties(Limite loginPorIp, Limite fallosPorUsuario, Limite loginGlobal, Limite apiPorIp,
+                                Limite mailsPorIp, Limite mailsPorEmail) {
 
     /** A lo sumo {@code cantidad} cada {@code ventana}. */
     public record Limite(int cantidad, Duration ventana) {

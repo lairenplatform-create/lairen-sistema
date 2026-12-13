@@ -262,7 +262,9 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 - **Activar / desactivar:** el admin puede desactivar cualquier usuario de tienda o juez; no entra hasta que lo reactive y no se borra nada.
 - **Script de las tiendas:** `privado/usuarios_tienda.sql` (carpeta ignorada por git), se corre una vez en el SQL Editor de Supabase después de la migración V10.
 - **Tienda y juez** pueden hacer todo sobre las fechas de su tienda.
-- **Jugadores:** se registran con nombre completo, usuario, email y contraseña, o con Google. Mail de confirmación y "olvidé mi contraseña" (Resend).
+- **Jugadores:** se registran con nombre y apellido, usuario, email y contraseña (mínimo 8, con letras y números); con Google llega en S4. No entran hasta confirmar el email con el link del mail (vence en 24 h; se puede pedir otro). Entran con el usuario o el email, sin importar mayúsculas. "Olvidé mi contraseña" manda un link que vence en 1 h. Al confirmar se crea su jugador de las tablas.
+- **Links de los mails:** código al azar de 256 bits; en la base queda solo su SHA-256 (`codigo_cuenta`). Sirve una vez y pedir otro anula el anterior. "Olvidé mi contraseña" y "reenviar" responden igual tenga o no cuenta el email, y los mails salen en otro hilo (no se puede averiguar qué emails tienen cuenta). Límites: 30 pedidos de mail cada 15 min por IP y 5 por hora a un mismo email.
+- **Mails:** API HTTP de Resend (`RESEND_API_KEY`, `MAIL_REMITENTE`). Sin la clave, los mails se escriben en el log del back (desarrollo). Sin un dominio verificado en Resend, solo le llegan al dueño de la cuenta de Resend.
 
 ### Una fecha
 
@@ -335,9 +337,23 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 
 Las semanas se identifican por su **número** (el que ve el admin), no por id.
 
-**Sesiones.** El token dura 8 horas (`JWT_DURACION`) y en cada pedido se verifica contra la base: deja de valer si se hace "Salir", si se le cambia la contraseña al usuario (o al admin en sus variables), si se lo borra o desactiva, si deja de ser el juez activo, o si un admin sale de las variables de entorno. En esos casos el pedido da 401 y el front vuelve al login.
+**Sesiones.** El token dura 30 días (`JWT_DURACION`) y el front lo guarda en `localStorage`, y en cada pedido se verifica contra la base: deja de valer si se hace "Salir", si se le cambia la contraseña al usuario (o al admin en sus variables), si se lo borra o desactiva, si deja de ser el juez activo, o si un admin sale de las variables de entorno. En esos casos el pedido da 401 y el front vuelve al login.
 
 **Límites.** Login: 10 intentos por minuto por IP, 10 fallos cada 15 minutos por usuario (desde cualquier IP) y 100 por minuto en total. Resto de la API: 300 pedidos por minuto por IP. Pasado el límite, 429 con `Retry-After`. Se configuran en `seguridad.limites` de `application.yml`.
+
+### Cuenta de jugador
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| POST | `/api/cuenta/registro` | Crea la cuenta sin confirmar y manda el mail (`{nombre, username, email, password}`); 201 con `{email}` |
+| POST | `/api/cuenta/confirmar` | Confirma con el código del link (`{codigo}`): crea su jugador y devuelve la sesión |
+| POST | `/api/cuenta/reenviar-confirmacion` | Manda otro link de confirmación (`{email}`); 202 siempre |
+| POST | `/api/cuenta/olvide-clave` | Manda un link para elegir otra contraseña (`{email}`); 202 siempre |
+| POST | `/api/cuenta/nueva-clave` | Cambia la contraseña con el código del link (`{codigo, password}`); cierra las otras sesiones y devuelve una nueva |
+| GET | `/api/cuenta` | Su cuenta (JWT de jugador) |
+| POST | `/api/cuenta/clave` | Cambia su contraseña con la actual (`{actual, nueva}`); cierra las otras sesiones y devuelve una nueva |
+
+El login es el mismo de todos (`/api/auth/login`). Un jugador sin el email confirmado recibe 403 con `codigo: EMAIL_SIN_CONFIRMAR`. En el front: `/entrar`, `/registro`, `/cuenta`, y los links de los mails `/cuenta/confirmar` y `/cuenta/nueva-clave`.
 
 ### Panel de tienda (JWT de una tienda o de su juez activo)
 
@@ -443,7 +459,9 @@ En el `<head>` del HTML exportado, Stitch suele incluir la configuración de Tai
 | `ADMIN1_USER` / `ADMIN1_PASS` | Primer admin. Se crea al arrancar; si cambia la contraseña, se actualiza en el próximo arranque (y se cortan sus sesiones abiertas). Conviene una contraseña de 12 caracteres o más: si es más corta, el arranque lo avisa en el log |
 | `ADMIN2_USER` / `ADMIN2_PASS` | Segundo admin (opcional: si faltan las variables, se saltea) |
 | `FRONT_URL` | Dominio(s) del front permitidos por CORS, separados por coma (por ejemplo `https://torneo-lairen.vercel.app`). Por defecto `http://localhost:5173` (Vite en desarrollo) |
-| `JWT_DURACION` | Cuánto dura un token (opcional, por defecto `8h`) |
+| `JWT_DURACION` | Cuánto dura una sesión (opcional, por defecto `30d`) |
+| `RESEND_API_KEY` | Clave de Resend para mandar los mails de la cuenta del jugador. Sin ella, los mails se escriben en el log |
+| `MAIL_REMITENTE` | Remitente de los mails (opcional, por defecto `Torneo Entretienda <onboarding@resend.dev>`; con dominio propio, por ejemplo `torneo@dominio`) |
 | `SWAGGER_HABILITADO` | `true` para tener Swagger (opcional, por defecto apagado; dejarlo apagado en producción) |
 | `SPRING_FLYWAY_USER` / `SPRING_FLYWAY_PASSWORD` | Opcionales: usuario con permisos de crear tablas, solo para las migraciones (ver "Usuario de la base" en Deploy). Si faltan, Flyway usa el de la app |
 | `PORT` | Lo asigna Render (`server.port=${PORT:8080}`) |

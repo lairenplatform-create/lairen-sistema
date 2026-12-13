@@ -1,5 +1,7 @@
-// Sesión del panel: el JWT del login, con el rol (admin o tienda). Se guarda en sessionStorage (se borra
-// al cerrar la pestaña) y en memoria como respaldo si el navegador bloquea el storage.
+// Sesión: el JWT del login, con el rol (admin, tienda, juez o jugador). Se guarda en localStorage (dura lo
+// que el token, 30 días, aunque se cierre el navegador) y en memoria como respaldo si el storage está
+// bloqueado. "Salir" la borra y anula el token en el back.
+// Las sesiones viejas en sessionStorage se descartan: hay que volver a entrar una vez.
 
 import type { LoginRespuesta, Rol } from './tipos'
 
@@ -9,7 +11,11 @@ export interface Sesion {
   token: string
   expiraEn: string
   rol: Rol
-  /** Solo para los usuarios de tienda. */
+  /** Nombre de usuario (las sesiones de antes de S3 no lo tienen). */
+  usuario?: string
+  /** Nombre completo (jueces y jugadores). */
+  nombre?: string | null
+  /** Solo para los usuarios de tienda y los jueces. */
   tienda: { id: number; nombre: string } | null
 }
 
@@ -23,7 +29,7 @@ function avisar() {
 export function leerSesion(): Sesion | null {
   let sesion = enMemoria
   try {
-    const guardada = sessionStorage.getItem(CLAVE)
+    const guardada = localStorage.getItem(CLAVE)
     if (guardada) sesion = JSON.parse(guardada) as Sesion
   } catch {
     // storage bloqueado o dato corrupto: queda lo de memoria
@@ -37,9 +43,12 @@ export function leerSesion(): Sesion | null {
 }
 
 export function guardarSesion(login: Pick<LoginRespuesta, 'token' | 'expiraEn'> & Partial<LoginRespuesta>) {
-  enMemoria = { token: login.token, expiraEn: login.expiraEn, rol: login.rol ?? 'ADMIN', tienda: login.tienda ?? null }
+  enMemoria = {
+    token: login.token, expiraEn: login.expiraEn, rol: login.rol ?? 'ADMIN',
+    usuario: login.usuario, nombre: login.nombre ?? null, tienda: login.tienda ?? null,
+  }
   try {
-    sessionStorage.setItem(CLAVE, JSON.stringify(enMemoria))
+    localStorage.setItem(CLAVE, JSON.stringify(enMemoria))
   } catch {
     // sin storage, alcanza con memoria
   }
@@ -50,7 +59,8 @@ export function cerrarSesion() {
   const habia = enMemoria !== null || tieneGuardada()
   enMemoria = null
   try {
-    sessionStorage.removeItem(CLAVE)
+    localStorage.removeItem(CLAVE)
+    sessionStorage.removeItem(CLAVE) // la de antes de S3, por si quedó
   } catch {
     // nada
   }
@@ -59,7 +69,7 @@ export function cerrarSesion() {
 
 function tieneGuardada() {
   try {
-    return sessionStorage.getItem(CLAVE) !== null
+    return localStorage.getItem(CLAVE) !== null
   } catch {
     return false
   }

@@ -1,0 +1,236 @@
+package com.lairen.torneo.service;
+
+import com.lairen.torneo.entity.CodigoCuenta;
+import com.lairen.torneo.entity.Jugador;
+import com.lairen.torneo.entity.TipoCodigo;
+import com.lairen.torneo.entity.Usuario;
+import com.lairen.torneo.mail.CorreosCuenta;
+import com.lairen.torneo.mail.MailPendiente;
+import com.lairen.torneo.repository.CodigoCuentaRepository;
+import com.lairen.torneo.repository.JugadorRepository;
+import com.lairen.torneo.repository.UsuarioRepository;
+import com.lairen.torneo.security.LimitadorPorClave;
+import com.lairen.torneo.security.LimitesProperties;
+import com.lairen.torneo.security.TokenService;
+import com.lairen.torneo.security.TokenService.Token;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.HexFormat;
+import java.util.Locale;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Cuentas de jugador (S3): registro, confirmación del email, recuperar la contraseña y cambiarla.
+ *
+ * Los links de los mails llevan un código al azar de 256 bits; en la base queda solo su SHA-256.
+ * Cada código sirve una vez, vence (TipoCodigo) y pedir otro anula el anterior. "Olvidé mi contraseña"
+ * y "reenviar confirmación" responden siempre igual, exista o no la cuenta, y los mails se mandan en
+ * otro hilo: no se puede averiguar qué emails tienen cuenta por la respuesta ni por el tiempo.
+ */
+@Service
+public class CuentaService {
+
+    private static final int BYTES_CODIGO = 32;
+
+    private final UsuarioRepository usuarios;
+    private final CodigoCuentaRepository codigos;
+    private final JugadorRepository jugadores;
+    private final PasswordEncoder encoder;
+    private final TokenService tokens;
+    private final CorreosCuenta correos;
+    private final ApplicationEventPublisher eventos;
+    private final LimitesProperties limites;
+    private final LimitadorPorClave mailsPorIp;
+    private final LimitadorPorClave mailsPorEmail;
+    private final SecureRandom azar = new SecureRandom();
+
+    public CuentaService(UsuarioRepository usuarios, CodigoCuentaRepository codigos, JugadorRepository jugadores,
+                         PasswordEncoder encoder, TokenService tokens, CorreosCuenta correos,
+                         ApplicationEventPublisher eventos, LimitesProperties limites) {
+        this.usuarios = usuarios;
+        this.codigos = codigos;
+        this.jugadores = jugadores;
+        this.encoder = encoder;
+        this.tokens = tokens;
+        this.correos = correos;
+        this.eventos = eventos;
+        this.limites = limites;
+        this.mailsPorIp = limites.mailsPorIp().limitador();
+        this.mailsPorEmail = limites.mailsPorEmail().limitador();
+    }
+
+    /**
+     * Crea la cuenta (sin confirmar) y manda el mail con el link para confirmarla.
+     *
+     * @return el email, normalizado
+     */
+    @Transactional
+    public String registrar(String nombre, String username, String email, String password, String ip) {
+        String mail = normalizarEmail(email);
+        String nombreLimpio = nombre.trim().replaceAll("\\s+", " ");
+        String usuarioLimpio = username.trim();
+        validarClave(password);
+        if (nombreLimpio.length() < 3) {
+            throw new DatoInvalidoException("Poné tu nombre y apellido");
+        }
+        if (usuarios.buscarPorUsername(usuarioLimpio).isPresent()) {
+            throw new DatoInvalidoException("El usuario " + usuarioLimpio + " ya está en uso. Probá con otro.");
+        }
+        if (usuarios.buscarPorEmail(mail).isPresent()) {
+            throw new DatoInvalidoException("Ya hay una cuenta con ese email. Entrá con él o recuperá la contraseña.");
+        }
+        limitarMails(ip, mail); // recién acá: un error de tipeo no gasta los mails permitidos
+        Usuario usuario = usuarios.guardar(Usuario.jugador(usuarioLimpio, encoder.encode(password), nombreLimpio, mail));
+        mandarCodigo(usuario, TipoCodigo.CONFIRMAR_EMAIL);
+        return mail;
+    }
+
+    /** Confirma el email con el código del link: crea su jugador de las tablas y lo deja logueado. */
+    @Transactional
+    public Token confirmar(String codigo) {
+        Usuario usuario = usar(codigo, TipoCodigo.CONFIRMAR_EMAIL);
+        confirmarEmail(usuario);
+        return entrar(usuario);
+    }
+
+    /** Si el email es de una cuenta sin confirmar, le manda otro link (el anterior deja de valer). */
+    @Transactional
+    public void reenviarConfirmacion(String email, String ip) {
+        String mail = normalizarEmail(email);
+        limitarMails(ip, mail);
+        usuarios.buscarPorEmail(mail)
+                .filter(Usuario::faltaConfirmarEmail)
+                .ifPresent(u -> mandarCodigo(u, TipoCodigo.CONFIRMAR_EMAIL));
+    }
+
+    /** Si el email es de un jugador, le manda un link para elegir una contraseña nueva. */
+    @Transactional
+    public void olvideClave(String email, String ip) {
+        String mail = normalizarEmail(email);
+        limitarMails(ip, mail);
+        usuarios.buscarPorEmail(mail)
+                .filter(u -> u.esJugador() && u.isActivo())
+                .ifPresent(u -> mandarCodigo(u, TipoCodigo.NUEVA_CLAVE));
+    }
+
+    /**
+     * Cambia la contraseña con el código del link y lo deja logueado. Cierra todas las otras sesiones.
+     * Como el link llegó a su email, si no lo había confirmado, queda confirmado.
+     */
+    @Transactional
+    public Token nuevaClave(String codigo, String password) {
+        validarClave(password);
+        Usuario usuario = usar(codigo, TipoCodigo.NUEVA_CLAVE);
+        usuario.setPasswordHash(encoder.encode(password));
+        usuario.invalidarTokens();
+        confirmarEmail(usuario);
+        return entrar(usuario);
+    }
+
+    @Transactional(readOnly = true)
+    public Usuario cuenta(Long usuarioId) {
+        return usuarios.buscarConJugador(usuarioId)
+                .orElseThrow(() -> new NoEncontradoException("No existe la cuenta"));
+    }
+
+    /** El jugador cambia su contraseña sabiendo la actual. Cierra las otras sesiones y devuelve un token nuevo. */
+    @Transactional
+    public Token cambiarClave(Long usuarioId, String actual, String nueva) {
+        Usuario usuario = cuenta(usuarioId);
+        if (!encoder.matches(actual, usuario.getPasswordHash())) {
+            throw new DatoInvalidoException("La contraseña actual no es correcta");
+        }
+        validarClave(nueva);
+        usuario.setPasswordHash(encoder.encode(nueva));
+        usuario.invalidarTokens();
+        return entrar(usuario);
+    }
+
+    /** Mínimo 8 caracteres (hasta 72, el límite de BCrypt), con letras y números. */
+    public static void validarClave(String clave) {
+        if (clave == null || clave.length() < 8 || clave.length() > 72) {
+            throw new DatoInvalidoException("La contraseña tiene que tener entre 8 y 72 caracteres");
+        }
+        if (clave.codePoints().noneMatch(Character::isLetter) || clave.codePoints().noneMatch(Character::isDigit)) {
+            throw new DatoInvalidoException("La contraseña tiene que tener letras y números");
+        }
+    }
+
+    static String normalizarEmail(String email) {
+        return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private void confirmarEmail(Usuario usuario) {
+        if (!usuario.isEmailConfirmado()) {
+            usuario.setEmailConfirmado(true);
+            codigos.borrarDe(usuario.getId(), TipoCodigo.CONFIRMAR_EMAIL);
+        }
+        if (usuario.getJugador() == null) {
+            usuario.setJugador(jugadores.guardar(new Jugador(usuario.getNombre())));
+        }
+    }
+
+    private Token entrar(Usuario usuario) {
+        if (!usuario.puedeEntrar()) {
+            throw new SinPermisoException("Tu usuario está desactivado. Pedile ayuda al admin.");
+        }
+        return tokens.emitir(usuario);
+    }
+
+    /** Busca el código y lo gasta (junto con los demás de ese tipo del usuario). */
+    private Usuario usar(String codigo, TipoCodigo tipo) {
+        Instant ahora = Instant.now();
+        CodigoCuenta encontrado = codigo == null || codigo.isBlank() ? null
+                : codigos.buscarPorHash(hash(codigo.trim()), tipo).orElse(null);
+        if (encontrado == null || encontrado.vencido(ahora)) {
+            throw new DatoInvalidoException(tipo == TipoCodigo.CONFIRMAR_EMAIL
+                    ? "El link para confirmar no sirve: ya se usó, venció o pediste otro más nuevo. "
+                            + "Si ya confirmaste, entrá con tu usuario; si no, pedí que te lo reenviemos."
+                    : "El link para cambiar la contraseña no sirve: ya se usó, venció o pediste otro más nuevo. "
+                            + "Pedí uno nuevo.");
+        }
+        Usuario usuario = encontrado.getUsuario();
+        codigos.borrarDe(usuario.getId(), tipo);
+        return usuario;
+    }
+
+    private void mandarCodigo(Usuario usuario, TipoCodigo tipo) {
+        Instant ahora = Instant.now();
+        codigos.borrarVencidos(ahora);
+        codigos.borrarDe(usuario.getId(), tipo);
+        byte[] bytes = new byte[BYTES_CODIGO];
+        azar.nextBytes(bytes);
+        String codigo = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        codigos.guardar(new CodigoCuenta(usuario, tipo, hash(codigo), ahora));
+        eventos.publishEvent(new MailPendiente(tipo == TipoCodigo.CONFIRMAR_EMAIL
+                ? correos.confirmacion(usuario, codigo)
+                : correos.nuevaClave(usuario, codigo)));
+    }
+
+    private void limitarMails(String ip, String email) {
+        if (!mailsPorIp.consumir(ip)) {
+            throw new DemasiadosIntentosException("Pediste demasiados mails. Probá de nuevo en unos minutos.",
+                    limites.mailsPorIp().ventana());
+        }
+        if (!mailsPorEmail.consumir(email)) {
+            throw new DemasiadosIntentosException("Ya mandamos varios mails a ese email. Revisá spam o probá más tarde.",
+                    limites.mailsPorEmail().ventana());
+        }
+    }
+
+    static String hash(String codigo) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(codigo.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

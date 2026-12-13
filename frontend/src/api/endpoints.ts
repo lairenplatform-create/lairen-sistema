@@ -4,7 +4,7 @@ import { consulta, pedir } from './cliente'
 import type {
   CaraACara, JugadorUnido, Fecha, FechaAdmin, FechaDetalle, FiltrosFechas, FiltrosPartidos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Semana, Tabla, Tienda,
-  EstadisticasTienda, Jueces, NuevoUsuario, Premio, Reemplazo, UsuarioPanel,
+  Cuenta, EstadisticasTienda, Jueces, NuevaCuenta, NuevoUsuario, Premio, Reemplazo, UsuarioPanel,
 } from './tipos'
 
 type Senal = { signal?: AbortSignal }
@@ -31,6 +31,24 @@ export const api = {
     pedir<LoginRespuesta>('/api/auth/login', { metodo: 'POST', cuerpo: { username, password } }),
   /** Anula el token en el back: aunque alguien lo hubiera copiado, deja de servir. */
   logout: () => pedir<void>('/api/auth/logout', { metodo: 'POST', admin: true }),
+
+  // cuenta de jugador
+  /** Crea la cuenta sin confirmar; devuelve a qué email se mandó el link. */
+  registrar: (nueva: NuevaCuenta) =>
+    pedir<{ email: string }>('/api/cuenta/registro', { metodo: 'POST', cuerpo: nueva }),
+  /** Con el código del link del mail: confirma y deja logueado. */
+  confirmarCuenta: (codigo: string) =>
+    pedir<LoginRespuesta>('/api/cuenta/confirmar', { metodo: 'POST', cuerpo: { codigo } }),
+  reenviarConfirmacion: (email: string) =>
+    pedir<void>('/api/cuenta/reenviar-confirmacion', { metodo: 'POST', cuerpo: { email } }),
+  olvideClave: (email: string) => pedir<void>('/api/cuenta/olvide-clave', { metodo: 'POST', cuerpo: { email } }),
+  /** Con el código del link del mail: cambia la contraseña y deja logueado. */
+  nuevaClave: (codigo: string, password: string) =>
+    pedir<LoginRespuesta>('/api/cuenta/nueva-clave', { metodo: 'POST', cuerpo: { codigo, password } }),
+  miCuenta: ({ signal }: Senal = {}) => pedir<Cuenta>('/api/cuenta', { admin: true, signal }),
+  /** Cierra las otras sesiones y devuelve una nueva. */
+  cambiarMiClave: (actual: string, nueva: string) =>
+    pedir<LoginRespuesta>('/api/cuenta/clave', { metodo: 'POST', cuerpo: { actual, nueva }, admin: true }),
   crearSemana: (numero: number) =>
     pedir<Semana>('/api/admin/semanas', { metodo: 'POST', cuerpo: { numero }, admin: true }),
   borrarSemana: (numero: number) =>

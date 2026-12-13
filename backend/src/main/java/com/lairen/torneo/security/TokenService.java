@@ -29,15 +29,18 @@ public class TokenService {
     static final String ROL_ADMIN = RolUsuario.ADMIN.name();
     static final String ROL_TIENDA = RolUsuario.TIENDA.name();
     static final String ROL_JUEZ = RolUsuario.JUEZ.name();
+    static final String ROL_JUGADOR = RolUsuario.JUGADOR.name();
 
     private final JwtEncoder encoder;
     private final SeguridadProperties props;
 
     /**
-     * @param tiendaId     solo para los usuarios de tienda
-     * @param tiendaNombre solo para los usuarios de tienda
+     * @param nombre       nombre completo (jueces y jugadores); null para admins y tiendas
+     * @param tiendaId     solo para los usuarios de tienda y los jueces
+     * @param tiendaNombre solo para los usuarios de tienda y los jueces
      */
-    public record Token(String valor, Instant expiraEn, RolUsuario rol, Long tiendaId, String tiendaNombre) {
+    public record Token(String valor, Instant expiraEn, RolUsuario rol, String username, String nombre,
+                       Long tiendaId, String tiendaNombre) {
     }
 
     /** El usuario tiene que venir con su tienda ya cargada (UsuarioRepository.buscarPorUsername). */
@@ -57,7 +60,8 @@ public class TokenService {
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         String valor = encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
         return usuario.getTienda() == null
-                ? new Token(valor, vence, usuario.getRol(), null, null)
-                : new Token(valor, vence, usuario.getRol(), usuario.getTienda().getId(), usuario.getTienda().getNombre());
+                ? new Token(valor, vence, usuario.getRol(), usuario.getUsername(), usuario.getNombre(), null, null)
+                : new Token(valor, vence, usuario.getRol(), usuario.getUsername(), usuario.getNombre(),
+                        usuario.getTienda().getId(), usuario.getTienda().getNombre());
     }
 }

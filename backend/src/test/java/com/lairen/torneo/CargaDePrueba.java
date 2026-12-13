@@ -76,6 +76,7 @@ public class CargaDePrueba {
         jdbc.update("delete from premio_fecha");
         jdbc.update("delete from fecha");
         jdbc.update("delete from semana");
+        jdbc.update("delete from usuario where rol = 'JUGADOR'"); // cuentas de jugador (S3)
         jdbc.update("delete from jugador");
     }
 

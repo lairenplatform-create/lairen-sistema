@@ -4,6 +4,7 @@ import com.lairen.torneo.service.CredencialesInvalidasException;
 import com.lairen.torneo.service.DatoInvalidoException;
 import com.lairen.torneo.service.DemasiadosIntentosException;
 import com.lairen.torneo.service.NoEncontradoException;
+import com.lairen.torneo.service.EmailSinConfirmarException;
 import com.lairen.torneo.service.SinPermisoException;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -46,6 +47,15 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
     @ExceptionHandler(SinPermisoException.class)
     ProblemDetail sinPermiso(SinPermisoException e) {
         return problema(HttpStatus.FORBIDDEN, "Sin permiso", e.getMessage());
+    }
+
+    /** El front ve el código y ofrece reenviar el mail de confirmación. */
+    @ExceptionHandler(EmailSinConfirmarException.class)
+    ProblemDetail emailSinConfirmar(EmailSinConfirmarException e) {
+        ProblemDetail problema = problema(HttpStatus.FORBIDDEN, "Email sin confirmar", e.getMessage());
+        problema.setProperty("codigo", "EMAIL_SIN_CONFIRMAR");
+        problema.setProperty("email", e.getEmail());
+        return problema;
     }
 
     @ExceptionHandler(CredencialesInvalidasException.class)
