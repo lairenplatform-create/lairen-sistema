@@ -269,10 +269,13 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 
 ### Una fecha
 
-- La crea la tienda (o su juez) en una de las semanas que creó el admin: día y hora (de Argentina) y cupo, que es obligatorio. Top cut opcional y premios.
+- La crea la tienda (o su juez) en una de las semanas que creó el admin: día y hora (de Argentina), cupo (obligatorio), top cut (sin top, top 4, 8, 16 o 32) y premios.
 - **Inscripción:** el link es la página pública de la fecha (`/fechas/{id}`), con el botón "Anotarme" (con cuenta de jugador) y la lista de quién va y de la espera, en orden. Si el cupo está lleno se queda en espera; cuando se libera un lugar (alguien se baja, la tienda saca a alguien o sube el cupo) sube el primero de la espera y le llega un mail. La tienda o el juez también anotan a alguien sin cuenta: lo buscan por nombre (si ya jugó, suma en el mismo jugador) o lo crean. Dos que se anotan a la vez en el último lugar no quedan los dos adentro (se bloquea la fecha).
 - **Presentes y empezar:** antes de empezar, la tienda tilda quiénes vinieron (o "todos presentes"). Al tocar "Empezar fecha" (mínimo 2 presentes) se cierra la inscripción y juegan solo los presentes.
-- **Rondas:** suizo automático, sin repetir rivales; la cantidad se propone según los inscriptos y se puede ajustar. El juez revisa cada ronda y la publica. Drops sí, llegadas tarde no.
+- **Rondas:** suizo automático. Al empezar se proponen las rondas según los presentes (hasta 8: 3, hasta 16: 4, hasta 32: 5, hasta 64: 6, más: 7) y el juez las puede cambiar hasta que empieza el top cut. La ronda 1 es al azar; las demás, en orden de standing, cada uno contra el más cercano con el que no jugó. Si son impares, el bye va al último que todavía no tuvo (vale una victoria 2-0). Si no hay forma de no repetir rivales, repite lo mínimo y avisa cuáles. Cada ronda queda en **borrador**: el juez la revisa, puede intercambiar a dos jugadores o volver a armarla, y la publica (recién ahí la ven todos).
+- **Drops:** el juez (y en S7 el propio jugador) marca que alguien deja de jugar: no se empareja más y sigue en el standing con lo que jugó. Llegadas tarde no.
+- **Top cut:** al terminar el suizo, los mejores (sin contar drops) juegan una llave 1 contra el último, armada para que el 1 y el 2 recién se crucen en la final. Si quedaron menos jugadores que el top elegido, se achica al más grande que entre (y se avisa). En el corte no puede haber empates.
+- **Terminar:** la tienda o el juez tocan "Terminar fecha" cuando se jugó todo: queda terminada y definitiva y suma en las tablas. Mientras tanto, el standing se recalcula con cada ronda y se ve en vivo (provisorio).
 - **Resultados:** los reportan los jugadores desde el celular (vale el primero) y el juez corrige.
 - **Puntos y desempates de la fecha:** 3/1/0, el bye vale una victoria 2-0. Desempates: OMW% (mínimo 33 % por oponente), GW% y OGW%.
 - **Top cut (opcional):** los puntos de la fecha son los del suizo; el corte define el puesto final, siempre con desempates.
@@ -372,14 +375,22 @@ Lo mismo que el admin con las fechas, pero solo las de su tienda. El juez activo
 | GET | `/api/tienda` | Su tienda |
 | GET | `/api/tienda/fechas` | Sus fechas, la más reciente primero |
 | GET | `/api/tienda/semanas` | Las semanas del admin, con su fecha en cada una (si tiene) |
-| POST | `/api/tienda/fechas` | Crea su fecha (`{semana, inicio, cupo}`; `inicio` en hora de Argentina, `2026-12-20T19:00`) |
-| PATCH | `/api/tienda/fechas/{id}` | Cambia día, hora o cupo antes de empezar (`{inicio, cupo}`); el cupo no puede quedar menor que los anotados |
+| POST | `/api/tienda/fechas` | Crea su fecha (`{semana, inicio, cupo, topCut}`; `inicio` en hora de Argentina, `2026-12-20T19:00`; `topCut` 4, 8, 16, 32 o null) |
+| PATCH | `/api/tienda/fechas/{id}` | Cambia día, hora, cupo o top antes de empezar (`{inicio, cupo, topCut}`); el cupo no puede quedar menor que los anotados |
 | GET | `/api/tienda/fechas/{id}/inscripciones` | Anotados (con presente) y espera |
 | POST | `/api/tienda/fechas/{id}/inscripciones` | Anota a alguien: `{jugadorId}` (ya jugó) o `{nombre}` (nuevo) |
 | DELETE | `/api/tienda/fechas/{id}/inscripciones/{inscripcionId}` | Lo saca de la lista |
 | PUT | `/api/tienda/fechas/{id}/inscripciones/{inscripcionId}/presente` | Presente o ausente (`{presente}`) |
 | POST | `/api/tienda/fechas/{id}/presentes` | Todos los que tienen lugar, presentes |
-| POST | `/api/tienda/fechas/{id}/empezar` | Cierra la inscripción y la fecha queda en curso (mínimo 2 presentes) |
+| POST | `/api/tienda/fechas/{id}/empezar` | Cierra la inscripción, la fecha queda en curso y se proponen las rondas suizas (mínimo 2 presentes) |
+| GET | `/api/tienda/fechas/{id}/rondas` | Rondas publicadas, borrador (con cruces repetidos), standing con drops y qué sigue (`GENERAR`, `BORRADOR`, `ESPERANDO_RESULTADOS`, `TERMINAR`, `TERMINADA`) |
+| POST | `/api/tienda/fechas/{id}/rondas/generar` | Arma la ronda que sigue (suiza o del corte) en borrador |
+| POST | `/api/tienda/fechas/{id}/rondas/borrador/intercambio` | Cambia de lugar a dos jugadores del borrador (`{jugadorA, jugadorB}`) |
+| DELETE | `/api/tienda/fechas/{id}/rondas/borrador` | Descarta el borrador (para volver a armarlo) |
+| POST | `/api/tienda/fechas/{id}/rondas/publicar` | Publica el borrador: pasa a partidos y se recalcula el standing |
+| PUT | `/api/tienda/fechas/{id}/rondas/cantidad` | Cuántas rondas suizas (`{rondas}`), antes del top cut |
+| PUT | `/api/tienda/fechas/{id}/inscripciones/{inscripcionId}/drop` | Drop o vuelve a jugar (`{drop}`) |
+| POST | `/api/tienda/fechas/{id}/terminar` | Termina la fecha: queda definitiva y suma en las tablas |
 | DELETE | `/api/tienda/fechas/{id}` | Borra una de sus fechas, si su semana no cerró |
 | POST | `/api/tienda/fechas/{id}/premios` | Premios por puesto de una de sus fechas (se pueden cambiar siempre) |
 | POST | `/api/tienda/semanas/{numero}/no-jugada` | Marca su fecha de esa semana como no jugada |

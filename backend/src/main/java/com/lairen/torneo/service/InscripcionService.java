@@ -91,8 +91,10 @@ public class InscripcionService {
         }
         Fecha fecha = new Fecha(tienda, semana, EstadoFecha.PROXIMA, usuarios.referencia(usuarioId));
         programar(fecha, pedido.inicio(), pedido.cupo());
+        fecha.setTopCut(pedido.topCut());
         fechas.guardar(fecha);
-        log.info("{} creó su fecha de la semana {} ({} lugares)", tienda.getNombre(), semana.getNumero(), pedido.cupo());
+        log.info("{} creó su fecha de la semana {} ({} lugares, top {})", tienda.getNombre(), semana.getNumero(),
+                pedido.cupo(), pedido.topCut());
         return FechaResponse.paraTienda(fecha);
     }
 
@@ -105,6 +107,7 @@ public class InscripcionService {
                     + "Si hace falta, sacá a alguien de la lista primero.");
         }
         programar(fecha, pedido.inicio(), pedido.cupo());
+        fecha.setTopCut(pedido.topCut());
         completarConEspera(fecha);
         return FechaResponse.paraTienda(fecha);
     }
@@ -127,6 +130,7 @@ public class InscripcionService {
             throw new DatoInvalidoException("Marcá quiénes vinieron: hacen falta al menos 2 presentes para empezar.");
         }
         fecha.setEstado(EstadoFecha.EN_CURSO);
+        fecha.setRondasSuizas(com.lairen.torneo.suizo.Emparejador.rondasPropuestas((int) presentes));
         log.info("{} empezó su fecha de la semana {} con {} presentes", fecha.getTienda().getNombre(),
                 fecha.getSemana().getNumero(), presentes);
         return FechaResponse.paraTienda(fecha);

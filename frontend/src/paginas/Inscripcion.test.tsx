@@ -15,7 +15,7 @@ describe('Anotarse a una fecha (página pública)', () => {
   it('sin sesión muestra quién va y manda a entrar', async () => {
     const { router } = renderizarEn(RUTA)
     const seccion = await screen.findByRole('region', { name: 'Inscripción' })
-    expect(await within(seccion).findByText('1 de 2 lugares · Quedan 1')).toBeInTheDocument()
+    expect(await within(seccion).findByText('1 de 2 lugares · Quedan 1 · Top 8')).toBeInTheDocument()
     expect(within(seccion).getByRole('list', { name: 'Van' })).toHaveTextContent('Ana Gómez')
     await userEvent.click(within(seccion).getByRole('link', { name: /Entrá para anotarte/ }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/entrar'))
@@ -58,7 +58,7 @@ describe('La lista de la fecha en el panel de la tienda', () => {
     comoTienda()
     const { router } = renderizarEn('/admin/tienda/fechas')
     const tarjeta = await screen.findByRole('region', { name: 'Nueva fecha' })
-    expect(await within(tarjeta).findByRole('combobox')).toHaveValue('5') // la semana 4 ya tiene fecha
+    expect(await within(tarjeta).findByLabelText('Semana')).toHaveValue('5') // la semana 4 ya tiene fecha
     await userEvent.type(within(tarjeta).getByLabelText(/Día y hora/), '2026-12-20T19:00')
     await userEvent.type(within(tarjeta).getByLabelText(/Cupo/), '16')
     await userEvent.click(within(tarjeta).getByRole('button', { name: 'Crear fecha' }))
@@ -91,7 +91,7 @@ describe('La lista de la fecha en el panel de la tienda', () => {
     const dialogo = await screen.findByRole('alertdialog')
     expect(dialogo).toHaveTextContent('Juegan los 2 presentes')
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Empezar' }))
-    expect(await screen.findByText('La fecha empezó. Se cerró la inscripción.')).toBeInTheDocument()
+    expect(await screen.findByText(/La fecha empezó. Se cerró la inscripción./)).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: 'Link para anotarse' })).not.toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'Ana Gómez presente' })).toBeDisabled()
   })

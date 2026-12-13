@@ -15,7 +15,7 @@ import java.time.LocalDate;
  */
 public record FechaResponse(long id, long tiendaId, String tienda, int semana, LocalDate dia,
                             Instant inicio, EstadoFecha estado, boolean definitiva, String cargadaPor,
-                            Integer cupo) {
+                            Integer cupo, Integer topCut, Integer rondasSuizas, Integer corte) {
 
     /** La fecha tiene que venir con tienda, semana y cargadaPor ya cargados (FechaRepository.buscarConDetalle). */
     public static FechaResponse de(Fecha f) {
@@ -37,6 +37,6 @@ public record FechaResponse(long id, long tiendaId, String tienda, int semana, L
     private static FechaResponse de(Fecha f, String cargadaPor) {
         return new FechaResponse(f.getId(), f.getTienda().getId(), f.getTienda().getNombre(),
                 f.getSemana().getNumero(), f.getDia(), f.getInicio(), f.getEstado(), f.isDefinitiva(), cargadaPor,
-                f.getCupo());
+                f.getCupo(), f.getTopCut(), f.getRondasSuizas(), f.getCorte());
     }
 }

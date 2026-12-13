@@ -11,9 +11,11 @@ import java.time.LocalDateTime;
  * @param semana número de semana (de las que creó el admin)
  * @param inicio día y hora de inicio, hora de Argentina
  * @param cupo   lugares para anotarse
+ * @param topCut 4, 8, 16 o 32; null = sin top
  */
 public record CrearFechaRequest(@NotNull @Min(1) Integer semana,
                                 @NotNull LocalDateTime inicio,
                                 @NotNull(message = "poné cuántos lugares hay") @Min(value = 2, message = "tiene que haber al menos 2 lugares")
-                                @Max(value = 512, message = "como mucho 512 lugares") Integer cupo) {
+                                @Max(value = 512, message = "como mucho 512 lugares") Integer cupo,
+                                @TopCut Integer topCut) {
 }

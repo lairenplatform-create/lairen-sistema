@@ -52,6 +52,17 @@ public class Fecha extends EntidadBase {
     /** Lugares para anotarse (V13). Obligatorio al crearla; null en las no jugadas. */
     private Integer cupo;
 
+    /** Cuántas rondas suizas (V14): se propone al empezar según los presentes y el juez la ajusta. */
+    @Column(name = "rondas_suizas")
+    private Integer rondasSuizas;
+
+    /** Top cut que eligió la tienda al crearla: 4, 8, 16 o 32; null = sin top. */
+    @Column(name = "top_cut")
+    private Integer topCut;
+
+    /** El corte que se jugó de verdad (más chico si quedaron menos jugadores); null hasta empezarlo. */
+    private Integer corte;
+
     /** Se puede anotar, bajar y marcar presentes hasta que la tienda la empieza. */
     public boolean inscripcionAbierta() {
         return estado == EstadoFecha.PROXIMA;

@@ -62,6 +62,8 @@ function fecha(id: number, tiendaId: number, semana: number, dia: string, estado
     tienda: tienda.nombre, semana, dia, inicio: `${dia}T22:00:00Z`, estado,
     provisoria: estado !== 'TERMINADA' && estado !== 'NO_JUGADA',
     cupo: estado === 'NO_JUGADA' ? null : 16,
+    topCut: estado === 'NO_JUGADA' ? null : 8,
+    rondasSuizas: estado === 'NO_JUGADA' || estado === 'PROXIMA' ? null : 4,
   }
 }
 

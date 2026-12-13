@@ -1,10 +1,12 @@
-// Panel de la tienda → Fechas → "Nueva fecha": semana (de las que creó el admin), día y hora, y cupo.
+// Panel de la tienda → Fechas → "Nueva fecha": semana (de las que creó el admin), día y hora, cupo
+// y top cut.
 // Al crearla queda la página pública /fechas/:id, que es el link para anotarse.
 
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { useCrearFechaMiTienda, useSemanasMiTienda } from '../../api/consultas'
 import { Cargando, MensajeError } from '../../ui/Estados'
+import { CampoTopCut } from './CampoTopCut'
 import { claseCampo } from './estilos'
 import { AvisoResultado, BotonPrincipal, Campo, Tarjeta } from './piezas'
 
@@ -16,11 +18,12 @@ export function NuevaFecha() {
   const [semana, setSemana] = useState('')
   const [inicio, setInicio] = useState('')
   const [cupo, setCupo] = useState('')
+  const [topCut, setTopCut] = useState<number | null>(null)
   const elegida = semana || (libres[0] ? String(libres[0].numero) : '')
 
   const enviar = (e: FormEvent) => {
     e.preventDefault()
-    crear.mutate({ semana: Number(elegida), datos: { inicio, cupo: Number(cupo) } }, {
+    crear.mutate({ semana: Number(elegida), datos: { inicio, cupo: Number(cupo), topCut } }, {
       onSuccess: (f) => navegar(`/admin/tienda/fechas/${f.id}`),
     })
   }
@@ -37,7 +40,7 @@ export function NuevaFecha() {
         </p>
       ) : (
         <form onSubmit={enviar} className="flex flex-col gap-space-md">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-space-md">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
             <Campo etiqueta="Semana">
               <select value={elegida} onChange={(e) => setSemana(e.target.value)} className={claseCampo()}>
                 {libres.map((s) => <option key={s.numero} value={s.numero}>Semana {s.numero}</option>)}
@@ -49,6 +52,7 @@ export function NuevaFecha() {
             <Campo etiqueta="Cupo" ayuda="Cuántos lugares hay">
               <input type="number" required min={2} max={512} value={cupo} onChange={(e) => setCupo(e.target.value)} className={claseCampo()} />
             </Campo>
+            <CampoTopCut valor={topCut} cambiar={setTopCut} />
           </div>
           <AvisoResultado resultado={crear.error ? { tipo: 'error', error: crear.error } : null} cerrar={() => crear.reset()} />
           <BotonPrincipal type="submit" icono="add" ocupado={crear.isPending} disabled={!inicio || !cupo}>Crear fecha</BotonPrincipal>

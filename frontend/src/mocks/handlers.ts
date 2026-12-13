@@ -9,6 +9,7 @@ import type {
 import { detalleDeFecha, FECHAS, NOMBRES, TABLA_GENERAL, TABLAS_TIENDA, TIENDAS } from './datos'
 import { buscarJugadores, caraACara, existeJugador, partidosDe, perfilDe } from './jugadores'
 import { handlersInscripcion } from './inscripcion'
+import { handlersRondas } from './rondas'
 
 export const url = (ruta: string) => API_URL + ruta
 
@@ -73,6 +74,7 @@ export function crearHandlers(espera = 0) {
       return HttpResponse.json(caraACara(id, rival))
     }),
     ...handlersInscripcion(espera),
+    ...handlersRondas(espera),
     ...handlersAdmin(esperar),
   ]
 }
@@ -92,7 +94,7 @@ const sinToken = (request: Request) =>
 function fechaAdmin(f: Fecha): FechaAdmin {
   return {
     id: f.id, tiendaId: f.tiendaId, tienda: f.tienda, semana: f.semana, dia: f.dia, inicio: f.inicio,
-    estado: f.estado, definitiva: !f.provisoria, cargadaPor: 'admin', cupo: f.cupo,
+    estado: f.estado, definitiva: !f.provisoria, cargadaPor: 'admin', cupo: f.cupo, topCut: f.topCut, rondasSuizas: f.rondasSuizas, corte: null,
   }
 }
 
@@ -189,7 +191,7 @@ function handlersTienda(esperar: () => Promise<void> | undefined) {
       if (propias().some((f) => f.semana === semana)) return invalido(`La semana ${semana} ya tiene una fecha de ${TIENDA_DEL_MOCK.nombre}`)
       return HttpResponse.json(fechaAdmin({
         id: 96, tiendaId: TIENDA_DEL_MOCK.id, tienda: TIENDA_DEL_MOCK.nombre, semana, dia: null, inicio: null,
-        estado: 'NO_JUGADA', provisoria: false, cupo: null,
+        estado: 'NO_JUGADA', provisoria: false, cupo: null, topCut: null, rondasSuizas: null,
       }), { status: 201 })
     }),
     http.post(url('/api/tienda/fechas/:id/premios'), async ({ params, request }) => {
@@ -289,7 +291,7 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       }
       return HttpResponse.json(fechaAdmin({
         id: 98, tiendaId, tienda: tienda.nombre, semana, dia: null, inicio: null,
-        estado: 'NO_JUGADA', provisoria: false, cupo: null,
+        estado: 'NO_JUGADA', provisoria: false, cupo: null, topCut: null, rondasSuizas: null,
       }), { status: 201 })
     }),
     http.get(url('/api/admin/jugadores/unidos'), async ({ request }) => {

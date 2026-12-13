@@ -49,6 +49,7 @@ export const claves = {
   listaFecha: (id: number) => ['mi-tienda', 'lista', id] as const,
   inscriptos: (id: number) => ['fechas', 'inscriptos', id] as const,
   misInscripciones: ['miCuenta', 'inscripciones'] as const,
+  rondas: (id: number) => ['mi-tienda', 'rondas', id] as const,
   miTiendaEstadisticas: ['mi-tienda', 'estadisticas'] as const,
 }
 
@@ -415,3 +416,38 @@ export function useAnotarme(id: number) {
     bajar: useMutation({ mutationFn: () => api.bajarme(id), onSuccess: refrescar }),
   }
 }
+
+// -------------------------------------------------------------- rondas (S6)
+
+export function useRondas(id: number | undefined) {
+  return useQuery({
+    queryKey: claves.rondas(id ?? 0),
+    queryFn: ({ signal }) => api.rondas(id!, { signal }),
+    enabled: id !== undefined,
+    refetchInterval: 20_000, // los resultados llegan mientras el juez mira
+  })
+}
+
+/** Acciones sobre las rondas: la respuesta ya es el estado nuevo. */
+function useCambioRondas<V>(id: number, cambio: (variables: V) => Promise<import('./tipos').Rondas>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: cambio,
+    onSuccess: (rondas) => {
+      qc.setQueryData(claves.rondas(id), rondas)
+      void qc.invalidateQueries({ queryKey: claves.fechas })
+      void qc.invalidateQueries({ queryKey: claves.miTiendaFechas })
+      void qc.invalidateQueries({ queryKey: claves.tablas })
+    },
+  })
+}
+
+export const useGenerarRonda = (id: number) => useCambioRondas(id, () => api.generarRonda(id))
+export const useIntercambiar = (id: number) =>
+  useCambioRondas(id, ({ a, b }: { a: number; b: number }) => api.intercambiar(id, a, b))
+export const useDescartarBorrador = (id: number) => useCambioRondas(id, () => api.descartarBorrador(id))
+export const usePublicarRonda = (id: number) => useCambioRondas(id, () => api.publicarRonda(id))
+export const useCantidadRondas = (id: number) => useCambioRondas(id, (rondas: number) => api.cantidadRondas(id, rondas))
+export const useDrop = (id: number) =>
+  useCambioRondas(id, ({ inscripcionId, drop }: { inscripcionId: number; drop: boolean }) => api.drop(id, inscripcionId, drop))
+export const useTerminarFecha = (id: number) => useCambioRondas(id, () => api.terminarFecha(id))

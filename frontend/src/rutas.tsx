@@ -3,7 +3,7 @@ import { InicioPanel, RutaProtegida, SoloRol } from './layout/LayoutAdmin'
 import { LayoutPublico } from './layout/LayoutPublico'
 import {
   AdminFechas, AdminJugadores, AdminSemanas, AdminUsuarios, TiendaEstadisticas, TiendaFechas, TiendaJueces, TiendaSemanas,
-  ListaFecha,
+  ListaFecha, TiendaRondas,
 } from './paginas/admin/secciones'
 import { Login } from './paginas/admin/Login'
 import { CompletarGoogle } from './paginas/cuenta/CompletarGoogle'
@@ -78,6 +78,7 @@ export const rutas: RouteObject[] = [
           { index: true, element: <Navigate to="fechas" replace /> },
           { path: 'fechas', element: <TiendaFechas /> },
           { path: 'fechas/:fechaId', element: <ListaFecha /> },
+          { path: 'fechas/:fechaId/rondas', element: <TiendaRondas /> },
           { path: 'semanas', element: <TiendaSemanas /> },
           { path: 'estadisticas', element: <TiendaEstadisticas /> },
           { element: <SoloRol roles={['TIENDA']} />, children: [{ path: 'jueces', element: <TiendaJueces /> }] },

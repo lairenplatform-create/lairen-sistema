@@ -30,6 +30,7 @@ export function Inscripcion({ fecha }: { fecha: Fecha }) {
           <span className="font-body-md text-body-md text-on-surface-variant">
             {anotados.length} de {cupo} lugares
             {libres === 0 ? ' · Cupo lleno: si te anotás quedás en espera' : ` · Quedan ${libres}`}
+            {` · ${fecha.topCut ? `Top ${fecha.topCut}` : 'Sin top'}`}
           </span>
         </div>
         {!abierta ? (

@@ -1,0 +1,271 @@
+// Panel de la tienda → una fecha en curso → Rondas (/admin/tienda/fechas/:fechaId/rondas).
+// El sistema arma cada ronda (suizo y después el top cut); queda en borrador para que el juez la
+// revise (puede intercambiar jugadores o volver a armarla) y la publique. Desde acá también se
+// ajustan las rondas suizas, se marcan drops y se termina la fecha.
+
+import { useState } from 'react'
+import { Link } from 'react-router'
+import {
+  useCantidadRondas, useDescartarBorrador, useDrop, useGenerarRonda, useIntercambiar, usePublicarRonda, useRondas,
+  useTerminarFecha,
+} from '../../api/consultas'
+import type { JugadorRef, MesaRonda, RondaPanel, Rondas } from '../../api/tipos'
+import { useIdParam, useTitulo } from '../../layout/useTitulo'
+import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
+import { EstadoFecha } from '../../ui/EstadoFecha'
+import { Icono } from '../../ui/Icono'
+import { claseCampo } from './estilos'
+import { AvisoResultado, BotonPrincipal, CabeceraAdmin, Confirmar, Tarjeta, type Resultado } from './piezas'
+
+export function TiendaRondas() {
+  const id = useIdParam('fechaId')
+  const rondas = useRondas(id)
+  useTitulo(rondas.data ? `Semana ${rondas.data.fecha.semana} · Rondas` : 'Rondas')
+  if (id === undefined) return <Vacio titulo="No existe esa fecha" />
+  if (rondas.isPending) return <Cargando texto="Cargando las rondas…" />
+  if (rondas.isError) return <MensajeError error={rondas.error} reintentar={() => void rondas.refetch()} />
+  return <Panel id={id} datos={rondas.data} />
+}
+
+const botonChico = 'px-3 py-1 bg-surface-container hover:bg-surface-container-high font-label-sm text-label-sm uppercase tracking-wider disabled:opacity-50'
+
+function Panel({ id, datos }: { id: number; datos: Rondas }) {
+  const [resultado, setResultado] = useState<Resultado>(null)
+  const avisarError = (error: unknown) => setResultado({ tipo: 'error', error })
+  const { fecha } = datos
+
+  return (
+    <div className="flex flex-col gap-space-lg max-w-5xl">
+      <Link to={`/admin/tienda/fechas/${id}`} className="self-start flex items-center gap-1 font-label-md text-label-md uppercase tracking-wider text-on-surface-variant hover:text-on-surface">
+        <Icono nombre="arrow_back" className="text-[18px]" /> Lista de la fecha
+      </Link>
+      <CabeceraAdmin titulo={`Rondas · Semana ${fecha.semana}`}
+        descripcion={`${fecha.rondasSuizas ?? '—'} rondas suizas · ${fecha.topCut ? `Top ${fecha.topCut}` : 'Sin top'}${fecha.corte && fecha.corte !== fecha.topCut ? ` (se juega top ${fecha.corte})` : ''}.`} />
+      <div className="flex flex-wrap items-center gap-space-sm">
+        <EstadoFecha estado={fecha.estado} />
+        <Link to={`/fechas/${id}`} className="font-body-sm text-body-sm text-secondary hover:underline">Ver la página pública</Link>
+      </div>
+      <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
+      {datos.aviso && (
+        <p role="note" className="flex items-start gap-2 px-space-md py-space-sm border-l-[3px] border-secondary bg-surface-container-lowest font-body-md text-body-md text-on-surface">
+          <Icono nombre="info" className="text-secondary" /> {datos.aviso}
+        </p>
+      )}
+
+      <QueSigue id={id} datos={datos} avisarError={avisarError} avisar={setResultado} />
+      {datos.borrador && <Borrador id={id} borrador={datos.borrador} avisarError={avisarError} />}
+      {fecha.corte === null && datos.siguiente !== 'TERMINADA' && <CantidadRondas id={id} datos={datos} avisarError={avisarError} />}
+      <StandingPanel id={id} datos={datos} avisarError={avisarError} />
+      {datos.rondas.length > 0 && <Publicadas rondas={datos.rondas} />}
+    </div>
+  )
+}
+
+function QueSigue({ id, datos, avisarError, avisar }: {
+  id: number; datos: Rondas; avisarError: (e: unknown) => void; avisar: (r: Resultado) => void
+}) {
+  const generar = useGenerarRonda(id)
+  const terminar = useTerminarFecha(id)
+  const [confirmando, setConfirmando] = useState(false)
+  const ultima = datos.rondas.at(-1)
+
+  switch (datos.siguiente) {
+    case 'GENERAR':
+      return (
+        <Tarjeta titulo="Qué sigue" icono="casino">
+          <p className="font-body-md text-body-md text-on-surface-variant">
+            {datos.rondas.length === 0 ? 'La primera ronda se arma al azar.' : 'Se arma según el standing, sin repetir rivales.'} Queda en borrador para que la revises antes de publicarla.
+          </p>
+          <BotonPrincipal type="button" icono="casino" ocupado={generar.isPending}
+            onClick={() => generar.mutate(undefined, { onError: avisarError })}>
+            Armar {datos.etiquetaSiguiente?.toLowerCase().startsWith('ronda') ? datos.etiquetaSiguiente.toLowerCase() : datos.etiquetaSiguiente}
+          </BotonPrincipal>
+        </Tarjeta>
+      )
+    case 'ESPERANDO_RESULTADOS': {
+      const mesas = ultima?.mesas.filter((m) => m.b !== null) ?? []
+      const listas = mesas.filter((m) => !m.enJuego).length
+      return (
+        <Tarjeta titulo="Qué sigue" icono="hourglass_top">
+          <p className="font-body-md text-body-md text-on-surface">
+            Esperando los resultados de la ronda {ultima?.etiqueta}: <strong>{listas} de {mesas.length}</strong> mesas terminadas.
+          </p>
+          <p className="font-body-sm text-body-sm text-outline">Los resultados los reportan los jugadores desde el celular y el juez los corrige (llega en la próxima etapa).</p>
+        </Tarjeta>
+      )
+    }
+    case 'TERMINAR':
+      return (
+        <Tarjeta titulo="Qué sigue" icono="flag">
+          <p className="font-body-md text-body-md text-on-surface-variant">Se jugaron todas las rondas. Revisá el standing y terminá la fecha: queda definitiva y suma en las tablas.</p>
+          <BotonPrincipal type="button" icono="flag" onClick={() => setConfirmando(true)}>Terminar fecha</BotonPrincipal>
+          {confirmando && (
+            <Confirmar titulo="¿Terminar la fecha?" textoConfirmar="Terminar" ocupado={terminar.isPending}
+              confirmar={() => terminar.mutate(undefined, {
+                onSuccess: () => { setConfirmando(false); avisar({ tipo: 'ok', texto: 'La fecha terminó. Ya cuenta en las tablas.' }) },
+                onError: (e) => { setConfirmando(false); avisarError(e) },
+              })}
+              cancelar={() => setConfirmando(false)}>
+              <p>Gana <strong className="text-on-surface">{datos.jugadores[0]?.nombre}</strong>. El standing queda definitivo y suma en la tabla de la tienda y en la general.</p>
+            </Confirmar>
+          )}
+        </Tarjeta>
+      )
+    case 'TERMINADA':
+      return (
+        <Tarjeta titulo="La fecha terminó" icono="emoji_events">
+          <p className="font-body-md text-body-md text-on-surface">Ganó <strong>{datos.jugadores[0]?.nombre}</strong>.</p>
+        </Tarjeta>
+      )
+    default:
+      return null
+  }
+}
+
+function Borrador({ id, borrador, avisarError }: { id: number; borrador: NonNullable<Rondas['borrador']>; avisarError: (e: unknown) => void }) {
+  const intercambiar = useIntercambiar(id)
+  const publicar = usePublicarRonda(id)
+  const descartar = useDescartarBorrador(id)
+  const generar = useGenerarRonda(id)
+  const [elegido, setElegido] = useState<JugadorRef | null>(null)
+  const ocupado = intercambiar.isPending || publicar.isPending || descartar.isPending || generar.isPending
+
+  const tocar = (j: JugadorRef) => {
+    if (!elegido) return setElegido(j)
+    if (elegido.id === j.id) return setElegido(null)
+    intercambiar.mutate({ a: elegido.id, b: j.id }, { onError: avisarError, onSettled: () => setElegido(null) })
+  }
+  const rearmar = () => descartar.mutate(undefined, {
+    onSuccess: () => generar.mutate(undefined, { onError: avisarError }),
+    onError: avisarError,
+  })
+
+  const jugador = (j: JugadorRef) => (
+    <button type="button" disabled={ocupado} onClick={() => tocar(j)} aria-pressed={elegido?.id === j.id}
+      className={`px-2 py-1 text-left font-body-md text-body-md transition-colors ${elegido?.id === j.id ? 'bg-secondary text-on-secondary' : 'hover:bg-surface-container-high text-on-surface'}`}>
+      {j.nombre}
+    </button>
+  )
+
+  return (
+    <Tarjeta titulo={`${etiquetaRonda(borrador.etiqueta)} (borrador)`} icono="edit_note"
+      subtitulo={elegido ? `Tocá con quién cambiar a ${elegido.nombre}` : 'Para cambiar a dos jugadores de lugar, tocá uno y después el otro'}>
+      {borrador.repetidas.length > 0 && (
+        <p role="alert" className="flex items-start gap-2 font-body-md text-body-md text-error">
+          <Icono nombre="warning" /> Se repiten cruces de rondas anteriores: {borrador.repetidas.join(', ')}.
+        </p>
+      )}
+      <ol aria-label="Mesas del borrador" className="flex flex-col divide-y divide-surface-container">
+        {borrador.mesas.map((m) => (
+          <li key={m.a.id} className="flex flex-wrap items-center gap-space-sm py-2">
+            <span className="w-16 font-label-sm text-label-sm uppercase tracking-widest text-outline">{m.mesa ? `Mesa ${m.mesa}` : 'Bye'}</span>
+            {jugador(m.a)}
+            {m.b ? <><span className="text-outline">vs</span>{jugador(m.b)}</> : <span className="text-outline font-body-sm text-body-sm">(gana 2-0)</span>}
+          </li>
+        ))}
+      </ol>
+      <div className="flex flex-wrap gap-space-sm">
+        <BotonPrincipal type="button" icono="publish" ocupado={publicar.isPending} disabled={ocupado}
+          onClick={() => publicar.mutate(undefined, { onError: avisarError })}>Publicar ronda</BotonPrincipal>
+        <button type="button" disabled={ocupado} onClick={rearmar} className={`${botonChico} text-on-surface-variant`}>
+          Volver a armar
+        </button>
+      </div>
+    </Tarjeta>
+  )
+}
+
+function CantidadRondas({ id, datos, avisarError }: { id: number; datos: Rondas; avisarError: (e: unknown) => void }) {
+  const cambiar = useCantidadRondas(id)
+  const [valor, setValor] = useState(String(datos.fecha.rondasSuizas ?? ''))
+  return (
+    <Tarjeta titulo="Rondas suizas" icono="tune" subtitulo={`Van ${datos.rondasSuizasJugadas} de ${datos.fecha.rondasSuizas}`}>
+      <form className="flex flex-wrap items-end gap-space-sm" onSubmit={(e) => {
+        e.preventDefault()
+        cambiar.mutate(Number(valor), { onError: avisarError })
+      }}>
+        <label className="flex flex-col gap-1.5">
+          <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Cantidad</span>
+          <input type="number" min={1} max={15} required value={valor} onChange={(e) => setValor(e.target.value)} className={claseCampo('w-28')} />
+        </label>
+        <button type="submit" disabled={cambiar.isPending || Number(valor) === datos.fecha.rondasSuizas} className={`${botonChico} text-secondary py-2`}>
+          Cambiar
+        </button>
+      </form>
+    </Tarjeta>
+  )
+}
+
+function StandingPanel({ id, datos, avisarError }: { id: number; datos: Rondas; avisarError: (e: unknown) => void }) {
+  const drop = useDrop(id)
+  const puedeDrop = datos.siguiente !== 'TERMINADA' && datos.siguiente !== 'BORRADOR'
+  return (
+    <Tarjeta titulo="Standing" icono="leaderboard" subtitulo="Puntos del suizo; el top cut define los primeros puestos">
+      <div className="overflow-x-auto">
+        <table aria-label="Standing" className="w-full font-body-md text-body-md">
+          <thead>
+            <tr className="text-left font-label-sm text-label-sm uppercase tracking-widest text-outline">
+              <th className="py-2 pr-2">#</th><th className="pr-2">Jugador</th><th className="pr-2">Pts</th>
+              <th className="pr-2">V-D-E</th><th className="pr-2">OMW%</th><th />
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-surface-container">
+            {datos.jugadores.map((j) => (
+              <tr key={j.jugadorId} className={j.dropEnRonda !== null ? 'text-outline' : 'text-on-surface'}>
+                <td className="py-2 pr-2">{j.posicion}</td>
+                <td className="pr-2">{j.nombre}{j.dropEnRonda !== null && <span className="ml-2 font-label-sm text-label-sm uppercase">drop</span>}</td>
+                <td className="pr-2">{j.puntos}</td>
+                <td className="pr-2">{j.victorias}-{j.derrotas}-{j.empates}</td>
+                <td className="pr-2">{(j.omw * 100).toFixed(1)}</td>
+                <td className="text-right">
+                  {puedeDrop && (
+                    <button type="button" disabled={drop.isPending} aria-label={`${j.dropEnRonda === null ? 'Drop de' : 'Vuelve a jugar'} ${j.nombre}`}
+                      onClick={() => drop.mutate({ inscripcionId: j.inscripcionId, drop: j.dropEnRonda === null }, { onError: avisarError })}
+                      className={`${botonChico} ${j.dropEnRonda === null ? 'text-error' : 'text-secondary'}`}>
+                      {j.dropEnRonda === null ? 'Drop' : 'Vuelve'}
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Tarjeta>
+  )
+}
+
+function Publicadas({ rondas }: { rondas: RondaPanel[] }) {
+  return (
+    <Tarjeta titulo="Rondas publicadas" icono="list">
+      {[...rondas].reverse().map((r) => (
+        <details key={r.ronda} open={r === rondas.at(-1)} className="flex flex-col gap-1">
+          <summary className="cursor-pointer font-title-md text-title-md text-on-surface">{etiquetaRonda(r.etiqueta)}</summary>
+          <ul className="flex flex-col divide-y divide-surface-container">
+            {r.mesas.map((m) => (
+              <li key={m.a.id} className="flex flex-wrap items-center justify-between gap-space-sm py-1.5 font-body-md text-body-md">
+                <span className="text-on-surface">
+                  <span className="inline-block w-16 font-label-sm text-label-sm uppercase tracking-widest text-outline">{m.mesa ? `Mesa ${m.mesa}` : 'Bye'}</span>
+                  {m.a.nombre}{m.b && <> <span className="text-outline">vs</span> {m.b.nombre}</>}
+                </span>
+                <span className="font-body-sm text-body-sm text-on-surface-variant">{estadoMesa(m)}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ))}
+    </Tarjeta>
+  )
+}
+
+function estadoMesa(m: MesaRonda): string {
+  if (!m.b) return 'Bye'
+  if (m.enJuego) return 'En juego'
+  if (m.ganadorId === null) return 'Empate'
+  return `Gana ${m.ganadorId === m.a.id ? m.a.nombre : m.b.nombre}`
+}
+
+/** "1" → "Ronda 1"; "Semifinal" queda igual. */
+function etiquetaRonda(etiqueta: string): string {
+  return /^\d+$/.test(etiqueta) ? `Ronda ${etiqueta}` : etiqueta
+}

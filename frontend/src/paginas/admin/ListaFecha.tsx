@@ -14,6 +14,7 @@ import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
 import { EstadoFecha } from '../../ui/EstadoFecha'
 import { entradaArgentina, momentoArgentina } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
+import { CampoTopCut } from './CampoTopCut'
 import { claseCampo } from './estilos'
 import { AvisoResultado, BotonPrincipal, CabeceraAdmin, Campo, Confirmar, Tarjeta, type Resultado } from './piezas'
 
@@ -47,6 +48,11 @@ function Contenido({ id, datos }: { id: number; datos: InscripcionesTienda }) {
       <div className="flex flex-wrap items-center gap-space-sm">
         <EstadoFecha estado={fecha.estado} />
         <Link to={`/fechas/${id}`} className="font-body-sm text-body-sm text-secondary hover:underline">Ver la página pública</Link>
+        {!abierta && (
+          <Link to={`/admin/tienda/fechas/${id}/rondas`} className="flex items-center gap-1 font-body-sm text-body-sm text-secondary hover:underline">
+            <Icono nombre="swap_horiz" className="text-[18px]" /> Ir a las rondas
+          </Link>
+        )}
       </div>
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
 
@@ -72,7 +78,7 @@ function Contenido({ id, datos }: { id: number; datos: InscripcionesTienda }) {
       {empezando && (
         <Confirmar titulo="¿Empezar la fecha?" textoConfirmar="Empezar" ocupado={empezar.isPending}
           confirmar={() => empezar.mutate(undefined, {
-            onSuccess: () => { setEmpezando(false); setResultado({ tipo: 'ok', texto: 'La fecha empezó. Se cerró la inscripción.' }) },
+            onSuccess: () => { setEmpezando(false); setResultado({ tipo: 'ok', texto: <>La fecha empezó. Se cerró la inscripción. <Link to={`/admin/tienda/fechas/${id}/rondas`} className="text-secondary hover:underline">Armar la ronda 1</Link></> }) },
             onError: (e) => { setEmpezando(false); avisarError(e) },
           })}
           cancelar={() => setEmpezando(false)}>
@@ -110,15 +116,16 @@ function EditarFecha({ id, datos, avisar }: { id: number; datos: InscripcionesTi
   const editar = useEditarFechaMiTienda(id)
   const [inicio, setInicio] = useState(datos.fecha.inicio ? entradaArgentina(datos.fecha.inicio) : '')
   const [cupo, setCupo] = useState(String(datos.fecha.cupo ?? ''))
+  const [topCut, setTopCut] = useState<number | null>(datos.fecha.topCut)
   const enviar = (e: FormEvent) => {
     e.preventDefault()
-    editar.mutate({ inicio, cupo: Number(cupo) }, {
+    editar.mutate({ inicio, cupo: Number(cupo), topCut }, {
       onSuccess: () => avisar({ tipo: 'ok', texto: 'Guardado. Si subiste el cupo, subió gente de la lista de espera.' }),
       onError: (error) => avisar({ tipo: 'error', error }),
     })
   }
   return (
-    <Tarjeta titulo="Día, hora y cupo" icono="edit_calendar">
+    <Tarjeta titulo="Día, hora, cupo y top" icono="edit_calendar">
       <form onSubmit={enviar} className="flex flex-col sm:flex-row sm:items-end gap-space-md">
         <Campo etiqueta="Día y hora" ayuda="Hora de Argentina">
           <input type="datetime-local" required value={inicio} onChange={(e) => setInicio(e.target.value)} className={claseCampo()} />
@@ -126,6 +133,7 @@ function EditarFecha({ id, datos, avisar }: { id: number; datos: InscripcionesTi
         <Campo etiqueta="Cupo">
           <input type="number" required min={2} max={512} value={cupo} onChange={(e) => setCupo(e.target.value)} className={claseCampo()} />
         </Campo>
+        <CampoTopCut valor={topCut} cambiar={setTopCut} />
         <BotonPrincipal type="submit" icono="save" ocupado={editar.isPending}>Guardar</BotonPrincipal>
       </form>
     </Tarjeta>

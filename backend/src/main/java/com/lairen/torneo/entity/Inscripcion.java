@@ -45,6 +45,10 @@ public class Inscripcion extends EntidadBase {
     @Column(nullable = false)
     private boolean presente;
 
+    /** Dejó de jugar después de esta ronda (V14): no se empareja más pero sigue en el standing. */
+    @Column(name = "drop_en_ronda")
+    private Integer dropEnRonda;
+
     @Column(name = "creada_en", nullable = false, updatable = false)
     private Instant creadaEn = Instant.now();
 

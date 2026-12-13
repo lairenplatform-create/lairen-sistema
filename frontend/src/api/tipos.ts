@@ -70,6 +70,10 @@ export interface Fecha {
   provisoria: boolean
   /** Lugares para anotarse (null en las viejas y las no jugadas). */
   cupo: number | null
+  /** Top cut que eligió la tienda (4, 8, 16 o 32); null = sin top. */
+  topCut: number | null
+  /** Rondas suizas (se fijan al empezar). */
+  rondasSuizas: number | null
 }
 
 export interface FiltrosFechas {
@@ -289,6 +293,10 @@ export interface FechaAdmin {
   definitiva: boolean
   cargadaPor: string | null
   cupo: number | null
+  topCut: number | null
+  rondasSuizas: number | null
+  /** El corte que se jugó (puede ser menor que topCut). */
+  corte: number | null
 }
 
 export interface JugadorAdmin {
@@ -369,6 +377,8 @@ export interface SemanaTienda {
 export interface DatosFecha {
   inicio: string
   cupo: number
+  /** null = sin top */
+  topCut: number | null
 }
 
 export interface InscripcionTienda {
@@ -408,4 +418,50 @@ export interface MiInscripcion {
   fecha: Fecha
   /** Mi lugar en la espera; null si tengo lugar. */
   lugarEspera: number | null
+}
+
+// ------------------------------------------------------------ rondas (S6)
+
+/** Qué toca en la fecha. */
+export type SiguientePaso = 'GENERAR' | 'BORRADOR' | 'ESPERANDO_RESULTADOS' | 'TERMINAR' | 'TERMINADA'
+
+/** Una mesa: b null = bye; ganadorId null y enJuego false = empate. */
+export interface MesaRonda {
+  mesa: number | null
+  a: JugadorRef
+  b: JugadorRef | null
+  ganadorId: number | null
+  enJuego: boolean
+}
+
+export interface RondaPanel {
+  ronda: number
+  etiqueta: string
+  mesas: MesaRonda[]
+}
+
+export interface JugadorRonda {
+  inscripcionId: number
+  jugadorId: number
+  nombre: string
+  posicion: number
+  puntos: number
+  victorias: number
+  derrotas: number
+  empates: number
+  omw: number
+  /** Dejó después de esa ronda; null si sigue. */
+  dropEnRonda: number | null
+}
+
+export interface Rondas {
+  fecha: FechaAdmin
+  siguiente: SiguientePaso
+  /** "Ronda 2", "Semifinal"... cuando siguiente es GENERAR. */
+  etiquetaSiguiente: string | null
+  aviso: string | null
+  rondasSuizasJugadas: number
+  rondas: RondaPanel[]
+  borrador: (RondaPanel & { repetidas: string[] }) | null
+  jugadores: JugadorRonda[]
 }

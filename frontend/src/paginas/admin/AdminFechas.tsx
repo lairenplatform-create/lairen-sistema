@@ -123,10 +123,16 @@ function ListaFechas({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resul
                   <span className="font-title-md text-title-md text-on-surface truncate">{f.tienda}</span>
                 </span>
                 <span className="md:order-last flex items-center gap-1 justify-self-end">
-                  {tienda && f.cupo !== null && (f.estado === 'PROXIMA' || f.estado === 'EN_CURSO') && (
+                  {tienda && f.cupo !== null && f.estado === 'PROXIMA' && (
                     <Link to={`/admin/tienda/fechas/${f.id}`} aria-label={`Lista de ${f.tienda} semana ${f.semana}`} title="Anotados y presentes"
                       className="h-9 px-3 flex items-center gap-1 bg-surface-container hover:bg-surface-container-high text-secondary font-label-sm text-label-sm uppercase tracking-wider">
                       <Icono nombre="groups" className="text-[18px]" /> Lista
+                    </Link>
+                  )}
+                  {tienda && f.cupo !== null && f.estado === 'EN_CURSO' && (
+                    <Link to={`/admin/tienda/fechas/${f.id}/rondas`} aria-label={`Rondas de ${f.tienda} semana ${f.semana}`} title="Rondas"
+                      className="h-9 px-3 flex items-center gap-1 bg-surface-container hover:bg-surface-container-high text-secondary font-label-sm text-label-sm uppercase tracking-wider">
+                      <Icono nombre="swap_horiz" className="text-[18px]" /> Rondas
                     </Link>
                   )}
                   {f.estado !== 'NO_JUGADA' && (

@@ -5,7 +5,7 @@ import type {
   CaraACara, JugadorUnido, Fecha, FechaAdmin, FechaDetalle, FiltrosFechas, FiltrosPartidos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Semana, Tabla, Tienda,
   Cuenta, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosFecha, Inscriptos, InscripcionesTienda,
-  MiInscripcion, SemanaTienda, Jueces, NuevaCuenta, NuevoUsuario, Premio, Reemplazo, UsuarioPanel,
+  MiInscripcion, SemanaTienda, Rondas, Jueces, NuevaCuenta, NuevoUsuario, Premio, Reemplazo, UsuarioPanel,
 } from './tipos'
 
 type Senal = { signal?: AbortSignal }
@@ -109,6 +109,18 @@ export const api = {
       { metodo: 'PUT', cuerpo: { presente }, admin: true }),
   todosPresentes: (id: number) =>
     pedir<InscripcionesTienda>(`/api/tienda/fechas/${id}/presentes`, { metodo: 'POST', admin: true }),
+
+  rondas: (id: number, { signal }: Senal = {}) => pedir<Rondas>(`/api/tienda/fechas/${id}/rondas`, { admin: true, signal }),
+  generarRonda: (id: number) => pedir<Rondas>(`/api/tienda/fechas/${id}/rondas/generar`, { metodo: 'POST', admin: true }),
+  intercambiar: (id: number, jugadorA: number, jugadorB: number) =>
+    pedir<Rondas>(`/api/tienda/fechas/${id}/rondas/borrador/intercambio`, { metodo: 'POST', cuerpo: { jugadorA, jugadorB }, admin: true }),
+  descartarBorrador: (id: number) => pedir<Rondas>(`/api/tienda/fechas/${id}/rondas/borrador`, { metodo: 'DELETE', admin: true }),
+  publicarRonda: (id: number) => pedir<Rondas>(`/api/tienda/fechas/${id}/rondas/publicar`, { metodo: 'POST', admin: true }),
+  cantidadRondas: (id: number, rondas: number) =>
+    pedir<Rondas>(`/api/tienda/fechas/${id}/rondas/cantidad`, { metodo: 'PUT', cuerpo: { rondas }, admin: true }),
+  drop: (id: number, inscripcionId: number, drop: boolean) =>
+    pedir<Rondas>(`/api/tienda/fechas/${id}/inscripciones/${inscripcionId}/drop`, { metodo: 'PUT', cuerpo: { drop }, admin: true }),
+  terminarFecha: (id: number) => pedir<Rondas>(`/api/tienda/fechas/${id}/terminar`, { metodo: 'POST', admin: true }),
 
   // inscripción del jugador
   anotarme: (id: number) => pedir<MiInscripcion>(`/api/fechas/${id}/inscripcion`, { metodo: 'POST', admin: true }),

@@ -46,7 +46,8 @@ function lista(): InscripcionesTienda {
     fecha: {
       id: FECHA_PROXIMA.id, tiendaId: FECHA_PROXIMA.tiendaId, tienda: FECHA_PROXIMA.tienda, semana: FECHA_PROXIMA.semana,
       dia: FECHA_PROXIMA.dia, inicio: FECHA_PROXIMA.inicio, estado: estado.abierta ? 'PROXIMA' : 'EN_CURSO',
-      definitiva: false, cargadaPor: 'antigua', cupo: estado.cupo,
+      definitiva: false, cargadaPor: 'antigua', cupo: estado.cupo, topCut: 8,
+      rondasSuizas: estado.abierta ? null : 3, corte: null,
     },
     abierta: estado.abierta,
     presentes: anotados.filter((i) => i.presente).length,
@@ -107,11 +108,11 @@ export function handlersInscripcion(espera = 0) {
     }),
     http.post(url('/api/tienda/fechas'), async ({ request }) => {
       await esperar()
-      const { semana, inicio, cupo } = (await request.json()) as { semana: number; inicio: string; cupo: number }
+      const { semana, inicio, cupo, topCut } = (await request.json()) as { semana: number; inicio: string; cupo: number; topCut: number | null }
       if (cupo < 2) return invalido('tiene que haber al menos 2 lugares')
       return HttpResponse.json({
         id: 97, tiendaId: 2, tienda: 'Antigua', semana, dia: inicio.slice(0, 10), inicio: `${inicio}:00-03:00`,
-        estado: 'PROXIMA', definitiva: false, cargadaPor: 'antigua', cupo,
+        estado: 'PROXIMA', definitiva: false, cargadaPor: 'antigua', cupo, topCut, rondasSuizas: null, corte: null,
       }, { status: 201 })
     }),
     http.get(url('/api/tienda/fechas/:id/inscripciones'), async () => {

@@ -3,6 +3,7 @@ import { cleanup } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll } from 'vitest'
 import { cerrarSesion } from '../api/sesion'
 import { reiniciarInscripciones } from '../mocks/inscripcion'
+import { reiniciarRondas } from '../mocks/rondas'
 import { servidor } from './servidor'
 
 beforeAll(() => servidor.listen({ onUnhandledFrame: 'error' }))
@@ -11,5 +12,6 @@ afterEach(() => {
   cleanup()
   cerrarSesion()
   reiniciarInscripciones()
+  reiniciarRondas()
 })
 afterAll(() => servidor.close())
