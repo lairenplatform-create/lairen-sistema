@@ -42,6 +42,12 @@ public class UsuarioRepository extends RepositorioBase<Usuario> {
     }
 
     /** Un jugador con su jugador de las tablas. */
+    /** La cuenta de un jugador de las tablas, si tiene. */
+    public Optional<Usuario> buscarPorJugador(Long jugadorId) {
+        return primero(em.createQuery("from Usuario u where u.jugador.id = :jugador", Usuario.class)
+                .setParameter("jugador", jugadorId));
+    }
+
     public Optional<Usuario> buscarConJugador(Long id) {
         return primero(em.createQuery("from Usuario u left join fetch u.jugador where u.id = :id", Usuario.class)
                 .setParameter("id", id));

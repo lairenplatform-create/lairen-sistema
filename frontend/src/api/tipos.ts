@@ -68,6 +68,8 @@ export interface Fecha {
   estado: EstadoFecha
   /** true mientras los resultados pueden cambiar. */
   provisoria: boolean
+  /** Lugares para anotarse (null en las viejas y las no jugadas). */
+  cupo: number | null
 }
 
 export interface FiltrosFechas {
@@ -286,6 +288,7 @@ export interface FechaAdmin {
   estado: EstadoFecha
   definitiva: boolean
   cargadaPor: string | null
+  cupo: number | null
 }
 
 export interface JugadorAdmin {
@@ -352,4 +355,57 @@ export interface RegistroGoogle {
 export interface RespuestaGoogle {
   sesion: LoginRespuesta | null
   registro: RegistroGoogle | null
+}
+
+// ------------------------------------------------------------ inscripción (S5)
+
+/** Una semana del torneo vista desde la tienda: su fecha, si ya tiene. */
+export interface SemanaTienda {
+  numero: number
+  fechaId: number | null
+}
+
+/** Fecha nueva o cambios: inicio en hora de Argentina, "2026-12-20T19:00". */
+export interface DatosFecha {
+  inicio: string
+  cupo: number
+}
+
+export interface InscripcionTienda {
+  id: number
+  jugadorId: number
+  nombre: string
+  /** Se anotó solo con su cuenta (false: lo agregó la tienda). */
+  conCuenta: boolean
+  presente: boolean
+  /** Lugar en la lista de espera (1 = el próximo); null si tiene lugar. */
+  lugarEspera: number | null
+  anotadoEn: Instante
+}
+
+export interface InscripcionesTienda {
+  fecha: FechaAdmin
+  /** Se puede anotar, bajar y marcar presentes (la fecha no empezó). */
+  abierta: boolean
+  presentes: number
+  anotados: InscripcionTienda[]
+  espera: InscripcionTienda[]
+}
+
+/** La tienda anota a alguien que ya jugó (jugadorId) o a alguien nuevo (nombre). */
+export type AgregarJugador = { jugadorId: number } | { nombre: string }
+
+/** Quién va a una fecha (público). */
+export interface Inscriptos {
+  cupo: number | null
+  abierta: boolean
+  anotados: JugadorRef[]
+  espera: JugadorRef[]
+}
+
+/** Una fecha a la que estoy anotado. */
+export interface MiInscripcion {
+  fecha: Fecha
+  /** Mi lugar en la espera; null si tengo lugar. */
+  lugarEspera: number | null
 }

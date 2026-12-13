@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { ApiError } from '../api/cliente'
 import { useFecha, useTiendas } from '../api/consultas'
 import type { FechaDetalle } from '../api/tipos'
+import { Inscripcion } from '../componentes/fecha/Inscripcion'
 import { PremiosFecha } from '../componentes/fecha/PremiosFecha'
 import { VistaFecha } from '../componentes/fecha/VistaFecha'
 import { useIdParam, useTitulo } from '../layout/useTitulo'
@@ -44,6 +45,7 @@ export function DetalleFecha() {
         </Vacio>
       ) : (
         <>
+          {detalle.data.fecha.estado === 'PROXIMA' && detalle.data.fecha.cupo !== null && <Inscripcion fecha={detalle.data.fecha} />}
           {/* antes de que haya standing, los premios van en su tarjeta; después, al lado de cada puesto */}
           {detalle.data.standing.length === 0 && <PremiosFecha premios={detalle.data.premios} />}
           <VistaFecha detalle={detalle.data} />

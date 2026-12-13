@@ -45,6 +45,7 @@ public class SecurityConfig {
                                 "/api/cuenta/reenviar-confirmacion", "/api/cuenta/olvide-clave",
                                 "/api/cuenta/nueva-clave").permitAll()
                         .requestMatchers("/api/cuenta", "/api/cuenta/**").hasRole(TokenService.ROL_JUGADOR)
+                        .requestMatchers("/api/fechas/*/inscripcion").hasRole(TokenService.ROL_JUGADOR)
                         .requestMatchers("/api/admin/**").hasRole(TokenService.ROL_ADMIN)
                         .requestMatchers(HttpMethod.POST, "/api/tienda/juez").hasRole(TokenService.ROL_TIENDA)
                         .requestMatchers("/api/tienda/**").hasAnyRole(TokenService.ROL_TIENDA, TokenService.ROL_JUEZ)

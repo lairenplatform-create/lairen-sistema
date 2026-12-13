@@ -14,6 +14,14 @@ public class FechaRepository extends RepositorioBase<Fecha> {
     }
 
     /** Una fecha con tienda, semana y quién la cargó, para devolverla en la API. */
+    /**
+     * La fecha bloqueada hasta que termine la transacción: dos jugadores que se anotan al mismo tiempo
+     * en el último lugar no pueden quedar los dos adentro.
+     */
+    public Optional<Fecha> bloquear(Long id) {
+        return Optional.ofNullable(em.find(Fecha.class, id, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE));
+    }
+
     public Optional<Fecha> buscarConDetalle(Long id) {
         return primero(em.createQuery("""
                         from Fecha f

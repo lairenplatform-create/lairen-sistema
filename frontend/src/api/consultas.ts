@@ -4,7 +4,7 @@ import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } 
 import { ApiError } from './cliente'
 import { api } from './endpoints'
 import { guardarSesion } from './sesion'
-import type { FiltrosFechas, FiltrosPartidos, NuevaCuenta, NuevoUsuario, Premio, Reemplazo } from './tipos'
+import type { AgregarJugador, DatosFecha, FiltrosFechas, FiltrosPartidos, NuevaCuenta, NuevoUsuario, Premio, Reemplazo } from './tipos'
 
 /** Cada cuánto se refresca lo que está en vivo. */
 export const REFRESCO_EN_VIVO_MS = 60_000
@@ -45,6 +45,10 @@ export const claves = {
   misJueces: ['usuarios', 'misJueces'] as const,
   miCuenta: ['miCuenta'] as const,
   miTiendaFechas: ['mi-tienda', 'fechas'] as const,
+  miTiendaSemanas: ['mi-tienda', 'semanas'] as const,
+  listaFecha: (id: number) => ['mi-tienda', 'lista', id] as const,
+  inscriptos: (id: number) => ['fechas', 'inscriptos', id] as const,
+  misInscripciones: ['miCuenta', 'inscripciones'] as const,
   miTiendaEstadisticas: ['mi-tienda', 'estadisticas'] as const,
 }
 
@@ -337,4 +341,77 @@ export function useCompletarGoogle() {
       api.completarGoogle(permiso, nombre, username),
     onSuccess: guardarSesion,
   })
+}
+
+// -------------------------------------------------------------- inscripción (S5)
+
+/** Quién va (público). Se refresca solo mientras la página está abierta, por si alguien se anota. */
+export function useInscriptos(id: number | undefined, { enabled = true } = {}) {
+  return useQuery({
+    queryKey: claves.inscriptos(id ?? 0),
+    queryFn: ({ signal }) => api.inscriptos(id!, { signal }),
+    enabled: enabled && id !== undefined,
+    refetchInterval: 60_000,
+  })
+}
+
+export function useSemanasMiTienda() {
+  return useQuery({ queryKey: claves.miTiendaSemanas, queryFn: ({ signal }) => api.semanasMiTienda({ signal }) })
+}
+
+export function useCrearFechaMiTienda() {
+  const invalidar = useInvalidarTodo()
+  return useMutation({
+    mutationFn: ({ semana, datos }: { semana: number; datos: DatosFecha }) => api.crearFechaMiTienda(semana, datos),
+    onSuccess: invalidar,
+  })
+}
+
+export function useListaFecha(id: number | undefined) {
+  return useQuery({
+    queryKey: claves.listaFecha(id ?? 0),
+    queryFn: ({ signal }) => api.listaFecha(id!, { signal }),
+    enabled: id !== undefined,
+    refetchInterval: 30_000, // la gente se anota mientras la tienda mira
+  })
+}
+
+/** Cambios en la lista de una fecha: la respuesta ya es la lista nueva. */
+function useCambioLista<V>(id: number, cambio: (variables: V) => Promise<unknown>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: cambio,
+    onSuccess: (lista) => {
+      if (lista && typeof lista === 'object' && 'anotados' in lista) qc.setQueryData(claves.listaFecha(id), lista)
+      void qc.invalidateQueries({ queryKey: claves.listaFecha(id) })
+      void qc.invalidateQueries({ queryKey: claves.fechas })
+      void qc.invalidateQueries({ queryKey: claves.miTiendaFechas })
+    },
+  })
+}
+
+export const useEditarFechaMiTienda = (id: number) => useCambioLista(id, (datos: DatosFecha) => api.editarFechaMiTienda(id, datos))
+export const useEmpezarFecha = (id: number) => useCambioLista(id, () => api.empezarFecha(id))
+export const useAgregarALista = (id: number) => useCambioLista(id, (quien: AgregarJugador) => api.agregarALista(id, quien))
+export const useSacarDeLista = (id: number) => useCambioLista(id, (inscripcionId: number) => api.sacarDeLista(id, inscripcionId))
+export const useMarcarPresente = (id: number) =>
+  useCambioLista(id, ({ inscripcionId, presente }: { inscripcionId: number; presente: boolean }) =>
+    api.marcarPresente(id, inscripcionId, presente))
+export const useTodosPresentes = (id: number) => useCambioLista(id, () => api.todosPresentes(id))
+
+export function useMisInscripciones({ enabled = true } = {}) {
+  return useQuery({ queryKey: claves.misInscripciones, queryFn: ({ signal }) => api.misInscripciones({ signal }), enabled })
+}
+
+/** Anotarme o bajarme de una fecha con mi cuenta. */
+export function useAnotarme(id: number) {
+  const qc = useQueryClient()
+  const refrescar = () => {
+    void qc.invalidateQueries({ queryKey: claves.inscriptos(id) })
+    void qc.invalidateQueries({ queryKey: claves.misInscripciones })
+  }
+  return {
+    anotar: useMutation({ mutationFn: () => api.anotarme(id), onSuccess: refrescar }),
+    bajar: useMutation({ mutationFn: () => api.bajarme(id), onSuccess: refrescar }),
+  }
 }

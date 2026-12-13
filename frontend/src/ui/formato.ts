@@ -64,3 +64,8 @@ export function diaCorto(dia: string | null): string {
   const semana = fecha.toLocaleDateString('es-AR', { weekday: 'short' }).replace('.', '')
   return `${semana} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`
 }
+
+/** Un instante como valor de un <input type="datetime-local"> en hora argentina: "2026-12-20T19:00". */
+export function entradaArgentina(instante: string): string {
+  return new Date(instante).toLocaleString('sv-SE', { timeZone: ZONA, hour12: false }).replace(' ', 'T').slice(0, 16)
+}

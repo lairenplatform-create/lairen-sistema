@@ -1,0 +1,162 @@
+// Back simulado de la inscripción (S5): la fecha PROXIMA de los datos tiene cupo 2, con uno anotado.
+// Guarda estado entre pedidos; los tests lo vuelven a cero con reiniciarInscripciones().
+
+import { delay, http, HttpResponse } from 'msw'
+import { API_URL } from '../api/cliente'
+import type { InscripcionesTienda, InscripcionTienda, Inscriptos, MiInscripcion } from '../api/tipos'
+import { FECHAS } from './datos'
+
+const url = (ruta: string) => API_URL + ruta
+export const FECHA_PROXIMA = FECHAS.find((f) => f.estado === 'PROXIMA')!
+/** El jugador de la cuenta de ejemplo (juanp). */
+const YO = { jugadorId: 1, nombre: 'Juan Pérez' }
+
+interface Estado { cupo: number; abierta: boolean; lista: InscripcionTienda[]; siguiente: number }
+let estado: Estado
+
+export function reiniciarInscripciones() {
+  estado = {
+    cupo: 2, abierta: true, siguiente: 3,
+    lista: [{ id: 1, jugadorId: 501, nombre: 'Ana Gómez', conCuenta: true, presente: false, lugarEspera: null, anotadoEn: '2026-12-01T10:00:00Z' }],
+  }
+}
+reiniciarInscripciones()
+
+const invalido = (detail: string) => HttpResponse.json({ title: 'Dato inválido', status: 400, detail }, { status: 400 })
+
+/** Recalcula quién tiene lugar y el orden de la espera (como el back). */
+function ordenar() {
+  let anotados = 0
+  let espera = 0
+  for (const i of estado.lista) {
+    if (anotados < estado.cupo) {
+      anotados++
+      i.lugarEspera = null
+    } else {
+      i.lugarEspera = ++espera
+      i.presente = false
+    }
+  }
+}
+
+function lista(): InscripcionesTienda {
+  ordenar()
+  const anotados = estado.lista.filter((i) => i.lugarEspera === null)
+  return {
+    fecha: {
+      id: FECHA_PROXIMA.id, tiendaId: FECHA_PROXIMA.tiendaId, tienda: FECHA_PROXIMA.tienda, semana: FECHA_PROXIMA.semana,
+      dia: FECHA_PROXIMA.dia, inicio: FECHA_PROXIMA.inicio, estado: estado.abierta ? 'PROXIMA' : 'EN_CURSO',
+      definitiva: false, cargadaPor: 'antigua', cupo: estado.cupo,
+    },
+    abierta: estado.abierta,
+    presentes: anotados.filter((i) => i.presente).length,
+    anotados,
+    espera: estado.lista.filter((i) => i.lugarEspera !== null),
+  }
+}
+
+function agregar(jugadorId: number, nombre: string, conCuenta: boolean) {
+  if (!estado.abierta) return invalido('La fecha ya empezó: la lista la maneja la tienda.')
+  if (estado.lista.some((i) => i.jugadorId === jugadorId)) {
+    return invalido(conCuenta ? 'Ya estás anotado en esta fecha.' : `${nombre} ya está en la lista.`)
+  }
+  estado.lista.push({ id: estado.siguiente++, jugadorId, nombre, conCuenta, presente: false, lugarEspera: null, anotadoEn: new Date().toISOString() })
+  return null
+}
+
+function mia(): MiInscripcion | null {
+  ordenar()
+  const i = estado.lista.find((x) => x.jugadorId === YO.jugadorId)
+  return i ? { fecha: FECHA_PROXIMA, lugarEspera: i.lugarEspera } : null
+}
+
+export function handlersInscripcion(espera = 0) {
+  const esperar = () => (espera > 0 ? delay(espera) : undefined)
+  const conToken = (request: Request) => request.headers.get('Authorization')?.startsWith('Bearer ')
+  const sinToken = () => HttpResponse.json({ title: 'No autorizado', status: 401, detail: 'Falta el token.' }, { status: 401 })
+  return [
+    http.get(url('/api/fechas/:id/inscriptos'), async () => {
+      await esperar()
+      const l = lista()
+      const ref = (i: InscripcionTienda) => ({ id: i.jugadorId, nombre: i.nombre })
+      return HttpResponse.json<Inscriptos>({ cupo: estado.cupo, abierta: estado.abierta, anotados: l.anotados.map(ref), espera: l.espera.map(ref) })
+    }),
+    http.post(url('/api/fechas/:id/inscripcion'), async ({ request }) => {
+      await esperar()
+      if (!conToken(request)) return sinToken()
+      return agregar(YO.jugadorId, YO.nombre, true) ?? HttpResponse.json(mia(), { status: 201 })
+    }),
+    http.delete(url('/api/fechas/:id/inscripcion'), async ({ request }) => {
+      await esperar()
+      if (!conToken(request)) return sinToken()
+      if (!estado.abierta) return invalido('La fecha ya empezó: la lista la maneja la tienda.')
+      estado.lista = estado.lista.filter((i) => i.jugadorId !== YO.jugadorId)
+      return new HttpResponse(null, { status: 204 })
+    }),
+    http.get(url('/api/cuenta/inscripciones'), async ({ request }) => {
+      await esperar()
+      if (!conToken(request)) return sinToken()
+      const m = mia()
+      return HttpResponse.json(m && estado.abierta ? [m] : [])
+    }),
+
+    // panel de la tienda
+    http.get(url('/api/tienda/semanas'), async () => {
+      await esperar()
+      return HttpResponse.json([{ numero: 4, fechaId: 10 }, { numero: 5, fechaId: null }])
+    }),
+    http.post(url('/api/tienda/fechas'), async ({ request }) => {
+      await esperar()
+      const { semana, inicio, cupo } = (await request.json()) as { semana: number; inicio: string; cupo: number }
+      if (cupo < 2) return invalido('tiene que haber al menos 2 lugares')
+      return HttpResponse.json({
+        id: 97, tiendaId: 2, tienda: 'Antigua', semana, dia: inicio.slice(0, 10), inicio: `${inicio}:00-03:00`,
+        estado: 'PROXIMA', definitiva: false, cargadaPor: 'antigua', cupo,
+      }, { status: 201 })
+    }),
+    http.get(url('/api/tienda/fechas/:id/inscripciones'), async () => {
+      await esperar()
+      return HttpResponse.json(lista())
+    }),
+    http.patch(url('/api/tienda/fechas/:id'), async ({ request }) => {
+      await esperar()
+      const { cupo } = (await request.json()) as { cupo: number }
+      const anotados = lista().anotados.length
+      if (cupo < anotados) return invalido(`Ya hay ${anotados} anotados: el cupo no puede ser menor.`)
+      estado.cupo = cupo
+      return HttpResponse.json(lista().fecha)
+    }),
+    http.post(url('/api/tienda/fechas/:id/inscripciones'), async ({ request }) => {
+      await esperar()
+      const quien = (await request.json()) as { jugadorId?: number; nombre?: string }
+      const error = quien.jugadorId !== undefined
+        ? agregar(quien.jugadorId, quien.jugadorId === 1 ? 'Juan Pérez' : `Jugador ${quien.jugadorId}`, false)
+        : agregar(900 + estado.siguiente, quien.nombre!.trim(), false)
+      return error ?? HttpResponse.json(lista())
+    }),
+    http.delete(url('/api/tienda/fechas/:id/inscripciones/:inscripcion'), async ({ params }) => {
+      await esperar()
+      estado.lista = estado.lista.filter((i) => i.id !== Number(params.inscripcion))
+      return HttpResponse.json(lista())
+    }),
+    http.put(url('/api/tienda/fechas/:id/inscripciones/:inscripcion/presente'), async ({ params, request }) => {
+      await esperar()
+      const { presente } = (await request.json()) as { presente: boolean }
+      const i = estado.lista.find((x) => x.id === Number(params.inscripcion))!
+      if (i.lugarEspera !== null && presente) return invalido(`${i.nombre} está en la lista de espera.`)
+      i.presente = presente
+      return HttpResponse.json(lista())
+    }),
+    http.post(url('/api/tienda/fechas/:id/presentes'), async () => {
+      await esperar()
+      lista().anotados.forEach((i) => { i.presente = true })
+      return HttpResponse.json(lista())
+    }),
+    http.post(url('/api/tienda/fechas/:id/empezar'), async () => {
+      await esperar()
+      if (lista().presentes < 2) return invalido('Marcá quiénes vinieron: hacen falta al menos 2 presentes para empezar.')
+      estado.abierta = false
+      return HttpResponse.json(lista().fecha)
+    }),
+  ]
+}

@@ -4,7 +4,8 @@ import { consulta, pedir } from './cliente'
 import type {
   CaraACara, JugadorUnido, Fecha, FechaAdmin, FechaDetalle, FiltrosFechas, FiltrosPartidos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Semana, Tabla, Tienda,
-  Cuenta, EstadisticasTienda, RespuestaGoogle, Jueces, NuevaCuenta, NuevoUsuario, Premio, Reemplazo, UsuarioPanel,
+  Cuenta, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosFecha, Inscriptos, InscripcionesTienda,
+  MiInscripcion, SemanaTienda, Jueces, NuevaCuenta, NuevoUsuario, Premio, Reemplazo, UsuarioPanel,
 } from './tipos'
 
 type Senal = { signal?: AbortSignal }
@@ -18,6 +19,7 @@ export const api = {
   fechas: (filtros: FiltrosFechas = {}, { signal }: Senal = {}) =>
     pedir<Fecha[]>(`/api/fechas${consulta(filtros)}`, { signal }),
   fecha: (id: number, { signal }: Senal = {}) => pedir<FechaDetalle>(`/api/fechas/${id}`, { signal }),
+  inscriptos: (id: number, { signal }: Senal = {}) => pedir<Inscriptos>(`/api/fechas/${id}/inscriptos`, { signal }),
   buscarJugadores: (texto: string, { signal }: Senal = {}) =>
     pedir<JugadorBusqueda[]>(`/api/jugadores${consulta({ buscar: texto.trim() })}`, { signal }),
   perfil: (id: number, { signal }: Senal = {}) => pedir<Perfil>(`/api/jugadores/${id}`, { signal }),
@@ -90,6 +92,29 @@ export const api = {
   // ------------------------------------------------- panel de una tienda
   fechasDeMiTienda: ({ signal }: Senal = {}) => pedir<FechaAdmin[]>('/api/tienda/fechas', { admin: true, signal }),
   borrarFechaMiTienda: (id: number) => pedir<void>(`/api/tienda/fechas/${id}`, { metodo: 'DELETE', admin: true }),
+  semanasMiTienda: ({ signal }: Senal = {}) => pedir<SemanaTienda[]>('/api/tienda/semanas', { admin: true, signal }),
+  crearFechaMiTienda: (semana: number, datos: DatosFecha) =>
+    pedir<FechaAdmin>('/api/tienda/fechas', { metodo: 'POST', cuerpo: { semana, ...datos }, admin: true }),
+  editarFechaMiTienda: (id: number, datos: DatosFecha) =>
+    pedir<FechaAdmin>(`/api/tienda/fechas/${id}`, { metodo: 'PATCH', cuerpo: datos, admin: true }),
+  empezarFecha: (id: number) => pedir<FechaAdmin>(`/api/tienda/fechas/${id}/empezar`, { metodo: 'POST', admin: true }),
+  listaFecha: (id: number, { signal }: Senal = {}) =>
+    pedir<InscripcionesTienda>(`/api/tienda/fechas/${id}/inscripciones`, { admin: true, signal }),
+  agregarALista: (id: number, quien: AgregarJugador) =>
+    pedir<InscripcionesTienda>(`/api/tienda/fechas/${id}/inscripciones`, { metodo: 'POST', cuerpo: quien, admin: true }),
+  sacarDeLista: (id: number, inscripcionId: number) =>
+    pedir<InscripcionesTienda>(`/api/tienda/fechas/${id}/inscripciones/${inscripcionId}`, { metodo: 'DELETE', admin: true }),
+  marcarPresente: (id: number, inscripcionId: number, presente: boolean) =>
+    pedir<InscripcionesTienda>(`/api/tienda/fechas/${id}/inscripciones/${inscripcionId}/presente`,
+      { metodo: 'PUT', cuerpo: { presente }, admin: true }),
+  todosPresentes: (id: number) =>
+    pedir<InscripcionesTienda>(`/api/tienda/fechas/${id}/presentes`, { metodo: 'POST', admin: true }),
+
+  // inscripción del jugador
+  anotarme: (id: number) => pedir<MiInscripcion>(`/api/fechas/${id}/inscripcion`, { metodo: 'POST', admin: true }),
+  bajarme: (id: number) => pedir<void>(`/api/fechas/${id}/inscripcion`, { metodo: 'DELETE', admin: true }),
+  misInscripciones: ({ signal }: Senal = {}) =>
+    pedir<MiInscripcion[]>('/api/cuenta/inscripciones', { admin: true, signal }),
   guardarPremiosMiTienda: (id: number, premios: Premio[]) =>
     pedir<Premio[]>(`/api/tienda/fechas/${id}/premios`, { metodo: 'POST', cuerpo: { premios }, admin: true }),
   noJugadaMiTienda: (semana: number) =>

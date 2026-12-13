@@ -64,4 +64,10 @@ public class TokenService {
                 : new Token(valor, vence, usuario.getRol(), usuario.getUsername(), usuario.getNombre(),
                         usuario.getTienda().getId(), usuario.getTienda().getNombre());
     }
+
+    /** El id del usuario del token (claim uid); null si no viene. */
+    public static Long usuarioId(org.springframework.security.oauth2.jwt.Jwt token) {
+        Object uid = token == null ? null : token.getClaim(CLAIM_USUARIO_ID);
+        return uid instanceof Number n ? n.longValue() : null;
+    }
 }

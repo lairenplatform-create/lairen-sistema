@@ -40,6 +40,7 @@ public class JugadorRepository extends RepositorioBase<Jugador> {
                         where j.unidoA is null
                           and not exists (select 1 from Jugador u where u.unidoA = j)
                           and not exists (select 1 from Usuario c where c.jugador = j)
+                          and not exists (select 1 from Inscripcion i where i.jugador = j)
                           and not exists (select 1 from ResultadoFecha r where r.jugador = j)
                           and not exists (select 1 from Partido p
                                           where p.jugadorA = j or p.jugadorB = j or p.ganador = j)""")

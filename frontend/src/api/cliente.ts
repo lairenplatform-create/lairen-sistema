@@ -38,7 +38,7 @@ export class ApiError extends Error {
   }
 }
 
-type Metodo = 'GET' | 'POST' | 'DELETE'
+type Metodo = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 interface Opciones {
   metodo?: Metodo

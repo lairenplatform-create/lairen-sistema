@@ -49,6 +49,14 @@ public class Fecha extends EntidadBase {
     @JoinColumn(name = "cargada_por_id")
     private Usuario cargadaPor;
 
+    /** Lugares para anotarse (V13). Obligatorio al crearla; null en las no jugadas. */
+    private Integer cupo;
+
+    /** Se puede anotar, bajar y marcar presentes hasta que la tienda la empieza. */
+    public boolean inscripcionAbierta() {
+        return estado == EstadoFecha.PROXIMA;
+    }
+
     public Fecha(Tienda tienda, Semana semana, EstadoFecha estado, Usuario cargadaPor) {
         this.tienda = tienda;
         this.semana = semana;

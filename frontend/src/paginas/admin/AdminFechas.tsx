@@ -17,9 +17,10 @@ import { LogoTienda } from '../../ui/LogoTienda'
 import { heraldica } from '../../ui/tiendas'
 import { EditorPremios } from './EditorPremios'
 import { AvisoResultado, CabeceraAdmin, Confirmar, Tarjeta, type Resultado } from './piezas'
+import { NuevaFecha } from './NuevaFecha'
 
 /** Lo que muestra la lista, que es igual para la fecha pública y la del panel. */
-type Fecha = Pick<FechaPublica & FechaAdmin, 'id' | 'tiendaId' | 'tienda' | 'semana' | 'dia' | 'estado'>
+type Fecha = Pick<FechaPublica & FechaAdmin, 'id' | 'tiendaId' | 'tienda' | 'semana' | 'dia' | 'estado' | 'cupo'>
 
 /** null en el panel del admin; la tienda del usuario en el panel de una tienda. */
 type TiendaFija = { id: number; nombre: string } | null
@@ -41,8 +42,11 @@ function PanelFechas({ tienda }: { tienda: TiendaFija }) {
   return (
     <div className="flex flex-col gap-space-lg max-w-6xl">
       <CabeceraAdmin titulo={tienda ? `Fechas de ${tienda.nombre}` : 'Fechas'}
-        descripcion="Las fechas del torneo, de la más reciente a la más vieja. Desde acá se cargan los premios y se borran fechas." />
+        descripcion={tienda
+          ? 'Creá tu fecha, compartí el link para anotarse y manejá la lista. Desde acá también se cargan los premios.'
+          : 'Las fechas del torneo, de la más reciente a la más vieja. Desde acá se cargan los premios y se borran fechas.'} />
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
+      {tienda && <NuevaFecha />}
       <ListaFechas tienda={tienda} avisar={setResultado} />
     </div>
   )
@@ -119,6 +123,12 @@ function ListaFechas({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resul
                   <span className="font-title-md text-title-md text-on-surface truncate">{f.tienda}</span>
                 </span>
                 <span className="md:order-last flex items-center gap-1 justify-self-end">
+                  {tienda && f.cupo !== null && (f.estado === 'PROXIMA' || f.estado === 'EN_CURSO') && (
+                    <Link to={`/admin/tienda/fechas/${f.id}`} aria-label={`Lista de ${f.tienda} semana ${f.semana}`} title="Anotados y presentes"
+                      className="h-9 px-3 flex items-center gap-1 bg-surface-container hover:bg-surface-container-high text-secondary font-label-sm text-label-sm uppercase tracking-wider">
+                      <Icono nombre="groups" className="text-[18px]" /> Lista
+                    </Link>
+                  )}
                   {f.estado !== 'NO_JUGADA' && (
                     <Link to={`/fechas/${f.id}`} aria-label={`Ver fecha ${f.tienda} semana ${f.semana}`} title="Ver"
                       className="w-9 h-9 flex items-center justify-center bg-surface-container hover:bg-surface-container-high text-on-surface-variant">

@@ -4,12 +4,13 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { api } from '../../api/endpoints'
-import { useCambiarMiClave, useMiCuenta } from '../../api/consultas'
+import { useCambiarMiClave, useMiCuenta, useMisInscripciones } from '../../api/consultas'
 import { cerrarSesion } from '../../api/sesion'
 import { useSesion } from '../../api/useSesion'
 import { INICIO_PANEL } from '../../layout/panel'
 import { useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError } from '../../ui/Estados'
+import { momentoArgentina } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
 import { AvisoOk, BotonCuenta, CampoClave, ErrorFormulario, PantallaCuenta } from './piezas'
 import { problemaClave } from './validar'
@@ -51,6 +52,7 @@ function Datos({ bienvenida, claveCambiada }: { bienvenida: boolean; claveCambia
           </dd>
         </dl>
       )}
+      <MisFechas />
       {cuenta.data?.jugadorId && (
         <Link to={`/jugadores/${cuenta.data.jugadorId}`} className="flex items-center gap-2 font-body-md text-body-md text-secondary hover:underline">
           <Icono nombre="person" className="text-[20px]" /> Ver mi perfil y mis resultados
@@ -112,5 +114,30 @@ function CambiarClave() {
           className="px-4 font-label-md text-label-md uppercase text-on-surface-variant hover:text-on-surface">Cancelar</button>
       </div>
     </form>
+  )
+}
+
+/** Las fechas que vienen a las que estoy anotado. */
+function MisFechas() {
+  const mias = useMisInscripciones()
+  if (!mias.data?.length) return null
+  return (
+    <section aria-label="Mis fechas" className="flex flex-col gap-space-xs">
+      <h2 className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Mis próximas fechas</h2>
+      <ul className="flex flex-col gap-1">
+        {mias.data.map(({ fecha, lugarEspera }) => {
+          const m = fecha.inicio ? momentoArgentina(fecha.inicio) : null
+          return (
+            <li key={fecha.id}>
+              <Link to={`/fechas/${fecha.id}`} className="flex flex-wrap items-center gap-x-2 font-body-md text-body-md text-on-surface hover:underline">
+                <Icono nombre={lugarEspera ? 'hourglass_top' : 'event_available'} className="text-[18px] text-secondary" />
+                {fecha.tienda} · {m ? `${m.dia} ${m.fecha} ${m.hora} hs` : `semana ${fecha.semana}`}
+                {lugarEspera && <span className="text-outline">(en espera, #{lugarEspera})</span>}
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }

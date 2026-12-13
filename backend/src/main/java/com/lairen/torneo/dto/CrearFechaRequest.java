@@ -1,0 +1,19 @@
+package com.lairen.torneo.dto;
+
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import java.time.LocalDateTime;
+
+/**
+ * Una fecha nueva de la tienda.
+ *
+ * @param semana número de semana (de las que creó el admin)
+ * @param inicio día y hora de inicio, hora de Argentina
+ * @param cupo   lugares para anotarse
+ */
+public record CrearFechaRequest(@NotNull @Min(1) Integer semana,
+                                @NotNull LocalDateTime inicio,
+                                @NotNull(message = "poné cuántos lugares hay") @Min(value = 2, message = "tiene que haber al menos 2 lugares")
+                                @Max(value = 512, message = "como mucho 512 lugares") Integer cupo) {
+}

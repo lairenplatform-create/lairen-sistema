@@ -269,8 +269,9 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 
 ### Una fecha
 
-- La crea la tienda: semana, día y hora, cupo opcional, top cut opcional y premios.
-- **Inscripción:** link público por fecha, con cupo opcional y lista de espera. Se cierra al empezar. La tienda o el juez también pueden anotar a un jugador sin cuenta.
+- La crea la tienda (o su juez) en una de las semanas que creó el admin: día y hora (de Argentina) y cupo, que es obligatorio. Top cut opcional y premios.
+- **Inscripción:** el link es la página pública de la fecha (`/fechas/{id}`), con el botón "Anotarme" (con cuenta de jugador) y la lista de quién va y de la espera, en orden. Si el cupo está lleno se queda en espera; cuando se libera un lugar (alguien se baja, la tienda saca a alguien o sube el cupo) sube el primero de la espera y le llega un mail. La tienda o el juez también anotan a alguien sin cuenta: lo buscan por nombre (si ya jugó, suma en el mismo jugador) o lo crean. Dos que se anotan a la vez en el último lugar no quedan los dos adentro (se bloquea la fecha).
+- **Presentes y empezar:** antes de empezar, la tienda tilda quiénes vinieron (o "todos presentes"). Al tocar "Empezar fecha" (mínimo 2 presentes) se cierra la inscripción y juegan solo los presentes.
 - **Rondas:** suizo automático, sin repetir rivales; la cantidad se propone según los inscriptos y se puede ajustar. El juez revisa cada ronda y la publica. Drops sí, llegadas tarde no.
 - **Resultados:** los reportan los jugadores desde el celular (vale el primero) y el juez corrige.
 - **Puntos y desempates de la fecha:** 3/1/0, el bye vale una victoria 2-0. Desempates: OMW% (mínimo 33 % por oponente), GW% y OGW%.
@@ -304,6 +305,7 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 | GET | `/api/tablas/general` | Tabla general con descartes y desempates (incluye la fecha en curso, marcada como provisoria) |
 | GET | `/api/tablas/tiendas/{tiendaId}` | Tabla de una tienda con su regla |
 | GET | `/api/fechas?tienda=&semana=&estado=` | Listado de fechas, la más reciente primero (`estado=EN_CURSO` para las fechas en vivo) |
+| GET | `/api/fechas/{id}/inscriptos` | Quién va y la lista de espera en orden, el cupo y si la inscripción está abierta |
 | GET | `/api/fechas/{id}` | Standing con el récord de cada jugador, las rondas con sus mesas (en vivo si está en curso) y los premios por puesto |
 | GET | `/api/jugadores?buscar=` | Buscador por nombre, sin importar mayúsculas ni acentos (máximo 20) |
 | GET | `/api/jugadores/{id}` | Perfil: posición y total general, promedio de oponente, récord y % de victorias, puntos por tienda (brutos y en cada tabla) e historial con las fechas descartadas |
@@ -353,7 +355,9 @@ Las semanas se identifican por su **número** (el que ve el admin), no por id.
 | POST | `/api/cuenta/nueva-clave` | Cambia la contraseña con el código del link (`{codigo, password}`); cierra las otras sesiones y devuelve una nueva |
 | GET | `/api/cuenta` | Su cuenta (JWT de jugador) |
 | POST | `/api/cuenta/clave` | Cambia su contraseña con la actual (`{actual, nueva}`); cierra las otras sesiones y devuelve una nueva |
-
+| GET | `/api/cuenta/inscripciones` | Las fechas que vienen a las que está anotado (con su lugar en la espera) |
+| POST | `/api/fechas/{id}/inscripcion` | Anotarse (201 con `lugarEspera`: null si entró, o su lugar en la espera) |
+| DELETE | `/api/fechas/{id}/inscripcion` | Bajarse; si tenía lugar sube el primero de la espera |
 | POST | `/api/auth/google` | Entrar con Google (`{credencial}`, el ID token del botón): `{sesion}` si ya tenía cuenta, o `{registro: {permiso, email, nombreSugerido}}` la primera vez |
 | POST | `/api/auth/google/completar` | Primera vez con Google (`{permiso, nombre, username}`): crea la cuenta ya confirmada y devuelve la sesión |
 
@@ -367,6 +371,15 @@ Lo mismo que el admin con las fechas, pero solo las de su tienda. El juez activo
 |---|---|---|
 | GET | `/api/tienda` | Su tienda |
 | GET | `/api/tienda/fechas` | Sus fechas, la más reciente primero |
+| GET | `/api/tienda/semanas` | Las semanas del admin, con su fecha en cada una (si tiene) |
+| POST | `/api/tienda/fechas` | Crea su fecha (`{semana, inicio, cupo}`; `inicio` en hora de Argentina, `2026-12-20T19:00`) |
+| PATCH | `/api/tienda/fechas/{id}` | Cambia día, hora o cupo antes de empezar (`{inicio, cupo}`); el cupo no puede quedar menor que los anotados |
+| GET | `/api/tienda/fechas/{id}/inscripciones` | Anotados (con presente) y espera |
+| POST | `/api/tienda/fechas/{id}/inscripciones` | Anota a alguien: `{jugadorId}` (ya jugó) o `{nombre}` (nuevo) |
+| DELETE | `/api/tienda/fechas/{id}/inscripciones/{inscripcionId}` | Lo saca de la lista |
+| PUT | `/api/tienda/fechas/{id}/inscripciones/{inscripcionId}/presente` | Presente o ausente (`{presente}`) |
+| POST | `/api/tienda/fechas/{id}/presentes` | Todos los que tienen lugar, presentes |
+| POST | `/api/tienda/fechas/{id}/empezar` | Cierra la inscripción y la fecha queda en curso (mínimo 2 presentes) |
 | DELETE | `/api/tienda/fechas/{id}` | Borra una de sus fechas, si su semana no cerró |
 | POST | `/api/tienda/fechas/{id}/premios` | Premios por puesto de una de sus fechas (se pueden cambiar siempre) |
 | POST | `/api/tienda/semanas/{numero}/no-jugada` | Marca su fecha de esa semana como no jugada |

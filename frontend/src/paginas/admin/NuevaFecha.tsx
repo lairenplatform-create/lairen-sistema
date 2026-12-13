@@ -1,0 +1,59 @@
+// Panel de la tienda → Fechas → "Nueva fecha": semana (de las que creó el admin), día y hora, y cupo.
+// Al crearla queda la página pública /fechas/:id, que es el link para anotarse.
+
+import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router'
+import { useCrearFechaMiTienda, useSemanasMiTienda } from '../../api/consultas'
+import { Cargando, MensajeError } from '../../ui/Estados'
+import { claseCampo } from './estilos'
+import { AvisoResultado, BotonPrincipal, Campo, Tarjeta } from './piezas'
+
+export function NuevaFecha() {
+  const semanas = useSemanasMiTienda()
+  const crear = useCrearFechaMiTienda()
+  const navegar = useNavigate()
+  const libres = (semanas.data ?? []).filter((s) => s.fechaId === null)
+  const [semana, setSemana] = useState('')
+  const [inicio, setInicio] = useState('')
+  const [cupo, setCupo] = useState('')
+  const elegida = semana || (libres[0] ? String(libres[0].numero) : '')
+
+  const enviar = (e: FormEvent) => {
+    e.preventDefault()
+    crear.mutate({ semana: Number(elegida), datos: { inicio, cupo: Number(cupo) } }, {
+      onSuccess: (f) => navegar(`/admin/tienda/fechas/${f.id}`),
+    })
+  }
+
+  return (
+    <Tarjeta titulo="Nueva fecha" icono="event" subtitulo="Después compartís el link para que se anoten">
+      {semanas.isPending ? <Cargando /> : semanas.isError ? (
+        <MensajeError error={semanas.error} reintentar={() => void semanas.refetch()} />
+      ) : libres.length === 0 ? (
+        <p className="font-body-md text-body-md text-on-surface-variant">
+          {semanas.data!.length === 0
+            ? 'Todavía no hay semanas. El admin las crea; cuando haya una, vas a poder armar tu fecha.'
+            : 'Ya tenés fecha en todas las semanas. Si falta una semana nueva, pedile al admin que la cree.'}
+        </p>
+      ) : (
+        <form onSubmit={enviar} className="flex flex-col gap-space-md">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-space-md">
+            <Campo etiqueta="Semana">
+              <select value={elegida} onChange={(e) => setSemana(e.target.value)} className={claseCampo()}>
+                {libres.map((s) => <option key={s.numero} value={s.numero}>Semana {s.numero}</option>)}
+              </select>
+            </Campo>
+            <Campo etiqueta="Día y hora" ayuda="Hora de Argentina">
+              <input type="datetime-local" required value={inicio} onChange={(e) => setInicio(e.target.value)} className={claseCampo()} />
+            </Campo>
+            <Campo etiqueta="Cupo" ayuda="Cuántos lugares hay">
+              <input type="number" required min={2} max={512} value={cupo} onChange={(e) => setCupo(e.target.value)} className={claseCampo()} />
+            </Campo>
+          </div>
+          <AvisoResultado resultado={crear.error ? { tipo: 'error', error: crear.error } : null} cerrar={() => crear.reset()} />
+          <BotonPrincipal type="submit" icono="add" ocupado={crear.isPending} disabled={!inicio || !cupo}>Crear fecha</BotonPrincipal>
+        </form>
+      )}
+    </Tarjeta>
+  )
+}

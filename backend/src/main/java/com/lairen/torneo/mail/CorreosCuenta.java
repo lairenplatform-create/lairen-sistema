@@ -40,6 +40,17 @@ public class CorreosCuenta {
                 "El link vence en 1 hora y sirve una sola vez. Si no lo pediste, ignorá este mail: tu contraseña sigue igual.");
     }
 
+    /** Subió de la lista de espera: ya tiene lugar en la fecha. */
+    public Mail lugarLiberado(Usuario usuario, com.lairen.torneo.entity.Fecha fecha) {
+        String link = front + "/fechas/" + fecha.getId();
+        String cuando = java.time.format.DateTimeFormatter.ofPattern("EEEE d/M 'a las' HH:mm", java.util.Locale.of("es", "AR"))
+                .format(fecha.getInicio().atZone(com.lairen.torneo.service.InscripcionService.ZONA));
+        return armar(usuario, "Se liberó un lugar: ya estás anotado",
+                "Se liberó un lugar en la fecha de %s (%s) y pasaste de la lista de espera a estar anotado."
+                        .formatted(fecha.getTienda().getNombre(), cuando),
+                "Ver la fecha", link, "Si al final no podés ir, bajate desde la página de la fecha así el lugar pasa al siguiente.");
+    }
+
     /** Escapa lo que podría meter HTML (el nombre lo escribe el jugador); los acentos quedan como están. */
     private static String esc(String texto) {
         return HtmlUtils.htmlEscape(texto, "UTF-8");

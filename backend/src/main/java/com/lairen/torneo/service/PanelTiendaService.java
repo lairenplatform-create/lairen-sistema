@@ -66,7 +66,8 @@ public class PanelTiendaService {
         return fechaService.marcarNoJugada(tiendaDe(usuarioId).getId(), semana, usuarioId);
     }
 
-    private Fecha propia(Long usuarioId, long fechaId) {
+    /** La fecha, si es de la tienda del usuario (con tienda, semana y quién la cargó). */
+    public Fecha propia(Long usuarioId, long fechaId) {
         long tiendaId = tiendaDe(usuarioId).getId();
         Fecha fecha = fechas.buscarConDetalle(fechaId)
                 .orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));
