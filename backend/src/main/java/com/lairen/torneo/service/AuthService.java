@@ -79,8 +79,9 @@ public class AuthService {
 
         Optional<Usuario> usuario = usuarios.buscarParaLogin(username.trim());
         // se compara siempre, exista o no el usuario, para no revelar cuáles existen por el tiempo de respuesta
-        String hash = usuario.map(Usuario::getPasswordHash).orElse(hashDeRelleno);
-        boolean coincide = encoder.matches(password, hash);
+        // una cuenta creada con Google no tiene contraseña: se compara igual (con el relleno) y falla
+        String hash = usuario.filter(Usuario::tieneClave).map(Usuario::getPasswordHash).orElse(hashDeRelleno);
+        boolean coincide = encoder.matches(password, hash) && usuario.filter(Usuario::tieneClave).isPresent();
         if (usuario.isEmpty() || !coincide) {
             fallosPorUsuario.registrar(clave);
             throw new CredencialesInvalidasException();

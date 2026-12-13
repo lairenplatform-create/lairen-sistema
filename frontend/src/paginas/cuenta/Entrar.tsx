@@ -8,6 +8,7 @@ import { useLogin, useReenviarConfirmacion } from '../../api/consultas'
 import { useSesion } from '../../api/useSesion'
 import { INICIO_PANEL } from '../../layout/panel'
 import { useTitulo } from '../../layout/useTitulo'
+import { EntrarConGoogle } from './EntrarConGoogle'
 import { AvisoOk, BotonCuenta, CampoClave, CampoTexto, ErrorFormulario, PantallaCuenta } from './piezas'
 
 export function Entrar() {
@@ -56,6 +57,7 @@ export function Entrar() {
         )}
         <BotonCuenta icono="login" ocupado={login.isPending} disabled={!usuario.trim() || !clave}>Entrar</BotonCuenta>
       </form>
+      <EntrarConGoogle volverA={volverA} />
       <nav aria-label="Otras opciones" className="flex flex-col gap-2 font-body-md text-body-md text-on-surface-variant">
         <Link to="/cuenta/olvide" className="text-secondary hover:underline">Me olvidé la contraseña</Link>
         <span>¿No tenés cuenta? <Link to="/registro" className="text-secondary hover:underline">Creá una</Link></span>

@@ -320,3 +320,21 @@ export function useCambiarMiClave() {
     onSuccess: guardarSesion,
   })
 }
+
+/** Entrar con Google: si ya tenía cuenta, deja la sesión iniciada; si no, devuelve el registro pendiente. */
+export function useEntrarConGoogle() {
+  return useMutation({
+    mutationFn: (credencial: string) => api.entrarConGoogle(credencial),
+    onSuccess: (r) => {
+      if (r.sesion) guardarSesion(r.sesion)
+    },
+  })
+}
+
+export function useCompletarGoogle() {
+  return useMutation({
+    mutationFn: ({ permiso, nombre, username }: { permiso: string; nombre: string; username: string }) =>
+      api.completarGoogle(permiso, nombre, username),
+    onSuccess: guardarSesion,
+  })
+}

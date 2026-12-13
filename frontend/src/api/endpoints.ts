@@ -4,7 +4,7 @@ import { consulta, pedir } from './cliente'
 import type {
   CaraACara, JugadorUnido, Fecha, FechaAdmin, FechaDetalle, FiltrosFechas, FiltrosPartidos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Semana, Tabla, Tienda,
-  Cuenta, EstadisticasTienda, Jueces, NuevaCuenta, NuevoUsuario, Premio, Reemplazo, UsuarioPanel,
+  Cuenta, EstadisticasTienda, RespuestaGoogle, Jueces, NuevaCuenta, NuevoUsuario, Premio, Reemplazo, UsuarioPanel,
 } from './tipos'
 
 type Senal = { signal?: AbortSignal }
@@ -31,6 +31,13 @@ export const api = {
     pedir<LoginRespuesta>('/api/auth/login', { metodo: 'POST', cuerpo: { username, password } }),
   /** Anula el token en el back: aunque alguien lo hubiera copiado, deja de servir. */
   logout: () => pedir<void>('/api/auth/logout', { metodo: 'POST', admin: true }),
+
+  /** Con el token del botón de Google. */
+  entrarConGoogle: (credencial: string) =>
+    pedir<RespuestaGoogle>('/api/auth/google', { metodo: 'POST', cuerpo: { credencial } }),
+  /** Primera vez con Google: crea la cuenta con nombre y usuario. */
+  completarGoogle: (permiso: string, nombre: string, username: string) =>
+    pedir<LoginRespuesta>('/api/auth/google/completar', { metodo: 'POST', cuerpo: { permiso, nombre, username } }),
 
   // cuenta de jugador
   /** Crea la cuenta sin confirmar; devuelve a qué email se mandó el link. */

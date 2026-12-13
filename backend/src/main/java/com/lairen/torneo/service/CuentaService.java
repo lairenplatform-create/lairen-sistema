@@ -74,15 +74,10 @@ public class CuentaService {
     @Transactional
     public String registrar(String nombre, String username, String email, String password, String ip) {
         String mail = normalizarEmail(email);
-        String nombreLimpio = nombre.trim().replaceAll("\\s+", " ");
-        String usuarioLimpio = username.trim();
         validarClave(password);
-        if (nombreLimpio.length() < 3) {
-            throw new DatoInvalidoException("Poné tu nombre y apellido");
-        }
-        if (usuarios.buscarPorUsername(usuarioLimpio).isPresent()) {
-            throw new DatoInvalidoException("El usuario " + usuarioLimpio + " ya está en uso. Probá con otro.");
-        }
+        String[] limpios = validarNombreYUsuario(nombre, username);
+        String nombreLimpio = limpios[0];
+        String usuarioLimpio = limpios[1];
         if (usuarios.buscarPorEmail(mail).isPresent()) {
             throw new DatoInvalidoException("Ya hay una cuenta con ese email. Entrá con él o recuperá la contraseña.");
         }
@@ -144,6 +139,10 @@ public class CuentaService {
     @Transactional
     public Token cambiarClave(Long usuarioId, String actual, String nueva) {
         Usuario usuario = cuenta(usuarioId);
+        if (!usuario.tieneClave()) {
+            throw new DatoInvalidoException("Tu cuenta entra con Google y todavía no tiene contraseña. "
+                    + "Para ponerle una, usá \"Me olvidé la contraseña\" con tu email.");
+        }
         if (!encoder.matches(actual, usuario.getPasswordHash())) {
             throw new DatoInvalidoException("La contraseña actual no es correcta");
         }
@@ -161,6 +160,28 @@ public class CuentaService {
         if (clave.codePoints().noneMatch(Character::isLetter) || clave.codePoints().noneMatch(Character::isDigit)) {
             throw new DatoInvalidoException("La contraseña tiene que tener letras y números");
         }
+    }
+
+    /** Valida y limpia nombre y usuario de una cuenta nueva (registro o primera vez con Google). */
+    String[] validarNombreYUsuario(String nombre, String username) {
+        String nombreLimpio = nombre == null ? "" : nombre.trim().replaceAll("\\s+", " ");
+        String usuarioLimpio = username == null ? "" : username.trim();
+        if (nombreLimpio.length() < 3) {
+            throw new DatoInvalidoException("Poné tu nombre y apellido");
+        }
+        if (nombreLimpio.length() > 120) {
+            throw new DatoInvalidoException("El nombre puede tener hasta 120 caracteres");
+        }
+        if (usuarios.buscarPorUsername(usuarioLimpio).isPresent()) {
+            throw new DatoInvalidoException("El usuario " + usuarioLimpio + " ya está en uso. Probá con otro.");
+        }
+        return new String[] {nombreLimpio, usuarioLimpio};
+    }
+
+    /** Deja el email confirmado y crea su jugador de las tablas si no lo tiene. Devuelve la sesión. */
+    Token confirmarYEntrar(Usuario usuario) {
+        confirmarEmail(usuario);
+        return entrar(usuario);
     }
 
     static String normalizarEmail(String email) {

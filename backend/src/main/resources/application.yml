@@ -58,6 +58,11 @@ mail:
   resend-url: https://api.resend.com
   timeout: 10s
 
+# Entrar con Google (S4): el ID de cliente OAuth (tipo aplicación web). Sin él no se puede entrar con Google.
+google:
+  client-id: ${GOOGLE_CLIENT_ID:}
+  jwks-url: https://www.googleapis.com/oauth2/v3/certs
+
 seguridad:
   jwt:
     secreto: ${JWT_SECRET:}                # obligatorio, mínimo 32 caracteres: sin él la app no arranca

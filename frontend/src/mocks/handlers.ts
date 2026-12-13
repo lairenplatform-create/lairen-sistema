@@ -115,7 +115,8 @@ export const JUECES_DE_EJEMPLO: Jueces = {
 }
 
 /** La cuenta del jugador del mock ("juanp"). */
-export const CUENTA_DE_EJEMPLO: Cuenta = { id: 30, username: 'juanp', nombre: 'Juan Pérez', email: 'juan@mail.com', jugadorId: 1 }
+export const CUENTA_DE_EJEMPLO: Cuenta = { id: 30, username: 'juanp', nombre: 'Juan Pérez', email: 'juan@mail.com', jugadorId: 1,
+  conGoogle: false, tieneClave: true }
 
 /** Los links de los mails del mock: este código sirve; cualquier otro, no. */
 export const CODIGO_VALIDO = 'codigo-bueno'
@@ -375,6 +376,22 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
 function handlersCuenta(esperar: () => Promise<void> | undefined) {
   const linkMalo = (detail: string) => invalido(detail)
   return [
+    http.post(url('/api/auth/google'), async ({ request }) => {
+      await esperar()
+      const { credencial } = (await request.json()) as { credencial: string }
+      if (credencial === 'google-existente') return HttpResponse.json({ sesion: sesionDeJugador(), registro: null })
+      if (credencial === 'google-nuevo') {
+        return HttpResponse.json({ sesion: null, registro: { permiso: 'permiso-google', email: 'nueva@gmail.com', nombreSugerido: 'Nueva Persona' } })
+      }
+      return HttpResponse.json({ title: 'No autorizado', status: 401, detail: 'No pudimos verificar tu cuenta de Google. Probá de nuevo.' }, { status: 401 })
+    }),
+    http.post(url('/api/auth/google/completar'), async ({ request }) => {
+      await esperar()
+      const { permiso, nombre, username } = (await request.json()) as { permiso: string; nombre: string; username: string }
+      if (permiso !== 'permiso-google') return invalido('Pasaron más de 15 minutos. Volvé a tocar "Entrar con Google".')
+      if (username.toLowerCase() === CUENTA_DE_EJEMPLO.username) return invalido(`El usuario ${username} ya está en uso. Probá con otro.`)
+      return HttpResponse.json({ ...sesionDeJugador(), usuario: username, nombre }, { status: 201 })
+    }),
     http.post(url('/api/cuenta/registro'), async ({ request }) => {
       await esperar()
       const nueva = (await request.json()) as NuevaCuenta

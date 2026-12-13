@@ -6,6 +6,7 @@ import { Link, Navigate } from 'react-router'
 import { useRegistrar, useReenviarConfirmacion } from '../../api/consultas'
 import { useHaySesion } from '../../api/useSesion'
 import { useTitulo } from '../../layout/useTitulo'
+import { EntrarConGoogle } from './EntrarConGoogle'
 import { AvisoOk, BotonCuenta, CampoClave, CampoTexto, ErrorFormulario, PantallaCuenta } from './piezas'
 import { erroresDe, problemaClave } from './validar'
 
@@ -67,6 +68,7 @@ export function Registro() {
         <ErrorFormulario error={registrar.error} />
         <BotonCuenta icono="person_add" ocupado={registrar.isPending}>Crear cuenta</BotonCuenta>
       </form>
+      <EntrarConGoogle texto="signup_with" />
       <p className="font-body-md text-body-md text-on-surface-variant">
         ¿Ya tenés cuenta? <Link to="/entrar" className="text-secondary hover:underline">Entrá</Link>
       </p>

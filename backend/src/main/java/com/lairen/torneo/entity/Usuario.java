@@ -28,8 +28,13 @@ public class Usuario extends EntidadBase {
     @Column(nullable = false, unique = true, length = 50)
     private String username;
 
-    @Column(name = "password_hash", nullable = false, length = 100)
+    /** Null en una cuenta creada con Google que todavía no eligió contraseña (V12). */
+    @Column(name = "password_hash", length = 100)
     private String passwordHash;
+
+    /** Id de la cuenta de Google ("sub"), si entra con Google (V12). */
+    @Column(name = "google_sub", unique = true)
+    private String googleSub;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
@@ -103,6 +108,18 @@ public class Usuario extends EntidadBase {
         u.nombre = nombre;
         u.email = email;
         return u;
+    }
+
+    /** Una cuenta de jugador creada con Google: ya confirmada (Google verificó el email) y sin contraseña. */
+    public static Usuario jugadorDeGoogle(String username, String nombre, String email, String googleSub) {
+        Usuario u = jugador(username, null, nombre, email);
+        u.googleSub = googleSub;
+        u.emailConfirmado = true;
+        return u;
+    }
+
+    public boolean tieneClave() {
+        return passwordHash != null;
     }
 
     public boolean esAdmin() {

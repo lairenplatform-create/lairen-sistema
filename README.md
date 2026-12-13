@@ -262,8 +262,9 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 - **Activar / desactivar:** el admin puede desactivar cualquier usuario de tienda o juez; no entra hasta que lo reactive y no se borra nada.
 - **Script de las tiendas:** `privado/usuarios_tienda.sql` (carpeta ignorada por git), se corre una vez en el SQL Editor de Supabase después de la migración V10.
 - **Tienda y juez** pueden hacer todo sobre las fechas de su tienda.
-- **Jugadores:** se registran con nombre y apellido, usuario, email y contraseña (mínimo 8, con letras y números); con Google llega en S4. No entran hasta confirmar el email con el link del mail (vence en 24 h; se puede pedir otro). Entran con el usuario o el email, sin importar mayúsculas. "Olvidé mi contraseña" manda un link que vence en 1 h. Al confirmar se crea su jugador de las tablas.
+- **Jugadores:** se registran con nombre y apellido, usuario, email y contraseña (mínimo 8, con letras y números), o con Google. No entran hasta confirmar el email con el link del mail (vence en 24 h; se puede pedir otro). Entran con el usuario o el email, sin importar mayúsculas. "Olvidé mi contraseña" manda un link que vence en 1 h. Al confirmar se crea su jugador de las tablas.
 - **Links de los mails:** código al azar de 256 bits; en la base queda solo su SHA-256 (`codigo_cuenta`). Sirve una vez y pedir otro anula el anterior. "Olvidé mi contraseña" y "reenviar" responden igual tenga o no cuenta el email, y los mails salen en otro hilo (no se puede averiguar qué emails tienen cuenta). Límites: 30 pedidos de mail cada 15 min por IP y 5 por hora a un mismo email.
+- **Con Google:** botón oficial de Google en el front; el back verifica el ID token con las claves públicas de Google (firma RS256, emisor `accounts.google.com`, audiencia = nuestro ID de cliente, vencimiento) y que el email esté verificado. Si ya hay una cuenta con esa cuenta de Google o con ese email, entra y quedan unidas (si ese email no estaba confirmado, la contraseña anterior se borra: la pudo haber puesto otro). La primera vez recibe un permiso de 15 minutos y la cuenta se crea recién al elegir nombre (precargado con el de Google) y usuario. Una cuenta creada con Google no tiene contraseña hasta que pide una con "Me olvidé la contraseña".
 - **Mails:** API HTTP de Resend (`RESEND_API_KEY`, `MAIL_REMITENTE`). Sin la clave, los mails se escriben en el log del back (desarrollo). Sin un dominio verificado en Resend, solo le llegan al dueño de la cuenta de Resend.
 
 ### Una fecha
@@ -353,7 +354,10 @@ Las semanas se identifican por su **número** (el que ve el admin), no por id.
 | GET | `/api/cuenta` | Su cuenta (JWT de jugador) |
 | POST | `/api/cuenta/clave` | Cambia su contraseña con la actual (`{actual, nueva}`); cierra las otras sesiones y devuelve una nueva |
 
-El login es el mismo de todos (`/api/auth/login`). Un jugador sin el email confirmado recibe 403 con `codigo: EMAIL_SIN_CONFIRMAR`. En el front: `/entrar`, `/registro`, `/cuenta`, y los links de los mails `/cuenta/confirmar` y `/cuenta/nueva-clave`.
+| POST | `/api/auth/google` | Entrar con Google (`{credencial}`, el ID token del botón): `{sesion}` si ya tenía cuenta, o `{registro: {permiso, email, nombreSugerido}}` la primera vez |
+| POST | `/api/auth/google/completar` | Primera vez con Google (`{permiso, nombre, username}`): crea la cuenta ya confirmada y devuelve la sesión |
+
+El login es el mismo de todos (`/api/auth/login`). Un jugador sin el email confirmado recibe 403 con `codigo: EMAIL_SIN_CONFIRMAR`. En el front: `/entrar`, `/registro`, `/registro/google`, `/cuenta`, y los links de los mails `/cuenta/confirmar` y `/cuenta/nueva-clave`.
 
 ### Panel de tienda (JWT de una tienda o de su juez activo)
 
@@ -461,6 +465,7 @@ En el `<head>` del HTML exportado, Stitch suele incluir la configuración de Tai
 | `FRONT_URL` | Dominio(s) del front permitidos por CORS, separados por coma (por ejemplo `https://torneo-lairen.vercel.app`). Por defecto `http://localhost:5173` (Vite en desarrollo) |
 | `JWT_DURACION` | Cuánto dura una sesión (opcional, por defecto `30d`) |
 | `RESEND_API_KEY` | Clave de Resend para mandar los mails de la cuenta del jugador. Sin ella, los mails se escriben en el log |
+| `GOOGLE_CLIENT_ID` | ID de cliente OAuth de Google para "Entrar con Google" (opcional: sin él, `/api/auth/google` responde 503 y el front no muestra el botón) |
 | `MAIL_REMITENTE` | Remitente de los mails (opcional, por defecto `Torneo Entretienda <onboarding@resend.dev>`; con dominio propio, por ejemplo `torneo@dominio`) |
 | `SWAGGER_HABILITADO` | `true` para tener Swagger (opcional, por defecto apagado; dejarlo apagado en producción) |
 | `SPRING_FLYWAY_USER` / `SPRING_FLYWAY_PASSWORD` | Opcionales: usuario con permisos de crear tablas, solo para las migraciones (ver "Usuario de la base" en Deploy). Si faltan, Flyway usa el de la app |
@@ -533,3 +538,11 @@ En el `<head>` del HTML exportado, Stitch suele incluir la configuración de Tai
 - [x] Confirmar que el endpoint `/info` existe con ese nombre (RF-02, RF-03): existe, `GET /v2/tournaments/{TID}/info`.
 - [x] Definir el desempate de las tablas por tienda: los mismos que la tabla general.
 - [x] Definir si el descarte de Dealers y Antigua aplica desde la primera fecha: se descartan como máximo `fechas − 1`, así siempre cuenta al menos una.
+
+### Crear el ID de cliente de Google
+
+1. En [Google Cloud Console](https://console.cloud.google.com/), crear un proyecto (o usar uno) y configurar la pantalla de consentimiento de OAuth (tipo externo, con el nombre del torneo).
+2. En **APIs y servicios → Credenciales → Crear credenciales → ID de cliente de OAuth**, elegir **Aplicación web**.
+3. En **Orígenes de JavaScript autorizados**, agregar `http://localhost:5173` (desarrollo) y el dominio de Vercel. No hacen falta URIs de redirección.
+4. Copiar el ID (`….apps.googleusercontent.com`) en `GOOGLE_CLIENT_ID` (Render y `backend/.env`) y en `VITE_GOOGLE_CLIENT_ID` (Vercel y `frontend/.env.local`). No es secreto: el navegador lo ve igual.
+5. La CSP de `frontend/vercel.json` ya permite `https://accounts.google.com/gsi/` (script, iframe, estilos y conexión).

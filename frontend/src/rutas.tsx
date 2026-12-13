@@ -5,6 +5,7 @@ import {
   AdminFechas, AdminJugadores, AdminSemanas, AdminUsuarios, TiendaEstadisticas, TiendaFechas, TiendaJueces, TiendaSemanas,
 } from './paginas/admin/secciones'
 import { Login } from './paginas/admin/Login'
+import { CompletarGoogle } from './paginas/cuenta/CompletarGoogle'
 import { Confirmar } from './paginas/cuenta/Confirmar'
 import { Entrar } from './paginas/cuenta/Entrar'
 import { MiCuenta } from './paginas/cuenta/MiCuenta'
@@ -28,7 +29,7 @@ import { TablaTienda } from './paginas/TablaTienda'
  *   3 En vivo                      /en-vivo             7 Panel admin   /admin/*
  *     Fechas (listado y detalle)   /fechas, /fechas/:id
  *   4 Buscador                     /buscar?q=
- *     Cuenta de jugador            /entrar, /registro, /cuenta, /cuenta/confirmar, /cuenta/olvide, /cuenta/nueva-clave
+ *     Cuenta de jugador            /entrar, /registro, /registro/google, /cuenta, /cuenta/confirmar, /cuenta/olvide, /cuenta/nueva-clave
  */
 export const rutas: RouteObject[] = [
   {
@@ -45,6 +46,7 @@ export const rutas: RouteObject[] = [
       { path: 'jugadores/:jugadorId/vs/:rivalId', element: <CaraACara /> },
       { path: 'entrar', element: <Entrar /> },
       { path: 'registro', element: <Registro /> },
+      { path: 'registro/google', element: <CompletarGoogle /> },
       { path: 'cuenta', element: <MiCuenta /> },
       { path: 'cuenta/confirmar', element: <Confirmar /> },
       { path: 'cuenta/olvide', element: <OlvideClave /> },

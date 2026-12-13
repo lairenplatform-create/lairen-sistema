@@ -334,4 +334,22 @@ export interface Cuenta {
   email: string
   /** Su jugador de las tablas (para ir a su perfil). */
   jugadorId: number | null
+  /** Puede entrar con Google. */
+  conGoogle: boolean
+  /** Puede entrar con contraseña (una cuenta creada con Google no tiene hasta que elige una). */
+  tieneClave: boolean
+}
+
+/** La primera vez con Google: falta elegir nombre y usuario. */
+export interface RegistroGoogle {
+  /** Para completar la cuenta; vence en 15 minutos. */
+  permiso: string
+  email: string
+  nombreSugerido: string | null
+}
+
+/** Entrar con Google: la sesión, o el registro pendiente si es la primera vez. */
+export interface RespuestaGoogle {
+  sesion: LoginRespuesta | null
+  registro: RegistroGoogle | null
 }

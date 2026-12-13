@@ -1,0 +1,41 @@
+// "o" + botón de Google, para entrar o para crear la cuenta. Si ya tenía cuenta, entra; si es la
+// primera vez, va a /registro/google a elegir nombre y usuario.
+
+import { useNavigate } from 'react-router'
+import { useEntrarConGoogle } from '../../api/consultas'
+import { INICIO_PANEL } from '../../layout/panel'
+import { Icono } from '../../ui/Icono'
+import { BotonGoogle } from './BotonGoogle'
+import { clientIdGoogle } from './google'
+import { ErrorFormulario } from './piezas'
+
+export function EntrarConGoogle({ volverA, texto }: { volverA?: string; texto?: 'continue_with' | 'signup_with' }) {
+  const navegar = useNavigate()
+  const google = useEntrarConGoogle()
+  if (!clientIdGoogle()) return null
+
+  const alEntrar = (credencial: string) => google.mutate(credencial, {
+    onSuccess: (r) => {
+      if (r.sesion) {
+        navegar(r.sesion.rol === 'JUGADOR' ? volverA ?? INICIO_PANEL.JUGADOR : INICIO_PANEL[r.sesion.rol], { replace: true })
+      } else if (r.registro) {
+        navegar('/registro/google', { state: { registro: r.registro, volverA } })
+      }
+    },
+  })
+
+  return (
+    <div className="flex flex-col gap-space-sm">
+      <div className="flex items-center gap-space-sm text-outline font-label-sm text-label-sm uppercase tracking-widest" aria-hidden="true">
+        <span className="flex-1 h-px bg-[#27272a]" /> o <span className="flex-1 h-px bg-[#27272a]" />
+      </div>
+      <BotonGoogle alEntrar={alEntrar} texto={texto} />
+      {google.isPending && (
+        <span role="status" className="flex items-center justify-center gap-2 font-body-sm text-body-sm text-on-surface-variant">
+          <Icono nombre="progress_activity" className="animate-spin text-[18px]" /> Entrando con Google…
+        </span>
+      )}
+      <ErrorFormulario error={google.error} />
+    </div>
+  )
+}

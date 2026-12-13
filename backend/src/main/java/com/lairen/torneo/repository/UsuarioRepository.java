@@ -36,6 +36,11 @@ public class UsuarioRepository extends RepositorioBase<Usuario> {
                 .setParameter("email", usuarioOEmail));
     }
 
+    public Optional<Usuario> buscarPorGoogleSub(String googleSub) {
+        return primero(em.createQuery("from Usuario u where u.googleSub = :sub", Usuario.class)
+                .setParameter("sub", googleSub));
+    }
+
     /** Un jugador con su jugador de las tablas. */
     public Optional<Usuario> buscarConJugador(Long id) {
         return primero(em.createQuery("from Usuario u left join fetch u.jugador where u.id = :id", Usuario.class)

@@ -5,7 +5,9 @@ import com.lairen.torneo.service.DatoInvalidoException;
 import com.lairen.torneo.service.DemasiadosIntentosException;
 import com.lairen.torneo.service.NoEncontradoException;
 import com.lairen.torneo.service.EmailSinConfirmarException;
+import com.lairen.torneo.service.ServicioNoDisponibleException;
 import com.lairen.torneo.service.SinPermisoException;
+import com.lairen.torneo.google.TokenGoogleInvalidoException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -56,6 +58,16 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
         problema.setProperty("codigo", "EMAIL_SIN_CONFIRMAR");
         problema.setProperty("email", e.getEmail());
         return problema;
+    }
+
+    @ExceptionHandler(TokenGoogleInvalidoException.class)
+    ProblemDetail tokenGoogle(TokenGoogleInvalidoException e) {
+        return problema(HttpStatus.UNAUTHORIZED, "No autorizado", e.getMessage());
+    }
+
+    @ExceptionHandler(ServicioNoDisponibleException.class)
+    ProblemDetail noDisponible(ServicioNoDisponibleException e) {
+        return problema(HttpStatus.SERVICE_UNAVAILABLE, "No disponible", e.getMessage());
     }
 
     @ExceptionHandler(CredencialesInvalidasException.class)

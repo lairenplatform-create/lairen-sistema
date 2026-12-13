@@ -45,6 +45,10 @@ function Datos({ bienvenida, claveCambiada }: { bienvenida: boolean; claveCambia
           <dt className="text-outline">Nombre</dt><dd className="text-on-surface">{cuenta.data.nombre}</dd>
           <dt className="text-outline">Usuario</dt><dd className="text-on-surface">{cuenta.data.username}</dd>
           <dt className="text-outline">Email</dt><dd className="text-on-surface break-all">{cuenta.data.email}</dd>
+          <dt className="text-outline">Entrás con</dt>
+          <dd className="text-on-surface">
+            {[cuenta.data.tieneClave && 'contraseña', cuenta.data.conGoogle && 'Google'].filter(Boolean).join(' o ')}
+          </dd>
         </dl>
       )}
       {cuenta.data?.jugadorId && (
@@ -52,7 +56,14 @@ function Datos({ bienvenida, claveCambiada }: { bienvenida: boolean; claveCambia
           <Icono nombre="person" className="text-[20px]" /> Ver mi perfil y mis resultados
         </Link>
       )}
-      <CambiarClave />
+      {cuenta.data && !cuenta.data.tieneClave ? (
+        <p className="font-body-md text-body-md text-on-surface-variant">
+          Tu cuenta todavía no tiene contraseña. Si querés entrar también con contraseña, pedila
+          con <Link to="/cuenta/olvide" className="text-secondary hover:underline">Me olvidé la contraseña</Link>.
+        </p>
+      ) : (
+        <CambiarClave />
+      )}
       <BotonCuenta type="button" icono="logout" onClick={salir}>Salir</BotonCuenta>
     </PantallaCuenta>
   )
