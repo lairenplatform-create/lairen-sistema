@@ -3,6 +3,8 @@ package com.lairen.torneo.controller;
 import com.lairen.torneo.config.OpenApiConfig;
 import com.lairen.torneo.dto.EstadisticasTiendaResponse;
 import com.lairen.torneo.dto.FechaResponse;
+import com.lairen.torneo.dto.JuecesResponse;
+import com.lairen.torneo.dto.JuezRequest;
 import com.lairen.torneo.dto.PremiosRequest;
 import com.lairen.torneo.dto.publico.PremioResponse;
 import com.lairen.torneo.dto.publico.TiendaResponse;
@@ -10,6 +12,7 @@ import com.lairen.torneo.security.TokenService;
 import com.lairen.torneo.service.EstadisticasTiendaService;
 import com.lairen.torneo.service.FechaService;
 import com.lairen.torneo.service.PanelTiendaService;
+import com.lairen.torneo.service.UsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -32,7 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Panel de un usuario de tienda: lo mismo que el admin con las fechas, pero solo las de su tienda.
  * Todos necesitan el JWT de un usuario de tienda.
  */
-@Tag(name = "Panel de tienda")
+@Tag(name = "Panel de tienda (tienda y juez activo)")
 @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
 @RestController
 @RequestMapping("/api/tienda")
@@ -42,6 +45,7 @@ public class TiendaPanelController {
     private final PanelTiendaService panel;
     private final FechaService fechas;
     private final EstadisticasTiendaService estadisticas;
+    private final UsuarioService usuarios;
 
     @Operation(summary = "La tienda del usuario logueado")
     @GetMapping
@@ -77,6 +81,20 @@ public class TiendaPanelController {
     @PostMapping("/semanas/{numero}/no-jugada")
     public ResponseEntity<FechaResponse> noJugada(@PathVariable int numero, @AuthenticationPrincipal Jwt usuario) {
         return creada(panel.marcarNoJugada(usuarioId(usuario), numero));
+    }
+
+    @Operation(summary = "Jueces de la tienda y cuál es el activo")
+    @GetMapping("/jueces")
+    public JuecesResponse jueces(@AuthenticationPrincipal Jwt usuario) {
+        return usuarios.jueces(panel.tiendaDe(usuarioId(usuario)).getId());
+    }
+
+    @Operation(summary = "Elegir el juez activo de la tienda",
+            description = "Solo el usuario de la tienda (no un juez). juezId de un juez activo de la tienda, o null "
+                    + "para que arbitre la propia tienda. El juez anterior deja de poder entrar en el momento.")
+    @PostMapping("/juez")
+    public JuecesResponse elegirJuez(@RequestBody JuezRequest pedido, @AuthenticationPrincipal Jwt usuario) {
+        return usuarios.elegirJuez(panel.tiendaDe(usuarioId(usuario)).getId(), pedido.juezId());
     }
 
     @Operation(summary = "Estadísticas de la tienda", description = "Asistencia por fecha, jugadores nuevos y habituales.")

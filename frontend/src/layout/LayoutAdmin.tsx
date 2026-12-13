@@ -15,13 +15,18 @@ const SECCIONES_ADMIN = [
   { ruta: '/admin/fechas', etiqueta: 'Fechas', icono: 'event_available', ayuda: 'Premios y borrado' },
   { ruta: '/admin/semanas', etiqueta: 'Semanas', icono: 'date_range', ayuda: 'Semanas y fechas no jugadas' },
   { ruta: '/admin/jugadores', etiqueta: 'Jugadores', icono: 'group', ayuda: 'Unir y separar cuentas' },
-  { ruta: '/admin/usuarios', etiqueta: 'Usuarios', icono: 'manage_accounts', ayuda: 'Usuarios de las tiendas' },
+  { ruta: '/admin/usuarios', etiqueta: 'Usuarios', icono: 'manage_accounts', ayuda: 'Tiendas y jueces' },
 ]
 
 const SECCIONES_TIENDA = [
   { ruta: '/admin/tienda/fechas', etiqueta: 'Fechas', icono: 'event_available', ayuda: 'Premios y borrado' },
   { ruta: '/admin/tienda/semanas', etiqueta: 'Semanas', icono: 'date_range', ayuda: 'Pendientes y no jugadas' },
   { ruta: '/admin/tienda/estadisticas', etiqueta: 'Estadísticas', icono: 'monitoring', ayuda: 'Asistencia y jugadores' },
+]
+
+/** La tienda además elige a su juez activo; el juez no. */
+const SECCIONES_SOLO_TIENDA = [
+  { ruta: '/admin/tienda/jueces', etiqueta: 'Jueces', icono: 'gavel', ayuda: 'Quién arbitra' },
 ]
 
 /** Solo deja pasar con sesión (admin o tienda); si no, manda al login y vuelve después. */
@@ -32,10 +37,10 @@ export function RutaProtegida() {
   return <LayoutAdmin />
 }
 
-/** Las secciones de un rol: con el otro rol, manda a su propio panel. */
-export function SoloRol({ rol }: { rol: Rol }) {
+/** Las secciones de unos roles: con otro rol, manda a su propio panel. */
+export function SoloRol({ roles }: { roles: Rol[] }) {
   const sesion = useSesion()
-  if (sesion && sesion.rol !== rol) return <Navigate to={INICIO_PANEL[sesion.rol]} replace />
+  if (sesion && !roles.includes(sesion.rol)) return <Navigate to={INICIO_PANEL[sesion.rol]} replace />
   return <Outlet />
 }
 
@@ -48,10 +53,11 @@ export function InicioPanel() {
 function LayoutAdmin() {
   const qc = useQueryClient()
   const sesion = useSesion()
-  const deTienda = sesion?.rol === 'TIENDA'
-  const SECCIONES = deTienda ? SECCIONES_TIENDA : SECCIONES_ADMIN
-  const titulo = deTienda ? sesion.tienda?.nombre ?? 'Tienda' : 'Panel Admin'
-  const subtitulo = deTienda ? 'Panel de tienda' : 'Control oficial'
+  const deTienda = sesion?.rol === 'TIENDA' || sesion?.rol === 'JUEZ'
+  const SECCIONES = !deTienda ? SECCIONES_ADMIN
+    : sesion?.rol === 'TIENDA' ? [...SECCIONES_TIENDA, ...SECCIONES_SOLO_TIENDA] : SECCIONES_TIENDA
+  const titulo = deTienda ? sesion?.tienda?.nombre ?? 'Tienda' : 'Panel Admin'
+  const subtitulo = sesion?.rol === 'JUEZ' ? 'Panel de juez' : deTienda ? 'Panel de tienda' : 'Control oficial'
   const salir = () => {
     // primero se avisa al back (con el token todavía guardado) y se cierra acá sin esperar la respuesta:
     // si el back no contesta (dormido, sin conexión), la sesión se cierra igual en el navegador

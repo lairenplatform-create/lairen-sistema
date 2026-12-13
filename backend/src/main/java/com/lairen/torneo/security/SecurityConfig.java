@@ -15,7 +15,8 @@ import org.springframework.web.filter.CorsFilter;
 
 /**
  * Reglas de acceso (RNF-05):
- * - /api/admin/** solo con un JWT válido de admin, y /api/tienda/** con uno de tienda
+ * - /api/admin/** solo con un JWT válido de admin, y /api/tienda/** con uno de tienda o del juez activo
+ *   de esa tienda (elegir al juez activo, solo la tienda)
  *   (header Authorization: Bearer ...);
  * - POST /api/auth/login es público; POST /api/auth/logout, con cualquier token válido;
  * - los GET públicos se listan uno por uno (tiendas, tablas, jugadores, fechas): un GET nuevo queda
@@ -40,7 +41,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/logout").authenticated()
                         .requestMatchers("/api/admin/**").hasRole(TokenService.ROL_ADMIN)
-                        .requestMatchers("/api/tienda/**").hasRole(TokenService.ROL_TIENDA)
+                        .requestMatchers(HttpMethod.POST, "/api/tienda/juez").hasRole(TokenService.ROL_TIENDA)
+                        .requestMatchers("/api/tienda/**").hasAnyRole(TokenService.ROL_TIENDA, TokenService.ROL_JUEZ)
                         .requestMatchers(HttpMethod.GET, "/api/tiendas", "/api/tablas/**", "/api/jugadores",
                                 "/api/jugadores/**", "/api/fechas", "/api/fechas/**").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()

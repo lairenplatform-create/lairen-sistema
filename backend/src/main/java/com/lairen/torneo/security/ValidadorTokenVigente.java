@@ -17,6 +17,7 @@ import org.springframework.transaction.support.TransactionOperations;
  * - que el usuario (claim "uid") siga existiendo: borrar un usuario, o sacar un admin de las variables
  *   de entorno, corta sus sesiones en el momento;
  * - que tenga el mismo rol que dice el token;
+ * - que pueda entrar: activo y, si es juez, el juez activo de su tienda (cambiar de juez corta al anterior);
  * - que la versión de sus tokens (claim "ver") no haya cambiado: cambiar la contraseña corta las sesiones;
  * - que esa sesión no se haya cerrado con "Salir" (claim "jti").
  * Si algo no coincide, el pedido recibe 401 y el front vuelve al login.
@@ -48,9 +49,10 @@ class ValidadorTokenVigente implements OAuth2TokenValidator<Jwt> {
             return NO_VIGENTE;
         }
         Boolean vigente = transaccion.execute(estado -> {
-            Optional<Usuario> usuario = usuarios.buscarPorId(uid);
+            Optional<Usuario> usuario = usuarios.buscarConTienda(uid);
             return usuario.isPresent()
                     && usuario.get().getRol().name().equals(roles.getFirst())
+                    && usuario.get().puedeEntrar()
                     && usuario.get().getVersionToken() == version
                     && !revocados.estaRevocado(jti);
         });

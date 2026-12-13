@@ -239,7 +239,8 @@ ResultadoFecha  id, fecha, jugador, posicion, puntos, datoOponente (OMW%), provi
 Partido         id, fecha, ronda, etiquetaRonda, mesa, jugadorA, jugadorB (null = bye),
                 ganador (null = empate), gamesGanador, gamesPerdedor, enJuego, provisorio
 PremioFecha     id, fecha, posicion, descripcion
-Usuario         id, username, passwordHash, rol (ADMIN | TIENDA), tienda, versionToken
+Usuario         id, username, passwordHash, rol (ADMIN | TIENDA | JUEZ | JUGADOR), nombre, tienda, activo, versionToken
+Tienda.juezActivo  el juez que arbitra; null = arbitra la tienda
 ```
 
 - `ResultadoFecha` es el standing de cada fecha y la base de todas las tablas.
@@ -257,7 +258,9 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 
 - Una sola tabla `usuario` con un tipo: `JUGADOR`, `ADMIN`, `TIENDA` o `JUEZ`.
 - **Tiendas:** un usuario por tienda (`dealers`, `antigua`, `citadel`). Se crean con un script SQL que no está en el repo (el repo es público).
-- **Jueces:** los crea solo un admin. Una tienda puede tener varios, pero solo el activo puede entrar.
+- **Jueces:** los crea solo un admin (usuario, contraseña y nombre completo). Una tienda puede tener varios, pero solo el activo puede entrar; si no hay ninguno arbitra la propia tienda ("juez de tienda"). El primer juez de una tienda queda activo solo. La tienda o el admin eligen al activo, y al cambiarlo el anterior queda afuera en el momento. Para desactivar o borrar al juez activo hay que elegir quién lo reemplaza (otro juez o la tienda).
+- **Activar / desactivar:** el admin puede desactivar cualquier usuario de tienda o juez; no entra hasta que lo reactive y no se borra nada.
+- **Script de las tiendas:** `privado/usuarios_tienda.sql` (carpeta ignorada por git), se corre una vez en el SQL Editor de Supabase después de la migración V10.
 - **Tienda y juez** pueden hacer todo sobre las fechas de su tienda.
 - **Jugadores:** se registran con nombre completo, usuario, email y contraseña, o con Google. Mail de confirmación y "olvidé mi contraseña" (Resend).
 
@@ -311,7 +314,7 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| POST | `/api/auth/login` | Devuelve el JWT, el rol (`ADMIN` o `TIENDA`) y la tienda del usuario (`{username, password}`). 429 si hubo demasiados intentos desde esa IP o contra ese usuario |
+| POST | `/api/auth/login` | Devuelve el JWT, el rol (`ADMIN`, `TIENDA` o `JUEZ`) y la tienda del usuario (`{username, password}`). 403 si el usuario está desactivado o es un juez que no es el activo. 429 si hubo demasiados intentos desde esa IP o contra ese usuario |
 | POST | `/api/auth/logout` | Anula el token con el que se llama (botón "Salir"); las otras sesiones del mismo usuario siguen abiertas |
 | POST | `/api/admin/semanas` | Crea una semana (`{numero}`) |
 | DELETE | `/api/admin/semanas/{numero}` | Borra una semana, solo si está vacía |
@@ -321,20 +324,24 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 | POST | `/api/admin/jugadores/merge` | Une dos jugadores (`{origenId, destinoId}`); siempre al principal final |
 | GET | `/api/admin/jugadores/unidos` | Cuentas unidas a otra, con su principal (para poder separarlas) |
 | POST | `/api/admin/jugadores/{id}/separar` | Deshace una unión |
-| GET | `/api/admin/usuarios` | Usuarios de tienda |
-| POST | `/api/admin/usuarios` | Crea un usuario de tienda (`{username, password, tiendaId}`) |
+| GET | `/api/admin/usuarios` | Usuarios de tienda y jueces, por tienda |
+| POST | `/api/admin/usuarios` | Crea un usuario de tienda (uno por tienda) o un juez (`{rol: TIENDA\|JUEZ, username, password, nombre, tiendaId}`; `nombre` obligatorio para el juez) |
 | POST | `/api/admin/usuarios/{id}/clave` | Cambia su contraseña (`{password}`) |
-| DELETE | `/api/admin/usuarios/{id}` | Borra un usuario de tienda (sus fechas quedan) |
+| POST | `/api/admin/usuarios/{id}/activar` | Lo vuelve a dejar entrar |
+| POST | `/api/admin/usuarios/{id}/desactivar?reemplazo=` | No puede entrar más. Si es el juez activo, `reemplazo` es el id de otro juez o `tienda` |
+| DELETE | `/api/admin/usuarios/{id}?reemplazo=` | Lo borra (sus fechas quedan). Mismo `reemplazo` si es el juez activo |
+| GET | `/api/admin/tiendas/{tiendaId}/jueces` | Jueces de la tienda y cuál está activo |
+| POST | `/api/admin/tiendas/{tiendaId}/juez` | Elige el juez activo (`{juezId}`; `null` = arbitra la tienda) |
 
 Las semanas se identifican por su **número** (el que ve el admin), no por id.
 
-**Sesiones.** El token dura 8 horas (`JWT_DURACION`) y en cada pedido se verifica contra la base: deja de valer si se hace "Salir", si se le cambia la contraseña al usuario (o al admin en sus variables), si se lo borra, o si un admin sale de las variables de entorno. En esos casos el pedido da 401 y el front vuelve al login.
+**Sesiones.** El token dura 8 horas (`JWT_DURACION`) y en cada pedido se verifica contra la base: deja de valer si se hace "Salir", si se le cambia la contraseña al usuario (o al admin en sus variables), si se lo borra o desactiva, si deja de ser el juez activo, o si un admin sale de las variables de entorno. En esos casos el pedido da 401 y el front vuelve al login.
 
 **Límites.** Login: 10 intentos por minuto por IP, 10 fallos cada 15 minutos por usuario (desde cualquier IP) y 100 por minuto en total. Resto de la API: 300 pedidos por minuto por IP. Pasado el límite, 429 con `Retry-After`. Se configuran en `seguridad.limites` de `application.yml`.
 
-### Panel de tienda (JWT de un usuario de tienda)
+### Panel de tienda (JWT de una tienda o de su juez activo)
 
-Lo mismo que el admin con las fechas, pero solo las de su tienda. Con la semana cerrada ya no puede borrar su fecha (403): eso lo hace el admin.
+Lo mismo que el admin con las fechas, pero solo las de su tienda. El juez activo puede todo lo mismo menos elegir al juez. Con la semana cerrada ya no puede borrar su fecha (403): eso lo hace el admin.
 
 | Método | Ruta | Descripción |
 |---|---|---|
@@ -344,6 +351,8 @@ Lo mismo que el admin con las fechas, pero solo las de su tienda. Con la semana 
 | POST | `/api/tienda/fechas/{id}/premios` | Premios por puesto de una de sus fechas (se pueden cambiar siempre) |
 | POST | `/api/tienda/semanas/{numero}/no-jugada` | Marca su fecha de esa semana como no jugada |
 | GET | `/api/tienda/estadisticas` | Asistencia por fecha, jugadores nuevos y habituales |
+| GET | `/api/tienda/jueces` | Sus jueces y cuál está activo |
+| POST | `/api/tienda/juez` | Solo la tienda: elige el juez activo (`{juezId}`; `null` = arbitra la tienda) |
 
 ### Errores
 

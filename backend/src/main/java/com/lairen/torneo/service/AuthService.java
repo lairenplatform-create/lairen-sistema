@@ -83,6 +83,13 @@ public class AuthService {
             throw new CredencialesInvalidasException();
         }
         fallosPorUsuario.olvidar(username);
+        // la clave es correcta: recién ahora se dice por qué no puede entrar (no revela usuarios a quien no la sabe)
+        if (!usuario.get().puedeEntrar()) {
+            throw new SinPermisoException(usuario.get().isActivo()
+                    ? "No sos el juez activo de " + usuario.get().getTienda().getNombre()
+                            + ". Pedile a la tienda que te active."
+                    : "Tu usuario está desactivado. Pedile ayuda al admin.");
+        }
         return tokens.emitir(usuario.get());
     }
 

@@ -31,13 +31,31 @@ public class UsuarioRepository extends RepositorioBase<Usuario> {
                 .getResultList();
     }
 
-    /** Usuarios de tienda, por tienda y nombre. */
-    public List<Usuario> listarDeTiendas() {
+    /** Usuarios de tienda y jueces, por tienda (primero el de tienda) y nombre; con la tienda y su juez activo. */
+    public List<Usuario> listarDelPanel() {
         return em.createQuery("""
-                        from Usuario u join fetch u.tienda t
-                        where u.rol = :rol
-                        order by t.id, lower(u.username)""", Usuario.class)
+                        from Usuario u join fetch u.tienda t left join fetch t.juezActivo
+                        where u.rol in :roles
+                        order by t.id, u.rol desc, lower(u.username)""", Usuario.class)
+                .setParameter("roles", List.of(RolUsuario.TIENDA, RolUsuario.JUEZ))
+                .getResultList();
+    }
+
+    /** El usuario TIENDA de una tienda (hay uno como mucho). */
+    public Optional<Usuario> buscarUsuarioDeTienda(Long tiendaId) {
+        return primero(em.createQuery("from Usuario u where u.rol = :rol and u.tienda.id = :tienda", Usuario.class)
                 .setParameter("rol", RolUsuario.TIENDA)
+                .setParameter("tienda", tiendaId));
+    }
+
+    /** Los jueces de una tienda, por nombre. */
+    public List<Usuario> listarJuecesDe(Long tiendaId) {
+        return em.createQuery("""
+                        from Usuario u
+                        where u.rol = :rol and u.tienda.id = :tienda
+                        order by lower(u.nombre), u.id""", Usuario.class)
+                .setParameter("rol", RolUsuario.JUEZ)
+                .setParameter("tienda", tiendaId)
                 .getResultList();
     }
 }

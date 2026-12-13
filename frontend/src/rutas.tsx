@@ -2,7 +2,7 @@ import { Navigate, type RouteObject } from 'react-router'
 import { InicioPanel, RutaProtegida, SoloRol } from './layout/LayoutAdmin'
 import { LayoutPublico } from './layout/LayoutPublico'
 import {
-  AdminFechas, AdminJugadores, AdminSemanas, AdminUsuarios, TiendaEstadisticas, TiendaFechas, TiendaSemanas,
+  AdminFechas, AdminJugadores, AdminSemanas, AdminUsuarios, TiendaEstadisticas, TiendaFechas, TiendaJueces, TiendaSemanas,
 } from './paginas/admin/secciones'
 import { Login } from './paginas/admin/Login'
 import { ErrorDeRuta, NoEncontrada } from './paginas/Errores'
@@ -47,7 +47,7 @@ export const rutas: RouteObject[] = [
     children: [
       { index: true, element: <InicioPanel /> },
       {
-        element: <SoloRol rol="ADMIN" />,
+        element: <SoloRol roles={['ADMIN']} />,
         children: [
           { path: 'fechas', element: <AdminFechas /> },
           { path: 'semanas', element: <AdminSemanas /> },
@@ -57,12 +57,13 @@ export const rutas: RouteObject[] = [
       },
       {
         path: 'tienda',
-        element: <SoloRol rol="TIENDA" />,
+        element: <SoloRol roles={['TIENDA', 'JUEZ']} />,
         children: [
           { index: true, element: <Navigate to="fechas" replace /> },
           { path: 'fechas', element: <TiendaFechas /> },
           { path: 'semanas', element: <TiendaSemanas /> },
           { path: 'estadisticas', element: <TiendaEstadisticas /> },
+          { element: <SoloRol roles={['TIENDA']} />, children: [{ path: 'jueces', element: <TiendaJueces /> }] },
         ],
       },
     ],

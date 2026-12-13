@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { guardarSesion } from '../../api/sesion'
 import { FECHAS } from '../../mocks/datos'
-import { ESTADISTICAS_DE_EJEMPLO, TIENDA_DEL_MOCK, USUARIOS_DE_EJEMPLO } from '../../mocks/handlers'
+import { ESTADISTICAS_DE_EJEMPLO, TIENDA_DEL_MOCK } from '../../mocks/handlers'
 import { renderizarEn } from '../../test/renderizar'
 
 const expira = () => new Date(Date.now() + 3_600_000).toISOString()
@@ -107,38 +107,54 @@ describe('Panel de una tienda', () => {
 })
 
 describe('Admin · Usuarios', () => {
-  it('lista los usuarios de las tiendas y crea uno nuevo', async () => {
+  it('lista tiendas y jueces agrupados por tienda, con el juez activo marcado', async () => {
     comoAdmin()
     renderizarEn('/admin/usuarios')
-    const lista = await screen.findByRole('region', { name: 'Usuarios de las tiendas' })
-    const items = await within(lista).findAllByRole('listitem')
-    expect(items.map((li) => li.textContent)).toEqual(USUARIOS_DE_EJEMPLO.map((u) => expect.stringContaining(u.username)))
-
-    const form = screen.getByRole('region', { name: 'Nuevo usuario' })
-    await within(form).findByRole('option', { name: 'Magic Dealers' })
-    await userEvent.selectOptions(within(form).getByRole('combobox'), 'Magic Dealers')
-    await userEvent.type(within(form).getByLabelText(/Usuario/), 'dealers')
-    await userEvent.type(within(form).getByLabelText(/Contraseña/), 'clave-segura-1')
-    await userEvent.click(within(form).getByRole('button', { name: /Crear usuario/ }))
-    expect(await screen.findByRole('status')).toHaveTextContent('Usuario dealers creado para Magic Dealers')
+    const antigua = await screen.findByRole('region', { name: 'Antigua' })
+    const items = await within(antigua).findAllByRole('listitem')
+    expect(items.map((li) => li.textContent)).toEqual([
+      expect.stringContaining('Usuario de tienda · antigua'),
+      expect.stringMatching(/Martín López.*Juez activo/),
+      expect.stringContaining('Sofía Pérez'),
+    ])
+    expect(within(antigua).getByRole('combobox', { name: 'Juez activo de Antigua' })).toHaveDisplayValue('Martín López')
+    const citadel = screen.getByRole('region', { name: 'Card Citadel' })
+    expect(within(citadel).getByRole('combobox', { name: 'Juez activo de Card Citadel' })).toHaveDisplayValue('La tienda (juez de tienda)')
   })
 
-  it('no deja repetir un nombre de usuario', async () => {
+  it('crea un juez con su nombre completo', async () => {
     comoAdmin()
     renderizarEn('/admin/usuarios')
     const form = await screen.findByRole('region', { name: 'Nuevo usuario' })
+    await within(form).findByRole('option', { name: 'Magic Dealers' })
+    await userEvent.selectOptions(within(form).getByRole('combobox', { name: /^Tienda/ }), 'Magic Dealers')
+    const crear = within(form).getByRole('button', { name: 'Crear juez' })
+    await userEvent.type(within(form).getByRole('textbox', { name: /^Usuario/ }), 'juez-dealers')
+    await userEvent.type(within(form).getByLabelText(/^Contraseña/), 'clave-segura-1')
+    expect(crear).toBeDisabled() // falta el nombre completo
+    await userEvent.type(within(form).getByRole('textbox', { name: /^Nombre completo/ }), 'Lucía Díaz')
+    await userEvent.click(crear)
+    expect(await screen.findByRole('status')).toHaveTextContent('Juez juez-dealers creado para Magic Dealers y quedó como juez activo')
+  })
+
+  it('crea el usuario de una tienda y no deja repetirlo', async () => {
+    comoAdmin()
+    renderizarEn('/admin/usuarios')
+    const form = await screen.findByRole('region', { name: 'Nuevo usuario' })
+    await userEvent.selectOptions(within(form).getByRole('combobox', { name: /^Tipo/ }), 'Usuario de tienda')
+    expect(within(form).queryByRole('textbox', { name: /^Nombre completo/ })).not.toBeInTheDocument()
     await within(form).findByRole('option', { name: 'Antigua' })
-    await userEvent.selectOptions(within(form).getByRole('combobox'), 'Antigua')
-    await userEvent.type(within(form).getByLabelText(/Usuario/), 'antigua')
-    await userEvent.type(within(form).getByLabelText(/Contraseña/), 'clave-segura-1')
-    await userEvent.click(within(form).getByRole('button', { name: /Crear usuario/ }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Ya existe un usuario antigua')
+    await userEvent.selectOptions(within(form).getByRole('combobox', { name: /^Tienda/ }), 'Antigua')
+    await userEvent.type(within(form).getByRole('textbox', { name: /^Usuario/ }), 'antigua-2')
+    await userEvent.type(within(form).getByLabelText(/^Contraseña/), 'clave-segura-1')
+    await userEvent.click(within(form).getByRole('button', { name: 'Crear usuario de tienda' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Antigua ya tiene su usuario de tienda')
   })
 
   it('cambia la contraseña y borra un usuario', async () => {
     comoAdmin()
     renderizarEn('/admin/usuarios')
-    const lista = await screen.findByRole('region', { name: 'Usuarios de las tiendas' })
+    const lista = await screen.findByRole('region', { name: 'Usuarios por tienda' })
     await userEvent.click(await within(lista).findByRole('button', { name: 'Cambiar la contraseña de antigua' }))
     const guardar = within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Un momento…' })
     expect(guardar).toBeDisabled() // hasta que tenga 8 caracteres
@@ -148,7 +164,38 @@ describe('Admin · Usuarios', () => {
 
     await userEvent.click(within(lista).getByRole('button', { name: 'Borrar citadel' }))
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar usuario' }))
-    expect(await screen.findByText(/Borrado el usuario/)).toHaveTextContent('Borrado el usuario citadel')
+    expect(await screen.findByText(/Borrado/)).toHaveTextContent('Borrado citadel')
+  })
+
+  it('para desactivar al juez activo pide elegir quién lo reemplaza', async () => {
+    comoAdmin()
+    renderizarEn('/admin/usuarios')
+    const lista = await screen.findByRole('region', { name: 'Usuarios por tienda' })
+    await userEvent.click(await within(lista).findByRole('button', { name: 'Desactivar a martin' }))
+    const dialogo = screen.getByRole('alertdialog', { name: '¿Quién queda como juez?' })
+    const confirmar = within(dialogo).getByRole('button', { name: 'Un momento…' })
+    expect(confirmar).toBeDisabled() // hasta elegir el reemplazo
+    const opciones = within(dialogo).getAllByRole('option').map((o) => o.textContent)
+    expect(opciones).toEqual(['Elegí el reemplazo…', 'Sofía Pérez', 'La tienda (juez de tienda)'])
+    await userEvent.selectOptions(within(dialogo).getByRole('combobox', { name: 'Nuevo juez activo' }), 'Sofía Pérez')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Desactivar y cambiar juez' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Desactivado Martín López y cambiado el juez activo de Antigua')
+  })
+
+  it('un juez que no es el activo se desactiva sin preguntar', async () => {
+    comoAdmin()
+    renderizarEn('/admin/usuarios')
+    const lista = await screen.findByRole('region', { name: 'Usuarios por tienda' })
+    await userEvent.click(await within(lista).findByRole('button', { name: 'Desactivar a sofia' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Desactivado Sofía Pérez: ya no puede entrar')
+  })
+
+  it('el admin elige el juez activo de una tienda', async () => {
+    comoAdmin()
+    renderizarEn('/admin/usuarios')
+    const antigua = await screen.findByRole('region', { name: 'Antigua' })
+    await userEvent.selectOptions(await within(antigua).findByRole('combobox', { name: 'Juez activo de Antigua' }), 'La tienda (juez de tienda)')
+    expect(await screen.findByRole('status')).toHaveTextContent('En Antigua ahora arbitra Antigua (juez de tienda)')
   })
 
   it('el admin edita los premios de cualquier tienda y puede copiar los de la fecha anterior', async () => {
@@ -172,5 +219,40 @@ describe('Admin · Usuarios', () => {
     comoAdmin()
     const { router } = renderizarEn('/admin/tienda/estadisticas')
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/fechas'))
+  })
+})
+
+describe('Jueces en el panel de tienda', () => {
+  const comoJuez = () => guardarSesion({ token: 'token-de-juez', tipo: 'Bearer', expiraEn: expira(), rol: 'JUEZ', tienda: TIENDA_DEL_MOCK })
+
+  it('la tienda ve sus jueces y elige quién arbitra', async () => {
+    comoTienda()
+    renderizarEn('/admin/tienda/jueces')
+    const lista = await screen.findByRole('list', { name: 'Jueces de la tienda' })
+    const items = within(lista).getAllByRole('listitem')
+    expect(items.map((li) => li.textContent)).toEqual([
+      expect.stringContaining('Antigua (juez de tienda)'),
+      expect.stringMatching(/Martín López.*Activo/),
+      expect.stringContaining('Sofía Pérez'),
+    ])
+    await userEvent.click(within(lista).getByRole('button', { name: 'Hacer activo a Sofía Pérez' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Ahora arbitra Sofía Pérez')
+    await waitFor(() => expect(within(lista).getByRole('button', { name: 'Hacer activo a Martín López' })).toBeEnabled())
+  })
+
+  it('el juez entra al panel de su tienda, sin la sección Jueces', async () => {
+    comoJuez()
+    const { router } = renderizarEn('/admin')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/fechas'))
+    const nav = screen.getAllByRole('navigation', { name: 'Tienda' })[0]
+    expect(within(nav).getByRole('link', { name: /Fechas/ })).toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: /Jueces/ })).not.toBeInTheDocument()
+    expect(screen.getAllByText('Panel de juez').length).toBeGreaterThan(0)
+  })
+
+  it('si el juez abre la sección Jueces, vuelve a sus fechas', async () => {
+    comoJuez()
+    const { router } = renderizarEn('/admin/tienda/jueces')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/fechas'))
   })
 })

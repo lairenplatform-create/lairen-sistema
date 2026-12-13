@@ -28,6 +28,7 @@ public class TokenService {
     static final String CLAIM_VERSION = "ver";
     static final String ROL_ADMIN = RolUsuario.ADMIN.name();
     static final String ROL_TIENDA = RolUsuario.TIENDA.name();
+    static final String ROL_JUEZ = RolUsuario.JUEZ.name();
 
     private final JwtEncoder encoder;
     private final SeguridadProperties props;

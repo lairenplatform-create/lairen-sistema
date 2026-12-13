@@ -26,3 +26,6 @@ Thumbs.db
 
 # Claude Code (config local)
 .claude/settings.local.json
+
+# Scripts y claves que NO se suben (usuarios de tienda, S2)
+privado/

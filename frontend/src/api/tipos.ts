@@ -204,31 +204,51 @@ export interface CaraACara {
 
 // ----------------------------------------------------------------- admin
 
-/** ADMIN: todo el panel. TIENDA: solo las fechas de su tienda. */
-export type Rol = 'ADMIN' | 'TIENDA'
+/** ADMIN: todo el panel. TIENDA: las fechas de su tienda y elegir su juez. JUEZ: las fechas de su tienda. */
+export type Rol = 'ADMIN' | 'TIENDA' | 'JUEZ'
 
 export interface LoginRespuesta {
   token: string
   tipo: 'Bearer'
   expiraEn: Instante
   rol: Rol
-  /** La tienda del usuario; null si es admin. */
+  /** La tienda del usuario (tienda o juez); null si es admin. */
   tienda: { id: number; nombre: string } | null
 }
 
-/** Un usuario de tienda, como lo ve el admin. */
-export interface UsuarioTienda {
+/** Un usuario de tienda o un juez, como lo ve el admin. */
+export interface UsuarioPanel {
   id: number
   username: string
+  rol: 'TIENDA' | 'JUEZ'
+  /** Nombre completo (los jueces). */
+  nombre: string | null
   tiendaId: number
   tienda: string
+  /** false si está desactivado: no puede entrar. */
+  activo: boolean
+  /** true si es el juez activo de su tienda (el único juez que puede entrar). */
+  juezActivo: boolean
 }
 
-export interface NuevoUsuarioTienda {
+export interface NuevoUsuario {
+  rol: 'TIENDA' | 'JUEZ'
   username: string
   password: string
+  /** Obligatorio para un juez. */
+  nombre?: string
   tiendaId: number
 }
+
+/** Los jueces de una tienda. */
+export interface Jueces {
+  /** null: arbitra la propia tienda ("juez de tienda"). */
+  juezActivoId: number | null
+  jueces: { id: number; username: string; nombre: string; activo: boolean }[]
+}
+
+/** Quién reemplaza al juez activo cuando se lo desactiva o se lo borra: otro juez o la tienda. */
+export type Reemplazo = number | 'tienda'
 
 /** Estadísticas de una tienda (cuenta personas: las cuentas unidas van como su principal). */
 export interface EstadisticasTienda {

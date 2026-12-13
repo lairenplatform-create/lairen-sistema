@@ -3,8 +3,8 @@
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
 import type {
-  EstadisticasTienda, EstadoFecha, Fecha, FechaAdmin, JugadorUnido, NuevoUsuarioTienda, Premio,
-  UsuarioTienda,
+  EstadisticasTienda, EstadoFecha, Fecha, FechaAdmin, Jueces, JugadorUnido, NuevoUsuario, Premio,
+  UsuarioPanel,
 } from '../api/tipos'
 import { detalleDeFecha, FECHAS, NOMBRES, TABLA_GENERAL, TABLAS_TIENDA, TIENDAS } from './datos'
 import { buscarJugadores, caraACara, existeJugador, partidosDe, perfilDe } from './jugadores'
@@ -98,12 +98,23 @@ export const UNIDOS_DE_EJEMPLO: JugadorUnido[] = [
   { id: 16, nombre: NOMBRES[15], principal: { id: 1, nombre: NOMBRES[0] } },
 ]
 
-export const USUARIOS_DE_EJEMPLO: UsuarioTienda[] = [
-  { id: 2, username: 'antigua', tiendaId: 2, tienda: 'Antigua' },
-  { id: 3, username: 'citadel', tiendaId: 3, tienda: 'Card Citadel' },
+export const USUARIOS_DE_EJEMPLO: UsuarioPanel[] = [
+  { id: 2, username: 'antigua', rol: 'TIENDA', nombre: null, tiendaId: 2, tienda: 'Antigua', activo: true, juezActivo: false },
+  { id: 4, username: 'martin', rol: 'JUEZ', nombre: 'Martín López', tiendaId: 2, tienda: 'Antigua', activo: true, juezActivo: true },
+  { id: 5, username: 'sofia', rol: 'JUEZ', nombre: 'Sofía Pérez', tiendaId: 2, tienda: 'Antigua', activo: true, juezActivo: false },
+  { id: 3, username: 'citadel', rol: 'TIENDA', nombre: null, tiendaId: 3, tienda: 'Card Citadel', activo: true, juezActivo: false },
 ]
 
-/** El usuario "antigua" del mock es de tienda; cualquier otro, admin. */
+/** Los jueces de la tienda del mock (Antigua). */
+export const JUECES_DE_EJEMPLO: Jueces = {
+  juezActivoId: 4,
+  jueces: [
+    { id: 4, username: 'martin', nombre: 'Martín López', activo: true },
+    { id: 5, username: 'sofia', nombre: 'Sofía Pérez', activo: true },
+  ],
+}
+
+/** En el mock, "antigua" es la tienda y "martin" su juez; cualquier otro, admin. */
 export const TIENDA_DEL_MOCK = { id: 2, nombre: 'Antigua' }
 
 export const ESTADISTICAS_DE_EJEMPLO: EstadisticasTienda = {
@@ -177,6 +188,20 @@ function handlersTienda(esperar: () => Promise<void> | undefined) {
       await esperar()
       return sinToken(request) ?? HttpResponse.json(ESTADISTICAS_DE_EJEMPLO)
     }),
+    http.get(url('/api/tienda/jueces'), async ({ request }) => {
+      await esperar()
+      return sinToken(request) ?? HttpResponse.json(JUECES_DE_EJEMPLO)
+    }),
+    http.post(url('/api/tienda/juez'), async ({ request }) => {
+      await esperar()
+      const falta = sinToken(request)
+      if (falta) return falta
+      const { juezId } = (await request.json()) as { juezId: number | null }
+      if (juezId !== null && !JUECES_DE_EJEMPLO.jueces.some((j) => j.id === juezId)) {
+        return invalido('Ese juez no es de tu tienda')
+      }
+      return HttpResponse.json({ ...JUECES_DE_EJEMPLO, juezActivoId: juezId })
+    }),
   ]
 }
 
@@ -188,10 +213,10 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       if (password === 'mala') {
         return HttpResponse.json({ title: 'No autorizado', status: 401, detail: 'Usuario o contraseña incorrectos' }, { status: 401 })
       }
-      const deTienda = username === 'antigua'
+      const rol = username === 'antigua' ? 'TIENDA' : username === 'martin' ? 'JUEZ' : 'ADMIN'
       return HttpResponse.json({
         token: 'token-de-ejemplo', tipo: 'Bearer', expiraEn: new Date(Date.now() + 12 * 3_600_000).toISOString(),
-        rol: deTienda ? 'TIENDA' : 'ADMIN', tienda: deTienda ? TIENDA_DEL_MOCK : null,
+        rol, tienda: rol === 'ADMIN' ? null : TIENDA_DEL_MOCK,
       })
     }),
     http.post(url('/api/auth/logout'), () => new HttpResponse(null, { status: 204 })),
@@ -262,10 +287,18 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       await esperar()
       const falta = sinToken(request)
       if (falta) return falta
-      const { username, tiendaId } = (await request.json()) as NuevoUsuarioTienda
+      const { rol, username, nombre, tiendaId } = (await request.json()) as NuevoUsuario
       if (USUARIOS_DE_EJEMPLO.some((u) => u.username === username)) return invalido(`Ya existe un usuario ${username}`)
       const tienda = TIENDAS.find((t) => t.id === tiendaId)!
-      return HttpResponse.json({ id: 50, username, tiendaId, tienda: tienda.nombre }, { status: 201 })
+      if (rol === 'TIENDA' && USUARIOS_DE_EJEMPLO.some((u) => u.rol === 'TIENDA' && u.tiendaId === tiendaId)) {
+        return invalido(`${tienda.nombre} ya tiene su usuario de tienda`)
+      }
+      const primerJuez = rol === 'JUEZ' && !USUARIOS_DE_EJEMPLO.some((u) => u.tiendaId === tiendaId && u.juezActivo)
+      const nuevo: UsuarioPanel = {
+        id: 50, username, rol, nombre: rol === 'JUEZ' ? nombre ?? null : null, tiendaId, tienda: tienda.nombre,
+        activo: true, juezActivo: primerJuez,
+      }
+      return HttpResponse.json(nuevo, { status: 201 })
     }),
     http.post(url('/api/admin/usuarios/:id/clave'), async ({ params, request }) => {
       await esperar()
@@ -274,9 +307,35 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       const u = USUARIOS_DE_EJEMPLO.find((x) => x.id === Number(params.id))
       return u ? HttpResponse.json(u) : noEncontrado(`No existe el usuario ${params.id}`)
     }),
-    http.delete(url('/api/admin/usuarios/:id'), async ({ request }) => {
+    http.post(url('/api/admin/usuarios/:id/:accion'), async ({ params, request }) => {
       await esperar()
-      return sinToken(request) ?? new HttpResponse(null, { status: 204 })
+      const falta = sinToken(request)
+      if (falta) return falta
+      const u = USUARIOS_DE_EJEMPLO.find((x) => x.id === Number(params.id))
+      if (!u) return noEncontrado(`No existe el usuario ${params.id}`)
+      if (params.accion === 'activar') return HttpResponse.json({ ...u, activo: true })
+      if (params.accion !== 'desactivar') return noEncontrado('No existe')
+      if (u.juezActivo && !new URL(request.url).searchParams.get('reemplazo')) {
+        return invalido(`${u.nombre} es el juez activo de ${u.tienda}: elegí quién queda como juez`)
+      }
+      return HttpResponse.json({ ...u, activo: false, juezActivo: false })
+    }),
+    http.delete(url('/api/admin/usuarios/:id'), async ({ params, request }) => {
+      await esperar()
+      const falta = sinToken(request)
+      if (falta) return falta
+      const u = USUARIOS_DE_EJEMPLO.find((x) => x.id === Number(params.id))
+      if (u?.juezActivo && !new URL(request.url).searchParams.get('reemplazo')) {
+        return invalido(`${u.nombre} es el juez activo de ${u.tienda}: elegí quién queda como juez`)
+      }
+      return new HttpResponse(null, { status: 204 })
+    }),
+    http.post(url('/api/admin/tiendas/:tiendaId/juez'), async ({ request }) => {
+      await esperar()
+      const falta = sinToken(request)
+      if (falta) return falta
+      const { juezId } = (await request.json()) as { juezId: number | null }
+      return HttpResponse.json({ ...JUECES_DE_EJEMPLO, juezActivoId: juezId })
     }),
     ...handlersTienda(esperar),
     http.post(url('/api/admin/jugadores/:id/separar'), async ({ params, request }) => {

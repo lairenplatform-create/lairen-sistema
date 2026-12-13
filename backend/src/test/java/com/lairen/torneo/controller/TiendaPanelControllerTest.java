@@ -51,7 +51,8 @@ class TiendaPanelControllerTest {
     @BeforeEach
     void setUp() throws Exception {
         carga.limpiar();
-        jdbc.update("delete from usuario where rol = 'TIENDA'");
+        jdbc.update("update tienda set juez_activo_id = null");
+        jdbc.update("delete from usuario where rol in ('TIENDA', 'JUEZ')");
         dealers = carga.tienda(ReglaEnum.DEALERS);
         antigua = carga.tienda(ReglaEnum.ANTIGUA);
         citadel = carga.tienda(ReglaEnum.CITADEL);
@@ -78,7 +79,7 @@ class TiendaPanelControllerTest {
 
     ResultActions crearUsuario(String usuario, String clave, long tienda) throws Exception {
         return pedir(admin, post("/api/admin/usuarios").content(
-                "{\"username\":\"" + usuario + "\",\"password\":\"" + clave + "\",\"tiendaId\":" + tienda + "}"));
+                "{\"rol\":\"TIENDA\",\"username\":\"" + usuario + "\",\"password\":\"" + clave + "\",\"tiendaId\":" + tienda + "}"));
     }
 
     /** Una fecha terminada: Mateo 9 y Carlos 6 (y Lucía 3, si se pide). */
