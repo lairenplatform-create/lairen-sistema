@@ -3,7 +3,7 @@
 
 import type { Regla } from '../api/tipos'
 
-export interface TextoRegla {
+interface TextoRegla {
   /** Una línea, para debajo del título de la tabla. */
   resumen: string
   /** Detalle, una idea por punto. */

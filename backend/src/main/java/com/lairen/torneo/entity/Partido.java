@@ -103,4 +103,28 @@ public class Partido extends EntidadBase {
     public boolean esBye() {
         return jugadorB == null;
     }
+
+    /** true si es una ronda del top cut (después de las suizas): ahí no puede haber empate. */
+    public boolean esCorte() {
+        Integer suizas = fecha.getRondasSuizas();
+        return suizas != null && ronda > suizas;
+    }
+
+    /** Games del jugador A (o B): los del resultado, o los que lleva en vivo si la mesa sigue en juego. */
+    public Integer gamesDe(boolean deA) {
+        if (enJuego) {
+            return deA ? marcadorA : marcadorB;
+        }
+        Jugador quien = deA ? jugadorA : jugadorB;
+        if (gamesGanador == null || quien == null) {
+            return null;
+        }
+        boolean empate = ganador == null;
+        return empate || ganador.getId().equals(quien.getId()) ? gamesGanador : gamesPerdedor;
+    }
+
+    /** Quién reportó el resultado: el nombre del jugador, o "el juez" (no se muestra el usuario de la tienda). */
+    public String quienReporto() {
+        return reportadoPor == null ? null : reportadoPor.esJugador() ? reportadoPor.getNombre() : "el juez";
+    }
 }

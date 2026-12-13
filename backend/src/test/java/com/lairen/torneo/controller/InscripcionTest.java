@@ -12,14 +12,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lairen.torneo.CargaDePrueba;
-import com.lairen.torneo.TestcontainersConfiguration;
 import com.lairen.torneo.entity.EstadoFecha;
 import com.lairen.torneo.entity.ReglaEnum;
-import com.lairen.torneo.mail.BuzonDePrueba;
 import com.lairen.torneo.mail.Mail;
 import java.time.Duration;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -27,89 +23,26 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
  * S5: la tienda crea su fecha con cupo, la gente se anota (o la agrega la tienda), la lista de espera
  * sube sola con mail, se marcan presentes y al empezar se cierra la inscripción.
  */
-@SpringBootTest(properties = {
-        "seguridad.admins[0].usuario=admin",
-        "seguridad.admins[0].clave=clave-del-admin-123",
-        "seguridad.admins[1].usuario=",
-        "seguridad.admins[1].clave=",
-        "seguridad.limites.mails-por-ip.cantidad=1000",
-        "seguridad.limites.mails-por-email.cantidad=1000",
-        "seguridad.limites.login-por-ip.cantidad=1000"
-})
-@AutoConfigureMockMvc
-@Import({TestcontainersConfiguration.class, CargaDePrueba.class, BuzonDePrueba.Config.class})
-class InscripcionTest {
+class InscripcionTest extends PruebaDeIntegracion {
 
-    static final String CLAVE = "clave-segura-1";
-    static final String MANANA = LocalDateTime.now().plusDays(1).withHour(19).withMinute(0).withSecond(0).withNano(0).toString();
-
-    @Autowired MockMvc mvc;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired CargaDePrueba carga;
-    @Autowired BuzonDePrueba buzon;
-
-    String admin, dealers, antigua;
+    String dealers, antigua;
 
     @BeforeEach
     void setUp() throws Exception {
-        carga.limpiar();
-        buzon.vaciar();
-        jdbc.update("update tienda set juez_activo_id = null");
-        jdbc.update("delete from usuario where rol in ('TIENDA', 'JUEZ')");
-        admin = token("admin", "clave-del-admin-123");
-        crearTienda("dealers", carga.tienda(ReglaEnum.DEALERS));
-        crearTienda("antigua", carga.tienda(ReglaEnum.ANTIGUA));
-        dealers = token("dealers", "clave-segura-123");
-        antigua = token("antigua", "clave-segura-123");
-        pedir(admin, post("/api/admin/semanas").content("{\"numero\":1}")).andExpect(status().isCreated());
+        dealers = crearTienda("dealers", carga.tienda(ReglaEnum.DEALERS));
+        antigua = crearTienda("antigua", carga.tienda(ReglaEnum.ANTIGUA));
+        crearSemana(1);
     }
 
     // ------------------------------------------------------------------ ayudas
 
-    ResultActions enviar(MockHttpServletRequestBuilder pedido, String json) throws Exception {
-        return mvc.perform(pedido.contentType(MediaType.APPLICATION_JSON).content(json));
-    }
-
-    ResultActions pedir(String token, MockHttpServletRequestBuilder pedido) throws Exception {
-        return mvc.perform(pedido.header(HttpHeaders.AUTHORIZATION, "Bearer " + token).contentType(MediaType.APPLICATION_JSON));
-    }
-
-    String token(String usuario, String clave) throws Exception {
-        return JsonPath.read(enviar(post("/api/auth/login"), "{\"username\":\"%s\",\"password\":\"%s\"}".formatted(usuario, clave))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.token");
-    }
-
-    void crearTienda(String usuario, long tienda) throws Exception {
-        pedir(admin, post("/api/admin/usuarios").content("""
-                {"rol":"TIENDA","username":"%s","password":"clave-segura-123","tiendaId":%d}""".formatted(usuario, tienda)))
-                .andExpect(status().isCreated());
-    }
-
     /** Una cuenta de jugador confirmada; devuelve su token. */
-    String jugador(String usuario) throws Exception {
-        enviar(post("/api/cuenta/registro"), """
-                {"nombre":"%s Pérez","username":"%s","email":"%s@mail.com","password":"%s"}""".formatted(usuario, usuario, usuario, CLAVE))
-                .andExpect(status().isCreated());
-        String codigo = BuzonDePrueba.codigoDe(buzon.esperar());
-        return JsonPath.read(enviar(post("/api/cuenta/confirmar"), "{\"codigo\":\"" + codigo + "\"}")
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.token");
-    }
-
     long crearFecha(String tienda, int cupo) throws Exception {
         Number id = JsonPath.read(pedir(tienda, post("/api/tienda/fechas")
                         .content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":%d}".formatted(MANANA, cupo)))

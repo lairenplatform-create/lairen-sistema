@@ -100,11 +100,11 @@ function fechaAdmin(f: Fecha): FechaAdmin {
   }
 }
 
-export const UNIDOS_DE_EJEMPLO: JugadorUnido[] = [
+const UNIDOS_DE_EJEMPLO: JugadorUnido[] = [
   { id: 16, nombre: NOMBRES[15], principal: { id: 1, nombre: NOMBRES[0] } },
 ]
 
-export const USUARIOS_DE_EJEMPLO: UsuarioPanel[] = [
+const USUARIOS_DE_EJEMPLO: UsuarioPanel[] = [
   { id: 2, username: 'antigua', rol: 'TIENDA', nombre: null, tiendaId: 2, tienda: 'Antigua', activo: true, juezActivo: false },
   { id: 4, username: 'martin', rol: 'JUEZ', nombre: 'Martín López', tiendaId: 2, tienda: 'Antigua', activo: true, juezActivo: true },
   { id: 5, username: 'sofia', rol: 'JUEZ', nombre: 'Sofía Pérez', tiendaId: 2, tienda: 'Antigua', activo: true, juezActivo: false },
@@ -112,7 +112,7 @@ export const USUARIOS_DE_EJEMPLO: UsuarioPanel[] = [
 ]
 
 /** Los jueces de la tienda del mock (Antigua). */
-export const JUECES_DE_EJEMPLO: Jueces = {
+const JUECES_DE_EJEMPLO: Jueces = {
   juezActivoId: 4,
   jueces: [
     { id: 4, username: 'martin', nombre: 'Martín López', activo: true },

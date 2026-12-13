@@ -11,77 +11,29 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lairen.torneo.CargaDePrueba;
-import com.lairen.torneo.TestcontainersConfiguration;
 import com.lairen.torneo.entity.ReglaEnum;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
  * S6: rondas suizas en borrador, intercambio, publicar, drops, top cut y terminar. Los resultados
  * (que en S7 cargan jugadores y juez) se escriben directo en la base.
  */
-@SpringBootTest(properties = {
-        "seguridad.admins[0].usuario=admin",
-        "seguridad.admins[0].clave=clave-del-admin-123",
-        "seguridad.admins[1].usuario=",
-        "seguridad.admins[1].clave="
-})
-@AutoConfigureMockMvc
-@Import({TestcontainersConfiguration.class, CargaDePrueba.class})
-class RondaTest {
+class RondaTest extends PruebaDeIntegracion {
 
-    static final String MANANA = LocalDateTime.now().plusDays(1).withHour(19).withMinute(0).withSecond(0).withNano(0).toString();
-
-    @Autowired MockMvc mvc;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired CargaDePrueba carga;
-
-    String admin, dealers, antigua;
+    String dealers, antigua;
 
     @BeforeEach
     void setUp() throws Exception {
-        carga.limpiar();
-        jdbc.update("update tienda set juez_activo_id = null");
-        jdbc.update("delete from usuario where rol in ('TIENDA', 'JUEZ')");
-        admin = token("admin", "clave-del-admin-123");
-        crearTienda("dealers", carga.tienda(ReglaEnum.DEALERS));
-        crearTienda("antigua", carga.tienda(ReglaEnum.ANTIGUA));
-        dealers = token("dealers", "clave-segura-123");
-        antigua = token("antigua", "clave-segura-123");
-        pedir(admin, post("/api/admin/semanas").content("{\"numero\":1}")).andExpect(status().isCreated());
+        dealers = crearTienda("dealers", carga.tienda(ReglaEnum.DEALERS));
+        antigua = crearTienda("antigua", carga.tienda(ReglaEnum.ANTIGUA));
+        crearSemana(1);
     }
 
     // ------------------------------------------------------------------ ayudas
-
-    ResultActions pedir(String token, MockHttpServletRequestBuilder pedido) throws Exception {
-        return mvc.perform(pedido.header(HttpHeaders.AUTHORIZATION, "Bearer " + token).contentType(MediaType.APPLICATION_JSON));
-    }
-
-    String token(String usuario, String clave) throws Exception {
-        return JsonPath.read(mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"%s\",\"password\":\"%s\"}".formatted(usuario, clave)))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.token");
-    }
-
-    void crearTienda(String usuario, long tienda) throws Exception {
-        pedir(admin, post("/api/admin/usuarios").content("""
-                {"rol":"TIENDA","username":"%s","password":"clave-segura-123","tiendaId":%d}""".formatted(usuario, tienda)))
-                .andExpect(status().isCreated());
-    }
 
     /** Fecha con esos jugadores, todos presentes y empezada. */
     long fechaEmpezada(String topCut, String... nombres) throws Exception {

@@ -63,20 +63,20 @@ class ReglaTiendaTest {
 
         @Test
         void conUnaFechaNoSeDescartaNada() {
-            assertThat(antigua.calcularTotal(fechas(10))).isEqualTo(10);
-            assertThat(dealers.calcularTotal(fechas(7))).isEqualTo(8);
+            assertThat(antigua.aplicar(fechas(10)).total()).isEqualTo(10);
+            assertThat(dealers.aplicar(fechas(7)).total()).isEqualTo(8);
         }
 
         @Test
         void antiguaConDosFechasCuentaLaMejor() {
             assertThat(antigua.aplicar(fechas(10, 14)).descartadas()).containsExactly(0);
-            assertThat(antigua.calcularTotal(fechas(10, 14))).isEqualTo(14);
+            assertThat(antigua.aplicar(fechas(10, 14)).total()).isEqualTo(14);
         }
 
         @Test
         void antiguaConTresFechasCuentaLaMejorYConCuatroLasDosMejores() {
-            assertThat(antigua.calcularTotal(fechas(10, 14, 6))).isEqualTo(14);
-            assertThat(antigua.calcularTotal(fechas(10, 14, 6, 12))).isEqualTo(26);
+            assertThat(antigua.aplicar(fechas(10, 14, 6)).total()).isEqualTo(14);
+            assertThat(antigua.aplicar(fechas(10, 14, 6, 12)).total()).isEqualTo(26);
         }
 
         @Test
@@ -85,7 +85,7 @@ class ReglaTiendaTest {
             for (ReglaTienda regla : List.of(dealers, antigua, citadel)) {
                 int anterior = 0;
                 for (int n = 1; n <= puntos.size(); n++) {
-                    int total = regla.calcularTotal(puntos.subList(0, n));
+                    int total = regla.aplicar(puntos.subList(0, n)).total();
                     assertThat(total).as("%s con %d fechas", regla.tipo(), n).isGreaterThanOrEqualTo(anterior);
                     anterior = total;
                 }
@@ -94,7 +94,7 @@ class ReglaTiendaTest {
 
         @Test
         void sinFechasElTotalEsCero() {
-            assertThat(dealers.calcularTotal(List.of())).isZero();
+            assertThat(dealers.aplicar(List.of()).total()).isZero();
         }
     }
 

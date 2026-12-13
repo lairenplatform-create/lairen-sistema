@@ -32,17 +32,6 @@ public class FechaRepository extends RepositorioBase<Fecha> {
                 .setParameter("id", id));
     }
 
-    public List<Fecha> listarPorEstado(EstadoFecha estado) {
-        return em.createQuery("""
-                        from Fecha f
-                        join fetch f.tienda
-                        join fetch f.semana
-                        where f.estado = :estado
-                        order by f.id""", Fecha.class)
-                .setParameter("estado", estado)
-                .getResultList();
-    }
-
     /** Todas las fechas en orden cronológico (semana, día, alta), con tienda y semana cargadas. */
     public List<Fecha> listarTodasEnOrden() {
         return em.createQuery("""

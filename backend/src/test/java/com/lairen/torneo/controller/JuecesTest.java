@@ -8,42 +8,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lairen.torneo.CargaDePrueba;
-import com.lairen.torneo.TestcontainersConfiguration;
 import com.lairen.torneo.entity.ReglaEnum;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
  * Jueces (S2): los crea el admin, cada tienda tiene un solo juez activo (el único que entra) y, si se
  * saca al activo, hay que elegir quién lo reemplaza (otro juez o la propia tienda).
  */
-@SpringBootTest(properties = {
-        "seguridad.admins[0].usuario=admin",
-        "seguridad.admins[0].clave=clave-del-admin-123",
-        "seguridad.admins[1].usuario=",
-        "seguridad.admins[1].clave="
-})
-@AutoConfigureMockMvc
-@Import({TestcontainersConfiguration.class, CargaDePrueba.class})
-class JuecesTest {
-
-    @Autowired MockMvc mvc;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired CargaDePrueba carga;
+class JuecesTest extends PruebaDeIntegracion {
 
     long dealers, antigua;
-    String admin, deDealers;
+    String deDealers;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -52,24 +29,8 @@ class JuecesTest {
         jdbc.update("delete from usuario where rol in ('TIENDA', 'JUEZ')");
         dealers = carga.tienda(ReglaEnum.DEALERS);
         antigua = carga.tienda(ReglaEnum.ANTIGUA);
-        admin = token("admin", "clave-del-admin-123");
         crear("TIENDA", "dealers", null, dealers).andExpect(status().isCreated());
         deDealers = token("dealers", "clave-segura-123");
-    }
-
-    ResultActions login(String usuario, String clave) throws Exception {
-        return mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"username\":\"" + usuario + "\",\"password\":\"" + clave + "\"}"));
-    }
-
-    String token(String usuario, String clave) throws Exception {
-        return JsonPath.read(login(usuario, clave).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString(), "$.token");
-    }
-
-    ResultActions pedir(String token, MockHttpServletRequestBuilder pedido) throws Exception {
-        return mvc.perform(pedido.header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON));
     }
 
     ResultActions crear(String rol, String usuario, String nombre, long tienda) throws Exception {

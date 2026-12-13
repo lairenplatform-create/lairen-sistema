@@ -7,7 +7,7 @@ import { guardarSesion } from './sesion'
 import type { AgregarJugador, DatosFecha, FiltrosFechas, FiltrosPartidos, NuevaCuenta, NuevoUsuario, Premio, Reemplazo } from './tipos'
 
 /** Cada cuánto se refresca lo que está en vivo. */
-export const REFRESCO_EN_VIVO_MS = 60_000
+const REFRESCO_EN_VIVO_MS = 60_000
 
 export function crearQueryClient() {
   return new QueryClient({
@@ -462,7 +462,7 @@ export const useResultadoJuez = (id: number) =>
 // -------------------------------------------------------------- mi mesa (S7)
 
 /** Cada cuánto se sincronizan las vidas (el rival y el público las ven casi al toque). */
-export const REFRESCO_VIDAS_MS = 3_000
+const REFRESCO_VIDAS_MS = 3_000
 
 /** Mi mesa en la fecha en curso; null si no estoy jugando. */
 export function useMiMesa({ enabled = true, enVivo = true } = {}) {

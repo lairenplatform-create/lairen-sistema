@@ -195,13 +195,4 @@ class AdminControllerTest {
                 .andExpect(jsonPath("$.status").value(401))
                 .andExpect(jsonPath("$.instance").value(endsWith("/api/admin/semanas")));
     }
-
-    @Test
-    void losEndpointsDeTopDeckYaNoExisten() throws Exception {
-        long id = fechaTerminada();
-
-        postAdmin("/api/admin/fechas", "{\"link\":\"x\",\"tiendaId\":" + dealers + ",\"semana\":1}")
-                .andExpect(status().is4xxClientError());
-        postAdmin("/api/admin/fechas/" + id + "/sync", "").andExpect(status().is4xxClientError());
-    }
 }

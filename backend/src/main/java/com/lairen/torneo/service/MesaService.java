@@ -53,7 +53,7 @@ public class MesaService {
     public MesaResponse vidas(Long usuarioId, Long jugadorId, int cambio) {
         Mesa m = mesaEnJuego(usuarioId);
         Partido p = m.partido;
-        boolean deA = lado(p, jugadorId);
+        boolean deA = esJugadorA(p, jugadorId);
         int vidas = Math.min(999, (deA ? p.getVidasA() : p.getVidasB()) + cambio);
         if (vidas <= 0) { // game para el rival y vuelven a 20
             if (deA) {
@@ -75,7 +75,7 @@ public class MesaService {
     public MesaResponse games(Long usuarioId, Long jugadorId, int cambio) {
         Mesa m = mesaEnJuego(usuarioId);
         Partido p = m.partido;
-        if (lado(p, jugadorId)) {
+        if (esJugadorA(p, jugadorId)) {
             p.setMarcadorA(Math.clamp(p.getMarcadorA() + cambio, 0, 2));
         } else {
             p.setMarcadorB(Math.clamp(p.getMarcadorB() + cambio, 0, 2));
@@ -97,7 +97,7 @@ public class MesaService {
         Mesa m = mesaEnJuego(usuarioId);
         Partido p = m.partido;
         boolean soyA = p.getJugadorA().getId().equals(m.yo.getId());
-        Resultados.registrar(p, soyA ? gamesMios : gamesRival, soyA ? gamesRival : gamesMios, esCorte(p),
+        Resultados.registrar(p, soyA ? gamesMios : gamesRival, soyA ? gamesRival : gamesMios, p.esCorte(),
                 usuarios.referencia(usuarioId));
         partidos.flush();
         rondas.recalcular(p.getFecha().getId());
@@ -142,8 +142,7 @@ public class MesaService {
         int ultima = todos.getLast().getRonda();
         List<VivoResponse.Mesa> mesas = todos.stream().filter(p -> p.getRonda() == ultima)
                 .sorted(Comparator.comparing(Partido::getMesa, Comparator.nullsLast(Comparator.naturalOrder())))
-                .map(p -> new VivoResponse.Mesa(p.getMesa(), lado(p.getJugadorA(), p.getVidasA(), p.getMarcadorA()),
-                        p.getJugadorB() == null ? null : lado(p.getJugadorB(), p.getVidasB(), p.getMarcadorB()),
+                .map(p -> new VivoResponse.Mesa(p.getMesa(), MesaResponse.Lado.de(p, true), MesaResponse.Lado.de(p, false),
                         p.isEnJuego(), p.getGanador() == null ? null : p.getGanador().getId(),
                         p.getGamesGanador(), p.getGamesPerdedor(), p.getTurnoAdicional()))
                 .toList();
@@ -172,7 +171,7 @@ public class MesaService {
     }
 
     /** true si el jugador es el A de la mesa; si no es de la mesa, error. */
-    private static boolean lado(Partido p, Long jugadorId) {
+    private static boolean esJugadorA(Partido p, Long jugadorId) {
         if (jugadorId != null && jugadorId.equals(p.getJugadorA().getId())) {
             return true;
         }
@@ -182,31 +181,18 @@ public class MesaService {
         throw new DatoInvalidoException("Ese jugador no está en tu mesa.");
     }
 
-    private static boolean esCorte(Partido p) {
-        Integer suizas = p.getFecha().getRondasSuizas();
-        return suizas != null && p.getRonda() > suizas;
-    }
-
     private Jugador jugadorDe(Long usuarioId) {
         Usuario u = usuarioId == null ? null : usuarios.buscarConJugador(usuarioId).orElse(null);
         if (u == null || u.getJugador() == null) {
             throw new SinPermisoException("Necesitás una cuenta de jugador confirmada.");
         }
-        Jugador j = u.getJugador();
-        while (j.getUnidoA() != null) {
-            j = j.getUnidoA();
-        }
-        return j;
-    }
-
-    private static MesaResponse.Lado lado(Jugador j, int vidas, int games) {
-        return new MesaResponse.Lado(j.getId(), j.getNombre(), vidas, games);
+        return u.getJugador().principal();
     }
 
     private MesaResponse respuesta(Partido p, Jugador yo) {
         boolean soyA = p.getJugadorA().getId().equals(yo.getId());
-        MesaResponse.Lado a = lado(p.getJugadorA(), p.getVidasA(), p.getMarcadorA());
-        MesaResponse.Lado b = p.getJugadorB() == null ? null : lado(p.getJugadorB(), p.getVidasB(), p.getMarcadorB());
+        MesaResponse.Lado a = MesaResponse.Lado.de(p, true);
+        MesaResponse.Lado b = MesaResponse.Lado.de(p, false);
         Jugador rival = soyA ? p.getJugadorB() : p.getJugadorA();
         Fecha fecha = p.getFecha();
         Inscripcion mia = inscripciones.buscar(fecha.getId(), yo.getId()).orElse(null);
@@ -215,13 +201,8 @@ public class MesaService {
         return new MesaResponse(fecha.getId(), fecha.getTienda().getNombre(), p.getRonda(), p.getEtiquetaRonda(), p.getMesa(),
                 p.getId(), soyA ? a : b, soyA ? b : a, rivalConCuenta, p.isEnJuego(),
                 p.getGanador() == null ? null : p.getGanador().getId(), p.getGamesGanador(), p.getGamesPerdedor(),
-                p.getReportadoPor() == null ? null : nombreDe(p.getReportadoPor()), p.getTurnoAdicional(),
-                RelojResponse.de(fecha, p.getRonda()), esCorte(p), !p.isEnJuego() && !drop && fecha.getEstado() == EstadoFecha.EN_CURSO,
+                p.quienReporto(), p.getTurnoAdicional(),
+                RelojResponse.de(fecha, p.getRonda()), p.esCorte(), !p.isEnJuego() && !drop && fecha.getEstado() == EstadoFecha.EN_CURSO,
                 drop);
-    }
-
-    /** El jugador que reportó, o "el juez" (no se muestra el usuario de la tienda). */
-    private static String nombreDe(Usuario u) {
-        return u.esJugador() ? u.getNombre() : "el juez";
     }
 }

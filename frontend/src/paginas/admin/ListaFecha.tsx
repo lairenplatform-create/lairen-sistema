@@ -15,7 +15,7 @@ import { EstadoFecha } from '../../ui/EstadoFecha'
 import { entradaArgentina, momentoArgentina } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
 import { CampoTopCut } from './CampoTopCut'
-import { claseCampo } from './estilos'
+import { botonChico, claseCampo } from './estilos'
 import { AvisoResultado, BotonPrincipal, CabeceraAdmin, Campo, Confirmar, Tarjeta, type Resultado } from './piezas'
 
 export function ListaFecha() {
@@ -160,7 +160,7 @@ function AgregarJugador({ id, avisarError }: { id: number; avisarError: (e: unkn
             <li key={j.id} className="flex items-center justify-between gap-space-sm py-2">
               <span className="font-body-md text-body-md text-on-surface">{j.nombre}</span>
               <button type="button" disabled={agregar.isPending} onClick={() => anotar({ jugadorId: j.id })}
-                className="px-3 py-1 bg-surface-container hover:bg-surface-container-high font-label-sm text-label-sm uppercase tracking-wider text-secondary">
+                className={`${botonChico} text-secondary`}>
                 Anotar
               </button>
             </li>
@@ -168,7 +168,7 @@ function AgregarJugador({ id, avisarError }: { id: number; avisarError: (e: unkn
           <li className="flex items-center justify-between gap-space-sm py-2">
             <span className="font-body-md text-body-md text-on-surface-variant">Es la primera vez que juega</span>
             <button type="button" disabled={agregar.isPending} onClick={() => anotar({ nombre: texto })}
-              className="px-3 py-1 bg-surface-container hover:bg-surface-container-high font-label-sm text-label-sm uppercase tracking-wider text-secondary">
+              className={`${botonChico} text-secondary`}>
               Anotar a «{texto.trim()}» como nuevo
             </button>
           </li>
@@ -183,7 +183,7 @@ function Anotados({ id, datos, avisarError }: { id: number; datos: Inscripciones
   const todos = useTodosPresentes(id)
   const acciones = datos.abierta && datos.anotados.length > 0 ? (
     <button type="button" disabled={todos.isPending} onClick={() => todos.mutate(undefined, { onError: avisarError })}
-      className="px-3 py-1 bg-surface-container hover:bg-surface-container-high font-label-sm text-label-sm uppercase tracking-wider text-secondary">
+      className={`${botonChico} text-secondary`}>
       Todos presentes
     </button>
   ) : undefined

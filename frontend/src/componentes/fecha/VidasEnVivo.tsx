@@ -5,12 +5,13 @@ import { useVivo } from '../../api/consultas'
 import type { LadoMesa, MesaVivo } from '../../api/tipos'
 import { Icono } from '../../ui/Icono'
 import { RelojRonda } from './RelojRonda'
+import { nombreRonda } from '../../torneo/fecha'
 
 export function VidasEnVivo({ fechaId }: { fechaId: number }) {
   const vivo = useVivo(fechaId)
   const datos = vivo.data
   if (!datos?.ronda || datos.mesas.length === 0) return null
-  const etiqueta = datos.etiqueta && /^\d+$/.test(datos.etiqueta) ? `Ronda ${datos.etiqueta}` : datos.etiqueta
+  const etiqueta = datos.etiqueta && nombreRonda(datos.etiqueta)
   return (
     <section aria-label="Vidas en vivo" className="flex flex-col gap-space-sm p-space-md bg-surface-container-low border-l-[3px] border-primary-container">
       <div className="flex flex-wrap items-center justify-between gap-space-sm">

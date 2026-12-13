@@ -17,7 +17,6 @@ describe('layout público', () => {
     expect(within(desktop).queryByRole('link', { name: /buscar/i })).not.toBeInTheDocument()
     expect(within(mobile).getByRole('link', { name: /buscar/i })).toHaveAttribute('href', '/buscar')
     expect(screen.getByPlaceholderText('Buscar jugador...')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'TopDeck.gg' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /panel admin/i })).toHaveAttribute('href', '/admin')
     expect(await screen.findByText('Servidor activo')).toBeInTheDocument()
   })

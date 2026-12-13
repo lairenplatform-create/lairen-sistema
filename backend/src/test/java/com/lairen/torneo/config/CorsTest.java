@@ -17,7 +17,6 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /** Solo los dominios de FRONT_URL pueden llamar a la API desde un navegador. */
 @SpringBootTest(properties = {
-        "torneo.sync.habilitada=false",
         "torneo.front-url=https://torneo-lairen.vercel.app/, https://torneolairen.com.ar"
 })
 @AutoConfigureMockMvc

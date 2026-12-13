@@ -44,8 +44,4 @@ public interface ReglaTienda {
                 .sum();
         return new ResultadoRegla(valores, descartadas, total);
     }
-
-    default int calcularTotal(List<Integer> puntos) {
-        return aplicar(puntos).total();
-    }
 }

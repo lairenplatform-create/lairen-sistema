@@ -11,65 +11,28 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lairen.torneo.mail.BuzonDePrueba;
-import com.lairen.torneo.CargaDePrueba;
-import com.lairen.torneo.TestcontainersConfiguration;
 import com.lairen.torneo.entity.ReglaEnum;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
  * S7: la mesa del jugador (vidas, games, reportar, drop), el reloj de la ronda, el juez que corrige y
  * las vidas en vivo.
  */
-@SpringBootTest(properties = {
-        "seguridad.admins[0].usuario=admin",
-        "seguridad.admins[0].clave=clave-del-admin-123",
-        "seguridad.admins[1].usuario=",
-        "seguridad.admins[1].clave="
-})
-@AutoConfigureMockMvc
-@Import({TestcontainersConfiguration.class, CargaDePrueba.class, BuzonDePrueba.Config.class})
-class MesaTest {
+class MesaTest extends PruebaDeIntegracion {
 
-    static final String MANANA = LocalDateTime.now().plusDays(1).withHour(19).withMinute(0).withSecond(0).withNano(0).toString();
-    static final String CLAVE = "clave-segura-1";
-
-    @Autowired MockMvc mvc;
-    @Autowired JdbcTemplate jdbc;
-    @Autowired CargaDePrueba carga;
-    @Autowired BuzonDePrueba buzon;
-
-    String admin, dealers, ana, beto, caro;
+    String dealers, ana, beto, caro;
     long fecha;
 
     @BeforeEach
     void setUp() throws Exception {
-        carga.limpiar();
-        buzon.vaciar();
-        jdbc.update("update tienda set juez_activo_id = null");
-        jdbc.update("delete from usuario where rol in ('TIENDA', 'JUEZ')");
-        admin = token("admin", "clave-del-admin-123");
-        pedir(admin, post("/api/admin/usuarios").content("""
-                {"rol":"TIENDA","username":"dealers","password":"clave-segura-123","tiendaId":%d}"""
-                .formatted(carga.tienda(ReglaEnum.DEALERS)))).andExpect(status().isCreated());
-        dealers = token("dealers", "clave-segura-123");
-        pedir(admin, post("/api/admin/semanas").content("{\"numero\":1}")).andExpect(status().isCreated());
+        dealers = crearTienda("dealers", carga.tienda(ReglaEnum.DEALERS));
+        crearSemana(1);
 
         // Ana, Beto y Caro con cuenta; Dani la anota la tienda
         Number id = JsonPath.read(pedir(dealers, post("/api/tienda/fechas")
@@ -91,28 +54,6 @@ class MesaTest {
     }
 
     // ------------------------------------------------------------------ ayudas
-
-    ResultActions pedir(String token, MockHttpServletRequestBuilder pedido) throws Exception {
-        if (token != null) {
-            pedido.header(HttpHeaders.AUTHORIZATION, "Bearer " + token);
-        }
-        return mvc.perform(pedido.contentType(MediaType.APPLICATION_JSON));
-    }
-
-    String token(String usuario, String clave) throws Exception {
-        return JsonPath.read(pedir(null, post("/api/auth/login")
-                        .content("{\"username\":\"%s\",\"password\":\"%s\"}".formatted(usuario, clave)))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.token");
-    }
-
-    String jugador(String usuario) throws Exception {
-        pedir(null, post("/api/cuenta/registro").content("""
-                {"nombre":"%s Pérez","username":"%s","email":"%s@mail.com","password":"%s"}""".formatted(usuario, usuario, usuario, CLAVE)))
-                .andExpect(status().isCreated());
-        String codigo = BuzonDePrueba.codigoDe(buzon.esperar());
-        return JsonPath.read(pedir(null, post("/api/cuenta/confirmar").content("{\"codigo\":\"" + codigo + "\"}"))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.token");
-    }
 
     ResultActions juez(String ruta) throws Exception {
         return pedir(dealers, post("/api/tienda/fechas/" + fecha + ruta));

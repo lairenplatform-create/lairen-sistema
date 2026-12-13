@@ -79,12 +79,9 @@ class EsquemaTest {
     }
 
     @Test
-    void buscaPorNumeroDeSemanaYPorEstado() {
-        Fecha fecha = fechas.guardar(new Fecha(dealers, semana1, EstadoFecha.EN_CURSO, null));
-
+    void buscaPorNumeroDeSemana() {
         assertThat(semanas.buscarPorNumero(1)).contains(semana1);
-        assertThat(fechas.listarPorEstado(EstadoFecha.EN_CURSO)).containsExactly(fecha);
-        assertThat(fechas.listarPorEstado(EstadoFecha.TERMINADA)).isEmpty();
+        assertThat(semanas.buscarPorNumero(2)).isEmpty();
     }
 
     @Test

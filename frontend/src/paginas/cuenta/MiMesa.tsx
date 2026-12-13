@@ -17,6 +17,7 @@ import { Cargando, MensajeError } from '../../ui/Estados'
 import { Icono } from '../../ui/Icono'
 import { Confirmar } from '../admin/piezas'
 import { AvisoOk, BotonCuenta, ErrorFormulario, PantallaCuenta } from './piezas'
+import { nombreRonda } from '../../torneo/fecha'
 
 export function MiMesa() {
   useTitulo('Mi mesa')
@@ -46,7 +47,7 @@ function Contenido() {
 }
 
 function Tablero({ mesa }: { mesa: Mesa }) {
-  const titulo = `${/^\d+$/.test(mesa.etiqueta) ? `Ronda ${mesa.etiqueta}` : mesa.etiqueta}${mesa.mesa ? ` · Mesa ${mesa.mesa}` : ''}`
+  const titulo = `${nombreRonda(mesa.etiqueta)}${mesa.mesa ? ` · Mesa ${mesa.mesa}` : ''}`
   return (
     <PantallaCuenta titulo={titulo} bajada={<Link to={`/fechas/${mesa.fechaId}`} className="text-secondary hover:underline">{mesa.tienda}</Link>}>
       <RelojRonda reloj={mesa.reloj} />

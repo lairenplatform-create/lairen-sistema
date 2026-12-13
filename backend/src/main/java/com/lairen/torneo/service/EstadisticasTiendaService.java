@@ -91,18 +91,8 @@ public class EstadisticasTiendaService {
                 asistencia, habituales);
     }
 
-    /** Cuenta → su principal (la misma cuenta si no está unida a otra). */
+    /** Para cada jugador, su principal (él mismo si no está unido a nadie). */
     private Map<Long, Jugador> principales() {
-        Map<Long, Jugador> porId = jugadores.listarTodos().stream()
-                .collect(Collectors.toMap(Jugador::getId, Function.identity()));
-        Map<Long, Jugador> principal = new HashMap<>();
-        for (Jugador j : porId.values()) {
-            Jugador actual = j;
-            for (int pasos = 0; actual.getUnidoA() != null && pasos < porId.size(); pasos++) {
-                actual = porId.get(actual.getUnidoA().getId());
-            }
-            principal.put(j.getId(), actual);
-        }
-        return principal;
+        return Jugador.principales(jugadores.listarTodos());
     }
 }

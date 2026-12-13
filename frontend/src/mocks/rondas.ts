@@ -9,7 +9,7 @@ import { FECHAS } from './datos'
 
 const url = (ruta: string) => API_URL + ruta
 const EN_CURSO = FECHAS.find((f) => f.estado === 'EN_CURSO')!
-export const JUGADORES_RONDA: JugadorRef[] = ['Ana', 'Beto', 'Caro', 'Dani', 'Eze'].map((nombre, i) => ({ id: 601 + i, nombre }))
+const JUGADORES_RONDA: JugadorRef[] = ['Ana', 'Beto', 'Caro', 'Dani', 'Eze'].map((nombre, i) => ({ id: 601 + i, nombre }))
 
 interface Estado {
   rondasSuizas: number

@@ -16,8 +16,9 @@ import { useIdParam, useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
 import { EstadoFecha } from '../../ui/EstadoFecha'
 import { Icono } from '../../ui/Icono'
-import { claseCampo } from './estilos'
+import { botonChico, claseCampo } from './estilos'
 import { AvisoResultado, BotonPrincipal, CabeceraAdmin, Confirmar, Tarjeta, type Resultado } from './piezas'
+import { nombreRonda } from '../../torneo/fecha'
 
 export function TiendaRondas() {
   const id = useIdParam('fechaId')
@@ -28,8 +29,6 @@ export function TiendaRondas() {
   if (rondas.isError) return <MensajeError error={rondas.error} reintentar={() => void rondas.refetch()} />
   return <Panel id={id} datos={rondas.data} />
 }
-
-const botonChico = 'px-3 py-1 bg-surface-container hover:bg-surface-container-high font-label-sm text-label-sm uppercase tracking-wider disabled:opacity-50'
 
 function Panel({ id, datos }: { id: number; datos: Rondas }) {
   const [resultado, setResultado] = useState<Resultado>(null)
@@ -162,7 +161,7 @@ function Borrador({ id, borrador, avisarError }: { id: number; borrador: NonNull
   )
 
   return (
-    <Tarjeta titulo={`${etiquetaRonda(borrador.etiqueta)} (borrador)`} icono="edit_note"
+    <Tarjeta titulo={`${nombreRonda(borrador.etiqueta)} (borrador)`} icono="edit_note"
       subtitulo={elegido ? `Tocá con quién cambiar a ${elegido.nombre}` : 'Para cambiar a dos jugadores de lugar, tocá uno y después el otro'}>
       {borrador.repetidas.length > 0 && (
         <p role="alert" className="flex items-start gap-2 font-body-md text-body-md text-error">
@@ -255,7 +254,7 @@ function Publicadas({ id, rondas, avisarError }: { id: number; rondas: RondaPane
     <Tarjeta titulo="Rondas publicadas" icono="list">
       {[...rondas].reverse().map((r) => (
         <details key={r.ronda} open={r === rondas.at(-1)} className="flex flex-col gap-1">
-          <summary className="cursor-pointer font-title-md text-title-md text-on-surface">{etiquetaRonda(r.etiqueta)}</summary>
+          <summary className="cursor-pointer font-title-md text-title-md text-on-surface">{nombreRonda(r.etiqueta)}</summary>
           <ul className="flex flex-col divide-y divide-surface-container">
             {r.mesas.map((m) => (
               <li key={m.a.id} className="flex flex-wrap items-center justify-between gap-space-sm py-1.5 font-body-md text-body-md">
@@ -317,9 +316,4 @@ function Corregir({ id, mesa, avisarError, cerrar }: { id: number; mesa: MesaRon
       <button type="button" className="font-body-sm text-body-sm text-on-surface-variant hover:underline" onClick={cerrar}>Cancelar</button>
     </form>
   )
-}
-
-/** "1" → "Ronda 1"; "Semifinal" queda igual. */
-function etiquetaRonda(etiqueta: string): string {
-  return /^\d+$/.test(etiqueta) ? `Ronda ${etiqueta}` : etiqueta
 }

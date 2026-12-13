@@ -9,7 +9,7 @@ import { FECHAS } from './datos'
 
 const url = (ruta: string) => API_URL + ruta
 const EN_CURSO = FECHAS.find((f) => f.estado === 'EN_CURSO')!
-export const RIVAL_MESA = { jugadorId: 702, nombre: 'Beto Rival' }
+const RIVAL_MESA = { jugadorId: 702, nombre: 'Beto Rival' }
 
 let mesa: MiMesa | null
 

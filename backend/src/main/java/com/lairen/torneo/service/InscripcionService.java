@@ -161,8 +161,9 @@ public class InscripcionService {
         Fecha fecha = abiertaDeLaTienda(usuarioId, fechaId);
         Jugador jugador;
         if (pedido.jugadorId() != null) {
-            jugador = principal(jugadores.buscarPorId(pedido.jugadorId())
-                    .orElseThrow(() -> new NoEncontradoException("No existe el jugador " + pedido.jugadorId())));
+            jugador = jugadores.buscarPorId(pedido.jugadorId())
+                    .orElseThrow(() -> new NoEncontradoException("No existe el jugador " + pedido.jugadorId()))
+                    .principal();
         } else {
             String nombre = pedido.nombre() == null ? "" : pedido.nombre().trim().replaceAll("\\s+", " ");
             if (nombre.length() < 2) {
@@ -209,7 +210,7 @@ public class InscripcionService {
     public MiInscripcionResponse anotarme(Long usuarioId, long fechaId) {
         Usuario usuario = cuenta(usuarioId);
         Fecha fecha = abierta(fechaId);
-        Jugador jugador = principal(usuario.getJugador());
+        Jugador jugador = usuario.getJugador().principal();
         if (inscripciones.buscar(fechaId, jugador.getId()).isPresent()) {
             throw new DatoInvalidoException("Ya estás anotado en esta fecha.");
         }
@@ -221,7 +222,7 @@ public class InscripcionService {
     public void bajarme(Long usuarioId, long fechaId) {
         Usuario usuario = cuenta(usuarioId);
         Fecha fecha = abierta(fechaId);
-        Inscripcion inscripcion = inscripciones.buscar(fechaId, principal(usuario.getJugador()).getId())
+        Inscripcion inscripcion = inscripciones.buscar(fechaId, usuario.getJugador().principal().getId())
                 .orElseThrow(() -> new DatoInvalidoException("No estás anotado en esta fecha."));
         quitar(fecha, inscripcion);
     }
@@ -229,7 +230,7 @@ public class InscripcionService {
     @Transactional(readOnly = true)
     public List<MiInscripcionResponse> misInscripciones(Long usuarioId) {
         Usuario usuario = cuenta(usuarioId);
-        return inscripciones.listarVigentesDeJugador(principal(usuario.getJugador()).getId()).stream()
+        return inscripciones.listarVigentesDeJugador(usuario.getJugador().principal().getId()).stream()
                 .map(i -> new MiInscripcionResponse(FechaPublicaResponse.de(i.getFecha()), lugarEnEspera(i)))
                 .toList();
     }
@@ -242,7 +243,7 @@ public class InscripcionService {
                 .orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));
         List<Inscripcion> todas = inscripciones.listarDeFecha(fechaId);
         Function<Inscripcion, JugadorRef> ref = i -> {
-            Jugador j = principal(i.getJugador());
+            Jugador j = i.getJugador().principal();
             return new JugadorRef(j.getId(), j.getNombre());
         };
         return new InscriptosResponse(fecha.getCupo(), fecha.inscripcionAbierta(),
@@ -329,14 +330,5 @@ public class InscripcionService {
             throw new SinPermisoException("Para anotarte necesitás una cuenta de jugador confirmada.");
         }
         return usuario;
-    }
-
-    /** Si la cuenta fue unida a otra, el principal. */
-    private static Jugador principal(Jugador jugador) {
-        Jugador actual = jugador;
-        while (actual.getUnidoA() != null) {
-            actual = actual.getUnidoA();
-        }
-        return actual;
     }
 }

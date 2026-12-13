@@ -7,9 +7,9 @@ export type Regla = 'DEALERS' | 'ANTIGUA' | 'CITADEL'
 export type ResultadoPartido = 'VICTORIA' | 'DERROTA' | 'EMPATE' | 'BYE' | 'EN_JUEGO'
 
 /** Día sin hora, "AAAA-MM-DD". */
-export type Dia = string
+type Dia = string
 /** Momento en ISO 8601. */
-export type Instante = string
+type Instante = string
 
 export interface JugadorRef {
   id: number
@@ -134,7 +134,7 @@ export interface JugadorBusqueda {
   totalGeneral: number
 }
 
-export interface PorTienda {
+interface PorTienda {
   tiendaId: number
   tienda: string
   puntosBrutos: number
@@ -423,7 +423,7 @@ export interface MiInscripcion {
 // ------------------------------------------------------------ rondas (S6)
 
 /** Qué toca en la fecha. */
-export type SiguientePaso = 'GENERAR' | 'BORRADOR' | 'ESPERANDO_RESULTADOS' | 'TERMINAR' | 'TERMINADA'
+type SiguientePaso = 'GENERAR' | 'BORRADOR' | 'ESPERANDO_RESULTADOS' | 'TERMINAR' | 'TERMINADA'
 
 /** Una mesa: b null = bye; ganadorId null y enJuego false = empate. */
 export interface MesaRonda {
@@ -510,7 +510,7 @@ export interface RondaPanel {
   mesas: MesaRonda[]
 }
 
-export interface JugadorRonda {
+interface JugadorRonda {
   inscripcionId: number
   jugadorId: number
   nombre: string

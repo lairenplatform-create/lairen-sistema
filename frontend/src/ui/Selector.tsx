@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { useDesplegable } from '../layout/useDesplegable'
 import { Icono } from './Icono'
 
-export interface Opcion {
+interface Opcion {
   /** undefined = sin filtro ("Todas"). */
   valor: string | undefined
   texto: string

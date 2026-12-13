@@ -4,7 +4,7 @@
 import { Link } from 'react-router'
 import { useFecha, useFechas, useFechasEnCurso, useTiendas } from '../api/consultas'
 import type { Fecha } from '../api/tipos'
-import { proximaFecha } from '../torneo/fecha'
+import { nombreRonda, proximaFecha } from '../torneo/fecha'
 import { diaCorto, momentoArgentina } from '../ui/formato'
 import { Icono } from '../ui/Icono'
 import { LogoTienda } from '../ui/LogoTienda'
@@ -25,7 +25,7 @@ export function BannerEnVivo() {
   const ultima = detalle?.rondas.at(-1)
   const mesasEnJuego = ultima?.partidos.filter((p) => p.resultado === 'EN_JUEGO').length ?? 0
   const otras = (enCurso?.length ?? 1) - 1
-  const ronda = ultima ? (/^\d+$/.test(ultima.etiqueta) ? `Ronda ${ultima.etiqueta}` : ultima.etiqueta) : 'Por empezar'
+  const ronda = ultima ? nombreRonda(ultima.etiqueta) : 'Por empezar'
 
   return (
     <section aria-label="Fecha en vivo" className="w-full bg-surface-container-lowest relative overflow-hidden py-3">

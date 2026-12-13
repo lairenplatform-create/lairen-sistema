@@ -139,22 +139,10 @@ public class TablaService {
         return new Datos(porFecha, partidosParaTabla, nombres);
     }
 
-    /** Para cada jugador, el jugador que lo representa (él mismo, o el destino de su merge). */
+    /** Para cada jugador, el id del jugador que lo representa (él mismo, o el destino de su merge). */
     private static Map<Long, Long> destinos(List<Jugador> todos) {
-        Map<Long, Long> unidoA = new HashMap<>();
-        for (Jugador j : todos) {
-            unidoA.put(j.getId(), j.getUnidoA() == null ? null : j.getUnidoA().getId());
-        }
-        Map<Long, Long> destino = new HashMap<>();
-        for (Long id : unidoA.keySet()) {
-            Long actual = id;
-            // sigue la cadena (A -> B -> C); el límite evita un ciclo infinito si los datos estuvieran mal
-            for (int pasos = 0; unidoA.get(actual) != null && pasos < unidoA.size(); pasos++) {
-                actual = unidoA.get(actual);
-            }
-            destino.put(id, actual);
-        }
-        return destino;
+        return Jugador.principales(todos).entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().getId()));
     }
 
     private static ResultadoEnFecha aCalculo(ResultadoFecha r, Map<Long, Long> destino) {

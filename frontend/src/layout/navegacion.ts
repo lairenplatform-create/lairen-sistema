@@ -2,7 +2,7 @@
 
 export const TEMPORADA = 'Temporada I'
 
-export interface Seccion {
+interface Seccion {
   ruta: string
   etiqueta: string
   /** Ícono de la barra inferior mobile (design/stitch/*_mobile). */

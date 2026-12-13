@@ -91,10 +91,9 @@ describe('Detalle de fecha', () => {
     expect(await screen.findByText('Esta fecha no se jugó')).toBeInTheDocument()
   })
 
-  it('una fecha próxima todavía no tiene emparejamientos ni links a TopDeck', async () => {
+  it('una fecha próxima todavía no tiene emparejamientos', async () => {
     renderizarEn('/fechas/11')
     expect(await screen.findByText('Todavía no hay emparejamientos')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /TopDeck/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Participantes/ })).not.toBeInTheDocument()
   })
 

@@ -27,7 +27,7 @@ public class JugadorService {
 
     public JugadorResponse unir(long origenId, long destinoId) {
         Jugador origen = jugador(origenId);
-        Jugador principal = principalDe(jugador(destinoId));
+        Jugador principal = jugador(destinoId).principal();
         if (principal.equals(origen)) {
             throw new DatoInvalidoException("No se puede unir un jugador consigo mismo");
         }
@@ -59,14 +59,5 @@ public class JugadorService {
 
     private Jugador jugador(long id) {
         return jugadores.buscarPorId(id).orElseThrow(() -> new NoEncontradoException("No existe el jugador " + id));
-    }
-
-    /** Sigue unidoA hasta el principal (por las dudas, aunque no debería haber cadenas). */
-    private static Jugador principalDe(Jugador jugador) {
-        Jugador actual = jugador;
-        for (int pasos = 0; actual.getUnidoA() != null && pasos < 100; pasos++) {
-            actual = actual.getUnidoA();
-        }
-        return actual;
     }
 }

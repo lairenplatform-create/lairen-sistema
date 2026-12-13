@@ -11,7 +11,7 @@ export interface Rivalidad {
   partidos: number
 }
 
-export interface Rivalidades {
+interface Rivalidades {
   hijo: Rivalidad | null
   bestiaNegra: Rivalidad | null
   masFrecuente: Rivalidad | null

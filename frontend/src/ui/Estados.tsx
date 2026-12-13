@@ -61,27 +61,3 @@ export function Vacio({ titulo, children }: { titulo: string; children?: ReactNo
     </div>
   )
 }
-
-interface ConsultaLike<T> {
-  data: T | undefined
-  isPending: boolean
-  isError: boolean
-  error: unknown
-  refetch: () => unknown
-}
-
-/**
- * Muestra cargando o error según la consulta, y si hay datos llama a children.
- * Uso: <SegunConsulta consulta={useTablaGeneral()}>{(tabla) => <TablaRanking tabla={tabla} />}</SegunConsulta>
- */
-export function SegunConsulta<T>({ consulta, children, cargando }: {
-  consulta: ConsultaLike<T>
-  children: (datos: T) => ReactNode
-  cargando?: ReactNode
-}) {
-  if (consulta.isPending) return <>{cargando ?? <Cargando />}</>
-  if (consulta.isError || consulta.data === undefined) {
-    return <MensajeError error={consulta.error} reintentar={() => void consulta.refetch()} />
-  }
-  return <>{children(consulta.data)}</>
-}

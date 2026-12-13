@@ -1,5 +1,8 @@
 package com.lairen.torneo.dto;
 
+import com.lairen.torneo.entity.Jugador;
+import com.lairen.torneo.entity.Partido;
+
 /**
  * La mesa del jugador en la fecha en curso ("Mi mesa").
  *
@@ -17,5 +20,12 @@ public record MesaResponse(long fechaId, String tienda, int ronda, String etique
 
     /** Un jugador en la mesa: vidas del game actual y games ganados. */
     public record Lado(long jugadorId, String nombre, int vidas, int games) {
+
+        /** El jugador A (o B) de la mesa en vivo; null si es el B de un bye. */
+        public static Lado de(Partido p, boolean deA) {
+            Jugador j = deA ? p.getJugadorA() : p.getJugadorB();
+            return j == null ? null
+                    : new Lado(j.getId(), j.getNombre(), deA ? p.getVidasA() : p.getVidasB(), deA ? p.getMarcadorA() : p.getMarcadorB());
+        }
     }
 }

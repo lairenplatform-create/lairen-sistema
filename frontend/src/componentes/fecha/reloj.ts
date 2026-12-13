@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import type { Reloj } from '../../api/tipos'
 
-export type FaseReloj = 'partida' | 'adicional' | 'cumplido'
+type FaseReloj = 'partida' | 'adicional' | 'cumplido'
 
 /**
  * Fase y segundos que quedan, actualizado cada segundo. Usa la hora del servidor (la diferencia con

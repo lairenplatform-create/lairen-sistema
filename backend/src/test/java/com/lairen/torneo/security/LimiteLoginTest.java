@@ -23,7 +23,6 @@ import org.springframework.test.web.servlet.ResultActions;
  * (por X-Forwarded-For), así no se pisan los contadores entre tests.
  */
 @SpringBootTest(properties = {
-        "torneo.sync.habilitada=false",
         "seguridad.admins[0].usuario=admin",
         "seguridad.admins[0].clave=clave-del-admin-123",
         "seguridad.admins[1].usuario=",

@@ -35,7 +35,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Login, JWT y reglas de acceso, con la app completa y Postgres real. */
 @SpringBootTest(properties = {
-        "torneo.sync.habilitada=false",
         "seguridad.admins[0].usuario=admin",
         "seguridad.admins[0].clave=clave-del-admin-123",
         "seguridad.admins[1].usuario=",
