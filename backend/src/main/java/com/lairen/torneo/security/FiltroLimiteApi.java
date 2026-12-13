@@ -18,12 +18,20 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 class FiltroLimiteApi extends OncePerRequestFilter {
 
+    /** La mesa en vivo y la vista de vidas: cada celular pregunta cada 3 segundos (límite aparte, más alto). */
+    private static final java.util.regex.Pattern VIVO =
+            java.util.regex.Pattern.compile("^/api/(fechas/[0-9]+/vivo|cuenta/mesa(/.*)?)$");
+
     private final LimitadorPorClave limitador;
     private final long segundos;
+    private final LimitadorPorClave limitadorVivo;
+    private final long segundosVivo;
 
-    FiltroLimiteApi(LimitesProperties.Limite limite) {
+    FiltroLimiteApi(LimitesProperties.Limite limite, LimitesProperties.Limite vivo) {
         this.limitador = limite.limitador();
         this.segundos = Math.max(1, limite.ventana().toSeconds());
+        this.limitadorVivo = vivo.limitador();
+        this.segundosVivo = Math.max(1, vivo.ventana().toSeconds());
     }
 
     @Override
@@ -34,10 +42,11 @@ class FiltroLimiteApi extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        if (limitador.consumir(IpCliente.de(request))) {
+        boolean vivo = VIVO.matcher(request.getRequestURI()).matches();
+        if ((vivo ? limitadorVivo : limitador).consumir(IpCliente.de(request))) {
             chain.doFilter(request, response);
             return;
         }
-        RespuestasSeguridad.demasiadosPedidos(request, response, segundos);
+        RespuestasSeguridad.demasiadosPedidos(request, response, vivo ? segundosVivo : segundos);
     }
 }

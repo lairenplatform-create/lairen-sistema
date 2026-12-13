@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { api } from '../../api/endpoints'
-import { useCambiarMiClave, useMiCuenta, useMisInscripciones } from '../../api/consultas'
+import { useCambiarMiClave, useMiCuenta, useMiMesa, useMisInscripciones } from '../../api/consultas'
 import { cerrarSesion } from '../../api/sesion'
 import { useSesion } from '../../api/useSesion'
 import { INICIO_PANEL } from '../../layout/panel'
@@ -52,6 +52,7 @@ function Datos({ bienvenida, claveCambiada }: { bienvenida: boolean; claveCambia
           </dd>
         </dl>
       )}
+      <IrAMiMesa />
       <MisFechas />
       {cuenta.data?.jugadorId && (
         <Link to={`/jugadores/${cuenta.data.jugadorId}`} className="flex items-center gap-2 font-body-md text-body-md text-secondary hover:underline">
@@ -114,6 +115,17 @@ function CambiarClave() {
           className="px-4 font-label-md text-label-md uppercase text-on-surface-variant hover:text-on-surface">Cancelar</button>
       </div>
     </form>
+  )
+}
+
+/** Si estoy jugando una fecha, el acceso a mi mesa (vidas y reportar). */
+function IrAMiMesa() {
+  const mesa = useMiMesa({ enVivo: false })
+  if (!mesa.data) return null
+  return (
+    <Link to="/mesa" className="flex items-center gap-2 px-space-md py-space-sm bg-primary-container text-on-primary font-label-md text-label-md uppercase tracking-wider shadow-brasa hover:brightness-110">
+      <Icono nombre="playing_cards" className="text-[20px]" /> Estás jugando en {mesa.data.tienda}: ir a mi mesa
+    </Link>
   )
 }
 

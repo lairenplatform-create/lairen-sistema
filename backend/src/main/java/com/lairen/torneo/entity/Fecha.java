@@ -60,6 +60,13 @@ public class Fecha extends EntidadBase {
     @Column(name = "top_cut")
     private Integer topCut;
 
+    /** Ronda cuyo reloj está corriendo (V15) y desde cuándo; null hasta que el juez lo larga. */
+    @Column(name = "reloj_ronda")
+    private Integer relojRonda;
+
+    @Column(name = "reloj_inicio")
+    private Instant relojInicio;
+
     /** El corte que se jugó de verdad (más chico si quedaron menos jugadores); null hasta empezarlo. */
     private Integer corte;
 

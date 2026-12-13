@@ -432,6 +432,76 @@ export interface MesaRonda {
   b: JugadorRef | null
   ganadorId: number | null
   enJuego: boolean
+  /** null en el borrador. */
+  partidoId: number | null
+  /** Games de A y de B: los del resultado, o los que llevan en vivo. */
+  gamesA: number | null
+  gamesB: number | null
+  /** Quién reportó: el nombre del jugador o "el juez". */
+  reportadoPor: string | null
+}
+
+/** El reloj de la ronda: 35 min de partida y después 10 min o 6 turnos de tiempo adicional. */
+export interface Reloj {
+  ronda: number
+  inicio: string
+  finPartida: string
+  finAdicional: string
+  /** Hora del servidor, para corregir si el reloj del celular está corrido. */
+  ahora: string
+}
+
+/** Un jugador en la mesa en vivo. */
+export interface LadoMesa {
+  jugadorId: number
+  nombre: string
+  vidas: number
+  games: number
+}
+
+/** "Mi mesa" del jugador en la fecha en curso. */
+export interface MiMesa {
+  fechaId: number
+  tienda: string
+  ronda: number
+  etiqueta: string
+  mesa: number | null
+  partidoId: number
+  yo: LadoMesa
+  /** null = bye. */
+  rival: LadoMesa | null
+  rivalConCuenta: boolean
+  enJuego: boolean
+  ganadorId: number | null
+  gamesGanador: number | null
+  gamesPerdedor: number | null
+  reportadoPor: string | null
+  turnoAdicional: number | null
+  reloj: Reloj | null
+  /** En el top cut no puede haber empate. */
+  corte: boolean
+  puedeDrop: boolean
+  drop: boolean
+}
+
+export interface MesaVivo {
+  mesa: number | null
+  a: LadoMesa
+  b: LadoMesa | null
+  enJuego: boolean
+  ganadorId: number | null
+  gamesGanador: number | null
+  gamesPerdedor: number | null
+  turnoAdicional: number | null
+}
+
+/** La ronda en juego con vidas y reloj (se pregunta cada 3 segundos). */
+export interface Vivo {
+  fechaId: number
+  ronda: number | null
+  etiqueta: string | null
+  reloj: Reloj | null
+  mesas: MesaVivo[]
 }
 
 export interface RondaPanel {
@@ -464,4 +534,6 @@ export interface Rondas {
   rondas: RondaPanel[]
   borrador: (RondaPanel & { repetidas: string[] }) | null
   jugadores: JugadorRonda[]
+  /** El reloj de la última ronda publicada, si el juez ya lo largó. */
+  reloj: Reloj | null
 }

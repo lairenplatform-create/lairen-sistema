@@ -9,6 +9,7 @@ import type {
 import { detalleDeFecha, FECHAS, NOMBRES, TABLA_GENERAL, TABLAS_TIENDA, TIENDAS } from './datos'
 import { buscarJugadores, caraACara, existeJugador, partidosDe, perfilDe } from './jugadores'
 import { handlersInscripcion } from './inscripcion'
+import { handlersMesa } from './mesa'
 import { handlersRondas } from './rondas'
 
 export const url = (ruta: string) => API_URL + ruta
@@ -75,6 +76,7 @@ export function crearHandlers(espera = 0) {
     }),
     ...handlersInscripcion(espera),
     ...handlersRondas(espera),
+    ...handlersMesa(espera),
     ...handlersAdmin(esperar),
   ]
 }

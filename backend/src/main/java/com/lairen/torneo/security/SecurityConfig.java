@@ -55,7 +55,7 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().denyAll())
-                .addFilterAfter(new FiltroLimiteApi(limites.apiPorIp()), CorsFilter.class)
+                .addFilterAfter(new FiltroLimiteApi(limites.apiPorIp(), limites.vivoPorIp()), CorsFilter.class)
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint(RespuestasSeguridad.noAutenticado())
                         .accessDeniedHandler(RespuestasSeguridad.sinPermiso()))

@@ -14,10 +14,17 @@ import java.util.List;
  */
 public record RondasResponse(FechaResponse fecha, String siguiente, String etiquetaSiguiente, String aviso,
                              int rondasSuizasJugadas, List<Ronda> rondas, Borrador borrador,
-                             List<Jugador> jugadores) {
+                             List<Jugador> jugadores, RelojResponse reloj) {
 
-    /** Una mesa: b null = bye; ganadorId null con enJuego false = empate. */
-    public record Mesa(Integer mesa, JugadorRef a, JugadorRef b, Long ganadorId, boolean enJuego) {
+    /**
+     * Una mesa: b null = bye; ganadorId null con enJuego false = empate. En el borrador, partidoId y los
+     * games son null.
+     *
+     * @param gamesA        games del jugador A en el resultado reportado (o los que lleva en vivo)
+     * @param reportadoPor  quién reportó el resultado (jugador o "el juez"), o null
+     */
+    public record Mesa(Integer mesa, JugadorRef a, JugadorRef b, Long ganadorId, boolean enJuego, Long partidoId,
+                       Integer gamesA, Integer gamesB, String reportadoPor) {
     }
 
     public record Ronda(int ronda, String etiqueta, List<Mesa> mesas) {

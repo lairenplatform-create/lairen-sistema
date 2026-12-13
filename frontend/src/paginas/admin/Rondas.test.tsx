@@ -10,6 +10,18 @@ const expira = () => new Date(Date.now() + 3_600_000).toISOString()
 const comoJuez = () => guardarSesion({ token: 't', tipo: 'Bearer', expiraEn: expira(), rol: 'JUEZ', tienda: TIENDA_DEL_MOCK })
 const RUTA = `/admin/tienda/fechas/${FECHA_EN_CURSO.id}/rondas`
 
+/** El juez carga "gana el de la izquierda 2-0" en cada mesa en juego. */
+async function cargarTodo() {
+  const publicadas = await screen.findByRole('region', { name: 'Rondas publicadas' })
+  for (;;) {
+    const cargar = within(publicadas).queryAllByRole('button', { name: /^Cargar el resultado/ })
+    if (!cargar.length) return
+    await userEvent.click(cargar[0])
+    await userEvent.click(within(publicadas).getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(within(publicadas).queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument())
+  }
+}
+
 describe('Rondas de una fecha en curso', () => {
   it('arma la ronda en borrador, intercambia dos jugadores, la publica y termina la fecha', async () => {
     comoJuez()
@@ -29,11 +41,13 @@ describe('Rondas de una fecha en curso', () => {
       .toHaveTextContent('Mesa 1AnavsEze'))
 
     await userEvent.click(screen.getByRole('button', { name: 'Publicar ronda' }))
-    expect(await screen.findByRole('button', { name: 'Armar ronda 2' })).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Rondas publicadas' })).toHaveTextContent('Gana Ana')
+    expect(await screen.findByText(/0 de 2/)).toBeInTheDocument()
+    await cargarTodo()
+    expect(screen.getByRole('region', { name: 'Rondas publicadas' })).toHaveTextContent('Gana Ana 2-0 · reportó el juez')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Armar ronda 2' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Armar ronda 2' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Publicar ronda' }))
+    await cargarTodo()
     await userEvent.click(await screen.findByRole('button', { name: 'Terminar fecha' }))
     const dialogo = await screen.findByRole('alertdialog')
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Terminar' }))
@@ -67,6 +81,26 @@ describe('Rondas de una fecha en curso', () => {
     await userEvent.type(cantidad, '4')
     await userEvent.click(screen.getByRole('button', { name: 'Cambiar' }))
     expect(await screen.findByText('Van 0 de 4')).toBeInTheDocument()
+  })
+
+  it('larga el tiempo de la ronda y corrige un resultado', async () => {
+    comoJuez()
+    renderizarEn(RUTA)
+    await userEvent.click(await screen.findByRole('button', { name: 'Armar ronda 1' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Publicar ronda' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Largar el tiempo' }))
+    expect(await screen.findByRole('timer', { name: /Tiempo de partida: quedan 3[45]:/ })).toBeInTheDocument()
+
+    const publicadas = screen.getByRole('region', { name: 'Rondas publicadas' })
+    await userEvent.click(within(publicadas).getByRole('button', { name: 'Cargar el resultado de Ana vs Beto' }))
+    await userEvent.selectOptions(within(publicadas).getByRole('combobox', { name: 'Resultado' }), 'Gana Beto 2-1')
+    await userEvent.click(within(publicadas).getByRole('button', { name: 'Guardar' }))
+    expect(await within(publicadas).findByText(/Gana Beto 2-1/)).toBeInTheDocument()
+    expect(within(screen.getByRole('table', { name: 'Standing' })).getAllByRole('row')[1]).toHaveTextContent('Beto')
+
+    await userEvent.click(within(publicadas).getByRole('button', { name: 'Corregir el resultado de Ana vs Beto' }))
+    await userEvent.click(within(publicadas).getByRole('button', { name: 'Borrar resultado' }))
+    await waitFor(() => expect(within(publicadas).getByRole('button', { name: 'Cargar el resultado de Ana vs Beto' })).toBeInTheDocument())
   })
 
   it('se llega desde la lista de fechas de la tienda', async () => {

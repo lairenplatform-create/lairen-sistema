@@ -273,10 +273,12 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 - **Inscripción:** el link es la página pública de la fecha (`/fechas/{id}`), con el botón "Anotarme" (con cuenta de jugador) y la lista de quién va y de la espera, en orden. Si el cupo está lleno se queda en espera; cuando se libera un lugar (alguien se baja, la tienda saca a alguien o sube el cupo) sube el primero de la espera y le llega un mail. La tienda o el juez también anotan a alguien sin cuenta: lo buscan por nombre (si ya jugó, suma en el mismo jugador) o lo crean. Dos que se anotan a la vez en el último lugar no quedan los dos adentro (se bloquea la fecha).
 - **Presentes y empezar:** antes de empezar, la tienda tilda quiénes vinieron (o "todos presentes"). Al tocar "Empezar fecha" (mínimo 2 presentes) se cierra la inscripción y juegan solo los presentes.
 - **Rondas:** suizo automático. Al empezar se proponen las rondas según los presentes (hasta 8: 3, hasta 16: 4, hasta 32: 5, hasta 64: 6, más: 7) y el juez las puede cambiar hasta que empieza el top cut. La ronda 1 es al azar; las demás, en orden de standing, cada uno contra el más cercano con el que no jugó. Si son impares, el bye va al último que todavía no tuvo (vale una victoria 2-0). Si no hay forma de no repetir rivales, repite lo mínimo y avisa cuáles. Cada ronda queda en **borrador**: el juez la revisa, puede intercambiar a dos jugadores o volver a armarla, y la publica (recién ahí la ven todos).
-- **Drops:** el juez (y en S7 el propio jugador) marca que alguien deja de jugar: no se empareja más y sigue en el standing con lo que jugó. Llegadas tarde no.
+- **Drops:** el juez marca que alguien deja de jugar (o vuelve), y el jugador mismo puede tocar "Dejar el torneo" en "Mi mesa" una vez que su mesa tiene resultado. No se empareja más y sigue en el standing con lo que jugó. Llegadas tarde no.
 - **Top cut:** al terminar el suizo, los mejores (sin contar drops) juegan una llave 1 contra el último, armada para que el 1 y el 2 recién se crucen en la final. Si quedaron menos jugadores que el top elegido, se achica al más grande que entre (y se avisa). En el corte no puede haber empates.
 - **Terminar:** la tienda o el juez tocan "Terminar fecha" cuando se jugó todo: queda terminada y definitiva y suma en las tablas. Mientras tanto, el standing se recalcula con cada ronda y se ve en vivo (provisorio).
-- **Resultados:** los reportan los jugadores desde el celular (vale el primero) y el juez corrige.
+- **Reloj:** 35 minutos de partida y después tiempo adicional de 10 minutos o 6 turnos (lo que llegue primero). El juez publica la ronda y larga el tiempo cuando quiere; lo ven los jugadores, el juez y el público.
+- **Mi mesa (vidas):** cada jugador con cuenta entra a "Mi mesa" (`/mesa`) desde el celular. Los dos mueven el mismo contador de vidas (arrancan en 20, se sincroniza cada 3 segundos); cuando alguien llega a 0, el game es para el rival y las vidas vuelven a 20. En el tiempo adicional cuentan los turnos. El público ve las vidas de cada mesa en vivo en la página de la fecha.
+- **Resultados:** al mejor de 3. Cuando alguien gana 2 games aparece "Reportar resultado" ya cargado; también se reporta a mano (empates, concesiones). Vale el primero que reporta; si el rival no está de acuerdo, habla con el juez. Si ninguno de los dos tiene cuenta, el resultado lo carga el juez. El juez carga, corrige o borra cualquier resultado desde el panel (en el top cut, solo la última ronda; con una ronda en borrador, no). Cada resultado recalcula el standing.
 - **Puntos y desempates de la fecha:** 3/1/0, el bye vale una victoria 2-0. Desempates: OMW% (mínimo 33 % por oponente), GW% y OGW%.
 - **Top cut (opcional):** los puntos de la fecha son los del suizo; el corte define el puesto final, siempre con desempates.
 
@@ -310,6 +312,7 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 | GET | `/api/fechas?tienda=&semana=&estado=` | Listado de fechas, la más reciente primero (`estado=EN_CURSO` para las fechas en vivo) |
 | GET | `/api/fechas/{id}/inscriptos` | Quién va y la lista de espera en orden, el cupo y si la inscripción está abierta |
 | GET | `/api/fechas/{id}` | Standing con el récord de cada jugador, las rondas con sus mesas (en vivo si está en curso) y los premios por puesto |
+| GET | `/api/fechas/{id}/vivo` | La ronda en juego: vidas y games de cada mesa y el reloj (para preguntar cada 3 segundos) |
 | GET | `/api/jugadores?buscar=` | Buscador por nombre, sin importar mayúsculas ni acentos (máximo 20) |
 | GET | `/api/jugadores/{id}` | Perfil: posición y total general, promedio de oponente, récord y % de victorias, puntos por tienda (brutos y en cada tabla) e historial con las fechas descartadas |
 | GET | `/api/jugadores/{id}/partidos?tienda=&fecha=` | Enfrentamientos filtrados, con rival, mesa y games |
@@ -345,7 +348,7 @@ Las semanas se identifican por su **número** (el que ve el admin), no por id.
 
 **Sesiones.** El token dura 30 días (`JWT_DURACION`) y el front lo guarda en `localStorage`, y en cada pedido se verifica contra la base: deja de valer si se hace "Salir", si se le cambia la contraseña al usuario (o al admin en sus variables), si se lo borra o desactiva, si deja de ser el juez activo, o si un admin sale de las variables de entorno. En esos casos el pedido da 401 y el front vuelve al login.
 
-**Límites.** Login: 10 intentos por minuto por IP, 10 fallos cada 15 minutos por usuario (desde cualquier IP) y 100 por minuto en total. Resto de la API: 300 pedidos por minuto por IP. Pasado el límite, 429 con `Retry-After`. Se configuran en `seguridad.limites` de `application.yml`.
+**Límites.** Login: 10 intentos por minuto por IP, 10 fallos cada 15 minutos por usuario (desde cualquier IP) y 100 por minuto en total. Resto de la API: 300 pedidos por minuto por IP, salvo la mesa en vivo (`/api/cuenta/mesa/**` y `/api/fechas/{id}/vivo`, que cada celular pide cada 3 segundos): 3000 por minuto por IP. Pasado el límite, 429 con `Retry-After`. Se configuran en `seguridad.limites` de `application.yml`.
 
 ### Cuenta de jugador
 
@@ -361,6 +364,12 @@ Las semanas se identifican por su **número** (el que ve el admin), no por id.
 | GET | `/api/cuenta/inscripciones` | Las fechas que vienen a las que está anotado (con su lugar en la espera) |
 | POST | `/api/fechas/{id}/inscripcion` | Anotarse (201 con `lugarEspera`: null si entró, o su lugar en la espera) |
 | DELETE | `/api/fechas/{id}/inscripcion` | Bajarse; si tenía lugar sube el primero de la espera |
+| GET | `/api/cuenta/mesa` | Mi mesa en la fecha en curso: rival, vidas, games, reloj, resultado (204 si no juega ninguna) |
+| POST | `/api/cuenta/mesa/vidas` | Suma o resta vidas (`{jugadorId, cambio}`); en 0, game para el rival y vuelven a 20 |
+| POST | `/api/cuenta/mesa/games` | Corrige los games a mano (`{jugadorId, cambio}`) |
+| POST | `/api/cuenta/mesa/turno` | Cuenta los turnos del tiempo adicional (`{cambio}`, de 0 a 6) |
+| POST | `/api/cuenta/mesa/reporte` | Reporta el resultado (`{gamesMios, gamesRival}`); vale el primero |
+| POST | `/api/cuenta/mesa/drop` | Deja el torneo (con la mesa ya reportada) |
 | POST | `/api/auth/google` | Entrar con Google (`{credencial}`, el ID token del botón): `{sesion}` si ya tenía cuenta, o `{registro: {permiso, email, nombreSugerido}}` la primera vez |
 | POST | `/api/auth/google/completar` | Primera vez con Google (`{permiso, nombre, username}`): crea la cuenta ya confirmada y devuelve la sesión |
 
@@ -391,6 +400,9 @@ Lo mismo que el admin con las fechas, pero solo las de su tienda. El juez activo
 | PUT | `/api/tienda/fechas/{id}/rondas/cantidad` | Cuántas rondas suizas (`{rondas}`), antes del top cut |
 | PUT | `/api/tienda/fechas/{id}/inscripciones/{inscripcionId}/drop` | Drop o vuelve a jugar (`{drop}`) |
 | POST | `/api/tienda/fechas/{id}/terminar` | Termina la fecha: queda definitiva y suma en las tablas |
+| POST | `/api/tienda/fechas/{id}/rondas/reloj` | Larga el tiempo de la última ronda publicada |
+| PUT | `/api/tienda/fechas/{id}/partidos/{partidoId}/resultado` | Carga o corrige el resultado de una mesa (`{gamesA, gamesB}`) |
+| DELETE | `/api/tienda/fechas/{id}/partidos/{partidoId}/resultado` | Borra el resultado: la mesa vuelve a estar en juego |
 | DELETE | `/api/tienda/fechas/{id}` | Borra una de sus fechas, si su semana no cerró |
 | POST | `/api/tienda/fechas/{id}/premios` | Premios por puesto de una de sus fechas (se pueden cambiar siempre) |
 | POST | `/api/tienda/semanas/{numero}/no-jugada` | Marca su fecha de esa semana como no jugada |

@@ -1,14 +1,16 @@
 // Panel de la tienda → una fecha en curso → Rondas (/admin/tienda/fechas/:fechaId/rondas).
 // El sistema arma cada ronda (suizo y después el top cut); queda en borrador para que el juez la
 // revise (puede intercambiar jugadores o volver a armarla) y la publique. Desde acá también se
-// ajustan las rondas suizas, se marcan drops y se termina la fecha.
+// ajustan las rondas suizas, se marcan drops y se termina la fecha. Con la ronda publicada, el juez
+// larga el tiempo cuando quiere y carga o corrige los resultados que reportan los jugadores (S7).
 
 import { useState } from 'react'
 import { Link } from 'react-router'
 import {
-  useCantidadRondas, useDescartarBorrador, useDrop, useGenerarRonda, useIntercambiar, usePublicarRonda, useRondas,
-  useTerminarFecha,
+  useCantidadRondas, useDescartarBorrador, useDrop, useGenerarRonda, useIntercambiar, useLargarReloj, usePublicarRonda,
+  useResultadoJuez, useRondas, useTerminarFecha,
 } from '../../api/consultas'
+import { RelojRonda } from '../../componentes/fecha/RelojRonda'
 import type { JugadorRef, MesaRonda, RondaPanel, Rondas } from '../../api/tipos'
 import { useIdParam, useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
@@ -56,7 +58,7 @@ function Panel({ id, datos }: { id: number; datos: Rondas }) {
       {datos.borrador && <Borrador id={id} borrador={datos.borrador} avisarError={avisarError} />}
       {fecha.corte === null && datos.siguiente !== 'TERMINADA' && <CantidadRondas id={id} datos={datos} avisarError={avisarError} />}
       <StandingPanel id={id} datos={datos} avisarError={avisarError} />
-      {datos.rondas.length > 0 && <Publicadas rondas={datos.rondas} />}
+      {datos.rondas.length > 0 && <Publicadas id={id} rondas={datos.rondas} avisarError={avisarError} />}
     </div>
   )
 }
@@ -66,6 +68,7 @@ function QueSigue({ id, datos, avisarError, avisar }: {
 }) {
   const generar = useGenerarRonda(id)
   const terminar = useTerminarFecha(id)
+  const largar = useLargarReloj(id)
   const [confirmando, setConfirmando] = useState(false)
   const ultima = datos.rondas.at(-1)
 
@@ -90,7 +93,18 @@ function QueSigue({ id, datos, avisarError, avisar }: {
           <p className="font-body-md text-body-md text-on-surface">
             Esperando los resultados de la ronda {ultima?.etiqueta}: <strong>{listas} de {mesas.length}</strong> mesas terminadas.
           </p>
-          <p className="font-body-sm text-body-sm text-outline">Los resultados los reportan los jugadores desde el celular y el juez los corrige (llega en la próxima etapa).</p>
+          {datos.reloj?.ronda === ultima?.ronda ? (
+            <RelojRonda reloj={datos.reloj} />
+          ) : (
+            <BotonPrincipal type="button" icono="timer" ocupado={largar.isPending}
+              onClick={() => largar.mutate(undefined, { onError: avisarError })}>
+              Largar el tiempo
+            </BotonPrincipal>
+          )}
+          <p className="font-body-sm text-body-sm text-outline">
+            35 minutos de partida y después el tiempo adicional (10 minutos o 6 turnos). Los jugadores reportan desde su
+            celular en "Mi mesa"; si alguna mesa no tiene cuenta o hay un error, cargá el resultado abajo, en la ronda.
+          </p>
         </Tarjeta>
       )
     }
@@ -235,7 +249,8 @@ function StandingPanel({ id, datos, avisarError }: { id: number; datos: Rondas; 
   )
 }
 
-function Publicadas({ rondas }: { rondas: RondaPanel[] }) {
+function Publicadas({ id, rondas, avisarError }: { id: number; rondas: RondaPanel[]; avisarError: (e: unknown) => void }) {
+  const [corrigiendo, setCorrigiendo] = useState<number | null>(null)
   return (
     <Tarjeta titulo="Rondas publicadas" icono="list">
       {[...rondas].reverse().map((r) => (
@@ -248,7 +263,18 @@ function Publicadas({ rondas }: { rondas: RondaPanel[] }) {
                   <span className="inline-block w-16 font-label-sm text-label-sm uppercase tracking-widest text-outline">{m.mesa ? `Mesa ${m.mesa}` : 'Bye'}</span>
                   {m.a.nombre}{m.b && <> <span className="text-outline">vs</span> {m.b.nombre}</>}
                 </span>
-                <span className="font-body-sm text-body-sm text-on-surface-variant">{estadoMesa(m)}</span>
+                <span className="flex items-center gap-space-sm font-body-sm text-body-sm text-on-surface-variant">
+                  <span>{estadoMesa(m)}{m.reportadoPor && <span className="text-outline"> · reportó {m.reportadoPor}</span>}</span>
+                  {m.b && m.partidoId !== null && corrigiendo !== m.partidoId && (
+                    <button type="button" className={botonChico} onClick={() => setCorrigiendo(m.partidoId)}
+                      aria-label={`${m.enJuego ? 'Cargar' : 'Corregir'} el resultado de ${m.a.nombre} vs ${m.b.nombre}`}>
+                      {m.enJuego ? 'Cargar' : 'Corregir'}
+                    </button>
+                  )}
+                </span>
+                {m.b && m.partidoId !== null && corrigiendo === m.partidoId && (
+                  <Corregir id={id} mesa={m} avisarError={avisarError} cerrar={() => setCorrigiendo(null)} />
+                )}
               </li>
             ))}
           </ul>
@@ -260,9 +286,37 @@ function Publicadas({ rondas }: { rondas: RondaPanel[] }) {
 
 function estadoMesa(m: MesaRonda): string {
   if (!m.b) return 'Bye'
-  if (m.enJuego) return 'En juego'
-  if (m.ganadorId === null) return 'Empate'
-  return `Gana ${m.ganadorId === m.a.id ? m.a.nombre : m.b.nombre}`
+  if (m.enJuego) return m.gamesA || m.gamesB ? `En juego (${m.gamesA}-${m.gamesB})` : 'En juego'
+  const marcador = m.gamesA !== null && m.gamesB !== null ? ` ${Math.max(m.gamesA, m.gamesB)}-${Math.min(m.gamesA, m.gamesB)}` : ''
+  if (m.ganadorId === null) return `Empate${marcador}`
+  return `Gana ${m.ganadorId === m.a.id ? m.a.nombre : m.b.nombre}${marcador}`
+}
+
+/** Resultados posibles al mejor de 3, en games de A y de B. */
+const RESULTADOS: [number, number][] = [[2, 0], [2, 1], [1, 0], [1, 1], [0, 0], [0, 1], [1, 2], [0, 2]]
+
+function Corregir({ id, mesa, avisarError, cerrar }: { id: number; mesa: MesaRonda; avisarError: (e: unknown) => void; cerrar: () => void }) {
+  const resultado = useResultadoJuez(id)
+  const b = mesa.b!
+  const actual = mesa.enJuego ? 0 : Math.max(0, RESULTADOS.findIndex(([x, y]) => x === mesa.gamesA && y === mesa.gamesB))
+  const [elegido, setElegido] = useState(actual)
+  const nombre = ([x, y]: [number, number]) =>
+    x === y ? `Empate ${x}-${y}` : x > y ? `Gana ${mesa.a.nombre} ${x}-${y}` : `Gana ${b.nombre} ${y}-${x}`
+  const guardar = (games: [number, number] | null) =>
+    resultado.mutate({ partidoId: mesa.partidoId!, games }, { onSuccess: cerrar, onError: avisarError })
+  return (
+    <form aria-label={`Resultado de ${mesa.a.nombre} vs ${b.nombre}`} className="basis-full flex flex-wrap items-center gap-space-sm py-1"
+      onSubmit={(e) => { e.preventDefault(); guardar(RESULTADOS[elegido]) }}>
+      <select aria-label="Resultado" className={`${claseCampo} max-w-64`} value={elegido} onChange={(e) => setElegido(Number(e.target.value))}>
+        {RESULTADOS.map((r, i) => <option key={i} value={i}>{nombre(r)}</option>)}
+      </select>
+      <button type="submit" className={botonChico} disabled={resultado.isPending}>Guardar</button>
+      {!mesa.enJuego && (
+        <button type="button" className={botonChico} disabled={resultado.isPending} onClick={() => guardar(null)}>Borrar resultado</button>
+      )}
+      <button type="button" className="font-body-sm text-body-sm text-on-surface-variant hover:underline" onClick={cerrar}>Cancelar</button>
+    </form>
+  )
 }
 
 /** "1" → "Ronda 1"; "Semifinal" queda igual. */

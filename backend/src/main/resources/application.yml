@@ -87,6 +87,9 @@ seguridad:
     mails-por-email:       # mails de cuenta a un mismo email
       cantidad: 5
       ventana: 1h
+    vivo-por-ip:           # la mesa en vivo y las vidas (cada celular pregunta cada 3 s; el wifi de la tienda comparte la IP)
+      cantidad: 3000
+      ventana: 1m
   # Admins creados (o con la contraseña actualizada) en cada arranque. Si faltan variables, se saltean.
   admins:
     - usuario: ${ADMIN1_USER:}

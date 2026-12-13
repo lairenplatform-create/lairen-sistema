@@ -4,6 +4,7 @@ import com.lairen.torneo.config.OpenApiConfig;
 import com.lairen.torneo.dto.CantidadRondasRequest;
 import com.lairen.torneo.dto.DropRequest;
 import com.lairen.torneo.dto.IntercambioRequest;
+import com.lairen.torneo.dto.ResultadoJuezRequest;
 import com.lairen.torneo.dto.RondasResponse;
 import com.lairen.torneo.security.TokenService;
 import com.lairen.torneo.service.RondaService;
@@ -62,6 +63,25 @@ public class RondaController {
     @PostMapping("/rondas/publicar")
     public RondasResponse publicar(@PathVariable long id, @AuthenticationPrincipal Jwt usuario) {
         return rondas.publicar(TokenService.usuarioId(usuario), id);
+    }
+
+    @Operation(summary = "Largar el tiempo de la ronda", description = "35 minutos de partida y después el tiempo adicional (10 minutos o 6 turnos).")
+    @PostMapping("/rondas/reloj")
+    public RondasResponse largarReloj(@PathVariable long id, @AuthenticationPrincipal Jwt usuario) {
+        return rondas.largarReloj(TokenService.usuarioId(usuario), id);
+    }
+
+    @Operation(summary = "Cargar o corregir el resultado de una mesa")
+    @PutMapping("/partidos/{partidoId}/resultado")
+    public RondasResponse resultado(@PathVariable long id, @PathVariable long partidoId,
+                                    @Valid @RequestBody ResultadoJuezRequest pedido, @AuthenticationPrincipal Jwt usuario) {
+        return rondas.resultado(TokenService.usuarioId(usuario), id, partidoId, pedido.gamesA(), pedido.gamesB());
+    }
+
+    @Operation(summary = "Borrar el resultado de una mesa", description = "La mesa vuelve a estar en juego.")
+    @DeleteMapping("/partidos/{partidoId}/resultado")
+    public RondasResponse borrarResultado(@PathVariable long id, @PathVariable long partidoId, @AuthenticationPrincipal Jwt usuario) {
+        return rondas.resultado(TokenService.usuarioId(usuario), id, partidoId, null, null);
     }
 
     @Operation(summary = "Cuántas rondas suizas", description = "Antes de empezar el top cut.")

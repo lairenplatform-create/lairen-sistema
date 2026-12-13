@@ -3,6 +3,7 @@ import { cleanup } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll } from 'vitest'
 import { cerrarSesion } from '../api/sesion'
 import { reiniciarInscripciones } from '../mocks/inscripcion'
+import { reiniciarMesa } from '../mocks/mesa'
 import { reiniciarRondas } from '../mocks/rondas'
 import { servidor } from './servidor'
 
@@ -13,5 +14,6 @@ afterEach(() => {
   cerrarSesion()
   reiniciarInscripciones()
   reiniciarRondas()
+  reiniciarMesa()
 })
 afterAll(() => servidor.close())

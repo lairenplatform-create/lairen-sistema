@@ -10,6 +10,7 @@ import { CompletarGoogle } from './paginas/cuenta/CompletarGoogle'
 import { Confirmar } from './paginas/cuenta/Confirmar'
 import { Entrar } from './paginas/cuenta/Entrar'
 import { MiCuenta } from './paginas/cuenta/MiCuenta'
+import { MiMesa } from './paginas/cuenta/MiMesa'
 import { NuevaClave } from './paginas/cuenta/NuevaClave'
 import { OlvideClave } from './paginas/cuenta/OlvideClave'
 import { Registro } from './paginas/cuenta/Registro'
@@ -49,6 +50,7 @@ export const rutas: RouteObject[] = [
       { path: 'registro', element: <Registro /> },
       { path: 'registro/google', element: <CompletarGoogle /> },
       { path: 'cuenta', element: <MiCuenta /> },
+      { path: 'mesa', element: <MiMesa /> },
       { path: 'cuenta/confirmar', element: <Confirmar /> },
       { path: 'cuenta/olvide', element: <OlvideClave /> },
       { path: 'cuenta/nueva-clave', element: <NuevaClave /> },

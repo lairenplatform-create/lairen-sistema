@@ -8,6 +8,7 @@ import { Vacio } from '../../ui/Estados'
 import { Icono } from '../../ui/Icono'
 import { MesasFecha } from './MesasFecha'
 import { StandingFecha } from './StandingFecha'
+import { VidasEnVivo } from './VidasEnVivo'
 
 type Panel = 'standing' | 'mesas'
 
@@ -39,6 +40,7 @@ export function VistaFecha({ detalle }: { detalle: FechaDetalle }) {
 
   return (
     <div className="flex flex-col gap-space-md">
+      {enCurso && <VidasEnVivo fechaId={detalle.fecha.id} />}
       <div role="tablist" aria-label="Ver" className="lg:hidden flex gap-1 bg-surface-container-low p-1">
         {pestana('standing', 'format_list_numbered', enCurso ? 'Standing provisorio' : 'Standing')}
         {pestana('mesas', 'swords', 'Mesas')}

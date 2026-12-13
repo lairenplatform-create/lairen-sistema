@@ -12,6 +12,29 @@ public class PartidoRepository extends RepositorioBase<Partido> {
         super(Partido.class);
     }
 
+    /** El partido bloqueado hasta que termine la transacción (dos celulares tocando vidas a la vez). */
+    public java.util.Optional<Partido> bloquear(Long id) {
+        Partido p = em.find(Partido.class, id);
+        if (p != null) { // refresh: si ya estaba cargado, trae lo último que guardó el otro celular
+            em.refresh(p, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        }
+        return java.util.Optional.ofNullable(p);
+    }
+
+    /** El último partido del jugador en una fecha en curso (su mesa actual o la última que jugó). */
+    public java.util.Optional<Partido> ultimoEnCurso(Long jugadorId) {
+        return primero(em.createQuery("""
+                        from Partido p
+                        join fetch p.fecha f join fetch f.tienda
+                        join fetch p.jugadorA left join fetch p.jugadorB left join fetch p.ganador
+                        left join fetch p.reportadoPor
+                        where f.estado = com.lairen.torneo.entity.EstadoFecha.EN_CURSO
+                          and (p.jugadorA.id = :jugador or p.jugadorB.id = :jugador)
+                        order by f.id desc, p.ronda desc""", Partido.class)
+                .setParameter("jugador", jugadorId)
+                .setMaxResults(1));
+    }
+
     /** Partidos de una fecha por ronda, con los jugadores ya cargados. */
     public List<Partido> listarPorFecha(Long fechaId) {
         return em.createQuery("""

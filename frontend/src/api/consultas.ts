@@ -50,6 +50,8 @@ export const claves = {
   inscriptos: (id: number) => ['fechas', 'inscriptos', id] as const,
   misInscripciones: ['miCuenta', 'inscripciones'] as const,
   rondas: (id: number) => ['mi-tienda', 'rondas', id] as const,
+  miMesa: ['miCuenta', 'mesa'] as const,
+  vivo: (id: number) => ['fechas', 'vivo', id] as const,
   miTiendaEstadisticas: ['mi-tienda', 'estadisticas'] as const,
 }
 
@@ -451,3 +453,50 @@ export const useCantidadRondas = (id: number) => useCambioRondas(id, (rondas: nu
 export const useDrop = (id: number) =>
   useCambioRondas(id, ({ inscripcionId, drop }: { inscripcionId: number; drop: boolean }) => api.drop(id, inscripcionId, drop))
 export const useTerminarFecha = (id: number) => useCambioRondas(id, () => api.terminarFecha(id))
+export const useLargarReloj = (id: number) => useCambioRondas(id, () => api.largarReloj(id))
+/** El juez carga (games) o borra (null) el resultado de una mesa. */
+export const useResultadoJuez = (id: number) =>
+  useCambioRondas(id, ({ partidoId, games }: { partidoId: number; games: [number, number] | null }) =>
+    games ? api.resultadoJuez(id, partidoId, games[0], games[1]) : api.borrarResultado(id, partidoId))
+
+// -------------------------------------------------------------- mi mesa (S7)
+
+/** Cada cuánto se sincronizan las vidas (el rival y el público las ven casi al toque). */
+export const REFRESCO_VIDAS_MS = 3_000
+
+/** Mi mesa en la fecha en curso; null si no estoy jugando. */
+export function useMiMesa({ enabled = true, enVivo = true } = {}) {
+  return useQuery({
+    queryKey: claves.miMesa,
+    queryFn: async ({ signal }) => (await api.miMesa({ signal })) ?? null,
+    enabled,
+    refetchInterval: enVivo ? REFRESCO_VIDAS_MS : REFRESCO_EN_VIVO_MS,
+    staleTime: 0,
+  })
+}
+
+/** Un cambio en mi mesa: la respuesta ya es la mesa nueva. */
+function useCambioMesa<V>(cambio: (variables: V) => Promise<import('./tipos').MiMesa>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: cambio,
+    onSuccess: (mesa) => qc.setQueryData(claves.miMesa, mesa),
+  })
+}
+
+export const useVidas = () => useCambioMesa(({ jugadorId, cambio }: { jugadorId: number; cambio: number }) => api.vidas(jugadorId, cambio))
+export const useGames = () => useCambioMesa(({ jugadorId, cambio }: { jugadorId: number; cambio: number }) => api.games(jugadorId, cambio))
+export const useTurno = () => useCambioMesa((cambio: number) => api.turno(cambio))
+export const useReportar = () => useCambioMesa(({ mios, rival }: { mios: number; rival: number }) => api.reportar(mios, rival))
+export const useDejarTorneo = () => useCambioMesa(() => api.dejarTorneo())
+
+/** Vidas y reloj de la ronda en juego de una fecha (página pública). */
+export function useVivo(id: number | undefined, { enabled = true } = {}) {
+  return useQuery({
+    queryKey: claves.vivo(id ?? 0),
+    queryFn: ({ signal }) => api.vivo(id!, { signal }),
+    enabled: enabled && id !== undefined,
+    refetchInterval: REFRESCO_VIDAS_MS,
+    staleTime: 0,
+  })
+}

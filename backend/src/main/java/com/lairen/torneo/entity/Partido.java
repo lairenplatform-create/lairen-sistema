@@ -61,6 +61,34 @@ public class Partido extends EntidadBase {
     @Column(name = "en_juego", nullable = false)
     private boolean enJuego;
 
+    /** Vidas que llevan los jugadores en el game actual (V15); arrancan en 20. */
+    @Column(name = "vidas_a", nullable = false)
+    private int vidasA = VIDAS_INICIALES;
+
+    @Column(name = "vidas_b", nullable = false)
+    private int vidasB = VIDAS_INICIALES;
+
+    /** Games ganados en la mesa en vivo (antes de reportar). */
+    @Column(name = "marcador_a", nullable = false)
+    private int marcadorA;
+
+    @Column(name = "marcador_b", nullable = false)
+    private int marcadorB;
+
+    /** Turno del tiempo adicional (0 a 6); null hasta que se usa. */
+    @Column(name = "turno_adicional")
+    private Integer turnoAdicional;
+
+    /** Quién reportó o corrigió el resultado (jugador o juez). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reportado_por_id")
+    private Usuario reportadoPor;
+
+    @Column(name = "reportado_en")
+    private java.time.Instant reportadoEn;
+
+    public static final int VIDAS_INICIALES = 20;
+
     public Partido(Fecha fecha, Integer ronda, String etiquetaRonda, Jugador jugadorA, Jugador jugadorB,
                    Jugador ganador, boolean provisorio) {
         this.fecha = fecha;

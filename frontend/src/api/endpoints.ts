@@ -5,7 +5,7 @@ import type {
   CaraACara, JugadorUnido, Fecha, FechaAdmin, FechaDetalle, FiltrosFechas, FiltrosPartidos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Semana, Tabla, Tienda,
   Cuenta, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosFecha, Inscriptos, InscripcionesTienda,
-  MiInscripcion, SemanaTienda, Rondas, Jueces, NuevaCuenta, NuevoUsuario, Premio, Reemplazo, UsuarioPanel,
+  MiInscripcion, MiMesa, SemanaTienda, Rondas, Vivo, Jueces, NuevaCuenta, NuevoUsuario, Premio, Reemplazo, UsuarioPanel,
 } from './tipos'
 
 type Senal = { signal?: AbortSignal }
@@ -121,6 +121,24 @@ export const api = {
   drop: (id: number, inscripcionId: number, drop: boolean) =>
     pedir<Rondas>(`/api/tienda/fechas/${id}/inscripciones/${inscripcionId}/drop`, { metodo: 'PUT', cuerpo: { drop }, admin: true }),
   terminarFecha: (id: number) => pedir<Rondas>(`/api/tienda/fechas/${id}/terminar`, { metodo: 'POST', admin: true }),
+  largarReloj: (id: number) => pedir<Rondas>(`/api/tienda/fechas/${id}/rondas/reloj`, { metodo: 'POST', admin: true }),
+  resultadoJuez: (id: number, partidoId: number, gamesA: number, gamesB: number) =>
+    pedir<Rondas>(`/api/tienda/fechas/${id}/partidos/${partidoId}/resultado`, { metodo: 'PUT', cuerpo: { gamesA, gamesB }, admin: true }),
+  borrarResultado: (id: number, partidoId: number) =>
+    pedir<Rondas>(`/api/tienda/fechas/${id}/partidos/${partidoId}/resultado`, { metodo: 'DELETE', admin: true }),
+
+  // ---- mi mesa (S7)
+  /** undefined (204) si no estoy jugando ninguna fecha. */
+  miMesa: ({ signal }: Senal = {}) => pedir<MiMesa | undefined>('/api/cuenta/mesa', { admin: true, signal }),
+  vidas: (jugadorId: number, cambio: number) =>
+    pedir<MiMesa>('/api/cuenta/mesa/vidas', { metodo: 'POST', cuerpo: { jugadorId, cambio }, admin: true }),
+  games: (jugadorId: number, cambio: number) =>
+    pedir<MiMesa>('/api/cuenta/mesa/games', { metodo: 'POST', cuerpo: { jugadorId, cambio }, admin: true }),
+  turno: (cambio: number) => pedir<MiMesa>('/api/cuenta/mesa/turno', { metodo: 'POST', cuerpo: { cambio }, admin: true }),
+  reportar: (gamesMios: number, gamesRival: number) =>
+    pedir<MiMesa>('/api/cuenta/mesa/reporte', { metodo: 'POST', cuerpo: { gamesMios, gamesRival }, admin: true }),
+  dejarTorneo: () => pedir<MiMesa>('/api/cuenta/mesa/drop', { metodo: 'POST', admin: true }),
+  vivo: (id: number, { signal }: Senal = {}) => pedir<Vivo>(`/api/fechas/${id}/vivo`, { signal }),
 
   // inscripción del jugador
   anotarme: (id: number) => pedir<MiInscripcion>(`/api/fechas/${id}/inscripcion`, { metodo: 'POST', admin: true }),

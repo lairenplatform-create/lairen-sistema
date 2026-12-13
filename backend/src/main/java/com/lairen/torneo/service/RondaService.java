@@ -1,6 +1,7 @@
 package com.lairen.torneo.service;
 
 import com.lairen.torneo.dto.FechaResponse;
+import com.lairen.torneo.dto.RelojResponse;
 import com.lairen.torneo.dto.RondasResponse;
 import com.lairen.torneo.dto.publico.JugadorRef;
 import com.lairen.torneo.entity.Emparejamiento;
@@ -67,6 +68,7 @@ public class RondaService {
     private final ResultadoFechaRepository resultados;
     private final PanelTiendaService panel;
     private final Azar azar;
+    private final com.lairen.torneo.repository.UsuarioRepository usuarios;
 
     // ------------------------------------------------------------------ consultas
 
@@ -180,6 +182,55 @@ public class RondaService {
         return respuesta(s);
     }
 
+    /** Larga el reloj de la última ronda publicada: 35 minutos de partida y después el tiempo adicional. */
+    public RondasResponse largarReloj(Long usuarioId, long fechaId) {
+        Fecha fecha = enCurso(usuarioId, fechaId);
+        Situacion s = new Situacion(fecha);
+        if (s.porRonda.isEmpty()) {
+            throw new DatoInvalidoException("Primero publicá una ronda.");
+        }
+        int ultima = s.partidos.getLast().getRonda();
+        if (Integer.valueOf(ultima).equals(fecha.getRelojRonda())) {
+            throw new DatoInvalidoException("El tiempo de esta ronda ya está corriendo.");
+        }
+        fecha.setRelojRonda(ultima);
+        fecha.setRelojInicio(java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS)); // la base guarda microsegundos
+        log.info("Fecha {}: largó el tiempo de la ronda {}", fechaId, ultima);
+        return respuesta(new Situacion(fecha));
+    }
+
+    /**
+     * El juez carga o corrige el resultado de una mesa. En el suizo, cualquier ronda (cambia el standing,
+     * no las mesas ya armadas); en el top cut, solo la última ronda, porque el ganador ya pasó a la
+     * siguiente. Con una ronda en borrador no se puede: se armó con el standing de antes.
+     */
+    public RondasResponse resultado(Long usuarioId, long fechaId, long partidoId, Integer gamesA, Integer gamesB) {
+        Fecha fecha = enCurso(usuarioId, fechaId);
+        Situacion s = new Situacion(fecha);
+        Partido p = s.partidos.stream().filter(x -> x.getId() == partidoId).findFirst()
+                .orElseThrow(() -> new NoEncontradoException("Esa mesa no es de esta fecha."));
+        if (p.esBye()) {
+            throw new DatoInvalidoException("Es un bye: no tiene resultado para cargar.");
+        }
+        if (!s.borrador.isEmpty()) {
+            throw new DatoInvalidoException("Hay una ronda en borrador: descartala antes de corregir un resultado.");
+        }
+        boolean corte = p.getRonda() > fecha.getRondasSuizas();
+        if (corte && p.getRonda() != s.partidos.getLast().getRonda()) {
+            throw new DatoInvalidoException("Esa ronda del top cut ya tiene la siguiente armada: no se puede cambiar.");
+        }
+        if (gamesA == null) {
+            Resultados.borrar(p);
+        } else {
+            Resultados.registrar(p, gamesA, gamesB, corte, usuarios.referencia(usuarioId));
+        }
+        partidos.flush();
+        log.info("Fecha {} mesa {}: el juez {} el resultado", fechaId, p.getMesa(), gamesA == null ? "borró" : "cargó");
+        Situacion despues = new Situacion(fecha);
+        recalcular(despues);
+        return respuesta(despues);
+    }
+
     /** Cambia cuántas rondas suizas se juegan (antes de empezar el corte). */
     public RondasResponse cantidad(Long usuarioId, long fechaId, int rondas) {
         Fecha fecha = enCurso(usuarioId, fechaId);
@@ -290,7 +341,9 @@ public class RondaService {
                 .map(ps -> new RondasResponse.Ronda(ps.getFirst().getRonda(), ps.getFirst().getEtiquetaRonda(), ps.stream()
                         .sorted(Comparator.comparing(Partido::getMesa, Comparator.nullsLast(Comparator.naturalOrder())))
                         .map(p -> new RondasResponse.Mesa(p.getMesa(), ref.apply(p.getJugadorA()), ref.apply(p.getJugadorB()),
-                                p.getGanador() == null ? null : p.getGanador().getId(), p.isEnJuego()))
+                                p.getGanador() == null ? null : p.getGanador().getId(), p.isEnJuego(), p.getId(),
+                                gamesDe(p, true), gamesDe(p, false),
+                                p.getReportadoPor() == null ? null : p.getReportadoPor().esJugador() ? p.getReportadoPor().getNombre() : "el juez"))
                         .toList()))
                 .toList();
 
@@ -304,7 +357,8 @@ public class RondaService {
                     .toList();
             Emparejamiento primera = s.borrador.getFirst();
             borrador = new RondasResponse.Borrador(primera.getRonda(), primera.getEtiquetaRonda(), s.borrador.stream()
-                    .map(e -> new RondasResponse.Mesa(e.getMesa(), ref.apply(e.getJugadorA()), ref.apply(e.getJugadorB()), null, false))
+                    .map(e -> new RondasResponse.Mesa(e.getMesa(), ref.apply(e.getJugadorA()), ref.apply(e.getJugadorB()), null, false,
+                            null, null, null, null))
                     .toList(), repetidas);
         }
 
@@ -319,7 +373,22 @@ public class RondaService {
                     BigDecimal.valueOf(f.omw()).setScale(4, RoundingMode.HALF_UP), i.getDropEnRonda()));
         }
         return new RondasResponse(FechaResponse.paraTienda(s.fecha), s.siguiente, s.etiquetaSiguiente, s.aviso,
-                s.swissJugadas, rondas, borrador, jugadores);
+                s.swissJugadas, rondas, borrador, jugadores,
+                RelojResponse.de(s.fecha, s.partidos.isEmpty() ? null : s.partidos.getLast().getRonda()));
+    }
+
+    /** Games del jugador A (o B): los del resultado, o los que lleva en vivo si la mesa sigue en juego. */
+    private static Integer gamesDe(Partido p, boolean deA) {
+        if (p.isEnJuego()) {
+            return deA ? p.getMarcadorA() : p.getMarcadorB();
+        }
+        Jugador quien = deA ? p.getJugadorA() : p.getJugadorB();
+        if (p.getGamesGanador() == null || quien == null) {
+            return null;
+        }
+        boolean gano = p.getGanador() != null && p.getGanador().getId().equals(quien.getId());
+        boolean empate = p.getGanador() == null;
+        return gano || empate ? p.getGamesGanador() : p.getGamesPerdedor();
     }
 
     /** Todo lo que hace falta saber de una fecha en curso para decidir qué sigue. */

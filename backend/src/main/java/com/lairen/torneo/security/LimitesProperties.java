@@ -12,10 +12,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param apiPorIp         pedidos a /api/** desde una misma IP
  * @param mailsPorIp       mails de cuenta (registro, reenviar, olvidé la contraseña) pedidos desde una misma IP
  * @param mailsPorEmail    mails de cuenta mandados a un mismo email
+ * @param vivoPorIp        pedidos de la mesa en vivo (vidas, reloj) desde una misma IP: cada celular
+ *                         pregunta cada 3 segundos y el wifi de la tienda comparte la IP
  */
 @ConfigurationProperties(prefix = "seguridad.limites")
 public record LimitesProperties(Limite loginPorIp, Limite fallosPorUsuario, Limite loginGlobal, Limite apiPorIp,
-                                Limite mailsPorIp, Limite mailsPorEmail) {
+                                Limite mailsPorIp, Limite mailsPorEmail, Limite vivoPorIp) {
 
     /** A lo sumo {@code cantidad} cada {@code ventana}. */
     public record Limite(int cantidad, Duration ventana) {
