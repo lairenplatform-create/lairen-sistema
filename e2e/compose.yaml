@@ -1,0 +1,20 @@
+# Postgres solo para la prueba E2E: aparte de la base de desarrollo, en memoria (tmpfs), y se
+# recrea vacío en cada corrida (ver arrancar-back.mjs).
+name: torneo-e2e
+
+services:
+  postgres:
+    image: 'postgres:17-alpine'
+    environment:
+      - 'POSTGRES_DB=torneo'
+      - 'POSTGRES_USER=torneo'
+      - 'POSTGRES_PASSWORD=torneo'
+    ports:
+      - '55432:5432'
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U torneo -d torneo']
+      interval: 1s
+      timeout: 3s
+      retries: 30

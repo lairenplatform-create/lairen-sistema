@@ -284,6 +284,21 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 
 ---
 
+### Prueba de punta a punta (E2E)
+
+En `e2e/`, con Playwright: levanta el back real contra una base Postgres vacía (Docker, en memoria, aparte de la de desarrollo), el front de Vite y Chrome, y juega una fecha entera. El admin crea la semana y el usuario de la tienda. La tienda crea la fecha con top 4. Cuatro jugadores se registran, cada uno en su navegador, y confirman con el link del mail (sin `RESEND_API_KEY` el back lo escribe en `e2e/salida/back.log`); a otros cuatro los anota la tienda. Después presentes y empezar, tres rondas suizas con vidas y reportes desde "Mi mesa" mientras el público las ve en vivo, el juez corrige un resultado y carga los de las mesas sin cuenta, un drop, semifinal, final, terminar, y el campeón en la página de la fecha y en la tabla general.
+
+Necesita Docker. Puertos: base 55432, back 8082, front 5174.
+
+```powershell
+cd e2e; npm ci; npx playwright install chromium
+npm test            # corre la prueba (compila el back; con $env:E2E_SIN_BUILD=1 usa el jar que ya está)
+npm run ui          # modo visual: paso a paso, con la pantalla de cada momento
+npm run reporte     # el reporte de la última corrida, con la traza
+```
+
+En GitHub corre en cada push (workflow `E2E`) y deja el reporte, la traza y el log del back como artefacto.
+
 ## Requerimientos funcionales
 
 - **RF-05 – Cierre de fecha.** Cuando la fecha termina, sus resultados quedan como definitivos. Si con eso se completan las 3 fechas de la semana, la semana se cierra y se aplica el descarte.

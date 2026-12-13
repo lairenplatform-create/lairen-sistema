@@ -28,7 +28,7 @@ public class CorsConfig {
 
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedOrigins(origenes);
-        cors.setAllowedMethods(List.of("GET", "POST", "DELETE", "OPTIONS"));
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cors.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE));
         cors.setExposedHeaders(List.of(HttpHeaders.LOCATION, HttpHeaders.RETRY_AFTER));
         cors.setAllowCredentials(false); // el token va en el header, no en cookies

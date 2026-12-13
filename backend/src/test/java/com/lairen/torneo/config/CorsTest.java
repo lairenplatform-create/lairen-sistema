@@ -34,7 +34,20 @@ class CorsTest {
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization,content-type"))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "https://torneo-lairen.vercel.app"))
-                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS, "GET,POST,DELETE,OPTIONS"));
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS, "GET,POST,PUT,PATCH,DELETE,OPTIONS"));
+    }
+
+    /** El panel usa PUT (drops, rondas, resultados) y PATCH (editar la fecha): el navegador los pide con preflight. */
+    @Test
+    void elFrontPuedeUsarPutYPatch() throws Exception {
+        for (String metodo : new String[] {"PUT", "PATCH"}) {
+            mvc.perform(options("/api/tienda/fechas/1")
+                            .header(HttpHeaders.ORIGIN, "https://torneo-lairen.vercel.app")
+                            .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, metodo)
+                            .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization,content-type"))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "https://torneo-lairen.vercel.app"));
+        }
     }
 
     @Test
