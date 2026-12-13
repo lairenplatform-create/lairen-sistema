@@ -49,6 +49,7 @@ const back = spawn('java', ['-jar', join(backend, 'target', jar)], {
     // persona: sin esto se corta con 429 (el límite real se prueba en LimiteLoginTest)
     SEGURIDAD_LIMITES_APIPORIP_CANTIDAD: '100000',
     SEGURIDAD_LIMITES_VIVOPORIP_CANTIDAD: '100000',
+    SEGURIDAD_LIMITES_APIPORUSUARIO_CANTIDAD: '100000',
   },
 })
 const cortar = () => back.kill()

@@ -11,7 +11,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.web.filter.CorsFilter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 
 /**
  * Reglas de acceso (RNF-05):
@@ -23,14 +23,14 @@ import org.springframework.web.filter.CorsFilter;
  *   cerrado hasta que se lo agregue acá;
  * - health y Swagger son públicos (Swagger solo existe si SWAGGER_HABILITADO=true);
  * - cualquier otra cosa se rechaza.
- * Además, cada IP tiene un límite de pedidos a /api/** (FiltroLimiteApi).
+ * Además, cada cuenta (o cada IP, sin sesión) tiene un límite de pedidos a /api/** (FiltroLimiteApi).
  * Sin sesión ni cookies, así que no hace falta protección CSRF.
  */
 @Configuration
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain filtros(HttpSecurity http, LimitesProperties limites) throws Exception {
+    SecurityFilterChain filtros(HttpSecurity http, LimitesProperties limites, IpCliente ip) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
@@ -55,7 +55,7 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().denyAll())
-                .addFilterAfter(new FiltroLimiteApi(limites.apiPorIp(), limites.vivoPorIp()), CorsFilter.class)
+                .addFilterAfter(new FiltroLimiteApi(ip, limites), BearerTokenAuthenticationFilter.class)
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint(RespuestasSeguridad.noAutenticado())
                         .accessDeniedHandler(RespuestasSeguridad.sinPermiso()))

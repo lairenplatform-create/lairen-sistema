@@ -36,13 +36,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class CuentaController {
 
     private final CuentaService cuentas;
+    private final IpCliente ip;
 
     @Operation(summary = "Crear una cuenta",
             description = "Queda sin confirmar: le llega un mail con un link (vence en 24 h). No puede entrar hasta confirmarla.")
     @PostMapping("/registro")
     public ResponseEntity<RegistroResponse> registrar(@Valid @RequestBody RegistroRequest pedido, HttpServletRequest request) {
         String email = cuentas.registrar(pedido.nombre(), pedido.username(), pedido.email(), pedido.password(),
-                IpCliente.de(request));
+                ip.de(request));
         return ResponseEntity.status(HttpStatus.CREATED).body(new RegistroResponse(email));
     }
 
@@ -57,7 +58,7 @@ public class CuentaController {
             description = "Responde 202 siempre, tenga o no cuenta ese email.")
     @PostMapping("/reenviar-confirmacion")
     public ResponseEntity<Void> reenviar(@Valid @RequestBody EmailRequest pedido, HttpServletRequest request) {
-        cuentas.reenviarConfirmacion(pedido.email(), IpCliente.de(request));
+        cuentas.reenviarConfirmacion(pedido.email(), ip.de(request));
         return ResponseEntity.accepted().build();
     }
 
@@ -66,7 +67,7 @@ public class CuentaController {
                     + "Responde 202 siempre, tenga o no cuenta ese email.")
     @PostMapping("/olvide-clave")
     public ResponseEntity<Void> olvide(@Valid @RequestBody EmailRequest pedido, HttpServletRequest request) {
-        cuentas.olvideClave(pedido.email(), IpCliente.de(request));
+        cuentas.olvideClave(pedido.email(), ip.de(request));
         return ResponseEntity.accepted().build();
     }
 

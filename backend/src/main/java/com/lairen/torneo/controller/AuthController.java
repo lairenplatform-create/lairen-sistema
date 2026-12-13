@@ -33,6 +33,7 @@ public class AuthController {
 
     private final AuthService auth;
     private final GoogleService google;
+    private final IpCliente ip;
 
     @Operation(summary = "Login (admin, tienda, juez o jugador)",
             description = "Con el nombre de usuario o el email. Devuelve un JWT y el rol: un admin usa /api/admin/**; "
@@ -42,7 +43,7 @@ public class AuthController {
                     + "429 si hubo demasiados intentos (desde esa IP o contra ese usuario).")
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest pedido, HttpServletRequest request) {
-        Token token = auth.login(pedido.username(), pedido.password(), IpCliente.de(request));
+        Token token = auth.login(pedido.username(), pedido.password(), ip.de(request));
         return LoginResponse.de(token);
     }
 

@@ -6,32 +6,42 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Límite de pedidos a /api/** por IP (seguridad.limites.api-por-ip), para que nadie sature el back
- * pidiendo tablas en loop. El límite es holgado: muchos jugadores mirando la fecha en vivo desde el
- * wifi de la tienda comparten la IP, y cada uno hace unos pocos pedidos por minuto.
+ * Límite de pedidos a /api/** para que nadie sature el back pidiendo en loop.
  *
- * Va dentro de la cadena de Spring Security, después de CORS: así el 429 llega al front con los headers
- * de CORS y el front puede mostrar el mensaje (si no, lo vería como "sin conexión").
+ * Con sesión (jugador, juez, tienda, admin) se cuenta por cuenta (api-por-usuario): en una tienda todos
+ * comparten la IP del wifi, y así el juez y los jugadores no quedan cortados porque otros navegan mucho
+ * cuando se publica una ronda. Sin sesión se cuenta por IP: api-por-ip, salvo las vidas en vivo, que
+ * cada celular pide cada 3 segundos y tienen su propio límite (vivo-por-ip).
+ *
+ * Va después de leer el token (para saber de quién es) y después de CORS: así el 429 llega al front con
+ * los headers de CORS y el front puede mostrar el mensaje (si no, lo vería como "sin conexión").
  */
 class FiltroLimiteApi extends OncePerRequestFilter {
 
-    /** La mesa en vivo y la vista de vidas: cada celular pregunta cada 3 segundos (límite aparte, más alto). */
-    private static final java.util.regex.Pattern VIVO =
-            java.util.regex.Pattern.compile("^/api/(fechas/[0-9]+/vivo|cuenta/mesa(/.*)?)$");
+    /** Las vidas en vivo de una fecha (pública, cada 3 segundos). */
+    private static final java.util.regex.Pattern VIVO = java.util.regex.Pattern.compile("^/api/fechas/[0-9]+/vivo$");
 
-    private final LimitadorPorClave limitador;
-    private final long segundos;
-    private final LimitadorPorClave limitadorVivo;
-    private final long segundosVivo;
+    private final IpCliente ip;
+    private final Limitador porUsuario;
+    private final Limitador porIp;
+    private final Limitador vivoPorIp;
 
-    FiltroLimiteApi(LimitesProperties.Limite limite, LimitesProperties.Limite vivo) {
-        this.limitador = limite.limitador();
-        this.segundos = Math.max(1, limite.ventana().toSeconds());
-        this.limitadorVivo = vivo.limitador();
-        this.segundosVivo = Math.max(1, vivo.ventana().toSeconds());
+    private record Limitador(LimitadorPorClave contador, long segundos) {
+        Limitador(LimitesProperties.Limite limite) {
+            this(limite.limitador(), Math.max(1, limite.ventana().toSeconds()));
+        }
+    }
+
+    FiltroLimiteApi(IpCliente ip, LimitesProperties limites) {
+        this.ip = ip;
+        this.porUsuario = new Limitador(limites.apiPorUsuario());
+        this.porIp = new Limitador(limites.apiPorIp());
+        this.vivoPorIp = new Limitador(limites.vivoPorIp());
     }
 
     @Override
@@ -42,11 +52,21 @@ class FiltroLimiteApi extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        boolean vivo = VIVO.matcher(request.getRequestURI()).matches();
-        if ((vivo ? limitadorVivo : limitador).consumir(IpCliente.de(request))) {
+        Long usuario = SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken jwt
+                ? TokenService.usuarioId(jwt.getToken()) : null;
+        Limitador limite;
+        String clave;
+        if (usuario != null) {
+            limite = porUsuario;
+            clave = "u" + usuario;
+        } else {
+            limite = VIVO.matcher(request.getRequestURI()).matches() ? vivoPorIp : porIp;
+            clave = ip.de(request);
+        }
+        if (limite.contador().consumir(clave)) {
             chain.doFilter(request, response);
             return;
         }
-        RespuestasSeguridad.demasiadosPedidos(request, response, vivo ? segundosVivo : segundos);
+        RespuestasSeguridad.demasiadosPedidos(request, response, limite.segundos());
     }
 }

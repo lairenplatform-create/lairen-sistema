@@ -67,6 +67,9 @@ seguridad:
   jwt:
     secreto: ${JWT_SECRET:}                # obligatorio, mínimo 32 caracteres: sin él la app no arranca
     duracion: ${JWT_DURACION:30d}          # después hay que volver a entrar; "Salir" o cambiar la clave la cortan antes
+  # Cuántos proxies de confianza hay delante de la app (Render: 1). La IP real del cliente es la que agregó
+  # el primero de ellos al final de X-Forwarded-For; con 0 se ignora el header (ver IpCliente).
+  proxies-confiables: ${PROXIES_CONFIABLES:1}
   # Contra la fuerza bruta y el abuso (ver AuthService y FiltroLimiteApi). Se cuentan por ventanas fijas.
   limites:
     login-por-ip:          # intentos de login desde una misma IP
@@ -78,7 +81,10 @@ seguridad:
     login-global:          # fusible: intentos de login entre todos
       cantidad: 100
       ventana: 1m
-    api-por-ip:            # pedidos a /api/** desde una misma IP (holgado: el wifi de una tienda la comparte)
+    api-por-ip:            # pedidos a /api/** sin sesión desde una misma IP (holgado: el wifi de una tienda la comparte)
+      cantidad: 1000
+      ventana: 1m
+    api-por-usuario:       # pedidos a /api/** de una misma cuenta, con sesión (no importa desde qué IP)
       cantidad: 300
       ventana: 1m
     mails-por-ip:          # registros, reenvíos y "olvidé mi contraseña" desde una misma IP (holgado: el wifi de la tienda)
@@ -87,7 +93,7 @@ seguridad:
     mails-por-email:       # mails de cuenta a un mismo email
       cantidad: 5
       ventana: 1h
-    vivo-por-ip:           # la mesa en vivo y las vidas (cada celular pregunta cada 3 s; el wifi de la tienda comparte la IP)
+    vivo-por-ip:           # las vidas en vivo sin sesión (cada celular pregunta cada 3 s; el wifi de la tienda comparte la IP)
       cantidad: 3000
       ventana: 1m
   # Admins creados (o con la contraseña actualizada) en cada arranque. Si faltan variables, se saltean.

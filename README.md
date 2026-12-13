@@ -363,7 +363,9 @@ Las semanas se identifican por su **número** (el que ve el admin), no por id.
 
 **Sesiones.** El token dura 30 días (`JWT_DURACION`) y el front lo guarda en `localStorage`, y en cada pedido se verifica contra la base: deja de valer si se hace "Salir", si se le cambia la contraseña al usuario (o al admin en sus variables), si se lo borra o desactiva, si deja de ser el juez activo, o si un admin sale de las variables de entorno. En esos casos el pedido da 401 y el front vuelve al login.
 
-**Límites.** Login: 10 intentos por minuto por IP, 10 fallos cada 15 minutos por usuario (desde cualquier IP) y 100 por minuto en total. Resto de la API: 300 pedidos por minuto por IP, salvo la mesa en vivo (`/api/cuenta/mesa/**` y `/api/fechas/{id}/vivo`, que cada celular pide cada 3 segundos): 3000 por minuto por IP. Pasado el límite, 429 con `Retry-After`. Se configuran en `seguridad.limites` de `application.yml`.
+**Límites.** Login: 10 intentos por minuto por IP, 10 fallos cada 15 minutos por usuario (desde cualquier IP) y 100 por minuto en total. Resto de la API: con sesión, 300 pedidos por minuto por cuenta (desde cualquier IP), así en el wifi de una tienda el juez y los jugadores no quedan cortados porque otros navegan mucho al publicarse una ronda; sin sesión, 1000 por minuto por IP, salvo las vidas en vivo (`/api/fechas/{id}/vivo`, que cada celular pide cada 3 segundos): 3000 por minuto por IP. Pasado el límite, 429 con `Retry-After`. Se configuran en `seguridad.limites` de `application.yml`.
+
+**IP del cliente.** Detrás del proxy de Render la IP viene en `X-Forwarded-For`, que el cliente también puede escribir. Se toma la que agregó el proxy, contando desde el final (`PROXIES_CONFIABLES`, 1 por defecto), y lo que el cliente inventó adelante se ignora. Cuando cambia la cantidad de entradas del header, el back lo escribe en el log (sin las IPs), para verificar cuántos proxies hay.
 
 ### Cuenta de jugador
 
@@ -515,6 +517,7 @@ En el `<head>` del HTML exportado, Stitch suele incluir la configuración de Tai
 | `ADMIN2_USER` / `ADMIN2_PASS` | Segundo admin (opcional: si faltan las variables, se saltea) |
 | `FRONT_URL` | Dominio(s) del front permitidos por CORS, separados por coma (por ejemplo `https://torneo-lairen.vercel.app`). Por defecto `http://localhost:5173` (Vite en desarrollo) |
 | `JWT_DURACION` | Cuánto dura una sesión (opcional, por defecto `30d`) |
+| `PROXIES_CONFIABLES` | Cuántos proxies de confianza hay delante de la app, para sacar la IP real de `X-Forwarded-For` (opcional, por defecto `1`, el de Render; `0` sin proxy) |
 | `RESEND_API_KEY` | Clave de Resend para mandar los mails de la cuenta del jugador. Sin ella, los mails se escriben en el log |
 | `GOOGLE_CLIENT_ID` | ID de cliente OAuth de Google para "Entrar con Google" (opcional: sin él, `/api/auth/google` responde 503 y el front no muestra el botón) |
 | `MAIL_REMITENTE` | Remitente de los mails (opcional, por defecto `Torneo Entretienda <onboarding@resend.dev>`; con dominio propio, por ejemplo `torneo@dominio`) |

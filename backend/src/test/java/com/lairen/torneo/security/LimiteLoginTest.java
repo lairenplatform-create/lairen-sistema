@@ -5,12 +5,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import com.lairen.torneo.TestcontainersConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
@@ -32,7 +34,9 @@ import org.springframework.test.web.servlet.ResultActions;
         "seguridad.limites.fallos-por-usuario.ventana=1h",
         "seguridad.limites.login-global.cantidad=1000",
         "seguridad.limites.api-por-ip.cantidad=5",
-        "seguridad.limites.api-por-ip.ventana=1h"
+        "seguridad.limites.api-por-ip.ventana=1h",
+        "seguridad.limites.api-por-usuario.cantidad=5",
+        "seguridad.limites.api-por-usuario.ventana=1h"
 })
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -88,5 +92,35 @@ class LimiteLoginTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().exists("Retry-After"));
         mvc.perform(get("/api/tiendas").header("X-Forwarded-For", "10.3.0.2")).andExpect(status().isOk());
+    }
+
+    @Test
+    void unXForwardedForInventadoNoSirveParaSaltearElLimite() throws Exception {
+        // el proxy agrega la IP real al final; lo que escribe el cliente adelante se ignora
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(get("/api/tiendas").header("X-Forwarded-For", "6.6.6." + i + ", 10.5.0.1")).andExpect(status().isOk());
+        }
+        mvc.perform(get("/api/tiendas").header("X-Forwarded-For", "7.7.7.7, 10.5.0.1")).andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void conSesionSeCuentaPorCuentaYNoLaCortaElWifiCompartido() throws Exception {
+        String token = JsonPath.read(intento("10.6.0.1", "admin", "clave-del-admin-123").andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.token");
+
+        // los anónimos del mismo wifi agotan el límite de la IP...
+        for (int i = 0; i < 4; i++) {
+            mvc.perform(get("/api/tiendas").header("X-Forwarded-For", "10.6.0.1")).andExpect(status().isOk());
+        }
+        mvc.perform(get("/api/tiendas").header("X-Forwarded-For", "10.6.0.1")).andExpect(status().isTooManyRequests());
+        // ...pero el que tiene sesión cuenta aparte, con su propio límite, desde donde sea
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(get("/api/tiendas").header("X-Forwarded-For", "10.6.0." + (i % 2 + 1))
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)).andExpect(status().isOk());
+        }
+        mvc.perform(get("/api/tiendas").header("X-Forwarded-For", "10.6.0.9")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"));
     }
 }
