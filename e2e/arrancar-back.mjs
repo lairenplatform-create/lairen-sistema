@@ -20,8 +20,8 @@ execSync('docker compose up --detach --wait', { cwd: aca, stdio: 'inherit' })
 if (process.env.E2E_SIN_BUILD !== '1') {
   execSync(`${mvnw} -q -B package -DskipTests`, { cwd: backend, stdio: 'inherit' })
 }
-const jar = 'torneo.jar' // <finalName> del pom
-if (!existsSync(join(backend, 'target', jar))) throw new Error('No encontré backend/target/torneo.jar')
+const jar = 'lairen-sistema.jar' // <finalName> del pom
+if (!existsSync(join(backend, 'target', jar))) throw new Error('No encontré backend/target/lairen-sistema.jar')
 
 mkdirSync(join(aca, 'salida'), { recursive: true })
 rmSync(join(aca, 'salida', 'back.log'), { force: true })

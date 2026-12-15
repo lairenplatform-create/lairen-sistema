@@ -1,4 +1,4 @@
-# Torneo Entretienda Lairen
+# Lairen Sistema
 
 Plataforma web pública para seguir el torneo de **Lairen: La Historia** que se juega entre tres tiendas: **Magic Dealers**, **Antigua** y **Card Citadel**. Cada tienda crea y corre sus fechas en la plataforma: inscripción por link, rondas suizas, resultados y standing. Con eso se arman la tabla general, las tablas de cada tienda y las estadísticas de cada jugador.
 
@@ -460,9 +460,9 @@ En todas las pantallas públicas hay un header con buscador, una barra inferior 
   - **Probar la imagen en local:**
     ```bash
     cd backend
-    docker build -t torneo-backend .
+    docker build -t lairen-sistema-backend .
     docker run -p 8080:8080 -e SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:<puerto>/torneo \
-      -e SPRING_DATASOURCE_USERNAME=torneo -e SPRING_DATASOURCE_PASSWORD=torneo -e JWT_SECRET=<32+ caracteres> torneo-backend
+      -e SPRING_DATASOURCE_USERNAME=torneo -e SPRING_DATASOURCE_PASSWORD=torneo -e JWT_SECRET=<32+ caracteres> lairen-sistema-backend
     ```
 - **CI:** [GitHub Actions](.github/workflows/backend.yml) corre `./mvnw verify` (con Testcontainers) y construye la imagen en cada push y PR que toque `backend/`. No publica la imagen: Render la construye desde el repo.
 - **Front:** importar el repo en Vercel (raíz `frontend/`) y cargar `VITE_API_URL`. [`frontend/vercel.json`](frontend/vercel.json) agrega los headers de seguridad (CSP, `X-Frame-Options`, etc.). **Si cambia la URL del back, hay que actualizarla también en el `connect-src` de la CSP**: si no, el navegador bloquea los pedidos a la API.

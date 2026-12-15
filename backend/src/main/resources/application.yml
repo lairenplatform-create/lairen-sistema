@@ -1,6 +1,6 @@
 spring:
   application:
-    name: torneo
+    name: lairen-sistema
   config:
     # Secretos locales (JWT_SECRET, admins, etc.) en backend/.env, que no se sube al repo.
     # En producción no existe el archivo y las variables llegan por el entorno de Render.

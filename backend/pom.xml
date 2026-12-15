@@ -9,10 +9,10 @@
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.lairen</groupId>
-	<artifactId>torneo</artifactId>
+	<artifactId>lairen-sistema</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>torneo</name>
-	<description>API del Torneo Entretienda Lairen</description>
+	<name>lairen-sistema</name>
+	<description>API de Lairen Sistema</description>
 	<properties>
 		<java.version>25</java.version>
 		<springdoc.version>3.2.1</springdoc.version>
@@ -117,8 +117,8 @@
 	</dependencies>
 
 	<build>
-		<!-- target/torneo.jar, sin la versión: así el Dockerfile no depende de ella -->
-		<finalName>torneo</finalName>
+		<!-- target/lairen-sistema.jar, sin la versión: así el Dockerfile no depende de ella -->
+		<finalName>lairen-sistema</finalName>
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>

@@ -3,8 +3,8 @@
 # =============================================================================
 # Imagen del backend para Render (Web Service con Docker, raíz "backend/").
 #
-#   docker build -t torneo-backend .
-#   docker run -p 8080:8080 -e SPRING_DATASOURCE_URL=... -e JWT_SECRET=... torneo-backend
+#   docker build -t lairen-sistema-backend .
+#   docker run -p 8080:8080 -e SPRING_DATASOURCE_URL=... -e JWT_SECRET=... lairen-sistema-backend
 #
 # Etapas:
 #   1. build:   compila con Maven (sin tests: el CI ya los corre) y separa el jar en capas.
@@ -24,7 +24,7 @@ RUN chmod +x mvnw && ./mvnw -B -q dependency:go-offline
 
 COPY src/ src/
 RUN ./mvnw -B -q -DskipTests package \
- && java -Djarmode=tools -jar target/torneo.jar extract --destination /app
+ && java -Djarmode=tools -jar target/lairen-sistema.jar extract --destination /app
 
 # -------------------------------------------------------------------- runtime
 FROM eclipse-temurin:25-jre
@@ -52,7 +52,7 @@ RUN java -XX:+UseSerialGC -Xmx300m -XX:AOTCacheOutput=app.aot \
     -Dspring.jpa.properties.hibernate.boot.allow_jdbc_metadata_access=false \
     -Dseguridad.jwt.secreto=solo-para-entrenar-la-cache-aot-no-es-real \
     -Dtorneo.sync.habilitada=false \
-    -jar torneo.jar \
+    -jar lairen-sistema.jar \
  && test -s app.aot   # si la caché no se generó, que falle el build (no en silencio)
 
 # Java usa hasta el 70 % de la memoria del contenedor (unos 360 MB en los 512 MB de Render free).
@@ -61,4 +61,4 @@ ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70"
 EXPOSE 8080
 # -Xms64m: en contenedores chicos el heap inicial arranca en 8 MB y ahí la caché AOT no entra
 # (la JVM no arranca). Con 64 MB iniciales sí; probado con 512 MB, 1 GB y 2 GB.
-ENTRYPOINT ["java", "-XX:+UseSerialGC", "-Xms64m", "-XX:AOTCache=app.aot", "-jar", "torneo.jar"]
+ENTRYPOINT ["java", "-XX:+UseSerialGC", "-Xms64m", "-XX:AOTCache=app.aot", "-jar", "lairen-sistema.jar"]

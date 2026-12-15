@@ -1,6 +1,6 @@
 # Postgres solo para la prueba E2E: aparte de la base de desarrollo, en memoria (tmpfs), y se
 # recrea vacío en cada corrida (ver arrancar-back.mjs).
-name: torneo-e2e
+name: lairen-sistema-e2e
 
 services:
   postgres:
