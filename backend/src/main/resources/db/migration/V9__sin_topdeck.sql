@@ -1,16 +1,8 @@
 -- =====================================================================
 -- V9: el torneo deja de depender de TopDeck (S1).
--- Se arranca de cero: se borran todas las fechas cargadas desde TopDeck, con sus resultados,
--- partidos y premios, las semanas y los jugadores. Quedan las tiendas y los usuarios.
--- (Decidido con el usuario: no había datos importantes en ninguna base.)
+-- Solo se sacan las columnas de TopDeck. Las fechas, resultados, partidos, premios, semanas
+-- y jugadores que ya están cargados se quedan: el Torneo Entretienda sigue en pie.
 -- =====================================================================
-
-DELETE FROM partido;
-DELETE FROM resultado_fecha;
-DELETE FROM premio_fecha;
-DELETE FROM fecha;
-DELETE FROM semana;
-DELETE FROM jugador;
 
 -- Fecha: el TID del torneo en TopDeck y la hora de la última sincronización
 ALTER TABLE fecha DROP CONSTRAINT ck_fecha_tid_no_jugada;
