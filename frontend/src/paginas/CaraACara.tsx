@@ -1,4 +1,4 @@
-// Pantalla 6, cara a cara: design/stitch/cara_a_cara_comparador_de_jugadores.
+// Cara a cara entre dos jugadores.
 // Marcador de victorias y empates entre los dos, comparación general y el historial de sus partidos.
 // Cada partido es a un juego: sin marcador de games. Sin foto, arquetipo, DCI ni racha (el back no los tiene),
 // y sin botón para dar vuelta los lados.

@@ -1,5 +1,4 @@
 // Fechas del panel: la lista con ver, premios y borrar.
-// design/stitch/panel_de_administraci_n ("Fechas registradas").
 // La usan el admin (todas las tiendas) y cada tienda (solo las suyas, con la tienda fija).
 // El alta y la gestión de una fecha (inscripción, rondas, resultados) llegan en S5 a S7.
 

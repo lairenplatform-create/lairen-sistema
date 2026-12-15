@@ -5,7 +5,7 @@ export const TEMPORADA = 'Temporada I'
 interface Seccion {
   ruta: string
   etiqueta: string
-  /** Ícono de la barra inferior mobile (design/stitch/*_mobile). */
+  /** Ícono de la barra inferior mobile. */
   icono: string
   enVivo?: boolean
   /** Solo en la barra inferior: en desktop el header ya tiene el campo "Buscar jugador". */

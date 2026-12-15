@@ -1,4 +1,4 @@
-// Footer: design/stitch/inicio_tabla_general.
+// Footer.
 
 import { Link } from 'react-router'
 import { useTiendas } from '../api/consultas'

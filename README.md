@@ -18,7 +18,7 @@ Plataforma web pública para seguir el torneo de **Lairen: La Historia** que se 
 - [Requerimientos no funcionales](#requerimientos-no-funcionales)
 - [API propia](#api-propia)
 - [Librerías clave del back](#librerías-clave-del-back)
-- [Diseño (Stitch + Tailwind)](#diseño-stitch--tailwind)
+- [Diseño](#diseño)
 - [Variables de entorno](#variables-de-entorno)
 - [Deploy](#deploy)
 - [Plan de desarrollo](#plan-de-desarrollo)
@@ -44,7 +44,7 @@ Monorepo:
 ```
 backend/    API en Spring Boot
 frontend/   App en React + Vite + TypeScript + Tailwind
-design/     Exports de Stitch (una carpeta por pantalla, con code.html y screen.png) y DESIGN.md
+design/     DESIGN.md: colores, fuentes y estilo
 ```
 
 ### Correr el backend en local
@@ -393,9 +393,9 @@ Todos los errores usan el formato estándar **ProblemDetail** (RFC 9457, `applic
 
 ---
 
-## Diseño (Stitch + Tailwind)
+## Diseño
 
-Los mockups se hacen en Google Stitch. Stitch exporta cada pantalla como HTML + Tailwind CSS, que se usa como referencia visual para armar los componentes de React. No se copia tal cual al proyecto.
+La guía de colores, fuentes y estilo está en `design/DESIGN.md` y su tema de Tailwind en `frontend/src/index.css`.
 
 ### Estilo
 
@@ -417,28 +417,6 @@ Tema medieval minimalista:
 7. Panel admin
 
 En todas las pantallas públicas hay un header con buscador, una barra inferior (Inicio, En vivo, Fechas, Buscar) y el footer.
-
-### Exportar desde Stitch
-
-1. En el canvas de Stitch, seleccionar una pantalla y tocar el ícono de código (`< >`).
-2. Descargar o copiar el HTML.
-3. Guardarlo en `design/stitch/` con un nombre claro, por ejemplo `01-inicio.html` o `05-perfil.html`. Repetir con cada pantalla.
-4. Guardar también una captura de cada pantalla en `design/stitch/` (`01-inicio.png`, etc.).
-5. Si Stitch ofrece el `DESIGN.md`, guardarlo en `design/DESIGN.md`.
-
-> El export en zip a veces trae solo el `DESIGN.md` y una captura, sin el HTML. Si pasa, usar el ícono de código de cada pantalla.
-
-### Pasar el tema a Tailwind
-
-En el `<head>` del HTML exportado, Stitch suele incluir la configuración de Tailwind (`tailwind.config = { ... }`) con los colores, las fuentes y los bordes del diseño.
-
-- Copiar esos valores al tema del proyecto. Con Tailwind v4 van en `src/index.css`, dentro de `@theme`. Por ejemplo: `--color-fuego`, `--color-dorado`, `--color-dealers`, `--color-antigua` y `--color-citadel`.
-- Las fuentes del `<link>` de Google Fonts van en `index.html`.
-- No usar el CDN de Tailwind que trae el HTML exportado: el proyecto instala Tailwind con su plugin de Vite.
-
-### Instrucción para Claude Code
-
-> Usá los archivos de `design/stitch/` como referencia visual. Extraé el tema de Tailwind (colores, fuentes, bordes) al `@theme` de `src/index.css` y armá componentes de React reutilizables (`Header`, `Buscador`, `BarraInferior`, `TablaRanking`, `TarjetaEnVivo`, `Footer`). No copies el HTML tal cual.
 
 ---
 
@@ -519,7 +497,7 @@ En el `<head>` del HTML exportado, Stitch suele incluir la configuración de Tai
 3. **Reglas:** tabla por tienda, tabla general con descarte semanal y desempates. Con tests unitarios usando el ejemplo de este README.
 4. **Seguridad:** admins, login y JWT.
 5. **Endpoints públicos:** tablas, fechas, jugadores y cara a cara.
-6. **Front:** React + Vite + Tailwind. Tema extraído de los exports de Stitch (`design/stitch/`): tablas, fecha en vivo, buscador, perfil de jugador, cara a cara, panel admin y footer.
+6. **Front:** React + Vite + Tailwind. Tablas, fecha en vivo, buscador, perfil de jugador, cara a cara, panel admin y footer.
 7. **Deploy y CI:** Docker, Render, Vercel y GitHub Actions corriendo los tests en cada push.
 8. **Sin TopDeck (S1 a S8):** S1 sacar TopDeck, S2 usuarios y jueces, S3 cuentas de jugador, S4 login con Google, S5 fechas de la tienda e inscripción, S6 motor suizo, S7 resultados y standing, S8 prueba completa.
 

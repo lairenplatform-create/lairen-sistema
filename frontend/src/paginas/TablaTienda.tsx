@@ -1,5 +1,4 @@
-// Pantalla 2, tabla de tienda: design/stitch/tabla_de_tienda_antigua (desktop) y _mobile, con el color y el
-// logo de cada tienda. En lugar del "Ecosistema" y el "Duelo estelar" (el back no tiene esos datos) va el
+// Tabla de tienda, con el color y el logo de cada tienda. En lugar del "Ecosistema" y el "Duelo estelar" (el back no tiene esos datos) va el
 // historial de fechas de la tienda. Sin puntos brutos, récord ni estatus: las tablas no los traen.
 // Sin pestañas: para cambiar de tienda se usa el menú "Tiendas" del header o de la barra inferior.
 

@@ -1,4 +1,4 @@
-// Pestañas General / tiendas: design/stitch/inicio_tabla_general (Filter Tabs / Faction Switchers).
+// Pestañas General / tiendas.
 // Siempre en una sola línea, sin desplazamiento: en mobile van en 4 columnas iguales y las tiendas
 // usan su nombre corto (Dealers, Citadel).
 

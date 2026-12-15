@@ -1,4 +1,4 @@
-// Pantalla 3, En vivo: design/stitch/torneo_en_vivo (desktop) y torneo_en_vivo_mobile.
+// En vivo.
 // La fecha en curso con su standing y sus mesas, que se actualizan solos cada minuto.
 // Sin la columna "Duelo en vivo / Sede / Otras mesas relevantes", y sin games ni BO3: cada mesa es a un partido.
 // Solo aparece la tienda que está jugando (no las otras de la semana).

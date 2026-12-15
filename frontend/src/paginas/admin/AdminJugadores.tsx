@@ -1,5 +1,4 @@
 // Admin → Jugadores: unir dos registros que son la misma persona y separar las cuentas unidas.
-// design/stitch/panel_de_administraci_n ("Mantenimiento de censo: unir jugadores duplicados").
 // Unir no borra nada: la cuenta unida pasa a contarse como el principal y se puede separar.
 
 import { useState } from 'react'

@@ -1,4 +1,4 @@
-// Barra inferior mobile: design/stitch/*_mobile (íconos + etiqueta, ítem activo en Forge Fire).
+// Barra inferior mobile: íconos + etiqueta, ítem activo en Forge Fire.
 // "Tiendas" va a la derecha de "Inicio" y abre el menú de tiendas hacia arriba.
 
 import { Fragment } from 'react'

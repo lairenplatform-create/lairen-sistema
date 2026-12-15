@@ -1,4 +1,4 @@
-// Balance territorial por tienda: design/stitch/inicio_tabla_general (Heraldic Faction Scoreboards) y mobile.
+// Balance territorial por tienda.
 // Se arma con las tablas de cada tienda: puntos repartidos en su tabla, jugadores que pasaron y fechas jugadas.
 
 import { Link } from 'react-router'

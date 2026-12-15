@@ -1,4 +1,4 @@
-// Standing de una fecha: design/stitch/torneo_en_vivo (Standing provisorio) y mobile.
+// Standing de una fecha.
 // Sin mazo ni tienda del jugador (el back no los tiene). La columna "Mesa / rival" es de la ronda actual.
 
 import { Link } from 'react-router'

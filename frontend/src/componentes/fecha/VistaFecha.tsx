@@ -1,5 +1,5 @@
 // Standing y mesas de una fecha. En desktop van uno al lado del otro; en mobile, con las pestañas
-// "Standing" / "Mesas" de design/stitch/torneo_en_vivo_mobile. Se usa en En vivo y en el detalle de fecha.
+// "Standing" / "Mesas". Se usa en En vivo y en el detalle de fecha.
 
 import { useState } from 'react'
 import type { FechaDetalle } from '../../api/tipos'

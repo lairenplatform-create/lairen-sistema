@@ -1,5 +1,4 @@
-// Podio de los 3 primeros: design/stitch/inicio_tabla_general (Top 3 Podium Cards) y la versión mobile
-// (Cresta de Campeones), con las medallas de DESIGN.md (Rank Shields: oro, plata y bronce): franja, insignia
+// Podio de los 3 primeros, con las medallas de DESIGN.md (Rank Shields: oro, plata y bronce): franja, insignia
 // y puntos en el metal de cada puesto. En lugar del mazo y el récord (el back no los tiene) van las fechas jugadas.
 
 import { Link } from 'react-router'

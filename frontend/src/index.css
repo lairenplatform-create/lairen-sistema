@@ -1,9 +1,8 @@
 @import "tailwindcss";
 
 /*
- * Tema "Obsidian & Embers" (design/DESIGN.md), extraído del tailwind.config de los exports de Stitch
- * (code.html de cada carpeta de design/stitch). Los nombres son los mismos que usa Stitch, así las clases de cada
- * pantalla (bg-surface-container-low, font-headline-sm text-headline-sm, px-margin-lg...) se pasan tal cual.
+ * Tema "Obsidian & Embers" (design/DESIGN.md). Los nombres de los tokens (bg-surface-container-low,
+ * font-headline-sm text-headline-sm, px-margin-lg...) son los de esa guía.
  */
 @theme {
   /* ------------------------------------------------------------ colores (Material 3 de Stitch) */

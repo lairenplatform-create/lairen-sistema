@@ -1,5 +1,4 @@
-// Marco del panel admin: design/stitch/panel_de_administraci_n (barra lateral + header fino).
-// Las secciones de Stitch (rondas, jueces...) se reemplazan por lo que el back permite hacer.
+// Marco del panel admin: barra lateral + header fino.
 // En mobile la barra lateral pasa a pestañas arriba.
 
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router'

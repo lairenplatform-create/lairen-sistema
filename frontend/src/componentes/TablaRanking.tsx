@@ -1,5 +1,4 @@
-// Tabla de posiciones: design/stitch/inicio_tabla_general (Escalafón Oficial, tabla) y la versión mobile
-// (filas en tarjetas desde el 4°, porque el podio ya muestra el top 3). Sirve para la general y las de tienda.
+// Tabla de posiciones (en mobile, filas en tarjetas desde el 4°, porque el podio ya muestra el top 3). Sirve para la general y las de tienda.
 // Sin la columna "Gremio" ni el récord: el back no los tiene en las tablas.
 
 import { useState } from 'react'

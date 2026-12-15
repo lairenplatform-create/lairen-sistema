@@ -1,4 +1,4 @@
-// Header público. Desktop: design/stitch/inicio_tabla_general (logo, buscador, nav), con el menú "Tiendas"
+// Header público. Desktop: logo, buscador y nav, con el menú "Tiendas"
 // en lugar de las chips de tiendas. Mobile: título centrado, sin lupa (el buscador está en la barra inferior).
 
 import { Fragment, useState, type FormEvent } from 'react'

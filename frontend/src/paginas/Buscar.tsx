@@ -1,4 +1,4 @@
-// Pantalla 4, buscador de jugadores: design/stitch/buscador_de_jugadores (desktop) y _mobile.
+// Buscador de jugadores.
 // Busca mientras se escribe (el texto queda en la URL: /buscar?q=...). Sin arquetipo, récord ni tienda
 // principal (el buscador del back no los trae). En lugar del "Top de la semana" van los ganadores de cada
 // tienda en la semana actual.

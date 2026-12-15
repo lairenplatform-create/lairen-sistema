@@ -1,4 +1,4 @@
-// Pantalla 5, perfil del jugador: design/stitch/perfil_de_jugador_mateo_silva (desktop) y perfil_de_jugador_mobile.
+// Perfil del jugador.
 // Sin foto, arquetipo, ID DCI ni mazos (el back no los tiene). En lugar de la "tienda insignia" va la tienda
 // donde más puntos hizo. Los enfrentamientos son a un partido (sin games).
 

@@ -1,4 +1,4 @@
-// Pantalla 1, Inicio: design/stitch/inicio_tabla_general (desktop) e inicio_tabla_general_mobile.
+// Inicio.
 // Banner en vivo, cabecera con métricas, pestañas General/tiendas, podio, tabla, balance por tienda y reglas.
 
 import { useSearchParams } from 'react-router'

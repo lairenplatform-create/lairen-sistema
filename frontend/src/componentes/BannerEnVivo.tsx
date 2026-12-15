@@ -1,4 +1,4 @@
-// Banner "En vivo": design/stitch/inicio_tabla_general (Live Tournament Marquee Rail) y su versión mobile.
+// Banner "En vivo".
 // Si hay una fecha en curso, la muestra; si no, anuncia la próxima fecha cargada (si hay).
 
 import { Link } from 'react-router'

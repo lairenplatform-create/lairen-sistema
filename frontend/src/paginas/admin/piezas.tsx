@@ -1,5 +1,5 @@
 // Piezas comunes del panel admin: cabecera, tarjetas, avisos de resultado, confirmación y campos.
-// Estilo: design/stitch/panel_de_administraci_n y DESIGN.md (inputs #0a0a0c con borde #27272a, foco dorado).
+// Estilo: DESIGN.md (inputs #0a0a0c con borde #27272a, foco dorado).
 
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { ApiError } from '../../api/cliente'
