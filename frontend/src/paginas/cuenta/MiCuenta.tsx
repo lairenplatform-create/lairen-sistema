@@ -1,4 +1,4 @@
-// Mi cuenta (jugador): sus datos, link a su perfil, cambiar la contraseña y salir.
+// Mi cuenta (jugador): sus datos, las invitaciones a equipos, link a su perfil, cambiar la contraseña y salir.
 
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
@@ -10,6 +10,7 @@ import { useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError } from '../../ui/Estados'
 import { momentoArgentina } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
+import { MisInvitaciones } from './MisInvitaciones'
 import { AvisoOk, BotonCuenta, CampoClave, ErrorFormulario, PantallaCuenta } from './piezas'
 import { problemaClave } from './validar'
 
@@ -31,6 +32,7 @@ function Datos({ bienvenida, claveCambiada }: { bienvenida: boolean; claveCambia
       <SelectorModo />
       {bienvenida && <AvisoOk>¡Listo! Tu cuenta quedó confirmada.</AvisoOk>}
       {claveCambiada && <AvisoOk>Contraseña cambiada. Las otras sesiones se cerraron.</AvisoOk>}
+      <MisInvitaciones />
       {cuenta.isPending ? (
         <Cargando />
       ) : cuenta.isError ? (

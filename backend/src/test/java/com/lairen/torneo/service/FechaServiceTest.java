@@ -12,6 +12,7 @@ import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.ReglaEnum;
 import com.lairen.torneo.repository.FechaRepository;
 import com.lairen.torneo.repository.JugadorRepository;
+import com.lairen.torneo.repository.MiembroTiendaRepository;
 import com.lairen.torneo.repository.PartidoRepository;
 import com.lairen.torneo.repository.ResultadoFechaRepository;
 import com.lairen.torneo.repository.SemanaRepository;
@@ -31,7 +32,7 @@ import org.springframework.context.annotation.Import;
 @Import({
         TestcontainersConfiguration.class, CargaDePrueba.class, FechaService.class,
         TiendaRepository.class, SemanaRepository.class, FechaRepository.class, JugadorRepository.class,
-        ResultadoFechaRepository.class, PartidoRepository.class, UsuarioRepository.class
+        ResultadoFechaRepository.class, PartidoRepository.class, UsuarioRepository.class, MiembroTiendaRepository.class
 })
 class FechaServiceTest {
 

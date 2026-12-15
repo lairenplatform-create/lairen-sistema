@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.lairen.torneo.entity.ReglaEnum;
+import com.lairen.torneo.entity.RolTienda;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -140,9 +141,7 @@ class MesaTest extends PruebaDeIntegracion {
         mesa(ana).andExpect(jsonPath("$.enJuego").value(true)).andExpect(jsonPath("$.reportadoPor").doesNotExist());
 
         // otra tienda no puede
-        pedir(admin, post("/api/admin/usuarios").content("""
-                {"rol":"DUENO","username":"antigua","password":"clave-segura-123","tiendaId":%d}"""
-                .formatted(carga.tienda(ReglaEnum.ANTIGUA)))).andExpect(status().isCreated());
+        carga.cuentaDeEquipo("antigua", "clave-segura-123", carga.tienda(ReglaEnum.ANTIGUA), RolTienda.DUENO);
         pedir(token("antigua", "clave-segura-123"), put(resultado).content("{\"gamesA\":2,\"gamesB\":0}"))
                 .andExpect(status().isForbidden());
     }

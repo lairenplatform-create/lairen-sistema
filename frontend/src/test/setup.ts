@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll } from 'vitest'
 import { cerrarSesion } from '../api/sesion'
+import { reiniciarEquipo } from '../mocks/equipo'
 import { reiniciarInscripciones } from '../mocks/inscripcion'
 import { reiniciarMesa } from '../mocks/mesa'
 import { reiniciarRondas } from '../mocks/rondas'
@@ -14,6 +15,7 @@ afterEach(() => {
   cerrarSesion()
   localStorage.removeItem('torneo.modo') // el último modo elegido
   reiniciarInscripciones()
+  reiniciarEquipo()
   reiniciarRondas()
   reiniciarMesa()
 })

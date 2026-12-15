@@ -4,10 +4,11 @@ import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
 import type {
   Cuenta, EstadisticasTienda, EstadoFecha, Fecha, FechaAdmin, JugadorUnido, LoginRespuesta, Modos, NuevaCuenta,
-  NuevoUsuario, Premio, SesionRespuesta, UsuarioPanel,
+  Premio, SesionRespuesta, UsuarioPanel,
 } from '../api/tipos'
 import { detalleDeFecha, FECHAS, NOMBRES, TABLA_GENERAL, TABLAS_TIENDA, TIENDAS } from './datos'
 import { buscarJugadores, caraACara, existeJugador, partidosDe, perfilDe } from './jugadores'
+import { handlersEquipo } from './equipo'
 import { handlersInscripcion } from './inscripcion'
 import { handlersMesa } from './mesa'
 import { handlersRondas } from './rondas'
@@ -77,6 +78,7 @@ export function crearHandlers(espera = 0) {
     ...handlersInscripcion(espera),
     ...handlersRondas(espera),
     ...handlersMesa(espera),
+    ...handlersEquipo(espera),
     ...handlersAdmin(esperar),
   ]
 }
@@ -314,18 +316,6 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
     http.get(url('/api/admin/usuarios'), async ({ request }) => {
       await esperar()
       return sinToken(request) ?? HttpResponse.json(USUARIOS_DE_EJEMPLO)
-    }),
-    http.post(url('/api/admin/usuarios'), async ({ request }) => {
-      await esperar()
-      const falta = sinToken(request)
-      if (falta) return falta
-      const { rol, username, nombre, tiendaId } = (await request.json()) as NuevoUsuario
-      if (USUARIOS_DE_EJEMPLO.some((u) => u.username === username)) return invalido(`Ya existe un usuario ${username}`)
-      const tienda = TIENDAS.find((t) => t.id === tiendaId)!
-      const nuevo: UsuarioPanel = {
-        id: 50, username, rol, nombre: nombre ?? null, tiendaId, tienda: tienda.nombre, activo: true, deEquipo: true,
-      }
-      return HttpResponse.json(nuevo, { status: 201 })
     }),
     http.post(url('/api/admin/usuarios/:id/clave'), async ({ params, request }) => {
       await esperar()

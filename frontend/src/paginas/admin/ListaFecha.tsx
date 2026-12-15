@@ -9,6 +9,7 @@ import {
   useSacarDeLista, useTodosPresentes,
 } from '../../api/consultas'
 import type { InscripcionTienda, InscripcionesTienda } from '../../api/tipos'
+import { usePuede } from '../../api/useSesion'
 import { useIdParam, useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
 import { EstadoFecha } from '../../ui/EstadoFecha'
@@ -37,6 +38,7 @@ function Contenido({ id, datos }: { id: number; datos: InscripcionesTienda }) {
   const { fecha, abierta } = datos
   const momento = fecha.inicio ? momentoArgentina(fecha.inicio) : null
   const avisarError = (error: unknown) => setResultado({ tipo: 'error', error })
+  const manejaFechas = usePuede('FECHAS')
 
   return (
     <div className="flex flex-col gap-space-lg max-w-4xl">
@@ -57,7 +59,7 @@ function Contenido({ id, datos }: { id: number; datos: InscripcionesTienda }) {
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
 
       {abierta && <CompartirLink id={id} />}
-      {abierta && <EditarFecha id={id} datos={datos} avisar={setResultado} />}
+      {abierta && manejaFechas && <EditarFecha id={id} datos={datos} avisar={setResultado} />}
       {abierta && <AgregarJugador id={id} avisarError={avisarError} />}
       <Anotados id={id} datos={datos} avisarError={avisarError} />
       {datos.espera.length > 0 && <Espera id={id} datos={datos} avisarError={avisarError} />}

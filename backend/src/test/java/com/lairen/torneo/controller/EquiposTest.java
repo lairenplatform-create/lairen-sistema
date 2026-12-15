@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.lairen.torneo.entity.ReglaEnum;
+import com.lairen.torneo.entity.RolTienda;
 import com.lairen.torneo.service.PanelTiendaService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,19 +28,13 @@ class EquiposTest extends PruebaDeIntegracion {
         citadel = carga.tienda(ReglaEnum.CITADEL);
     }
 
-    /** El admin crea una cuenta en el equipo de la tienda; devuelve su id. */
-    long cuentaDeEquipo(String rol, String usuario, long tienda) throws Exception {
-        String r = pedir(admin, post("/api/admin/usuarios").content("""
-                {"rol":"%s","username":"%s","password":"%s","tiendaId":%d}""".formatted(rol, usuario, CLAVE_TIENDA, tienda)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.rol").value(rol))
-                .andReturn().getResponse().getContentAsString();
-        return ((Number) JsonPath.read(r, "$.id")).longValue();
+    /** Una cuenta en el equipo de la tienda; devuelve su id. */
+    long cuentaDeEquipo(String rol, String usuario, long tienda) {
+        return carga.cuentaDeEquipo(usuario, CLAVE_TIENDA, tienda, RolTienda.valueOf(rol));
     }
 
-    /** Suma a una cuenta al equipo de otra tienda (hasta que el dueño pueda invitar, B2). */
     void sumarAlEquipo(long usuarioId, long tienda, String rol) {
-        jdbc.update("insert into miembro_tienda (usuario_id, tienda_id, rol) values (?, ?, ?)", usuarioId, tienda, rol);
+        carga.sumarAlEquipo(usuarioId, tienda, RolTienda.valueOf(rol));
     }
 
     long crearFecha(String token) throws Exception {
@@ -110,7 +105,7 @@ class EquiposTest extends PruebaDeIntegracion {
         long id = cuentaDeEquipo("JUEZ", "ivan", dealers);
         String ivan = token("ivan", CLAVE_TIENDA);
 
-        jdbc.update("delete from miembro_tienda where usuario_id = ?", id);
+        carga.sacarDeLosEquipos(id);
 
         pedir(ivan, get("/api/auth/sesion")).andExpect(status().isUnauthorized());
         login("ivan", CLAVE_TIENDA).andExpect(status().isForbidden())
@@ -120,7 +115,7 @@ class EquiposTest extends PruebaDeIntegracion {
     @Test
     void unJugadorEnUnEquipoTieneLosDosModosYElAdminNoManejaSuCuenta() throws Exception {
         String lucia = jugador("lucia");
-        long id = jdbc.queryForObject("select id from usuario where username = 'lucia'", Long.class);
+        long id = carga.usuarioId("lucia");
         sumarAlEquipo(id, dealers, "JUEZ");
 
         pedir(lucia, get("/api/auth/sesion")).andExpect(status().isOk())

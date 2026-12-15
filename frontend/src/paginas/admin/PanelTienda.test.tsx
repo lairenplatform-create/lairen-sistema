@@ -107,12 +107,12 @@ describe('Panel de una tienda', () => {
 })
 
 describe('Admin · Equipos', () => {
-  it('lista los equipos por tienda, con el rol de cada uno', async () => {
+  it('lista los equipos por tienda, con el rol de cada uno y las invitaciones pendientes', async () => {
     comoAdmin()
     renderizarEn('/admin/usuarios')
     const antigua = await screen.findByRole('region', { name: 'Antigua' })
-    const items = await within(antigua).findAllByRole('listitem')
-    expect(items.map((li) => li.textContent)).toEqual([
+    const equipo = await within(antigua).findByRole('list', { name: 'Equipo de Antigua' })
+    expect(within(equipo).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       expect.stringContaining('Dueño · antigua'),
       expect.stringContaining('Juez · martin'),
       expect.stringContaining('Juez · sofia · cuenta de jugador'),
@@ -120,34 +120,41 @@ describe('Admin · Equipos', () => {
     // una cuenta de jugador no la maneja el admin
     expect(within(antigua).queryByRole('button', { name: 'Borrar sofia' })).not.toBeInTheDocument()
     expect(within(antigua).getByRole('button', { name: 'Borrar martin' })).toBeInTheDocument()
+    const pendientes = await within(antigua).findByRole('list', { name: 'Invitaciones pendientes' })
+    expect(pendientes).toHaveTextContent('Organizador · tomas · la mandó antigua')
   })
 
-  it('crea una cuenta de equipo con su rol', async () => {
+  it('invita a alguien al equipo de cualquier tienda', async () => {
     comoAdmin()
     renderizarEn('/admin/usuarios')
-    const form = await screen.findByRole('region', { name: 'Nueva cuenta de equipo' })
+    const form = await screen.findByRole('region', { name: 'Invitar al equipo' })
     await within(form).findByRole('option', { name: 'Magic Dealers' })
-    await userEvent.selectOptions(within(form).getByRole('combobox', { name: /^Rol/ }), 'Organizador')
-    expect(within(form).getByText(/Crea eventos y carga resultados/)).toBeInTheDocument()
+    const mandar = within(form).getByRole('button', { name: 'Mandar invitación' })
+    await userEvent.type(within(form).getByRole('textbox', { name: /^Mail o usuario/ }), 'lucia@mail.com')
+    expect(mandar).toBeDisabled() // falta la tienda
     await userEvent.selectOptions(within(form).getByRole('combobox', { name: /^Tienda/ }), 'Magic Dealers')
-    const crear = within(form).getByRole('button', { name: 'Crear cuenta' })
-    await userEvent.type(within(form).getByRole('textbox', { name: /^Usuario/ }), 'tomas')
-    expect(crear).toBeDisabled() // falta la contraseña
-    await userEvent.type(within(form).getByLabelText(/^Contraseña/), 'clave-segura-1')
-    await userEvent.click(crear)
-    expect(await screen.findByRole('status')).toHaveTextContent('Cuenta tomas creada en el equipo de Magic Dealers como organizador')
+    await userEvent.selectOptions(within(form).getByRole('combobox', { name: /^Rol/ }), 'Dueño')
+    expect(within(form).getByText(/único que arma el equipo/)).toBeInTheDocument()
+    await userEvent.click(mandar)
+    expect(await screen.findByRole('status')).toHaveTextContent('Invitamos a Lucía Díaz al equipo de Magic Dealers como dueño')
+    const dealers = screen.getByRole('region', { name: 'Magic Dealers' })
+    expect(await within(dealers).findByRole('list', { name: 'Invitaciones pendientes' })).toHaveTextContent('Dueño · lucia')
   })
 
-  it('no deja repetir el nombre de usuario', async () => {
+  it('no invita a quien no tiene cuenta, y cancela una invitación', async () => {
     comoAdmin()
     renderizarEn('/admin/usuarios')
-    const form = await screen.findByRole('region', { name: 'Nueva cuenta de equipo' })
+    const form = await screen.findByRole('region', { name: 'Invitar al equipo' })
     await within(form).findByRole('option', { name: 'Antigua' })
     await userEvent.selectOptions(within(form).getByRole('combobox', { name: /^Tienda/ }), 'Antigua')
-    await userEvent.type(within(form).getByRole('textbox', { name: /^Usuario/ }), 'antigua')
-    await userEvent.type(within(form).getByLabelText(/^Contraseña/), 'clave-segura-1')
-    await userEvent.click(within(form).getByRole('button', { name: 'Crear cuenta' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Ya existe un usuario antigua')
+    await userEvent.type(within(form).getByRole('textbox', { name: /^Mail o usuario/ }), 'nadie@mail.com')
+    await userEvent.click(within(form).getByRole('button', { name: 'Mandar invitación' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Pedile que se registre primero')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar la invitación de tomas' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Cancelada la invitación de Tomás Ruiz')
+    const antigua = screen.getByRole('region', { name: 'Antigua' })
+    await waitFor(() => expect(within(antigua).queryByRole('list', { name: 'Invitaciones pendientes' })).not.toBeInTheDocument())
   })
 
   it('cambia la contraseña y borra una cuenta', async () => {

@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.lairen.torneo.CargaDePrueba;
 import com.lairen.torneo.TestcontainersConfiguration;
+import com.lairen.torneo.entity.RolTienda;
 import com.lairen.torneo.mail.BuzonDePrueba;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.BeforeEach;
@@ -79,9 +80,7 @@ abstract class PruebaDeIntegracion {
 
     /** Crea la cuenta de la tienda y devuelve su token. */
     String crearTienda(String usuario, long tiendaId) throws Exception {
-        pedir(admin, post("/api/admin/usuarios").content("""
-                {"rol":"DUENO","username":"%s","password":"%s","tiendaId":%d}""".formatted(usuario, CLAVE_TIENDA, tiendaId)))
-                .andExpect(status().isCreated());
+        carga.cuentaDeEquipo(usuario, CLAVE_TIENDA, tiendaId, RolTienda.DUENO);
         return token(usuario, CLAVE_TIENDA);
     }
 

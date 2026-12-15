@@ -6,6 +6,7 @@ import com.lairen.torneo.dto.FechaResponse;
 import com.lairen.torneo.dto.PremiosRequest;
 import com.lairen.torneo.dto.publico.PremioResponse;
 import com.lairen.torneo.dto.publico.TiendaResponse;
+import com.lairen.torneo.entity.Tarea;
 import com.lairen.torneo.security.TokenService;
 import com.lairen.torneo.service.EstadisticasTiendaService;
 import com.lairen.torneo.service.FechaService;
@@ -84,7 +85,7 @@ public class TiendaPanelController {
     @Operation(summary = "Estadísticas de la tienda", description = "Asistencia por fecha, jugadores nuevos y habituales.")
     @GetMapping("/estadisticas")
     public EstadisticasTiendaResponse estadisticas(@AuthenticationPrincipal Jwt usuario, @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda) {
-        return estadisticas.de(panel.tiendaDe(usuarioId(usuario), tienda).getId());
+        return estadisticas.de(panel.tiendaDe(usuarioId(usuario), tienda, Tarea.EL_DIA).getId());
     }
 
     private ResponseEntity<FechaResponse> creada(long id) {

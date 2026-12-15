@@ -1,10 +1,12 @@
 // Marco del panel admin: barra lateral + header fino.
 // En mobile la barra lateral pasa a pestañas arriba.
 
+import type { ReactNode } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router'
+import type { Tarea } from '../api/permisos'
 import type { Rol } from '../api/tipos'
 import { INICIO_PANEL } from './panel'
-import { useModos, useModosAlDia, useSalir, useSesion } from '../api/useSesion'
+import { useModos, useModosAlDia, usePuede, useSalir, useSesion } from '../api/useSesion'
 import { SelectorModo } from './SelectorModo'
 import { Icono } from '../ui/Icono'
 
@@ -15,10 +17,12 @@ const SECCIONES_ADMIN = [
   { ruta: '/admin/usuarios', etiqueta: 'Equipos', icono: 'manage_accounts', ayuda: 'Quién maneja cada tienda' },
 ]
 
-const SECCIONES_TIENDA = [
-  { ruta: '/admin/tienda/fechas', etiqueta: 'Fechas', icono: 'event_available', ayuda: 'Premios y borrado' },
-  { ruta: '/admin/tienda/semanas', etiqueta: 'Semanas', icono: 'date_range', ayuda: 'Pendientes y no jugadas' },
-  { ruta: '/admin/tienda/estadisticas', etiqueta: 'Estadísticas', icono: 'monitoring', ayuda: 'Asistencia y jugadores' },
+/** Las del equipo de una tienda: cada una se ve si el rol puede hacer su tarea (B2). */
+const SECCIONES_TIENDA: { ruta: string; etiqueta: string; icono: string; ayuda: string; tarea: Tarea }[] = [
+  { ruta: '/admin/tienda/fechas', etiqueta: 'Fechas', icono: 'event_available', ayuda: 'Lista, rondas y premios', tarea: 'EL_DIA' },
+  { ruta: '/admin/tienda/semanas', etiqueta: 'Semanas', icono: 'date_range', ayuda: 'Pendientes y no jugadas', tarea: 'FECHAS' },
+  { ruta: '/admin/tienda/estadisticas', etiqueta: 'Estadísticas', icono: 'monitoring', ayuda: 'Asistencia y jugadores', tarea: 'EL_DIA' },
+  { ruta: '/admin/tienda/equipo', etiqueta: 'Equipo', icono: 'groups', ayuda: 'Quiénes manejan la tienda', tarea: 'EL_DIA' },
 ]
 
 /** Solo deja pasar con sesión del panel (admin, tienda o juez); si no, manda al login y vuelve después. */
@@ -37,6 +41,11 @@ export function SoloRol({ roles }: { roles: Rol[] }) {
   return <Outlet />
 }
 
+/** Una sección que su rol no puede usar (por ejemplo, un juez en Semanas): vuelve a las fechas. */
+export function SoloSiPuede({ tarea, children }: { tarea: Tarea; children: ReactNode }) {
+  return usePuede(tarea) ? children : <Navigate to="/admin/tienda/fechas" replace />
+}
+
 /** /admin a secas: al panel que le toca. */
 export function InicioPanel() {
   const sesion = useSesion()
@@ -49,7 +58,8 @@ function LayoutAdmin() {
   // en mobile, con el selector de modo el header es más alto
   const variosModos = useModos().length > 1
   const deTienda = sesion?.rol === 'TIENDA' || sesion?.rol === 'JUEZ'
-  const SECCIONES = deTienda ? SECCIONES_TIENDA : SECCIONES_ADMIN
+  const puedeFechas = usePuede('FECHAS')
+  const SECCIONES = deTienda ? SECCIONES_TIENDA.filter((s) => s.tarea !== 'FECHAS' || puedeFechas) : SECCIONES_ADMIN
   const titulo = deTienda ? sesion?.tienda?.nombre ?? 'Tienda' : 'Panel Admin'
   const subtitulo = sesion?.rol === 'JUEZ' ? 'Panel de juez' : deTienda ? 'Panel de tienda' : 'Control oficial'
   const salir = useSalir()

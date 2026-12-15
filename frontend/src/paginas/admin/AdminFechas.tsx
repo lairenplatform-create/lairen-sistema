@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useBorrarFecha, useBorrarFechaMiTienda, useFechas, useFechasDeMiTienda, useTiendas } from '../../api/consultas'
 import type { FechaAdmin, Fecha as FechaPublica } from '../../api/tipos'
-import { useSesion } from '../../api/useSesion'
+import { usePuede, useSesion } from '../../api/useSesion'
 import { useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
 import { EstadoFecha } from '../../ui/EstadoFecha'
@@ -37,15 +37,18 @@ export function TiendaFechas() {
 
 function PanelFechas({ tienda }: { tienda: TiendaFija }) {
   const [resultado, setResultado] = useState<Resultado>(null)
+  const manejaFechas = usePuede('FECHAS')
 
   return (
     <div className="flex flex-col gap-space-lg max-w-6xl">
       <CabeceraAdmin titulo={tienda ? `Fechas de ${tienda.nombre}` : 'Fechas'}
-        descripcion={tienda
+        descripcion={tienda && !manejaFechas
+          ? 'Las fechas de la tienda: el día que se juegan llevás la lista, los presentes y las rondas.'
+          : tienda
           ? 'Creá tu fecha, compartí el link para anotarse y manejá la lista. Desde acá también se cargan los premios.'
           : 'Las fechas del torneo, de la más reciente a la más vieja. Desde acá se cargan los premios y se borran fechas.'} />
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
-      {tienda && <NuevaFecha />}
+      {tienda && manejaFechas && <NuevaFecha />}
       <ListaFechas tienda={tienda} avisar={setResultado} />
     </div>
   )
@@ -63,6 +66,7 @@ function useOperaciones(tienda: TiendaFija, filtro: number | null = null) {
 }
 
 function ListaFechas({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resultado) => void }) {
+  const manejaFechas = usePuede('FECHAS')
   const { data: tiendas = [] } = useTiendas()
   const [filtro, setFiltro] = useState<number | null>(null)
   const { fechas, borrar } = useOperaciones(tienda, filtro)
@@ -140,18 +144,20 @@ function ListaFechas({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resul
                       <Icono nombre="visibility" className="text-[18px]" />
                     </Link>
                   )}
-                  {f.estado !== 'NO_JUGADA' && (
+                  {manejaFechas && f.estado !== 'NO_JUGADA' && (
                     <button type="button" onClick={() => setPremiosDe(f)}
                       aria-label={`Premios de ${f.tienda} semana ${f.semana}`} title="Premios"
                       className="w-9 h-9 flex items-center justify-center bg-surface-container hover:bg-surface-container-high text-secondary">
                       <Icono nombre="redeem" className="text-[18px]" />
                     </button>
                   )}
-                  <button type="button" onClick={() => setABorrar(f)}
-                    aria-label={`Borrar ${f.tienda} semana ${f.semana}`} title="Borrar"
-                    className="w-9 h-9 flex items-center justify-center bg-surface-container hover:bg-error-container/50 text-error">
-                    <Icono nombre="delete" className="text-[18px]" />
-                  </button>
+                  {manejaFechas && (
+                    <button type="button" onClick={() => setABorrar(f)}
+                      aria-label={`Borrar ${f.tienda} semana ${f.semana}`} title="Borrar"
+                      className="w-9 h-9 flex items-center justify-center bg-surface-container hover:bg-error-container/50 text-error">
+                      <Icono nombre="delete" className="text-[18px]" />
+                    </button>
+                  )}
                 </span>
                 <span className="font-body-md text-body-md text-on-surface-variant">Semana {f.semana}</span>
                 <span className="font-body-md text-body-md text-on-surface-variant">{diaCorto(f.dia) || '—'}</span>

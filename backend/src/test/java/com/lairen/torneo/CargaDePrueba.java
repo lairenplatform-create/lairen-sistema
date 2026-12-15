@@ -3,12 +3,16 @@ package com.lairen.torneo;
 import com.lairen.torneo.entity.EstadoFecha;
 import com.lairen.torneo.entity.Fecha;
 import com.lairen.torneo.entity.Jugador;
+import com.lairen.torneo.entity.MiembroTienda;
 import com.lairen.torneo.entity.Partido;
 import com.lairen.torneo.entity.ReglaEnum;
 import com.lairen.torneo.entity.ResultadoFecha;
+import com.lairen.torneo.entity.RolTienda;
 import com.lairen.torneo.entity.Semana;
+import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.repository.FechaRepository;
 import com.lairen.torneo.repository.JugadorRepository;
+import com.lairen.torneo.repository.MiembroTiendaRepository;
 import com.lairen.torneo.repository.PartidoRepository;
 import com.lairen.torneo.repository.ResultadoFechaRepository;
 import com.lairen.torneo.repository.SemanaRepository;
@@ -54,11 +58,12 @@ public class CargaDePrueba {
     private final ResultadoFechaRepository resultados;
     private final PartidoRepository partidos;
     private final UsuarioRepository usuarios;
+    private final MiembroTiendaRepository miembros;
 
     public CargaDePrueba(PlatformTransactionManager tm, JdbcTemplate jdbc, TiendaRepository tiendas,
                          SemanaRepository semanas, FechaRepository fechas, JugadorRepository jugadores,
                          ResultadoFechaRepository resultados, PartidoRepository partidos,
-                         UsuarioRepository usuarios) {
+                         UsuarioRepository usuarios, MiembroTiendaRepository miembros) {
         this.tx = new TransactionTemplate(tm);
         this.jdbc = jdbc;
         this.tiendas = tiendas;
@@ -68,6 +73,7 @@ public class CargaDePrueba {
         this.resultados = resultados;
         this.partidos = partidos;
         this.usuarios = usuarios;
+        this.miembros = miembros;
     }
 
     /** El admin de los tests: tiene que estar en seguridad.admins y existir en la base (B1). */
@@ -83,10 +89,39 @@ public class CargaDePrueba {
                 ADMIN, HASH_ADMIN);
     }
 
-    /** Borra los equipos de las tiendas y las cuentas sin email que no son del admin. */
+    /** Borra los equipos de las tiendas, las invitaciones y las cuentas sin email que no son del admin. */
     public void limpiarEquipos() {
+        jdbc.update("delete from invitacion_tienda");
         jdbc.update("delete from miembro_tienda");
         jdbc.update("delete from usuario where email is null and username <> ?", ADMIN);
+    }
+
+    /**
+     * Una cuenta con usuario y clave (sin email) en el equipo de una tienda, como las que creaba el admin antes
+     * de las invitaciones (B2). Devuelve su id.
+     */
+    public long cuentaDeEquipo(String username, String clave, long tiendaId, RolTienda rol) {
+        return tx.execute(s -> {
+            Usuario usuario = usuarios.guardar(new Usuario(username, new BCryptPasswordEncoder().encode(clave)));
+            miembros.guardar(new MiembroTienda(usuario, tiendas.referencia(tiendaId), rol));
+            return usuario.getId();
+        });
+    }
+
+    /** Suma una cuenta que ya existe al equipo de una tienda. */
+    public void sumarAlEquipo(long usuarioId, long tiendaId, RolTienda rol) {
+        tx.executeWithoutResult(s ->
+                miembros.guardar(new MiembroTienda(usuarios.referencia(usuarioId), tiendas.referencia(tiendaId), rol)));
+    }
+
+    /** Saca a la cuenta de todos sus equipos. */
+    public void sacarDeLosEquipos(long usuarioId) {
+        tx.executeWithoutResult(s -> miembros.listarDe(usuarioId).forEach(miembros::borrar));
+    }
+
+    /** El id de una cuenta, por su usuario. */
+    public long usuarioId(String username) {
+        return tx.execute(s -> usuarios.buscarPorUsername(username).orElseThrow().getId());
     }
 
     /** Borra fechas, semanas, jugadores y sus cuentas (quedan las tiendas y las cuentas sin email), y deja al admin. */

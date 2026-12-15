@@ -5,7 +5,8 @@ import type {
   CaraACara, JugadorUnido, Fecha, FechaAdmin, FechaDetalle, FiltrosFechas, FiltrosPartidos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Semana, Tabla, Tienda,
   Cuenta, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosFecha, Inscriptos, InscripcionesTienda,
-  MiInscripcion, MiMesa, SemanaTienda, Rondas, Vivo, NuevaCuenta, NuevoUsuario, Premio, SesionRespuesta, UsuarioPanel,
+  MiInscripcion, MiMesa, SemanaTienda, Rondas, Vivo, NuevaCuenta, NuevaInvitacion, Premio, SesionRespuesta, UsuarioPanel,
+  EquipoTienda, InvitacionEquipo, MiembroEquipo, RolTienda,
 } from './tipos'
 
 type Senal = { signal?: AbortSignal }
@@ -76,8 +77,10 @@ export const api = {
   separarJugador: (id: number) =>
     pedir<JugadorAdmin>(`/api/admin/jugadores/${id}/separar`, { metodo: 'POST', admin: true }),
   usuarios: ({ signal }: Senal = {}) => pedir<UsuarioPanel[]>('/api/admin/usuarios', { admin: true, signal }),
-  crearUsuario: (nuevo: NuevoUsuario) =>
-    pedir<UsuarioPanel>('/api/admin/usuarios', { metodo: 'POST', cuerpo: nuevo, admin: true }),
+  invitaciones: ({ signal }: Senal = {}) => pedir<InvitacionEquipo[]>('/api/admin/invitaciones', { admin: true, signal }),
+  invitarComoAdmin: (tiendaId: number, invitacion: NuevaInvitacion) =>
+    pedir<InvitacionEquipo>(`/api/admin/tiendas/${tiendaId}/invitaciones`, { metodo: 'POST', cuerpo: invitacion, admin: true }),
+  cancelarInvitacionComoAdmin: (id: number) => pedir<void>(`/api/admin/invitaciones/${id}`, { metodo: 'DELETE', admin: true }),
   cambiarClave: (id: number, password: string) =>
     pedir<UsuarioPanel>(`/api/admin/usuarios/${id}/clave`, { metodo: 'POST', cuerpo: { password }, admin: true }),
   activarUsuario: (id: number) =>
@@ -88,6 +91,18 @@ export const api = {
   /** null: arbitra la propia tienda. */
 
   // ------------------------------------------------- panel de una tienda
+  // equipo de la tienda (B2)
+  equipo: ({ signal }: Senal = {}) => pedir<EquipoTienda>('/api/tienda/equipo', { admin: true, signal }),
+  invitar: (invitacion: NuevaInvitacion) =>
+    pedir<InvitacionEquipo>('/api/tienda/equipo/invitaciones', { metodo: 'POST', cuerpo: invitacion, admin: true }),
+  cancelarInvitacion: (id: number) => pedir<void>(`/api/tienda/equipo/invitaciones/${id}`, { metodo: 'DELETE', admin: true }),
+  cambiarRol: (id: number, rol: RolTienda) =>
+    pedir<MiembroEquipo>(`/api/tienda/equipo/${id}/rol`, { metodo: 'PUT', cuerpo: { rol }, admin: true }),
+  sacarDelEquipo: (id: number) => pedir<void>(`/api/tienda/equipo/${id}`, { metodo: 'DELETE', admin: true }),
+  misInvitaciones: ({ signal }: Senal = {}) => pedir<InvitacionEquipo[]>('/api/cuenta/invitaciones', { admin: true, signal }),
+  aceptarInvitacion: (id: number) =>
+    pedir<SesionRespuesta>(`/api/cuenta/invitaciones/${id}/aceptar`, { metodo: 'POST', admin: true }),
+  rechazarInvitacion: (id: number) => pedir<void>(`/api/cuenta/invitaciones/${id}`, { metodo: 'DELETE', admin: true }),
   fechasDeMiTienda: ({ signal }: Senal = {}) => pedir<FechaAdmin[]>('/api/tienda/fechas', { admin: true, signal }),
   borrarFechaMiTienda: (id: number) => pedir<void>(`/api/tienda/fechas/${id}`, { metodo: 'DELETE', admin: true }),
   semanasMiTienda: ({ signal }: Senal = {}) => pedir<SemanaTienda[]>('/api/tienda/semanas', { admin: true, signal }),

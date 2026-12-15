@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './endpoints'
+import { puede, type Tarea } from './permisos'
 import { actualizarModos, cerrarSesion, elegirModo, leerSesion, modosDe, suscribirSesion, type Modo, type Sesion } from './sesion'
+import type { RolTienda } from './tipos'
 
 /** true si hay alguien logueado con el token vigente. Se actualiza solo al entrar o salir. */
 export function useHaySesion() {
@@ -18,6 +20,19 @@ export function useSesion(): DatosSesion | null {
     return s ? JSON.stringify({ rol: s.rol, tienda: s.tienda, usuario: s.usuario, nombre: s.nombre, modos: s.modos }) : ''
   })
   return useMemo(() => (clave ? (JSON.parse(clave) as DatosSesion) : null), [clave])
+}
+
+/** Su rol en la tienda en la que trabaja ahora (modo tienda o juez), o null. */
+export function useRolEnTienda(): RolTienda | null {
+  const sesion = useSesion()
+  return sesion?.tienda ? sesion.modos.tiendas.find((e) => e.tiendaId === sesion.tienda!.id)?.rol ?? null : null
+}
+
+/** Si puede hacer esa tarea en el panel en el que está: el admin, todo; en una tienda, según su rol. */
+export function usePuede(tarea: Tarea) {
+  const sesion = useSesion()
+  const rol = useRolEnTienda()
+  return sesion?.rol === 'ADMIN' || puede(rol, tarea)
 }
 
 /** Los modos de la cuenta logueada, en el orden en que se muestran. */

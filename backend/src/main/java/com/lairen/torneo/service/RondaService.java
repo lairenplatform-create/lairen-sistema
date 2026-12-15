@@ -11,6 +11,7 @@ import com.lairen.torneo.entity.Inscripcion;
 import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.Partido;
 import com.lairen.torneo.entity.ResultadoFecha;
+import com.lairen.torneo.entity.Tarea;
 import com.lairen.torneo.repository.EmparejamientoRepository;
 import com.lairen.torneo.repository.FechaRepository;
 import com.lairen.torneo.repository.InscripcionRepository;
@@ -69,7 +70,7 @@ public class RondaService {
 
     @Transactional(readOnly = true)
     public RondasResponse ver(Long usuarioId, long fechaId) {
-        Fecha fecha = panel.propia(usuarioId, fechaId);
+        Fecha fecha = panel.propia(usuarioId, fechaId, Tarea.EL_DIA);
         return respuesta(situacion(fecha));
     }
 
@@ -298,7 +299,7 @@ public class RondaService {
     }
 
     private Fecha enCurso(Long usuarioId, long fechaId) {
-        Fecha fecha = panel.propiaBloqueada(usuarioId, fechaId);
+        Fecha fecha = panel.propiaBloqueada(usuarioId, fechaId, Tarea.EL_DIA);
         if (fecha.getEstado() != EstadoFecha.EN_CURSO || fecha.getRondasSuizas() == null) {
             throw new DatoInvalidoException(fecha.getEstado() == EstadoFecha.TERMINADA
                     ? "La fecha ya terminó." : "La fecha todavía no empezó: empezala desde la lista de anotados.");

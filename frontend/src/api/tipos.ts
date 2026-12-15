@@ -268,15 +268,47 @@ export interface UsuarioPanel {
   deEquipo: boolean
 }
 
-export interface NuevoUsuario {
-  rol: RolTienda
+/** Una persona del equipo de una tienda. */
+export interface MiembroEquipo {
+  /** Su lugar en el equipo (para cambiarle el rol o sacarla). */
+  id: number
+  usuarioId: number
   username: string
-  password: string
-  nombre?: string
-  tiendaId: number
+  nombre: string | null
+  rol: RolTienda
+  /** Si es quien está mirando. */
+  yo: boolean
 }
 
-/** Quién reemplaza al juez activo cuando se lo desactiva o se lo borra: otro juez o la tienda. */
+/** Una invitación pendiente al equipo de una tienda. */
+export interface InvitacionEquipo {
+  id: number
+  tiendaId: number
+  tienda: string
+  /** A quién se invitó. */
+  username: string
+  nombre: string | null
+  rol: RolTienda
+  /** Quién invitó (nombre o usuario), o null si esa cuenta ya no existe. */
+  invitadoPor: string | null
+  creadoEn: string
+}
+
+/** El equipo de la tienda en la que trabaja, con su propio rol. */
+export interface EquipoTienda {
+  tiendaId: number
+  tienda: string
+  miRol: RolTienda
+  /** Dueños, organizadores y jueces, en ese orden. */
+  miembros: MiembroEquipo[]
+  invitaciones: InvitacionEquipo[]
+}
+
+/** Invitar a alguien: su mail o su usuario, y el rol que va a tener. */
+export interface NuevaInvitacion {
+  usuario: string
+  rol: RolTienda
+}
 
 /** Estadísticas de una tienda (cuenta personas: las cuentas unidas van como su principal). */
 export interface EstadisticasTienda {

@@ -1,5 +1,6 @@
 package com.lairen.torneo.mail;
 
+import com.lairen.torneo.entity.InvitacionTienda;
 import com.lairen.torneo.entity.Usuario;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -49,6 +50,17 @@ public class CorreosCuenta {
                 "Se liberó un lugar en la fecha de %s (%s) y pasaste de la lista de espera a estar anotado."
                         .formatted(fecha.getTienda().getNombre(), cuando),
                 "Ver la fecha", link, "Si al final no podés ir, bajate desde la página de la fecha así el lugar pasa al siguiente.");
+    }
+
+    /** Lo invitaron al equipo de una tienda: la acepta o la rechaza en Mi cuenta. */
+    public Mail invitacionEquipo(InvitacionTienda invitacion) {
+        Usuario por = invitacion.getInvitadoPor();
+        String quien = por == null ? "Te invitaron" : por.nombreParaMostrar() + " te invitó";
+        return armar(invitacion.getUsuario(), "Te invitaron al equipo de " + invitacion.getTienda().getNombre(),
+                "%s a sumarte al equipo de %s como %s. Aceptá o rechazá la invitación desde tu cuenta:"
+                        .formatted(quien, invitacion.getTienda().getNombre(), invitacion.getRol().nombre()),
+                "Ver la invitación", front + "/cuenta",
+                "Si no conocés a esta tienda, rechazala: nadie entra a tu cuenta sin que la aceptes.");
     }
 
     /** Escapa lo que podría meter HTML (el nombre lo escribe el jugador); los acentos quedan como están. */

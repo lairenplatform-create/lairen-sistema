@@ -3,8 +3,10 @@
 import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from './cliente'
 import { api } from './endpoints'
-import { guardarSesion } from './sesion'
-import type { AgregarJugador, DatosFecha, FiltrosFechas, FiltrosPartidos, NuevaCuenta, NuevoUsuario, Premio } from './tipos'
+import { actualizarModos, guardarSesion } from './sesion'
+import type {
+  AgregarJugador, DatosFecha, FiltrosFechas, FiltrosPartidos, NuevaCuenta, NuevaInvitacion, Premio, RolTienda,
+} from './tipos'
 
 /** Cada cuánto se refresca lo que está en vivo. */
 const REFRESCO_EN_VIVO_MS = 60_000
@@ -42,6 +44,9 @@ export const claves = {
   caraACara: (id: number, rivalId: number) => ['jugadores', 'vs', id, rivalId] as const,
   unidos: ['jugadores', 'unidos'] as const,
   usuarios: ['usuarios'] as const,
+  invitaciones: ['invitaciones'] as const,
+  equipo: ['mi-tienda', 'equipo'] as const,
+  misInvitaciones: ['miCuenta', 'invitaciones'] as const,
   miCuenta: ['miCuenta'] as const,
   miTiendaFechas: ['mi-tienda', 'fechas'] as const,
   miTiendaSemanas: ['mi-tienda', 'semanas'] as const,
@@ -199,11 +204,25 @@ export function useUsuarios() {
   return useQuery({ queryKey: claves.usuarios, queryFn: ({ signal }) => api.usuarios({ signal }) })
 }
 
-export function useCrearUsuario() {
+/** Las invitaciones pendientes de todas las tiendas (admin). */
+export function useInvitaciones() {
+  return useQuery({ queryKey: claves.invitaciones, queryFn: ({ signal }) => api.invitaciones({ signal }) })
+}
+
+export function useInvitarComoAdmin() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (nuevo: NuevoUsuario) => api.crearUsuario(nuevo),
-    onSuccess: () => qc.invalidateQueries({ queryKey: claves.usuarios }),
+    mutationFn: ({ tiendaId, ...invitacion }: NuevaInvitacion & { tiendaId: number }) =>
+      api.invitarComoAdmin(tiendaId, invitacion),
+    onSuccess: () => qc.invalidateQueries({ queryKey: claves.invitaciones }),
+  })
+}
+
+export function useCancelarInvitacionComoAdmin() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => api.cancelarInvitacionComoAdmin(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: claves.invitaciones }),
   })
 }
 
@@ -232,6 +251,48 @@ export function useDesactivarUsuario() {
   return useMutation({
     mutationFn: (id: number) => api.desactivarUsuario(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: claves.usuarios }),
+  })
+}
+
+// ------------------------------------------------------- equipo de la tienda (B2)
+
+export function useEquipo() {
+  return useQuery({ queryKey: claves.equipo, queryFn: ({ signal }) => api.equipo({ signal }) })
+}
+
+/** Una mutación del equipo que, al terminar, vuelve a traer el equipo. */
+function useCambioDeEquipo<T, R>(cambio: (dato: T) => Promise<R>) {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: cambio, onSuccess: () => qc.invalidateQueries({ queryKey: claves.equipo }) })
+}
+
+export const useInvitar = () => useCambioDeEquipo((invitacion: NuevaInvitacion) => api.invitar(invitacion))
+export const useCancelarInvitacion = () => useCambioDeEquipo((id: number) => api.cancelarInvitacion(id))
+export const useCambiarRol = () => useCambioDeEquipo(({ id, rol }: { id: number; rol: RolTienda }) => api.cambiarRol(id, rol))
+export const useSacarDelEquipo = () => useCambioDeEquipo((id: number) => api.sacarDelEquipo(id))
+
+/** Las invitaciones que recibió (Mi cuenta). */
+export function useMisInvitaciones() {
+  return useQuery({ queryKey: claves.misInvitaciones, queryFn: ({ signal }) => api.misInvitaciones({ signal }) })
+}
+
+/** Acepta y deja la sesión con los modos nuevos (aparece la tienda en el selector de modo). */
+export function useAceptarInvitacion() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => api.aceptarInvitacion(id),
+    onSuccess: (sesion) => {
+      actualizarModos(sesion)
+      qc.invalidateQueries({ queryKey: claves.misInvitaciones })
+    },
+  })
+}
+
+export function useRechazarInvitacion() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => api.rechazarInvitacion(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: claves.misInvitaciones }),
   })
 }
 

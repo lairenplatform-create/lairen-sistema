@@ -16,6 +16,7 @@ import com.lairen.torneo.entity.Fecha;
 import com.lairen.torneo.entity.Inscripcion;
 import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.Semana;
+import com.lairen.torneo.entity.Tarea;
 import com.lairen.torneo.entity.Tienda;
 import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.mail.CorreosCuenta;
@@ -73,7 +74,7 @@ public class InscripcionService {
     /** Las semanas que creó el admin y, para cada una, la fecha de la tienda (si ya tiene). */
     @Transactional(readOnly = true)
     public List<SemanaTiendaResponse> semanas(Long usuarioId, Long tiendaId) {
-        Tienda tienda = panel.tiendaDe(usuarioId, tiendaId);
+        Tienda tienda = panel.tiendaDe(usuarioId, tiendaId, Tarea.FECHAS);
         Map<Integer, Long> propias = fechas.listarDeTienda(tienda.getId()).stream()
                 .collect(Collectors.toMap(f -> f.getSemana().getNumero(), Fecha::getId, (a, b) -> a));
         return semanas.listarTodos().stream()
@@ -84,7 +85,7 @@ public class InscripcionService {
 
     /** @param tiendaId la tienda en la que trabaja (header X-Tienda); null si está en un solo equipo */
     public FechaResponse crear(Long usuarioId, Long tiendaId, CrearFechaRequest pedido) {
-        Tienda tienda = panel.tiendaDe(usuarioId, tiendaId);
+        Tienda tienda = panel.tiendaDe(usuarioId, tiendaId, Tarea.FECHAS);
         Semana semana = semanas.buscarPorNumero(pedido.semana()).orElseThrow(() -> new DatoInvalidoException(
                 "La semana " + pedido.semana() + " todavía no existe. Pedile al admin que la cree."));
         if (fechas.listarPorSemana(semana.getId()).stream().anyMatch(f -> f.getTienda().equals(tienda))) {
@@ -101,7 +102,7 @@ public class InscripcionService {
 
     /** Cambiar día, hora o cupo antes de empezar. Si sube el cupo, sube gente de la espera. */
     public FechaResponse editar(Long usuarioId, long fechaId, EditarFechaRequest pedido) {
-        Fecha fecha = abiertaDeLaTienda(usuarioId, fechaId);
+        Fecha fecha = abiertaDeLaTienda(usuarioId, fechaId, Tarea.FECHAS);
         long anotados = inscripciones.contarAnotados(fechaId);
         if (pedido.cupo() < anotados) {
             throw new DatoInvalidoException("Ya hay " + anotados + " anotados: el cupo no puede ser menor. "
@@ -125,7 +126,7 @@ public class InscripcionService {
 
     /** Cierra la inscripción: desde acá juegan solo los presentes (S6 arma las rondas). */
     public FechaResponse empezar(Long usuarioId, long fechaId) {
-        Fecha fecha = abiertaDeLaTienda(usuarioId, fechaId);
+        Fecha fecha = abiertaDeLaTienda(usuarioId, fechaId, Tarea.EL_DIA);
         long presentes = inscripciones.listarDeFecha(fechaId).stream().filter(Inscripcion::isPresente).count();
         if (presentes < 2) {
             throw new DatoInvalidoException("Marcá quiénes vinieron: hacen falta al menos 2 presentes para empezar.");
@@ -141,7 +142,7 @@ public class InscripcionService {
 
     @Transactional(readOnly = true)
     public InscripcionesTiendaResponse lista(Long usuarioId, long fechaId) {
-        Fecha fecha = panel.propia(usuarioId, fechaId);
+        Fecha fecha = panel.propia(usuarioId, fechaId, Tarea.EL_DIA);
         List<Inscripcion> todas = inscripciones.listarDeFecha(fechaId);
         List<InscripcionTiendaResponse> anotados = new ArrayList<>();
         List<InscripcionTiendaResponse> espera = new ArrayList<>();
@@ -159,7 +160,7 @@ public class InscripcionService {
 
     /** La tienda o el juez anota a alguien que ya jugó (jugadorId) o a alguien nuevo (nombre). */
     public InscripcionesTiendaResponse agregar(Long usuarioId, long fechaId, AgregarJugadorRequest pedido) {
-        Fecha fecha = abiertaDeLaTienda(usuarioId, fechaId);
+        Fecha fecha = abiertaDeLaTienda(usuarioId, fechaId, Tarea.EL_DIA);
         Jugador jugador;
         if (pedido.jugadorId() != null) {
             jugador = jugadores.buscarPorId(pedido.jugadorId())
@@ -181,14 +182,14 @@ public class InscripcionService {
 
     /** Saca a alguien de la lista; si tenía lugar, sube el primero de la espera. */
     public InscripcionesTiendaResponse sacar(Long usuarioId, long fechaId, long inscripcionId) {
-        Fecha fecha = abiertaDeLaTienda(usuarioId, fechaId);
+        Fecha fecha = abiertaDeLaTienda(usuarioId, fechaId, Tarea.EL_DIA);
         Inscripcion inscripcion = deLaFecha(fecha, inscripcionId);
         quitar(fecha, inscripcion);
         return lista(usuarioId, fechaId);
     }
 
     public InscripcionesTiendaResponse presente(Long usuarioId, long fechaId, long inscripcionId, boolean presente) {
-        Fecha fecha = abiertaDeLaTienda(usuarioId, fechaId);
+        Fecha fecha = abiertaDeLaTienda(usuarioId, fechaId, Tarea.EL_DIA);
         Inscripcion inscripcion = deLaFecha(fecha, inscripcionId);
         if (inscripcion.isEnEspera() && presente) {
             throw new DatoInvalidoException(inscripcion.getJugador().getNombre()
@@ -200,7 +201,7 @@ public class InscripcionService {
 
     /** "Todos presentes": marca a todos los que tienen lugar. */
     public InscripcionesTiendaResponse todosPresentes(Long usuarioId, long fechaId) {
-        abiertaDeLaTienda(usuarioId, fechaId);
+        abiertaDeLaTienda(usuarioId, fechaId, Tarea.EL_DIA);
         inscripciones.listarDeFecha(fechaId).stream().filter(i -> !i.isEnEspera()).forEach(i -> i.setPresente(true));
         return lista(usuarioId, fechaId);
     }
@@ -254,9 +255,9 @@ public class InscripcionService {
 
     // ------------------------------------------------------------------ interno
 
-    /** La fecha bloqueada, si es de la tienda del usuario y todavía se puede anotar. */
-    private Fecha abiertaDeLaTienda(Long usuarioId, long fechaId) {
-        return abierta(panel.propiaBloqueada(usuarioId, fechaId));
+    /** La fecha bloqueada, si es de la tienda del usuario, su rol puede esa tarea y todavía se puede anotar. */
+    private Fecha abiertaDeLaTienda(Long usuarioId, long fechaId, Tarea tarea) {
+        return abierta(panel.propiaBloqueada(usuarioId, fechaId, tarea));
     }
 
     /** La fecha bloqueada, si todavía se puede anotar. */

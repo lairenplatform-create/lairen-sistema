@@ -181,6 +181,7 @@ Partido         id, fecha, ronda, etiquetaRonda, mesa, jugadorA, jugadorB (null 
 PremioFecha     id, fecha, posicion, descripcion
 Usuario         id, username, passwordHash, nombre, email (null = sin modo jugador), admin, activo, versionToken
 MiembroTienda   id, usuario, tienda, rol (DUENO | ORGANIZADOR | JUEZ)
+InvitacionTienda id, tienda, usuario, rol, invitadoPor (nullable), creadoEn  (una por tienda y persona)
 ```
 
 - `ResultadoFecha` es el standing de cada fecha y la base de todas las tablas.
@@ -201,7 +202,13 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
   - **Tienda:** si está en el equipo de una tienda (`miembro_tienda`) como dueño u organizador. **Juez:** si está como juez. Una persona puede estar en el equipo de varias tiendas; el front manda la elegida en el encabezado `X-Tienda`.
   - **Admin:** si su usuario está en `ADMINS` (en el `.env`). Al arrancar, el back les da el modo admin a esas cuentas y se lo saca a las demás; con `ADMINS` vacío no toca nada.
 - **Los modos se leen de la base en cada pedido,** no del token: si a alguien lo suman o lo sacan de un equipo, lo nota al instante sin volver a entrar. Una cuenta sin ningún modo no puede entrar.
-- **Equipos:** por ahora los arma el admin en "Equipos" (usuario, contraseña, tienda y rol; el nombre es opcional). Todos los del equipo pueden entrar a la vez y hacer todo sobre las fechas de su tienda. A una cuenta de jugador no la maneja el admin: es de esa persona.
+- **Roles en el equipo de una tienda:**
+  - **Dueño:** todo, y es el único que arma el equipo (invita, cambia roles, saca gente). Una tienda nunca se queda sin dueño: para cambiarle el rol o sacar al último, primero hay que sumar a otro.
+  - **Organizador:** todo lo de las fechas (crear, editar, borrar, premios, semanas) y el día de juego, pero no el equipo.
+  - **Juez:** solo lleva la fecha el día que se juega: lista, presentes, mesas, reloj, resultados, drops y terminar. No crea ni borra fechas, no carga premios y no ve Semanas.
+  - Todos ven el equipo y cualquiera puede dejarlo. El back controla cada permiso (403 con el motivo); el front esconde lo que el rol no puede hacer.
+- **Invitaciones:** al equipo se entra por invitación. El dueño (o el admin, a cualquier tienda) invita con el mail o el usuario de una cuenta que ya existe y tiene el mail confirmado; si no tiene cuenta, que se registre primero. Le llega un mail con un link a Mi cuenta, donde la acepta o la rechaza; al aceptar, la tienda aparece en su selector de modo. Las invitaciones no vencen: el dueño las cancela si se equivocó.
+- **Cuentas de equipo viejas:** las que había creado el admin (sin mail) siguen andando y las sigue manejando el admin, pero ya no se crean nuevas. A una cuenta de jugador no la maneja el admin: es de esa persona.
 - **Activar / desactivar:** el admin puede desactivar una cuenta de equipo; no entra hasta que la reactive y no se borra nada.
 - **Jugadores:** se registran con nombre y apellido, usuario, email y contraseña (mínimo 8, con letras y números), o con Google. No entran hasta confirmar el email con el link del mail (vence en 24 h; se puede pedir otro). Entran con el usuario o el email, sin importar mayúsculas. "Olvidé mi contraseña" manda un link que vence en 1 h. Al confirmar se crea su jugador de las tablas.
 - **Links de los mails:** código al azar de 256 bits; en la base queda solo su SHA-256 (`codigo_cuenta`). Sirve una vez y pedir otro anula el anterior. "Olvidé mi contraseña" y "reenviar" responden igual tenga o no cuenta el email, y los mails salen en otro hilo (no se puede averiguar qué emails tienen cuenta). Límites: 30 pedidos de mail cada 15 min por IP y 5 por hora a un mismo email.
@@ -293,7 +300,9 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 | GET | `/api/admin/jugadores/unidos` | Cuentas unidas a otra, con su principal (para poder separarlas) |
 | POST | `/api/admin/jugadores/{id}/separar` | Deshace una unión |
 | GET | `/api/admin/usuarios` | Los equipos de todas las tiendas: cada cuenta con su tienda y su rol (`deEquipo` = la maneja el admin) |
-| POST | `/api/admin/usuarios` | Crea una cuenta de equipo (`{rol: DUENO\|ORGANIZADOR\|JUEZ, username, password, nombre, tiendaId}`; `nombre` opcional) |
+| GET | `/api/admin/invitaciones` | Las invitaciones pendientes de todas las tiendas |
+| POST | `/api/admin/tiendas/{tiendaId}/invitaciones` | Invita a alguien al equipo de esa tienda (`{usuario, rol: DUENO\|ORGANIZADOR\|JUEZ}`; `usuario` es el mail o el nombre de usuario) |
+| DELETE | `/api/admin/invitaciones/{id}` | Cancela una invitación |
 | POST | `/api/admin/usuarios/{id}/clave` | Cambia su contraseña (`{password}`) |
 | POST | `/api/admin/usuarios/{id}/activar` | Lo vuelve a dejar entrar |
 | POST | `/api/admin/usuarios/{id}/desactivar` | No puede entrar más |
@@ -327,6 +336,9 @@ Las semanas se identifican por su **número** (el que ve el admin), no por id.
 | POST | `/api/cuenta/mesa/turno` | Cuenta los turnos del tiempo adicional (`{cambio}`, de 0 a 6) |
 | POST | `/api/cuenta/mesa/reporte` | Reporta el resultado (`{gamesMios, gamesRival}`); vale el primero |
 | POST | `/api/cuenta/mesa/drop` | Deja el torneo (con la mesa ya reportada) |
+| GET | `/api/cuenta/invitaciones` | Sus invitaciones a equipos de tiendas |
+| POST | `/api/cuenta/invitaciones/{id}/aceptar` | Acepta: entra al equipo y devuelve la sesión con sus modos nuevos |
+| DELETE | `/api/cuenta/invitaciones/{id}` | Rechaza la invitación |
 | POST | `/api/auth/google` | Entrar con Google (`{credencial}`, el ID token del botón): `{sesion}` si ya tenía cuenta, o `{registro: {permiso, email, nombreSugerido}}` la primera vez |
 | POST | `/api/auth/google/completar` | Primera vez con Google (`{permiso, nombre, username}`): crea la cuenta ya confirmada y devuelve la sesión |
 
@@ -334,7 +346,7 @@ El login es el mismo de todos (`/api/auth/login`). Un jugador sin el email confi
 
 ### Panel de tienda (JWT de alguien del equipo de la tienda)
 
-Lo mismo que el admin con las fechas, pero solo las de su tienda; todo el equipo puede lo mismo (los permisos por rol vienen después). Los pedidos de una fecha usan la tienda de esa fecha; los demás, la del encabezado `X-Tienda` (obligatorio si la cuenta está en varios equipos). Con la semana cerrada ya no puede borrar su fecha (403): eso lo hace el admin.
+Lo mismo que el admin con las fechas, pero solo las de su tienda, y según su rol: crear, editar y borrar fechas, premios y semanas son del dueño y los organizadores; el resto (el día de juego y las estadísticas) es de todo el equipo, juez incluido. Los pedidos de una fecha usan la tienda de esa fecha; los demás, la del encabezado `X-Tienda` (obligatorio si la cuenta está en varios equipos). Con la semana cerrada ya no puede borrar su fecha (403): eso lo hace el admin.
 
 | Método | Ruta | Descripción |
 |---|---|---|
@@ -364,6 +376,11 @@ Lo mismo que el admin con las fechas, pero solo las de su tienda; todo el equipo
 | POST | `/api/tienda/fechas/{id}/premios` | Premios por puesto de una de sus fechas (se pueden cambiar siempre) |
 | POST | `/api/tienda/semanas/{numero}/no-jugada` | Marca su fecha de esa semana como no jugada |
 | GET | `/api/tienda/estadisticas` | Asistencia por fecha, jugadores nuevos y habituales |
+| GET | `/api/tienda/equipo` | Su equipo: cada uno con su rol (`yo` = quien pregunta), su propio rol y las invitaciones pendientes |
+| POST | `/api/tienda/equipo/invitaciones` | Invita (solo el dueño): `{usuario, rol}`, con el mail o el nombre de usuario; 201 y le manda un mail |
+| DELETE | `/api/tienda/equipo/invitaciones/{id}` | Cancela una invitación (solo el dueño) |
+| PUT | `/api/tienda/equipo/{id}/rol` | Cambia el rol de alguien del equipo (solo el dueño; `{rol}`) |
+| DELETE | `/api/tienda/equipo/{id}` | Saca a alguien (solo el dueño) o deja el equipo (cualquiera, a sí mismo) |
 
 ### Errores
 

@@ -86,13 +86,6 @@ public class Usuario extends EntidadBase {
         this.passwordHash = passwordHash;
     }
 
-    /** Una cuenta para el equipo de una tienda, creada por un admin. */
-    public static Usuario deEquipo(String username, String passwordHash, String nombre) {
-        Usuario u = new Usuario(username, passwordHash);
-        u.nombre = nombre;
-        return u;
-    }
-
     /** Una cuenta de jugador, sin confirmar todavía. */
     public static Usuario jugador(String username, String passwordHash, String nombre, String email) {
         Usuario u = new Usuario(username, passwordHash);
@@ -107,6 +100,11 @@ public class Usuario extends EntidadBase {
         u.googleSub = googleSub;
         u.emailConfirmado = true;
         return u;
+    }
+
+    /** Cómo se lo nombra en las pantallas y los mails: su nombre o, si no tiene, su usuario. */
+    public String nombreParaMostrar() {
+        return nombre != null ? nombre : username;
     }
 
     public boolean tieneClave() {

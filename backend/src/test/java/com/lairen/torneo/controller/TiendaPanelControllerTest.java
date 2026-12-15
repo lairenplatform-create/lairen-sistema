@@ -13,6 +13,7 @@ import com.lairen.torneo.CargaDePrueba;
 import com.lairen.torneo.TestcontainersConfiguration;
 import com.lairen.torneo.entity.EstadoFecha;
 import com.lairen.torneo.entity.ReglaEnum;
+import com.lairen.torneo.entity.RolTienda;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,7 +58,7 @@ class TiendaPanelControllerTest {
         lucia = carga.jugador("Lucía");
 
         admin = login("admin", "clave-del-admin-123");
-        crearUsuario("dealers", "clave-de-dealers", dealers).andExpect(status().isCreated());
+        crearUsuario("dealers", "clave-de-dealers", dealers);
         deDealers = login("dealers", "clave-de-dealers");
     }
 
@@ -73,9 +74,8 @@ class TiendaPanelControllerTest {
         return mvc.perform(pedido.header(HttpHeaders.AUTHORIZATION, "Bearer " + token).contentType(MediaType.APPLICATION_JSON));
     }
 
-    ResultActions crearUsuario(String usuario, String clave, long tienda) throws Exception {
-        return pedir(admin, post("/api/admin/usuarios").content(
-                "{\"rol\":\"DUENO\",\"username\":\"" + usuario + "\",\"password\":\"" + clave + "\",\"tiendaId\":" + tienda + "}"));
+    void crearUsuario(String usuario, String clave, long tienda) {
+        carga.cuentaDeEquipo(usuario, clave, tienda, RolTienda.DUENO);
     }
 
     /** Una fecha terminada: Mateo 9 y Carlos 6 (y Lucía 3, si se pide). */
@@ -115,13 +115,12 @@ class TiendaPanelControllerTest {
     }
 
     @Test
-    void elAdminCreaListaCambiaLaClaveYBorraUsuariosDeTienda() throws Exception {
-        crearUsuario("dealers", "otra-clave-123", dealers).andExpect(status().isBadRequest()); // repetido
-        crearUsuario("x", "otra-clave-123", dealers).andExpect(status().isBadRequest());        // nombre corto
-        crearUsuario("antigua", "corta", antigua).andExpect(status().isBadRequest());          // clave corta
-        crearUsuario("antigua", "clave-de-antigua", antigua).andExpect(status().isCreated())
-                .andExpect(jsonPath("$.tienda").value("Antigua"))
-                .andExpect(jsonPath("$.password").doesNotExist());
+    void elAdminListaCambiaLaClaveYBorraLasCuentasDeEquipo() throws Exception {
+        crearUsuario("antigua", "clave-de-antigua", antigua);
+        // ya no se crean cuentas sin email: a la gente se la invita (B2)
+        pedir(admin, post("/api/admin/usuarios").content("""
+                {"rol":"DUENO","username":"otra","password":"clave-segura-123","tiendaId":%d}""".formatted(antigua)))
+                .andExpect(status().isMethodNotAllowed());
 
         String lista = pedir(admin, get("/api/admin/usuarios")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].username", contains("dealers", "antigua"))) // por tienda

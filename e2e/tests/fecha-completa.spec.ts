@@ -1,6 +1,6 @@
 // S8: una fecha entera, de punta a punta, con el back real y una base vacía.
 //
-// El admin crea la semana y el usuario de Magic Dealers. La tienda crea la fecha con top 4. Cuatro
+// El admin crea la semana e invita al dueño de Magic Dealers, que se registró y acepta desde su cuenta. La tienda crea la fecha con top 4. Cuatro
 // jugadores se registran (cada uno en su navegador), confirman con el link del mail y se anotan; a
 // otros cuatro los anota la tienda. Presentes y empezar. Tres rondas suizas: Ana lleva las vidas
 // desde "Mi mesa" mientras el público las ve en vivo, los jugadores reportan, el juez corrige uno y
@@ -8,7 +8,7 @@
 // resultado en la página de la fecha y en la tabla general.
 
 import { expect, test, type Page } from '@playwright/test'
-import { ADMIN, TIENDA } from '../datos.mjs'
+import { ADMIN, CLAVE_JUGADOR, DUENO } from '../datos.mjs'
 import { entrarAlPanel, mananaALas19, nuevoJugador, type Jugador } from './ayudas'
 
 const SIN_CUENTA = ['Eze Sosa', 'Fede Ruiz', 'Gabi Paz', 'Hugo Díaz']
@@ -17,7 +17,10 @@ test('una fecha completa: inscripción, suizo con vidas y reportes, top 4 y tabl
   let fechaId = ''
   let jugadores: Jugador[] = []
 
-  await test.step('el admin crea la semana 1 y la cuenta del dueño de la tienda', async () => {
+  await test.step('el dueño se registra y el admin crea la semana 1 y lo invita al equipo', async () => {
+    const dueno = await nuevoJugador(browser, DUENO.nombre)
+    await dueno.page.context().close()
+
     await entrarAlPanel(juez, ADMIN.usuario, ADMIN.clave)
     await juez.goto('/admin/semanas')
     const semana = juez.getByRole('region', { name: 'Nueva semana' })
@@ -26,19 +29,26 @@ test('una fecha completa: inscripción, suizo con vidas y reportes, top 4 y tabl
     await expect(juez.getByText('Semana 1 creada')).toBeVisible()
 
     await juez.goto('/admin/usuarios')
-    const usuario = juez.getByRole('region', { name: 'Nueva cuenta de equipo' })
-    await usuario.getByRole('combobox', { name: /^Rol/ }).selectOption('Dueño')
-    await usuario.getByRole('combobox', { name: /^Tienda/ }).selectOption('Magic Dealers')
-    await usuario.getByRole('textbox', { name: /^Usuario/ }).fill(TIENDA.usuario)
-    await usuario.getByLabel(/^Contraseña/).fill(TIENDA.clave)
-    await usuario.getByRole('button', { name: 'Crear cuenta' }).click()
-    await expect(juez.getByRole('status')).toContainText(TIENDA.usuario)
+    const invitar = juez.getByRole('region', { name: 'Invitar al equipo' })
+    await invitar.getByRole('textbox', { name: /^Mail o usuario/ }).fill(DUENO.email)
+    await invitar.getByRole('combobox', { name: /^Tienda/ }).selectOption('Magic Dealers')
+    await invitar.getByRole('combobox', { name: /^Rol/ }).selectOption('Dueño')
+    await invitar.getByRole('button', { name: 'Mandar invitación' }).click()
+    await expect(juez.getByRole('status')).toContainText(DUENO.nombre)
     await juez.context().clearCookies()
     await juez.evaluate(() => localStorage.clear())
   })
 
+  await test.step('el dueño acepta la invitación y pasa al modo tienda', async () => {
+    await entrarAlPanel(juez, DUENO.usuario, CLAVE_JUGADOR)
+    await expect(juez).toHaveURL(/\/cuenta$/)
+    await juez.getByRole('button', { name: 'Aceptar la invitación de Magic Dealers' }).click()
+    await expect(juez.getByText(/Ya estás en el equipo de Magic Dealers como dueño/)).toBeVisible()
+    await juez.getByRole('combobox', { name: 'Modo' }).selectOption('Tienda: Magic Dealers')
+    await expect(juez).toHaveURL(/\/admin\/tienda\/fechas$/)
+  })
+
   await test.step('la tienda crea la fecha de mañana con top 4', async () => {
-    await entrarAlPanel(juez, TIENDA.usuario, TIENDA.clave)
     await juez.goto('/admin/tienda/fechas')
     const nueva = juez.getByRole('region', { name: 'Nueva fecha' })
     await nueva.getByLabel(/Día y hora/).fill(mananaALas19())

@@ -2,6 +2,8 @@ package com.lairen.torneo.controller;
 
 import com.lairen.torneo.config.OpenApiConfig;
 import com.lairen.torneo.dto.FechaResponse;
+import com.lairen.torneo.dto.InvitacionResponse;
+import com.lairen.torneo.dto.InvitarRequest;
 import com.lairen.torneo.dto.JugadorResponse;
 import com.lairen.torneo.dto.JugadorUnidoResponse;
 import com.lairen.torneo.dto.MergeRequest;
@@ -10,9 +12,9 @@ import com.lairen.torneo.dto.SemanaRequest;
 import com.lairen.torneo.dto.ClaveRequest;
 import com.lairen.torneo.dto.SemanaResponse;
 import com.lairen.torneo.dto.UsuarioResponse;
-import com.lairen.torneo.dto.UsuarioRequest;
 import com.lairen.torneo.dto.PremiosRequest;
 import com.lairen.torneo.dto.publico.PremioResponse;
+import com.lairen.torneo.service.EquipoService;
 import com.lairen.torneo.service.PremioService;
 import com.lairen.torneo.service.FechaService;
 import com.lairen.torneo.service.JugadorService;
@@ -49,6 +51,7 @@ public class AdminController {
     private final FechaService fechas;
     private final JugadorService jugadores;
     private final UsuarioService usuarios;
+    private final EquipoService equipos;
     private final PremioService premios;
 
     // ----------------------------------------------------------------- semanas
@@ -126,13 +129,27 @@ public class AdminController {
         return usuarios.listar();
     }
 
-    @Operation(summary = "Crear una cuenta para el equipo de una tienda",
-            description = "Con usuario y contraseña, y su rol en la tienda. 400 si el nombre de usuario ya existe.")
-    @PostMapping("/usuarios")
-    public ResponseEntity<UsuarioResponse> crearUsuario(@Valid @RequestBody UsuarioRequest pedido) {
-        UsuarioResponse usuario = usuarios.crear(pedido.rol(), pedido.username(), pedido.password(), pedido.nombre(),
-                pedido.tiendaId());
-        return ResponseEntity.created(URI.create("/api/admin/usuarios/" + usuario.id())).body(usuario);
+    @Operation(summary = "Invitaciones pendientes a los equipos", description = "De todas las tiendas.")
+    @GetMapping("/invitaciones")
+    public List<InvitacionResponse> invitaciones() {
+        return equipos.todasLasInvitaciones();
+    }
+
+    @Operation(summary = "Invitar a alguien al equipo de una tienda",
+            description = "Por su mail o su usuario; tiene que tener cuenta con el mail confirmado. Le llega un mail "
+                    + "y la acepta desde Mi cuenta.")
+    @PostMapping("/tiendas/{tiendaId}/invitaciones")
+    public ResponseEntity<InvitacionResponse> invitar(@AuthenticationPrincipal Jwt admin, @PathVariable long tiendaId,
+                                                      @Valid @RequestBody InvitarRequest pedido) {
+        InvitacionResponse invitacion = equipos.invitarComoAdmin(usuarioId(admin), tiendaId, pedido.usuario(), pedido.rol());
+        return ResponseEntity.created(URI.create("/api/admin/invitaciones/" + invitacion.id())).body(invitacion);
+    }
+
+    @Operation(summary = "Cancelar una invitación")
+    @DeleteMapping("/invitaciones/{id}")
+    public ResponseEntity<Void> cancelarInvitacion(@PathVariable long id) {
+        equipos.cancelarComoAdmin(id);
+        return ResponseEntity.noContent().build();
     }
 
     @Operation(summary = "Cambiar la contraseña de una cuenta de equipo", description = "Corta sus sesiones abiertas.")
