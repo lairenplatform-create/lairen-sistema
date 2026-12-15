@@ -1,4 +1,4 @@
-package com.lairen.torneo.service.regla;
+package com.lairen.torneo.service.tabla;
 
 import java.util.Comparator;
 import java.util.List;
@@ -7,8 +7,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
- * Elige qué fechas se descartan de una lista de puntajes. Lo usan las reglas de cada tienda
- * y la tabla general (descarte semanal).
+ * Elige qué fechas se descartan de una lista de puntajes. Lo usa la tabla general (descarte semanal).
  *
  * Criterio, en orden:
  * 1. se descartan los puntajes más bajos;
@@ -22,7 +21,7 @@ public final class Descarte {
 
     /**
      * Cuántas fechas se descartan de verdad: nunca todas, siempre cuenta al menos una.
-     * Por ejemplo, Antigua (N = 2) con 2 fechas descarta 1.
+     * Por ejemplo, una semana con una sola fecha no descarta nada.
      */
     public static int cantidadEfectiva(int fechasADescartar, int cantidadDeFechas) {
         return Math.max(0, Math.min(fechasADescartar, cantidadDeFechas - 1));

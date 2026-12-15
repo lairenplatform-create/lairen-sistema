@@ -19,10 +19,6 @@ import com.lairen.torneo.repository.PartidoRepository;
 import com.lairen.torneo.repository.ResultadoFechaRepository;
 import com.lairen.torneo.repository.SemanaRepository;
 import com.lairen.torneo.repository.TiendaRepository;
-import com.lairen.torneo.service.regla.AntiguaRegla;
-import com.lairen.torneo.service.regla.CitadelRegla;
-import com.lairen.torneo.service.regla.DealersRegla;
-import com.lairen.torneo.service.regla.ReglasTienda;
 import com.lairen.torneo.service.tabla.FilaTabla;
 import com.lairen.torneo.service.tabla.FilaTablaGeneral;
 import com.lairen.torneo.service.tabla.TablaGeneral;
@@ -52,8 +48,7 @@ import org.springframework.context.annotation.Import;
 @Import({
         TestcontainersConfiguration.class, TablaService.class,
         TiendaRepository.class, SemanaRepository.class, FechaRepository.class, JugadorRepository.class,
-        ResultadoFechaRepository.class, PartidoRepository.class,
-        ReglasTienda.class, DealersRegla.class, AntiguaRegla.class, CitadelRegla.class
+        ResultadoFechaRepository.class, PartidoRepository.class
 })
 class TablaServiceTest {
 
@@ -137,9 +132,9 @@ class TablaServiceTest {
 
         assertThat(tabla.tienda()).isEqualTo("Magic Dealers");
         assertThat(tabla.provisoria()).isTrue();
-        // solo la fecha terminada, con +1 por asistencia: Mateo 16, Carlos 11
+        // solo la fecha terminada: Mateo 15, Carlos 10
         assertThat(tabla.filas()).extracting(FilaTabla::nombre, FilaTabla::total, FilaTabla::fechasJugadas)
-                .containsExactly(tuple("Mateo", 16, 1), tuple("Carlos", 11, 1));
+                .containsExactly(tuple("Mateo", 15, 1), tuple("Carlos", 10, 1));
     }
 
     @Test

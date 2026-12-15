@@ -178,7 +178,7 @@ class PublicoControllerTest {
                 // puntos brutos: Dealers 9 (60 %), Antigua 0, Citadel 6 (40 %)
                 .andExpect(jsonPath("$.porTienda[*].puntosBrutos", contains(9, 0, 6)))
                 .andExpect(jsonPath("$.porTienda[0].porcentaje").value(60.0))
-                .andExpect(jsonPath("$.porTienda[0].totalTabla").value(10))
+                .andExpect(jsonPath("$.porTienda[0].totalTabla").value(9))
                 .andExpect(jsonPath("$.porTienda[0].posicionTabla").value(1))
                 .andExpect(jsonPath("$.porTienda[1].posicionTabla", nullValue())) // Antigua en curso: no entra
                 .andExpect(jsonPath("$.historial", hasSize(3)));

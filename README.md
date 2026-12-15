@@ -92,7 +92,7 @@ Estructura de `frontend/src`:
 ### Público (sin login)
 
 - **Tabla general:** suma de todas las semanas, aplicando el descarte semanal.
-- **Tabla de cada tienda:** con las reglas propias de cada tienda.
+- **Tabla de cada tienda:** suma de todas las fechas terminadas de esa tienda.
 - **Tabla de cada fecha:** el standing de la fecha. Si está en curso, se ve en vivo y se marca como provisoria.
 - **Perfil de jugador:**
   - Puntos totales y puntos repartidos por tienda.
@@ -147,79 +147,18 @@ Las tablas de cada tienda usan los mismos desempates, con los partidos de esa ti
 
 ### Tablas por tienda
 
-Cada tienda tiene su propia regla, implementada con el patrón **Strategy**: una interfaz `ReglaTienda` con una implementación por tienda. En todas, las ausencias valen 0. Cada tabla acumula todas las fechas terminadas de esa tienda (no se agrupa por semana); si hay una fecha en curso de esa tienda, la tabla se muestra con un aviso de "provisorio".
+Las tres tiendas suman igual: cada tabla acumula todas las fechas terminadas de esa tienda, sin descartes ni puntos extra y sin agrupar por semana. Las ausencias valen 0. Si hay una fecha en curso de esa tienda, la tabla se muestra con un aviso de "provisorio".
 
-| Tienda | Regla |
-|---|---|
-| Magic Dealers | Puntos de cada fecha +1 por asistencia. Se descarta la peor fecha (la de menos puntos, contando el +1). |
-| Antigua | Se descartan las 2 peores fechas. |
-| Card Citadel | Se suman todas las fechas, sin descarte. |
+Participa todo jugador que jugó al menos una fecha en esa tienda. Se ordena por total, de mayor a menor, con los desempates de la tabla general.
 
-- El descarte de Dealers y de Antigua es dinámico: la tabla siempre muestra el resultado como si el torneo terminara hoy.
-- **Siempre cuenta al menos una fecha:** se descartan como máximo `fechas de la tienda − 1`. Antigua con 1 fecha cuenta esa; con 2 o 3 cuenta la mejor; con 4 las 2 mejores. Así los totales nunca bajan cuando se juega una fecha nueva.
-- El +1 de asistencia de Dealers aplica solo a la tabla de Dealers, no a la general.
-- Si dos fechas empatan como la peor, se tacha la **más antigua**. A igual puntaje, una ausencia se descarta antes que una fecha jugada.
+Columnas de la tabla: posición, jugador, fechas jugadas y puntos totales.
 
-#### Algoritmo (igual para las tres)
-
-Para cada jugador que jugó al menos una fecha en esa tienda:
-
-1. Se arma su lista de puntos con todas las fechas terminadas de la tienda, en orden. Si no aparece en el standing de una fecha, vale 0 (ausencia).
-2. Si la tienda da punto por asistencia, se suma +1 a cada fecha jugada. Las ausencias quedan en 0.
-3. Se ordena la lista de menor a mayor y se sacan las N peores según la tienda (Dealers 1, Antigua 2, Citadel 0), sin dejar nunca menos de una fecha. Las ausencias (0) siempre salen primero.
-4. El total es la suma de lo que queda.
-5. Se ordena la tabla por total, de mayor a menor, con los desempates de la tabla general.
-
-Columnas de la tabla: posición, jugador, fechas jugadas y puntos totales. En el perfil del jugador, las fechas descartadas de cada tienda se muestran tachadas.
-
-#### Ejemplos (4 fechas por tienda)
-
-**Magic Dealers** (+1 por asistencia, se descarta 1):
-
-| Jugador | F1 | F2 | F3 | F4 | Con +1 | Se descarta | Total |
-|---|---|---|---|---|---|---|---|
-| Mateo | 15 | 12 | ausente | 9 | 16, 13, 0, 10 | 0 (ausencia) | 39 |
-| Carlos | 10 | 8 | 14 | 11 | 11, 9, 15, 12 | 9 | 38 |
-
-**Antigua** (se descartan 2):
-
-| Jugador | F1 | F2 | F3 | F4 | Se descartan | Total |
-|---|---|---|---|---|---|---|
-| Mateo | 10 | 14 | 6 | 12 | 6 y 10 | 26 |
-| Carlos | 12 | ausente | 9 | 15 | 0 (ausencia) y 9 | 27 |
-
-**Card Citadel** (sin descarte):
+Ejemplo (4 fechas):
 
 | Jugador | F1 | F2 | F3 | F4 | Total |
 |---|---|---|---|---|---|
-| Mateo | 15 | 9 | 12 | ausente | 36 |
-| Carlos | 9 | 13 | 10 | 11 | 43 |
-
-Estos ejemplos se usan como tests unitarios de cada regla.
-
-#### Implementación: patrón Strategy
-
-```java
-public interface ReglaTienda {
-    int puntosPorAsistencia();   // Dealers: 1, el resto: 0
-    int fechasADescartar();      // Dealers: 1, Antigua: 2, Citadel: 0
-
-    // puntos: una posición por fecha terminada de la tienda; null = ausencia
-    default int calcularTotal(List<Integer> puntos) {
-        return puntos.stream()
-            .map(p -> p == null ? 0 : p + puntosPorAsistencia())
-            .sorted()
-            .skip(fechasADescartar())
-            .mapToInt(Integer::intValue)
-            .sum();
-    }
-}
-```
-
-- Una clase por tienda: `DealersRegla`, `AntiguaRegla` y `CitadelRegla`.
-- `Tienda.regla` (enum) indica qué estrategia usar. Un `Map<ReglaEnum, ReglaTienda>` inyectado por Spring devuelve la implementación correcta.
-- Agregar una tienda nueva es agregar una clase, sin tocar el resto.
-- La tabla general usa la misma idea, pero por semana y descartando 1 por semana.
+| Carlos | 10 | 8 | 14 | 11 | 43 |
+| Mateo | 15 | 12 | ausente | 9 | 36 |
 
 ### Cálculo
 
@@ -323,7 +262,7 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 |---|---|---|
 | GET | `/api/tiendas` | Las tiendas, con el día en que juegan y su dirección |
 | GET | `/api/tablas/general` | Tabla general con descartes y desempates (incluye la fecha en curso, marcada como provisoria) |
-| GET | `/api/tablas/tiendas/{tiendaId}` | Tabla de una tienda con su regla |
+| GET | `/api/tablas/tiendas/{tiendaId}` | Tabla de una tienda |
 | GET | `/api/fechas?tienda=&semana=&estado=` | Listado de fechas, la más reciente primero (`estado=EN_CURSO` para las fechas en vivo) |
 | GET | `/api/fechas/{id}/inscriptos` | Quién va y la lista de espera en orden, el cupo y si la inscripción está abierta |
 | GET | `/api/fechas/{id}` | Standing con el récord de cada jugador, las rondas con sus mesas (en vivo si está en curso) y los premios por puesto |
@@ -577,7 +516,7 @@ En el `<head>` del HTML exportado, Stitch suele incluir la configuración de Tai
 
 1. **Setup:** proyecto Spring, conexión a Postgres, migración inicial de Flyway (`V1__init.sql`), entidades, repositorios y Swagger.
 2. ~~Cliente TopDeck~~ y ~~alta y sincronización de fechas~~ (T3 y T6): reemplazados en S1 por el torneo propio.
-3. **Reglas:** Strategy por tienda, tabla general con descarte semanal y desempates. Con tests unitarios usando el ejemplo de este README.
+3. **Reglas:** tabla por tienda, tabla general con descarte semanal y desempates. Con tests unitarios usando el ejemplo de este README.
 4. **Seguridad:** admins, login y JWT.
 5. **Endpoints públicos:** tablas, fechas, jugadores y cara a cara.
 6. **Front:** React + Vite + Tailwind. Tema extraído de los exports de Stitch (`design/stitch/`): tablas, fecha en vivo, buscador, perfil de jugador, cara a cara, panel admin y footer.
@@ -591,7 +530,6 @@ En el `<head>` del HTML exportado, Stitch suele incluir la configuración de Tai
 - [x] Confirmar con un torneo real qué campo de `/standings` trae los puntos y cuál el dato de oponente: `points` y `opponentWinRate` (0 a 1).
 - [x] Confirmar que el endpoint `/info` existe con ese nombre (RF-02, RF-03): existe, `GET /v2/tournaments/{TID}/info`.
 - [x] Definir el desempate de las tablas por tienda: los mismos que la tabla general.
-- [x] Definir si el descarte de Dealers y Antigua aplica desde la primera fecha: se descartan como máximo `fechas − 1`, así siempre cuenta al menos una.
 
 ### Crear el ID de cliente de Google
 

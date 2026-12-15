@@ -194,18 +194,14 @@ public class ConsultaService {
             sumar(porFecha, p.getFecha().getId(), resultado);
         }
 
-        // tablas de cada tienda: total, posición y fechas descartadas ahí
+        // tablas de cada tienda: total y posición
         List<Tienda> todasLasTiendas = tiendas.listarTodos();
         Map<Long, FilaTabla> filaPorTienda = new HashMap<>();
-        Map<Long, Boolean> descartadaEnTienda = new HashMap<>();
         for (Tienda t : todasLasTiendas) {
             tablas.tablaTienda(t.getId()).filas().stream()
                     .filter(f -> f.jugadorId() == jugador.getId())
                     .findFirst()
-                    .ifPresent(f -> {
-                        filaPorTienda.put(t.getId(), f);
-                        f.fechas().forEach(fd -> descartadaEnTienda.put(fd.fechaId(), fd.descartada()));
-                    });
+                    .ifPresent(f -> filaPorTienda.put(t.getId(), f));
         }
 
         // historial: las fechas que jugó, de la más reciente a la más vieja
@@ -219,8 +215,7 @@ public class ConsultaService {
                     Fecha f = fechaPorId.get(fd.fechaId());
                     historial.add(new FechaJugada(f.getId(), f.getSemana().getNumero(), f.getTienda().getId(),
                             f.getTienda().getNombre(), f.getDia(), f.getEstado(), fd.posicion(), fd.puntos(),
-                            porFecha.getOrDefault(f.getId(), Balance.VACIO), fd.descartada(),
-                            descartadaEnTienda.getOrDefault(f.getId(), false)));
+                            porFecha.getOrDefault(f.getId(), Balance.VACIO), fd.descartada()));
                 }
             }
             Collections.reverse(historial);

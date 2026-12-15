@@ -21,7 +21,7 @@ public record PerfilResponse(long id, String nombre, Integer posicionGeneral, in
     /**
      * @param puntosBrutos  suma de los puntos que hizo en esa tienda
      * @param porcentaje    qué parte de sus puntos brutos hizo en esa tienda (0 a 100)
-     * @param totalTabla    total en la tabla de la tienda (con su regla); 0 si no jugó ahí
+     * @param totalTabla    total en la tabla de la tienda; 0 si no jugó ahí
      * @param posicionTabla posición en la tabla de la tienda; null si no jugó ahí
      */
     public record PorTienda(long tiendaId, String tienda, int puntosBrutos, Double porcentaje, int totalTabla,
@@ -32,10 +32,9 @@ public record PerfilResponse(long id, String nombre, Integer posicionGeneral, in
      * Una fecha que jugó.
      *
      * @param descartadaGeneral true si es la que se descarta de su semana en la tabla general
-     * @param descartadaTienda  true si se descarta en la tabla de su tienda
      */
     public record FechaJugada(long fechaId, int semana, long tiendaId, String tienda, LocalDate dia,
                               EstadoFecha estado, int posicion, int puntos, Balance record,
-                              boolean descartadaGeneral, boolean descartadaTienda) {
+                              boolean descartadaGeneral) {
     }
 }

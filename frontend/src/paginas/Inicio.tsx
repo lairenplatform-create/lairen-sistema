@@ -13,7 +13,7 @@ import { Reglas } from '../componentes/Reglas'
 import { TablaRanking } from '../componentes/TablaRanking'
 import { useTitulo } from '../layout/useTitulo'
 import { TEMPORADA } from '../layout/navegacion'
-import { REGLA_GENERAL, REGLAS_TIENDA } from '../torneo/reglas'
+import { REGLA_GENERAL, REGLA_TIENDA } from '../torneo/reglas'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
 import { Icono } from '../ui/Icono'
 import { heraldica } from '../ui/tiendas'
@@ -86,7 +86,7 @@ export function Inicio() {
         <section className="w-full bg-surface-container-lowest py-space-xl">
           <div className="contenedor flex flex-col gap-space-xl">
             {balance ? <BalanceTerritorial balance={balance} /> : <Cargando texto="Cargando el balance…" />}
-            <Reglas tiendas={tiendas} />
+            <Reglas />
           </div>
         </section>
       )}
@@ -122,7 +122,7 @@ function Cabecera({ tienda, general, fechas, balance }: {
               {tienda ? `Tabla de ${tienda.nombre}` : 'Tabla general de posiciones'}
             </h1>
             <p className="font-body-md text-body-md text-on-surface-variant max-w-2xl">
-              {tienda ? REGLAS_TIENDA[tienda.regla].resumen : REGLA_GENERAL.resumen}
+              {(tienda ? REGLA_TIENDA : REGLA_GENERAL).resumen}
             </p>
           </div>
 

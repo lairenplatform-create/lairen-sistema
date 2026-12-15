@@ -1,6 +1,5 @@
 package com.lairen.torneo.service.tabla;
 
-import com.lairen.torneo.service.regla.Descarte;
 import com.lairen.torneo.service.tabla.Desempate.Candidato;
 import com.lairen.torneo.service.tabla.Desempate.Posicionado;
 import com.lairen.torneo.service.tabla.FilaTabla.FechaDeJugador;
@@ -20,7 +19,7 @@ import java.util.Set;
  * - Semana abierta: se suman sus fechas sin descarte (es provisorio).
  * - Semana cerrada: a cada jugador se le descarta su fecha con menos puntos; si faltó a alguna,
  *   se descarta la ausencia. A igual puntaje se descarta la más antigua.
- * - El total es la suma de todas las semanas. No hay +1 por asistencia (eso es solo de Dealers).
+ * - El total es la suma de todas las semanas.
  * - Desempates: los mismos que las tablas por tienda (ver {@link Desempate}), con todos los partidos.
  */
 public final class CalculadoraTablaGeneral {

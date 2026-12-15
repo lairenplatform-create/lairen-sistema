@@ -1,15 +1,11 @@
 // Reglas del torneo para mostrar en la app. Fuente: README → "Reglas del torneo".
 // Si cambia una regla en el back, actualizar acá también.
 
-import type { Regla } from '../api/tipos'
-
 interface TextoRegla {
   /** Una línea, para debajo del título de la tabla. */
   resumen: string
   /** Detalle, una idea por punto. */
   puntos: string[]
-  /** Una aclaración que no repite el resumen (aviso de la página de la tienda). */
-  detalle?: string
 }
 
 export const REGLA_GENERAL: TextoRegla = {
@@ -31,33 +27,12 @@ export const DESEMPATES: string[] = [
   'Si sigue igual, comparten la posición.',
 ]
 
-/** Lo que tienen en común las tablas de las tres tiendas. */
-export const REGLAS_COMUNES_TIENDA: string[] = [
-  'Suman todas las fechas terminadas de esa tienda, sin agrupar por semana.',
-  'Faltar vale 0. Siempre cuenta al menos una fecha.',
-  'Si dos fechas empatan como la peor, se descarta la más antigua.',
-]
-
-export const REGLAS_TIENDA: Record<Regla, TextoRegla> = {
-  DEALERS: {
-    resumen: 'Cada fecha jugada suma +1 por asistencia y se descarta la peor fecha.',
-    detalle: 'El +1 cuenta solo en esta tabla, no en la general.',
-    puntos: [
-      'A los puntos de cada fecha se les suma +1 por asistir (solo en esta tabla, no en la general).',
-      'Se descarta la peor fecha, contando el +1.',
-    ],
-  },
-  ANTIGUA: {
-    resumen: 'Se descartan las 2 peores fechas.',
-    detalle: 'Con 2 o 3 fechas jugadas en la tienda cuenta la mejor; con 4, las 2 mejores.',
-    puntos: [
-      'Se descartan las 2 fechas con menos puntos.',
-      'Con 2 o 3 fechas jugadas en la tienda cuenta la mejor; con 4, las 2 mejores.',
-    ],
-  },
-  CITADEL: {
-    resumen: 'Se suman todas las fechas, sin descarte.',
-    detalle: 'Tampoco hay punto por asistencia.',
-    puntos: ['Cuentan todas las fechas jugadas en la tienda.', 'No hay descarte ni punto por asistencia.'],
-  },
+/** La tabla de cada tienda: se arma igual en todas. */
+export const REGLA_TIENDA: TextoRegla = {
+  resumen: 'Se suman todas las fechas terminadas de la tienda.',
+  puntos: [
+    'Cuentan todas las fechas terminadas de esa tienda, sin descarte y sin agrupar por semana.',
+    'Faltar a una fecha vale 0 puntos.',
+    'Las tres tiendas suman igual.',
+  ],
 }

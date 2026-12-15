@@ -11,7 +11,6 @@ import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.PartidoRepository;
 import com.lairen.torneo.repository.ResultadoFechaRepository;
 import com.lairen.torneo.repository.TiendaRepository;
-import com.lairen.torneo.service.regla.ReglasTienda;
 import com.lairen.torneo.service.tabla.CalculadoraTablaGeneral;
 import com.lairen.torneo.service.tabla.CalculadoraTablaTienda;
 import com.lairen.torneo.service.tabla.FechaParaTabla;
@@ -56,7 +55,6 @@ public class TablaService {
     private final JugadorRepository jugadores;
     private final ResultadoFechaRepository resultados;
     private final PartidoRepository partidos;
-    private final ReglasTienda reglas;
 
     public TablaGeneral tablaGeneral() {
         long cantidadTiendas = tiendas.contar();
@@ -95,7 +93,7 @@ public class TablaService {
         Datos datos = cargar(terminadas);
 
         return new TablaTienda(tienda.getId(), tienda.getNombre(), tienda.getRegla(), provisoria,
-                CalculadoraTablaTienda.calcular(reglas.de(tienda.getRegla()),
+                CalculadoraTablaTienda.calcular(
                         terminadas.stream().map(f -> datos.paraTabla(f.getId())).toList(),
                         datos.partidos(), datos.nombres()));
     }

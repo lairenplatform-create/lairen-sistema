@@ -292,9 +292,6 @@ function Historial({ historial, tiendas }: { historial: FechaJugada[]; tiendas: 
                     {h.puntos} pts
                   </span>
                 </Link>
-                {h.descartadaTienda && (
-                  <span className="block px-2 -mt-1 pb-1.5 font-body-sm text-body-sm text-outline">Descartada en la tabla de {h.tienda}</span>
-                )}
               </li>
             )
           })}

@@ -155,7 +155,6 @@ export interface FechaJugada {
   puntos: number
   record: Balance
   descartadaGeneral: boolean
-  descartadaTienda: boolean
 }
 
 export interface Perfil {

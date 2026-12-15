@@ -10,7 +10,7 @@ import { useFechas, useTablaTienda, useTiendas } from '../api/consultas'
 import type { Fecha, FilaTabla, Tabla, Tienda } from '../api/tipos'
 import { InfoTienda } from '../componentes/InfoTienda'
 import { useIdParam, useTitulo } from '../layout/useTitulo'
-import { REGLAS_COMUNES_TIENDA, REGLAS_TIENDA } from '../torneo/reglas'
+import { REGLA_TIENDA } from '../torneo/reglas'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
 import { diaCorto, inicial, momentoArgentina, porcentaje, romano } from '../ui/formato'
 import { EstadoFecha } from '../ui/EstadoFecha'
@@ -36,7 +36,6 @@ export function TablaTienda() {
   return (
     <div className="flex flex-col w-full">
       <section className="contenedor pt-space-lg flex flex-col gap-space-lg">
-        <AvisoRegla tienda={tienda} h={h} />
 
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-space-sm">
           <div>
@@ -80,25 +79,6 @@ export function TablaTienda() {
   )
 }
 
-/** Aviso con la regla (Estatuto de competencia de Stitch), con el riel del color de la tienda. */
-function AvisoRegla({ tienda, h }: { tienda: Tienda; h: Heraldica }) {
-  return (
-    <div className={`relative overflow-hidden bg-gradient-to-r ${h.degrade} p-space-md pl-6 flex items-start gap-space-md`}>
-      <div className={`absolute top-0 left-0 w-1 h-full ${h.barra}`} />
-      <span className={`hidden sm:flex w-10 h-10 shrink-0 items-center justify-center bg-surface-container-lowest ${h.texto}`}>
-        <Icono nombre="gavel" />
-      </span>
-      <div className="flex flex-col gap-1">
-        <span className={`font-label-sm text-label-sm uppercase tracking-widest ${h.texto}`}>Regla de la tienda</span>
-        <p className="font-body-md text-body-md text-on-surface">
-          <strong className="font-semibold">{REGLAS_TIENDA[tienda.regla].resumen}</strong>{' '}
-          <span className="text-on-surface-variant">{REGLAS_TIENDA[tienda.regla].detalle}</span>
-        </p>
-      </div>
-    </div>
-  )
-}
-
 function Encabezado({ tienda, h, tabla, fechas }: {
   tienda: Tienda
   h: Heraldica
@@ -121,7 +101,7 @@ function Encabezado({ tienda, h, tabla, fechas }: {
           <span className={`font-label-sm text-label-sm uppercase tracking-widest ${h.texto}`}>Sede oficial</span>
           <h2 className="font-headline-md text-headline-md text-on-surface">{tienda.nombre}</h2>
           <ul className="flex flex-col gap-1 font-body-sm text-body-sm text-on-surface-variant">
-            {REGLAS_COMUNES_TIENDA.slice(0, 2).map((r) => (
+            {REGLA_TIENDA.puntos.slice(0, 2).map((r) => (
               <li key={r} className="flex gap-1.5"><span className="text-outline-variant">◆</span>{r}</li>
             ))}
           </ul>

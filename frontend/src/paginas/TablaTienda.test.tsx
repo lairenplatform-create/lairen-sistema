@@ -6,10 +6,9 @@ import { renderizarEn } from '../test/renderizar'
 // En jsdom no hay CSS: la tabla (desktop) y las tarjetas (mobile) se renderizan las dos.
 
 describe('Tabla de tienda', () => {
-  it('muestra la regla, el logo, la pestaña activa y la tabla de la tienda', async () => {
+  it('muestra el logo, la pestaña activa y la tabla de la tienda', async () => {
     renderizarEn('/tiendas/2')
     expect(await screen.findByRole('heading', { level: 1, name: 'Tabla de Antigua' })).toBeInTheDocument()
-    expect(screen.getByText('Regla de la tienda').parentElement).toHaveTextContent('Se descartan las 2 peores fechas.')
     expect(document.querySelector('img[src="/tiendas/antigua.png"]')).not.toBeNull()
     const filas = within(await screen.findByRole('table')).getAllByRole('row').slice(1)
     expect(screen.getByText('Provisoria: hay una fecha en curso')).toBeInTheDocument()
@@ -24,7 +23,7 @@ describe('Tabla de tienda', () => {
     renderizarEn('/tiendas/3')
     expect(await screen.findByRole('heading', { level: 1, name: 'Tabla de Card Citadel' })).toBeInTheDocument()
     expect(document.querySelector('img[src="/tiendas/citadel.png"]')).not.toBeNull()
-    expect(screen.getByText('Regla de la tienda').className).toContain('text-citadel-claro')
+    expect(screen.getByText('Sede oficial').className).toContain('text-citadel-claro')
   })
 
   it('muestra la próxima fecha en hora argentina', async () => {

@@ -21,7 +21,7 @@ export function BalanceTerritorial({ balance }: { balance: BalanceTienda[] }) {
         Balance territorial por tienda
       </h2>
       <p className="font-body-md text-body-md text-on-surface-variant max-w-2xl">
-        Los puntos que repartió la tabla de cada tienda, con su propia regla.
+        Los puntos que repartió la tabla de cada tienda.
       </p>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         {balance.map((b, i) => {

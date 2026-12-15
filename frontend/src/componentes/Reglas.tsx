@@ -2,12 +2,10 @@
 // con el mismo estilo de aviso (Parchment Ruling Callout de DESIGN.md: fondo oscuro y riel de color a la izquierda).
 
 import type { ReactNode } from 'react'
-import type { Tienda } from '../api/tipos'
-import { DESEMPATES, REGLA_GENERAL, REGLAS_COMUNES_TIENDA, REGLAS_TIENDA } from '../torneo/reglas'
+import { DESEMPATES, REGLA_GENERAL, REGLA_TIENDA } from '../torneo/reglas'
 import { Icono } from '../ui/Icono'
-import { heraldica } from '../ui/tiendas'
 
-export function Reglas({ tiendas }: { tiendas: Tienda[] }) {
+export function Reglas() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2 text-primary font-label-sm text-label-sm uppercase tracking-widest">
@@ -16,9 +14,12 @@ export function Reglas({ tiendas }: { tiendas: Tienda[] }) {
       </div>
       <h2 className="font-headline-md text-headline-md text-on-surface">Reglas</h2>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <Aviso riel="bg-primary-container" titulo="Tabla general" icono="military_tech">
           <Lista puntos={REGLA_GENERAL.puntos} />
+        </Aviso>
+        <Aviso riel="bg-primary-container" titulo="Tabla de cada tienda" icono="storefront">
+          <Lista puntos={REGLA_TIENDA.puntos} />
         </Aviso>
         <Aviso riel="bg-secondary" titulo="Desempates" icono="balance">
           <ol className="flex flex-col gap-2">
@@ -32,39 +33,21 @@ export function Reglas({ tiendas }: { tiendas: Tienda[] }) {
           <p className="mt-3 font-body-sm text-body-sm text-outline">Se usan en la tabla general y en las de cada tienda.</p>
         </Aviso>
       </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        {tiendas.map((t) => {
-          const regla = REGLAS_TIENDA[t.regla]
-          return (
-            <Aviso key={t.id} riel={heraldica(t.regla).barra} titulo={t.nombre} punto={heraldica(t.regla).punto}>
-              <p className="font-title-md text-title-md text-on-surface mb-2">{regla.resumen}</p>
-              <Lista puntos={regla.puntos} />
-            </Aviso>
-          )
-        })}
-      </div>
-      <p className="font-body-sm text-body-sm text-outline flex items-start gap-2">
-        <Icono nombre="info" className="text-[14px] mt-0.5" />
-        En las tres tiendas: {REGLAS_COMUNES_TIENDA.map((r) => r.charAt(0).toLowerCase() + r.slice(1).replace(/\.$/, '')).join('; ')}.
-      </p>
     </div>
   )
 }
 
-function Aviso({ riel, titulo, icono, punto, children }: {
+function Aviso({ riel, titulo, icono, children }: {
   riel: string
   titulo: string
-  icono?: string
-  punto?: string
+  icono: string
   children: ReactNode
 }) {
   return (
     <section className="relative bg-surface-container p-space-md pl-6 overflow-hidden">
       <div className={`absolute top-0 left-0 w-1 h-full ${riel}`} />
       <h3 className="font-headline-sm text-headline-sm text-on-surface flex items-center gap-2 mb-3">
-        {icono && <Icono nombre={icono} className="text-secondary" />}
-        {punto && <span className={`w-2.5 h-2.5 rounded-full ${punto}`} />}
+        <Icono nombre={icono} className="text-secondary" />
         {titulo}
       </h3>
       {children}

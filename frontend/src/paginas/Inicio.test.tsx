@@ -113,7 +113,7 @@ describe('Inicio', () => {
     expect(router.state.location.search).toBe('?tabla=2')
     expect(screen.getByRole('tab', { name: 'Antigua' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tabla de Antigua')
-    expect(screen.getAllByText('Se descartan las 2 peores fechas.').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Se suman todas las fechas terminadas de la tienda.').length).toBeGreaterThan(0)
     const filas = within(await screen.findByRole('table')).getAllByRole('row').slice(1)
     expect(filas).toHaveLength(7)
     await userEvent.click(screen.getByRole('tab', { name: 'General' }))
@@ -137,16 +137,15 @@ describe('Inicio', () => {
     expect(dealers).toHaveAttribute('href', '/?tabla=1')
   })
 
-  it('las reglas van debajo del balance, con la general, los desempates y cada tienda', async () => {
+  it('las reglas van debajo del balance, con la general, la de cada tienda y los desempates', async () => {
     renderizarEn('/')
     const balance = await screen.findByRole('heading', { name: 'Balance territorial por tienda' })
     const reglas = screen.getByRole('heading', { level: 2, name: 'Reglas' })
     expect(balance.compareDocumentPosition(reglas) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    for (const titulo of ['Tabla general', 'Desempates', 'Magic Dealers', 'Antigua', 'Card Citadel']) {
+    for (const titulo of ['Tabla general', 'Tabla de cada tienda', 'Desempates']) {
       expect(screen.getByRole('heading', { level: 3, name: titulo })).toBeInTheDocument()
     }
-    expect(screen.getByText('Cada fecha jugada suma +1 por asistencia y se descarta la peor fecha.')).toBeInTheDocument()
-    expect(screen.getByText('Se suman todas las fechas, sin descarte.')).toBeInTheDocument()
+    expect(screen.getByText('Las tres tiendas suman igual.')).toBeInTheDocument()
   })
 
   it('sin resultados muestra un aviso', async () => {

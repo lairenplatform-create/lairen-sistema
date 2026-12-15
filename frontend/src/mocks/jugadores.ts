@@ -11,8 +11,6 @@ function detallesJugados(): FechaDetalle[] {
   return FECHAS.filter((f) => f.estado === 'TERMINADA' || f.estado === 'EN_CURSO').map((f) => detalleDeFecha(f.id)!)
 }
 
-const DESCARTES_TIENDA: Record<string, number> = { DEALERS: 1, ANTIGUA: 2, CITADEL: 0 }
-
 function resultadoPara(p: Partido, id: number): ResultadoPartido {
   if (p.resultado === 'BYE' || p.resultado === 'EN_JUEGO' || p.resultado === 'EMPATE') return p.resultado
   return p.ganadorId === id ? 'VICTORIA' : 'DERROTA'
@@ -65,7 +63,7 @@ export function perfilDe(id: number): Perfil | undefined {
     historial.push({
       fechaId: d.fecha.id, semana: d.fecha.semana, tiendaId: d.fecha.tiendaId, tienda: d.fecha.tienda, dia: d.fecha.dia,
       estado: d.fecha.estado, posicion: fila.posicion, puntos: fila.puntos, record: fila.record,
-      descartadaGeneral: false, descartadaTienda: false,
+      descartadaGeneral: false,
     })
   }
 
@@ -77,13 +75,6 @@ export function perfilDe(id: number): Perfil | undefined {
     if (cerrada && jugadas.length === 3) {
       jugadas.reduce((min, h) => (h.puntos < min.puntos ? h : min)).descartadaGeneral = true
     }
-  }
-
-  // descarte por tienda: las peores fechas terminadas según la regla, dejando al menos una
-  for (const t of TIENDAS) {
-    const enTienda = historial.filter((h) => h.tiendaId === t.id && h.estado === 'TERMINADA').sort((a, b) => a.puntos - b.puntos)
-    const n = Math.min(DESCARTES_TIENDA[t.regla], enTienda.length - 1)
-    enTienda.slice(0, Math.max(n, 0)).forEach((h) => (h.descartadaTienda = true))
   }
 
   const brutos = historial.reduce((s, h) => s + h.puntos, 0)
