@@ -59,7 +59,7 @@ jobs:
       - uses: docker/setup-buildx-action@v3
 
       # Construye la imagen (con el entrenamiento de la caché AOT) para verificar que el
-      # Dockerfile anda. No la publica: Render la construye solo desde el repo.
+      # Dockerfile anda. No la publica.
       - name: Build de la imagen
         uses: docker/build-push-action@v6
         with:

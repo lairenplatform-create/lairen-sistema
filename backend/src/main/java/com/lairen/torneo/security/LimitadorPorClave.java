@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Cuenta pedidos por clave (una IP, un usuario) en ventanas fijas: a lo sumo {@code limite} por
  * {@code ventana}; pasado eso, hasta que la ventana termina, {@link #consumir} devuelve false.
  *
- * Vive en memoria: alcanza con una sola instancia del back (Render free). Para que muchas claves
+ * Vive en memoria: alcanza con una sola instancia del back. Para que muchas claves
  * distintas (por ejemplo, IPs inventadas) no llenen la memoria, se limpian las ventanas vencidas
  * cuando el mapa crece, y si aun así sigue lleno se vacía.
  */

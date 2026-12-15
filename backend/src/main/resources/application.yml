@@ -3,18 +3,18 @@ spring:
     name: lairen-sistema
   config:
     # Secretos locales (JWT_SECRET, admins, etc.) en backend/.env, que no se sube al repo.
-    # En producción no existe el archivo y las variables llegan por el entorno de Render.
+    # En producción no existe el archivo y las variables llegan por el entorno del servidor.
     import: optional:file:.env[.properties]
   datasource:
     hikari:
-      maximum-pool-size: 5   # alcanza para este tráfico y deja margen en el pooler de Supabase free
+      maximum-pool-size: 5   # alcanza para este tráfico y deja margen en bases con pocas conexiones
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate   # el esquema lo maneja Flyway, Hibernate solo lo valida
   flyway:
-    # Los proyectos nuevos de Supabase traen algo en "public" (la función rls_auto_enable), y Flyway
-    # se niega a migrar un esquema no vacío sin historial. Con esto arranca desde la versión 0 y
+    # Algunas bases administradas traen algo en "public" desde el inicio, y Flyway se niega a
+    # migrar un esquema no vacío sin historial. Con esto arranca desde la versión 0 y
     # aplica V1, V2... igual. En una base vacía (tests, Docker) no cambia nada.
     baseline-on-migrate: true
     baseline-version: 0
@@ -67,7 +67,7 @@ seguridad:
   jwt:
     secreto: ${JWT_SECRET:}                # obligatorio, mínimo 32 caracteres: sin él la app no arranca
     duracion: ${JWT_DURACION:30d}          # después hay que volver a entrar; "Salir" o cambiar la clave la cortan antes
-  # Cuántos proxies de confianza hay delante de la app (Render: 1). La IP real del cliente es la que agregó
+  # Cuántos proxies de confianza hay delante de la app (1 si hay un proxy). La IP real del cliente es la que agregó
   # el primero de ellos al final de X-Forwarded-For; con 0 se ignora el header (ver IpCliente).
   proxies-confiables: ${PROXIES_CONFIABLES:1}
   # Contra la fuerza bruta y el abuso (ver AuthService y FiltroLimiteApi). Se cuentan por ventanas fijas.

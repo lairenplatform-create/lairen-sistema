@@ -14,7 +14,7 @@ export function crearQueryClient() {
     defaultOptions: {
       queries: {
         staleTime: 30_000,
-        // Reintenta solo si no hubo conexión o el back falló (Render free tarda en despertar);
+        // Reintenta solo si no hubo conexión o el back falló (el back puede estar despertando);
         // un 400/404 no se arregla reintentando.
         retry: (intentos, error) =>
           intentos < 3 && (!(error instanceof ApiError) || error.sinConexion || error.status >= 500),

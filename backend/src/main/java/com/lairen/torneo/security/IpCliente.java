@@ -11,10 +11,10 @@ import org.springframework.stereotype.Component;
 /**
  * La IP de quien hace el pedido, para los límites por IP.
  *
- * En Render la app está detrás de un proxy: la conexión llega siempre desde el proxy y la IP real viene
+ * En producción la app está detrás de un proxy: la conexión llega siempre desde el proxy y la IP real viene
  * en X-Forwarded-For. Ese header lo puede escribir también el cliente, y cada proxy agrega al final la
  * IP desde la que le llegó el pedido. Por eso se cuenta desde el final: con {@code proxies} proxies de
- * confianza delante (seguridad.proxies-confiables, 1 en Render), la IP real es la que agregó el primero
+ * confianza delante (seguridad.proxies-confiables, 1 por defecto), la IP real es la que agregó el primero
  * de ellos, y lo que el cliente haya escrito antes se ignora. Con 0 se ignora el header (sin proxy,
  * como en desarrollo).
  *

@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { ApiError } from '../api/cliente'
 import { Icono } from './Icono'
 
-/** Pasado este tiempo cargando, avisamos que el back puede estar despertando (Render free). */
+/** Pasado este tiempo cargando, avisamos que el back puede estar despertando. */
 const AVISO_DESPERTAR_MS = 4_000
 
 export function Cargando({ texto = 'Cargando…' }: { texto?: string }) {

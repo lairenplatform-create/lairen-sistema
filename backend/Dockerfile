@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # =============================================================================
-# Imagen del backend para Render (Web Service con Docker, raíz "backend/").
+# Imagen del backend (contexto: carpeta "backend/").
 #
 #   docker build -t lairen-sistema-backend .
 #   docker run -p 8080:8080 -e SPRING_DATASOURCE_URL=... -e JWT_SECRET=... lairen-sistema-backend
@@ -9,8 +9,7 @@
 # Etapas:
 #   1. build:   compila con Maven (sin tests: el CI ya los corre) y separa el jar en capas.
 #   2. runtime: solo el JRE + la app, con un usuario sin privilegios y una caché AOT de
-#               Java 25 entrenada al construir, para que el arranque en frío sea más rápido
-#               (Render free duerme el servicio tras 15 minutos sin tráfico).
+#               Java 25 entrenada al construir, para que el arranque en frío sea más rápido.
 # =============================================================================
 
 # ---------------------------------------------------------------------- build
@@ -36,11 +35,11 @@ USER torneo
 
 # Entrenamiento de la caché AOT: arranca la app hasta tener el contexto listo y sale.
 # No hay base durante el build, así que se apaga todo lo que se conectaría (Flyway, metadata
-# de Hibernate, sincronizador). El secreto es de mentira: solo existe durante este paso.
+# de Hibernate). El secreto es de mentira: solo existe durante este paso.
 #
 # El recolector de basura tiene que ser el MISMO al entrenar y al correr: si no, la JVM no puede
 # usar la caché y no arranca. Se fija SerialGC, que es el que Java elige solo en contenedores
-# chicos como Render free (poca CPU, 512 MB) y el que menos memoria usa.
+# chicos (poca CPU, 512 MB) y el que menos memoria usa.
 # Además se entrena con un heap chico (300 MB): la caché solo sirve si al correr hay al menos
 # ese heap, y en 512 MB al 70 % hay unos 360 MB.
 RUN java -XX:+UseSerialGC -Xmx300m -XX:AOTCacheOutput=app.aot \
@@ -51,12 +50,11 @@ RUN java -XX:+UseSerialGC -Xmx300m -XX:AOTCacheOutput=app.aot \
     -Dspring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect \
     -Dspring.jpa.properties.hibernate.boot.allow_jdbc_metadata_access=false \
     -Dseguridad.jwt.secreto=solo-para-entrenar-la-cache-aot-no-es-real \
-    -Dtorneo.sync.habilitada=false \
     -jar lairen-sistema.jar \
  && test -s app.aot   # si la caché no se generó, que falle el build (no en silencio)
 
-# Java usa hasta el 70 % de la memoria del contenedor (unos 360 MB en los 512 MB de Render free).
-# Se puede pisar con la variable JAVA_TOOL_OPTIONS en Render (el recolector queda fijo abajo).
+# Java usa hasta el 70 % de la memoria del contenedor (unos 360 MB en 512 MB).
+# Se puede pisar con la variable de entorno JAVA_TOOL_OPTIONS (el recolector queda fijo abajo).
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70"
 EXPOSE 8080
 # -Xms64m: en contenedores chicos el heap inicial arranca en 8 MB y ahí la caché AOT no entra

@@ -28,12 +28,13 @@ Plataforma web pública para seguir el torneo de **Lairen: La Historia** que se 
 
 ## Stack
 
-| Capa | Tecnología | Hosting |
-|---|---|---|
-| Back | Java 25, Spring Boot 4 (Web, Data JPA, Security, Validation, Actuator), Lombok, JWT, Flyway, springdoc-openapi | Render (Docker) |
-| Front | React + Vite + Tailwind CSS | Vercel |
-| Base de datos | PostgreSQL | Supabase |
-| Keep-alive | cron-job.org pegándole a `/actuator/health` cada 10 min los días de fecha | — |
+| Capa | Tecnología |
+|---|---|
+| Back | Java 25, Spring Boot 4 (Web, Data JPA, Security, Validation, Actuator), Lombok, JWT, Flyway, springdoc-openapi (imagen Docker) |
+| Front | React + Vite + Tailwind CSS |
+| Base de datos | PostgreSQL |
+
+El hosting de producción está por definirse.
 
 Desarrollo local: PostgreSQL en Docker (Docker Desktop) y tests de integración con Testcontainers.
 
@@ -199,7 +200,7 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 - **Tiendas:** un usuario por tienda (`dealers`, `antigua`, `citadel`). Se crean con un script SQL que no está en el repo (el repo es público).
 - **Jueces:** los crea solo un admin (usuario, contraseña y nombre completo). Una tienda puede tener varios, pero solo el activo puede entrar; si no hay ninguno arbitra la propia tienda ("juez de tienda"). El primer juez de una tienda queda activo solo. La tienda o el admin eligen al activo, y al cambiarlo el anterior queda afuera en el momento. Para desactivar o borrar al juez activo hay que elegir quién lo reemplaza (otro juez o la tienda).
 - **Activar / desactivar:** el admin puede desactivar cualquier usuario de tienda o juez; no entra hasta que lo reactive y no se borra nada.
-- **Script de las tiendas:** `privado/usuarios_tienda.sql` (carpeta ignorada por git), se corre una vez en el SQL Editor de Supabase después de la migración V10.
+- **Script de las tiendas:** `privado/usuarios_tienda.sql` (carpeta ignorada por git), se corre una vez en la base después de la migración V10.
 - **Tienda y juez** pueden hacer todo sobre las fechas de su tienda.
 - **Jugadores:** se registran con nombre y apellido, usuario, email y contraseña (mínimo 8, con letras y números), o con Google. No entran hasta confirmar el email con el link del mail (vence en 24 h; se puede pedir otro). Entran con el usuario o el email, sin importar mayúsculas. "Olvidé mi contraseña" manda un link que vence en 1 h. Al confirmar se crea su jugador de las tablas.
 - **Links de los mails:** código al azar de 256 bits; en la base queda solo su SHA-256 (`codigo_cuenta`). Sirve una vez y pedir otro anula el anterior. "Olvidé mi contraseña" y "reenviar" responden igual tenga o no cuenta el email, y los mails salen en otro hilo (no se puede averiguar qué emails tienen cuenta). Límites: 30 pedidos de mail cada 15 min por IP y 5 por hora a un mismo email.
@@ -304,7 +305,7 @@ Las semanas se identifican por su **número** (el que ve el admin), no por id.
 
 **Límites.** Login: 10 intentos por minuto por IP, 10 fallos cada 15 minutos por usuario (desde cualquier IP) y 100 por minuto en total. Resto de la API: con sesión, 300 pedidos por minuto por cuenta (desde cualquier IP), así en el wifi de una tienda el juez y los jugadores no quedan cortados porque otros navegan mucho al publicarse una ronda; sin sesión, 1000 por minuto por IP, salvo las vidas en vivo (`/api/fechas/{id}/vivo`, que cada celular pide cada 3 segundos): 3000 por minuto por IP. Pasado el límite, 429 con `Retry-After`. Se configuran en `seguridad.limites` de `application.yml`.
 
-**IP del cliente.** Detrás del proxy de Render la IP viene en `X-Forwarded-For`, que el cliente también puede escribir. Se toma la que agregó el proxy, contando desde el final (`PROXIES_CONFIABLES`, 1 por defecto), y lo que el cliente inventó adelante se ignora. Cuando cambia la cantidad de entradas del header, el back lo escribe en el log (sin las IPs), para verificar cuántos proxies hay.
+**IP del cliente.** Detrás de un proxy la IP viene en `X-Forwarded-For`, que el cliente también puede escribir. Se toma la que agregó el proxy, contando desde el final (`PROXIES_CONFIABLES`, 1 por defecto), y lo que el cliente inventó adelante se ignora. Cuando cambia la cantidad de entradas del header, el back lo escribe en el log (sin las IPs), para verificar cuántos proxies hay.
 
 ### Cuenta de jugador
 
@@ -426,22 +427,22 @@ En todas las pantallas públicas hay un header con buscador, una barra inferior 
 
 | Variable | Uso |
 |---|---|
-| `SPRING_DATASOURCE_URL` | URL JDBC del Session Pooler de Supabase (`jdbc:postgresql://...pooler.supabase.com:5432/postgres`). Obligatoria en producción: el jar no incluye el Postgres de Docker Compose de desarrollo. La app usa como máximo 5 conexiones |
+| `SPRING_DATASOURCE_URL` | URL JDBC de la base (`jdbc:postgresql://<host>:5432/<base>`). Obligatoria en producción: el jar no incluye el Postgres de Docker Compose de desarrollo. La app usa como máximo 5 conexiones |
 | `SPRING_DATASOURCE_USERNAME` | Usuario de la base |
 | `SPRING_DATASOURCE_PASSWORD` | Contraseña de la base |
 | `JWT_SECRET` | Clave para firmar los tokens (HS256). Obligatoria, mínimo 32 caracteres: sin ella la app no arranca |
 | `ADMIN1_USER` / `ADMIN1_PASS` | Primer admin. Se crea al arrancar; si cambia la contraseña, se actualiza en el próximo arranque (y se cortan sus sesiones abiertas). Conviene una contraseña de 12 caracteres o más: si es más corta, el arranque lo avisa en el log |
 | `ADMIN2_USER` / `ADMIN2_PASS` | Segundo admin (opcional: si faltan las variables, se saltea) |
-| `FRONT_URL` | Dominio(s) del front permitidos por CORS, separados por coma (por ejemplo `https://torneo-lairen.vercel.app`). Por defecto `http://localhost:5173` (Vite en desarrollo) |
+| `FRONT_URL` | Dominio(s) del front permitidos por CORS, separados por coma (por ejemplo `https://lairen-sistema.ejemplo.com`). Por defecto `http://localhost:5173` (Vite en desarrollo) |
 | `JWT_DURACION` | Cuánto dura una sesión (opcional, por defecto `30d`) |
-| `PROXIES_CONFIABLES` | Cuántos proxies de confianza hay delante de la app, para sacar la IP real de `X-Forwarded-For` (opcional, por defecto `1`, el de Render; `0` sin proxy) |
+| `PROXIES_CONFIABLES` | Cuántos proxies de confianza hay delante de la app, para sacar la IP real de `X-Forwarded-For` (opcional, por defecto `1`; `0` sin proxy) |
 | `RESEND_API_KEY` | Clave de Resend para mandar los mails de la cuenta del jugador. Sin ella, los mails se escriben en el log |
 | `GOOGLE_CLIENT_ID` | ID de cliente OAuth de Google para "Entrar con Google" (opcional: sin él, `/api/auth/google` responde 503 y el front no muestra el botón) |
 | `MAIL_REMITENTE` | Remitente de los mails (opcional, por defecto `Torneo Entretienda <onboarding@resend.dev>`; con dominio propio, por ejemplo `torneo@dominio`) |
 | `SWAGGER_HABILITADO` | `true` para tener Swagger (opcional, por defecto apagado; dejarlo apagado en producción) |
 | `SPRING_FLYWAY_USER` / `SPRING_FLYWAY_PASSWORD` | Opcionales: usuario con permisos de crear tablas, solo para las migraciones (ver "Usuario de la base" en Deploy). Si faltan, Flyway usa el de la app |
-| `PORT` | Lo asigna Render (`server.port=${PORT:8080}`) |
-| `JAVA_TOOL_OPTIONS` | Por ejemplo `-Xmx300m`, para entrar en la RAM del free tier |
+| `PORT` | Puerto en el que escucha (`server.port=${PORT:8080}`); lo suele asignar el hosting |
+| `JAVA_TOOL_OPTIONS` | Por ejemplo `-Xmx300m`, para entrar en un contenedor con poca RAM |
 
 ### Front
 
@@ -453,10 +454,13 @@ En todas las pantallas públicas hay un header con buscador, una barra inferior 
 
 ## Deploy
 
-- **Base:** crear el proyecto en Supabase y copiar la cadena del **Session Pooler** (Connect → Session pooler), no la conexión directa: la directa usa IPv6 y Render necesita IPv4. Las tablas las crea Flyway al arrancar el back; Supabase se usa solo como Postgres (sin su Auth ni su API).
-- **Back:** [`backend/Dockerfile`](backend/Dockerfile) multi-stage (build con Maven y runtime con `eclipse-temurin:25-jre`, usuario sin privilegios). Crear un Web Service en Render desde el repo, con raíz `backend/` y runtime Docker, health check en `/actuator/health`, y cargar las variables de entorno (ver arriba).
-  - **Memoria:** Java usa hasta el 70 % del contenedor (`-XX:MaxRAMPercentage=70`; unos 360 MB en Render free). Se puede pisar con `JAVA_TOOL_OPTIONS`.
+El hosting de producción está por definirse. Lo que sirve en cualquiera:
+
+- **Base:** cualquier PostgreSQL 17. Las tablas las crea Flyway al arrancar el back.
+- **Back:** [`backend/Dockerfile`](backend/Dockerfile) multi-stage (build con Maven y runtime con `eclipse-temurin:25-jre`, usuario sin privilegios). Health check en `/actuator/health`; cargar las variables de entorno (ver arriba).
+  - **Memoria:** Java usa hasta el 70 % del contenedor (`-XX:MaxRAMPercentage=70`; unos 360 MB en 512 MB). Se puede pisar con `JAVA_TOOL_OPTIONS`.
   - **Arranque en frío:** la imagen trae una caché AOT de Java 25, entrenada al construirla. Con 512 MB y medio CPU, el arranque baja de unos 70 s a unos 37 s. Requisitos (ya están en el `ENTRYPOINT`): SerialGC, igual que en el entrenamiento, y `-Xms64m`.
+  - **Una sola instancia:** los límites de intentos se guardan en memoria.
   - **Probar la imagen en local:**
     ```bash
     cd backend
@@ -464,29 +468,29 @@ En todas las pantallas públicas hay un header con buscador, una barra inferior 
     docker run -p 8080:8080 -e SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:<puerto>/torneo \
       -e SPRING_DATASOURCE_USERNAME=torneo -e SPRING_DATASOURCE_PASSWORD=torneo -e JWT_SECRET=<32+ caracteres> lairen-sistema-backend
     ```
-- **CI:** [GitHub Actions](.github/workflows/backend.yml) corre `./mvnw verify` (con Testcontainers) y construye la imagen en cada push y PR que toque `backend/`. No publica la imagen: Render la construye desde el repo.
-- **Front:** importar el repo en Vercel (raíz `frontend/`) y cargar `VITE_API_URL`. [`frontend/vercel.json`](frontend/vercel.json) agrega los headers de seguridad (CSP, `X-Frame-Options`, etc.). **Si cambia la URL del back, hay que actualizarla también en el `connect-src` de la CSP**: si no, el navegador bloquea los pedidos a la API.
-- **Usuario de la base:** la cadena del Session Pooler trae el rol `postgres`, dueño de todo. Es más seguro que la app use un rol que solo pueda leer y escribir datos, y que las migraciones usen otro. En el SQL Editor de Supabase (una vez):
+- **CI:** [GitHub Actions](.github/workflows/backend.yml) corre `./mvnw verify` (con Testcontainers) y construye la imagen en cada push y PR que toque `backend/`. No publica la imagen.
+- **Front:** `npm run build` en `frontend/` genera `dist/`, que se sirve como sitio estático. Todas las rutas tienen que devolver `index.html` (la app maneja las rutas). Cargar `VITE_API_URL` al construir.
+- **Encabezados de seguridad del front** (configurarlos en el hosting que se elija):
+  - `Content-Security-Policy: default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; frame-src https://accounts.google.com/gsi/; connect-src 'self' <URL del back> https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`
+  - `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()`
+  - **Si cambia la URL del back, hay que actualizarla en el `connect-src`**: si no, el navegador bloquea los pedidos a la API.
+- **Usuario de la base:** es más seguro que la app use un rol que solo pueda leer y escribir datos, y que las migraciones usen otro (el dueño). Una vez, con el usuario dueño:
   ```sql
   CREATE ROLE torneo_app LOGIN PASSWORD '<clave larga y aleatoria>';
   GRANT USAGE ON SCHEMA public TO torneo_app;
   GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO torneo_app;
   GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO torneo_app;
-  -- para las tablas que creen las migraciones futuras (las corre postgres)
+  -- para las tablas que creen las migraciones futuras (las corre el dueño, acá "postgres")
   ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
       GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO torneo_app;
   ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
       GRANT USAGE, SELECT ON SEQUENCES TO torneo_app;
-  -- si las tablas tienen RLS activado (Supabase lo activa solo en proyectos nuevos), sin una política
-  -- torneo_app no vería ninguna fila. Revisar con:
+  -- si las tablas tienen RLS activado, sin una política torneo_app no vería ninguna fila. Revisar con:
   --   SELECT relname, relrowsecurity FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind = 'r';
   -- y, para cada tabla con relrowsecurity = true:
   --   CREATE POLICY app_todo ON <tabla> TO torneo_app USING (true) WITH CHECK (true);
   ```
-  Después, en Render: `SPRING_DATASOURCE_USERNAME=torneo_app.<ref del proyecto>` y su contraseña (el pooler pide el usuario con el ref del proyecto, igual que el de `postgres`), y `SPRING_FLYWAY_USER` / `SPRING_FLYWAY_PASSWORD` con el usuario `postgres.<ref>` de antes, para que las migraciones puedan crear tablas.
-- **Keep-alive:** cron-job.org pegándole a `https://<back>.onrender.com/actuator/health` cada 10 minutos, activo solo los días de fecha.
-
-> El free tier de Render apaga el servicio tras 15 minutos sin tráfico y tiene 750 horas por mes por workspace. Como los datos quedan en la base, si el back se duerme solo tarda un poco la primera carga.
+  Después: `SPRING_DATASOURCE_USERNAME` / `SPRING_DATASOURCE_PASSWORD` con `torneo_app`, y `SPRING_FLYWAY_USER` / `SPRING_FLYWAY_PASSWORD` con el dueño, para que las migraciones puedan crear tablas.
 
 ---
 
@@ -498,7 +502,7 @@ En todas las pantallas públicas hay un header con buscador, una barra inferior 
 4. **Seguridad:** admins, login y JWT.
 5. **Endpoints públicos:** tablas, fechas, jugadores y cara a cara.
 6. **Front:** React + Vite + Tailwind. Tablas, fecha en vivo, buscador, perfil de jugador, cara a cara, panel admin y footer.
-7. **Deploy y CI:** Docker, Render, Vercel y GitHub Actions corriendo los tests en cada push.
+7. **Deploy y CI:** Docker y GitHub Actions corriendo los tests en cada push.
 8. **Sin TopDeck (S1 a S8):** S1 sacar TopDeck, S2 usuarios y jueces, S3 cuentas de jugador, S4 login con Google, S5 fechas de la tienda e inscripción, S6 motor suizo, S7 resultados y standing, S8 prueba completa.
 
 ---
@@ -513,6 +517,6 @@ En todas las pantallas públicas hay un header con buscador, una barra inferior 
 
 1. En [Google Cloud Console](https://console.cloud.google.com/), crear un proyecto (o usar uno) y configurar la pantalla de consentimiento de OAuth (tipo externo, con el nombre del torneo).
 2. En **APIs y servicios → Credenciales → Crear credenciales → ID de cliente de OAuth**, elegir **Aplicación web**.
-3. En **Orígenes de JavaScript autorizados**, agregar `http://localhost:5173` (desarrollo) y el dominio de Vercel. No hacen falta URIs de redirección.
-4. Copiar el ID (`….apps.googleusercontent.com`) en `GOOGLE_CLIENT_ID` (Render y `backend/.env`) y en `VITE_GOOGLE_CLIENT_ID` (Vercel y `frontend/.env.local`). No es secreto: el navegador lo ve igual.
-5. La CSP de `frontend/vercel.json` ya permite `https://accounts.google.com/gsi/` (script, iframe, estilos y conexión).
+3. En **Orígenes de JavaScript autorizados**, agregar `http://localhost:5173` (desarrollo) y el dominio del front en producción. No hacen falta URIs de redirección.
+4. Copiar el ID (`….apps.googleusercontent.com`) en `GOOGLE_CLIENT_ID` (entorno del back y `backend/.env`) y en `VITE_GOOGLE_CLIENT_ID` (entorno del front y `frontend/.env.local`). No es secreto: el navegador lo ve igual.
+5. La CSP del front (ver Deploy) ya permite `https://accounts.google.com/gsi/` (script, iframe, estilos y conexión).

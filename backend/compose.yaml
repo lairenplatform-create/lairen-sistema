@@ -1,6 +1,6 @@
 # Postgres local para desarrollo. Spring Boot lo levanta solo al arrancar la app
 # (spring-boot-docker-compose) y configura la conexión automáticamente.
-# Misma versión mayor que Supabase (producción).
+# Misma versión mayor que la base de producción.
 
 # Nombre del proyecto en Docker (si no, toma el de la carpeta: "backend").
 # El contenedor queda como torneo-entretienda-postgres-1.
