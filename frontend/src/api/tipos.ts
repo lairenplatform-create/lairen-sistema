@@ -224,6 +224,8 @@ export interface Equipo {
   tiendaId: number
   tienda: string
   rol: RolTienda
+  /** Si la tienda juega el torneo Entretienda; las que se registraron solas, no (B3). */
+  enTorneo: boolean
 }
 
 /** Los modos de la cuenta. */
@@ -278,6 +280,49 @@ export interface MiembroEquipo {
   rol: RolTienda
   /** Si es quien está mirando. */
   yo: boolean
+}
+
+/** Una tienda como la ve el admin: las del torneo y las que se registraron solas (B3). */
+export interface TiendaAdmin extends Omit<Tienda, 'regla'> {
+  /** Solo las del torneo; null en las que se registraron solas. */
+  regla: Regla | null
+  enTorneo: boolean
+  provincia: string | null
+  ciudad: string | null
+  instagram: string | null
+}
+
+export type EstadoPedido = 'PENDIENTE' | 'RECHAZADO' | 'APROBADO'
+
+/** Los datos que se mandan al pedir una tienda o al corregir el pedido. */
+export interface DatosTiendaNueva {
+  nombre: string
+  /** De "Lunes" a "Domingo". */
+  diasJuego: string[]
+  direccion: string
+  provincia: string
+  ciudad: string
+  /** Lo ve solo el admin. */
+  whatsapp: string
+  instagram: string
+}
+
+/** El pedido de una tienda nueva, como lo ven quien lo hizo y el admin. */
+export interface PedidoTienda extends Omit<DatosTiendaNueva, 'ciudad' | 'instagram'> {
+  id: number
+  ciudad: string | null
+  instagram: string | null
+  estado: EstadoPedido
+  /** Por qué se rechazó (solo si está RECHAZADO). */
+  motivo: string | null
+  /** La tienda que se creó (solo si está APROBADO). */
+  tiendaId: number | null
+  /** Usuario, nombre y mail de quien la pidió. */
+  usuario: string
+  quien: string
+  email: string
+  creadoEn: string
+  cambiadoEn: string
 }
 
 /** Una invitación pendiente al equipo de una tienda. */

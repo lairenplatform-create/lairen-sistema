@@ -95,7 +95,12 @@ public class PanelTiendaService {
 
     /** @return id de la fecha no jugada */
     public long marcarNoJugada(Long usuarioId, Long tiendaId, int semana) {
-        return fechaService.marcarNoJugada(tiendaDe(usuarioId, tiendaId, Tarea.FECHAS).getId(), semana, usuarioId);
+        return fechaService.marcarNoJugada(delTorneo(usuarioId, tiendaId, Tarea.FECHAS).getId(), semana, usuarioId);
+    }
+
+    /** Su tienda, si juega el torneo Entretienda: las fechas y las semanas son del torneo (B3). */
+    public Tienda delTorneo(Long usuarioId, Long tiendaId, Tarea tarea) {
+        return FechaService.delTorneo(tiendaDe(usuarioId, tiendaId, tarea));
     }
 
     /** La fecha, si es de una tienda en cuyo equipo está y su rol puede esa tarea (con tienda, semana y quién la cargó). */
@@ -137,6 +142,6 @@ public class PanelTiendaService {
     /** Igual que en las tablas: una fecha por tienda y todas definitivas. */
     private boolean semanaCerrada(Fecha fecha) {
         List<Fecha> deLaSemana = fechas.listarPorSemana(fecha.getSemana().getId());
-        return deLaSemana.size() == tiendas.contar() && deLaSemana.stream().allMatch(Fecha::isDefinitiva);
+        return deLaSemana.size() == tiendas.contarDelTorneo() && deLaSemana.stream().allMatch(Fecha::isDefinitiva);
     }
 }

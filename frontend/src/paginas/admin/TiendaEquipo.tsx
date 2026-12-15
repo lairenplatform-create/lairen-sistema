@@ -7,7 +7,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCambiarRol, useCancelarInvitacion, useEquipo, useInvitar, useSacarDelEquipo } from '../../api/consultas'
 import { LISTA_ROLES, puede, ROLES } from '../../api/permisos'
 import type { EquipoTienda, InvitacionEquipo, MiembroEquipo, RolTienda } from '../../api/tipos'
-import { useSesion } from '../../api/useSesion'
+import { useSesion, useTiendaEnTorneo } from '../../api/useSesion'
 import { useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError } from '../../ui/Estados'
 import { Icono } from '../../ui/Icono'
@@ -23,6 +23,7 @@ export function TiendaEquipo() {
   const equipo = useEquipo()
   const [resultado, setResultado] = useState<Resultado>(null)
   const armaElEquipo = puede(equipo.data?.miRol, 'EQUIPO')
+  const enTorneo = useTiendaEnTorneo()
 
   return (
     <div className="flex flex-col gap-space-lg max-w-6xl">
@@ -31,6 +32,12 @@ export function TiendaEquipo() {
           ? 'Quiénes manejan tu tienda. Invitá a alguien con su mail o su usuario: le llega un mail y acepta desde su cuenta.'
           : 'Quiénes manejan la tienda. El equipo lo arma el dueño.'} />
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
+      {!enTorneo && (
+        <p className="flex items-start gap-2 border-l-[3px] border-secondary bg-surface-container-lowest px-space-sm py-2 font-body-md text-body-md text-on-surface-variant">
+          <Icono nombre="info" className="text-secondary text-[20px]" />
+          {tienda?.nombre ?? 'Tu tienda'} no juega el torneo Entretienda. Por ahora armás tu equipo; tus propios torneos y ligas llegan más adelante.
+        </p>
+      )}
       {equipo.isPending ? (
         <Cargando />
       ) : equipo.isError || !equipo.data ? (

@@ -6,7 +6,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router'
 import type { Tarea } from '../api/permisos'
 import type { Rol } from '../api/tipos'
 import { INICIO_PANEL } from './panel'
-import { useModos, useModosAlDia, usePuede, useSalir, useSesion } from '../api/useSesion'
+import { useModos, useModosAlDia, usePuede, useSalir, useSesion, useTiendaEnTorneo } from '../api/useSesion'
 import { SelectorModo } from './SelectorModo'
 import { Icono } from '../ui/Icono'
 
@@ -15,13 +15,17 @@ const SECCIONES_ADMIN = [
   { ruta: '/admin/semanas', etiqueta: 'Semanas', icono: 'date_range', ayuda: 'Semanas y fechas no jugadas' },
   { ruta: '/admin/jugadores', etiqueta: 'Jugadores', icono: 'group', ayuda: 'Unir y separar cuentas' },
   { ruta: '/admin/usuarios', etiqueta: 'Equipos', icono: 'manage_accounts', ayuda: 'Quién maneja cada tienda' },
+  { ruta: '/admin/tiendas', etiqueta: 'Tiendas', icono: 'storefront', ayuda: 'Pedidos de tiendas nuevas' },
 ]
 
-/** Las del equipo de una tienda: cada una se ve si el rol puede hacer su tarea (B2). */
-const SECCIONES_TIENDA: { ruta: string; etiqueta: string; icono: string; ayuda: string; tarea: Tarea }[] = [
-  { ruta: '/admin/tienda/fechas', etiqueta: 'Fechas', icono: 'event_available', ayuda: 'Lista, rondas y premios', tarea: 'EL_DIA' },
-  { ruta: '/admin/tienda/semanas', etiqueta: 'Semanas', icono: 'date_range', ayuda: 'Pendientes y no jugadas', tarea: 'FECHAS' },
-  { ruta: '/admin/tienda/estadisticas', etiqueta: 'Estadísticas', icono: 'monitoring', ayuda: 'Asistencia y jugadores', tarea: 'EL_DIA' },
+/**
+ * Las del equipo de una tienda: cada una se ve si el rol puede hacer su tarea (B2). Las del torneo, solo en
+ * las tiendas que lo juegan (B3).
+ */
+const SECCIONES_TIENDA: { ruta: string; etiqueta: string; icono: string; ayuda: string; tarea: Tarea; torneo?: true }[] = [
+  { ruta: '/admin/tienda/fechas', etiqueta: 'Fechas', icono: 'event_available', ayuda: 'Lista, rondas y premios', tarea: 'EL_DIA', torneo: true },
+  { ruta: '/admin/tienda/semanas', etiqueta: 'Semanas', icono: 'date_range', ayuda: 'Pendientes y no jugadas', tarea: 'FECHAS', torneo: true },
+  { ruta: '/admin/tienda/estadisticas', etiqueta: 'Estadísticas', icono: 'monitoring', ayuda: 'Asistencia y jugadores', tarea: 'EL_DIA', torneo: true },
   { ruta: '/admin/tienda/equipo', etiqueta: 'Equipo', icono: 'groups', ayuda: 'Quiénes manejan la tienda', tarea: 'EL_DIA' },
 ]
 
@@ -46,6 +50,11 @@ export function SoloSiPuede({ tarea, children }: { tarea: Tarea; children: React
   return usePuede(tarea) ? children : <Navigate to="/admin/tienda/fechas" replace />
 }
 
+/** Las secciones del torneo Entretienda: una tienda que no lo juega va a su equipo. */
+export function SoloDelTorneo() {
+  return useTiendaEnTorneo() ? <Outlet /> : <Navigate to="/admin/tienda/equipo" replace />
+}
+
 /** /admin a secas: al panel que le toca. */
 export function InicioPanel() {
   const sesion = useSesion()
@@ -59,7 +68,10 @@ function LayoutAdmin() {
   const variosModos = useModos().length > 1
   const deTienda = sesion?.rol === 'TIENDA' || sesion?.rol === 'JUEZ'
   const puedeFechas = usePuede('FECHAS')
-  const SECCIONES = deTienda ? SECCIONES_TIENDA.filter((s) => s.tarea !== 'FECHAS' || puedeFechas) : SECCIONES_ADMIN
+  const enTorneo = useTiendaEnTorneo()
+  const SECCIONES = deTienda
+    ? SECCIONES_TIENDA.filter((s) => (s.tarea !== 'FECHAS' || puedeFechas) && (!s.torneo || enTorneo))
+    : SECCIONES_ADMIN
   const titulo = deTienda ? sesion?.tienda?.nombre ?? 'Tienda' : 'Panel Admin'
   const subtitulo = sesion?.rol === 'JUEZ' ? 'Panel de juez' : deTienda ? 'Panel de tienda' : 'Control oficial'
   const salir = useSalir()

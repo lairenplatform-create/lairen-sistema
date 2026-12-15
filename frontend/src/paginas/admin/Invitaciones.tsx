@@ -3,7 +3,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { LISTA_ROLES, ROLES } from '../../api/permisos'
-import type { InvitacionEquipo, NuevaInvitacion, RolTienda, Tienda } from '../../api/tipos'
+import type { InvitacionEquipo, NuevaInvitacion, RolTienda } from '../../api/tipos'
 import { Icono } from '../../ui/Icono'
 import { claseCampo } from './estilos'
 import { BotonPrincipal, Campo, Tarjeta } from './piezas'
@@ -19,7 +19,7 @@ export function TextoInvitada({ i }: { i: InvitacionEquipo }) {
  * @param enviar recibe los datos y una función para limpiar el formulario si salió bien
  */
 export function FormInvitar({ tiendas, enviando, enviar }: {
-  tiendas?: Tienda[]
+  tiendas?: { id: number; nombre: string }[]
   enviando: boolean
   enviar: (datos: NuevaInvitacion & { tiendaId: number | null }, limpiar: () => void) => void
 }) {

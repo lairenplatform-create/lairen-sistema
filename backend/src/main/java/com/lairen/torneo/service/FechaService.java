@@ -47,10 +47,19 @@ public class FechaService {
                 .orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));
     }
 
+    /** Las fechas y las semanas son del torneo Entretienda: una tienda que no lo juega no tiene (B3). */
+    public static Tienda delTorneo(Tienda tienda) {
+        if (!tienda.isEnTorneo()) {
+            throw new DatoInvalidoException(tienda.getNombre()
+                    + " no juega el torneo Entretienda: sus propios torneos y ligas llegan más adelante.");
+        }
+        return tienda;
+    }
+
     /** La tienda no hizo su fecha esa semana (RF-09): vale 0 para todos. Devuelve el id de la fecha. */
     public long marcarNoJugada(long tiendaId, int numeroSemana, Long usuarioId) {
-        Tienda tienda = tiendas.buscarPorId(tiendaId)
-                .orElseThrow(() -> new NoEncontradoException("No existe la tienda " + tiendaId));
+        Tienda tienda = delTorneo(tiendas.buscarPorId(tiendaId)
+                .orElseThrow(() -> new NoEncontradoException("No existe la tienda " + tiendaId)));
         Semana semana = semanaObtenerOCrear(numeroSemana);
         verificarQueLaTiendaNoTengaFecha(semana, tienda);
         Usuario usuario = usuarioId == null ? null : usuarios.referencia(usuarioId);

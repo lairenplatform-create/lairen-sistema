@@ -4,6 +4,7 @@
 export { AdminFechas, TiendaFechas } from './AdminFechas'
 export { AdminJugadores } from './AdminJugadores'
 export { AdminSemanas } from './AdminSemanas'
+export { AdminTiendas } from './AdminTiendas'
 export { AdminUsuarios } from './AdminUsuarios'
 export { ListaFecha } from './ListaFecha'
 export { TiendaRondas } from './TiendaRondas'

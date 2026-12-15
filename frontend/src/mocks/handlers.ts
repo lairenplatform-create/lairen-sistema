@@ -9,6 +9,7 @@ import type {
 import { detalleDeFecha, FECHAS, NOMBRES, TABLA_GENERAL, TABLAS_TIENDA, TIENDAS } from './datos'
 import { buscarJugadores, caraACara, existeJugador, partidosDe, perfilDe } from './jugadores'
 import { handlersEquipo } from './equipo'
+import { handlersPedidos } from './pedidos'
 import { handlersInscripcion } from './inscripcion'
 import { handlersMesa } from './mesa'
 import { handlersRondas } from './rondas'
@@ -79,6 +80,7 @@ export function crearHandlers(espera = 0) {
     ...handlersRondas(espera),
     ...handlersMesa(espera),
     ...handlersEquipo(espera),
+    ...handlersPedidos(espera),
     ...handlersAdmin(esperar),
   ]
 }
@@ -126,15 +128,19 @@ export const CODIGO_VALIDO = 'codigo-bueno'
  * un jugador que no confirmó el email; cualquier otro, admin.
  */
 export const TIENDA_DEL_MOCK = { id: 2, nombre: 'Antigua' }
+/** Una tienda que se registró sola y aprobó el admin (B3): no juega el torneo. */
+export const TIENDA_NUEVA_DEL_MOCK = { tiendaId: 4, tienda: 'Dragon Shop' }
 
 export function modosDelMock(usuario: string): Modos {
   const sinNada: Modos = { jugador: false, admin: false, tiendas: [] }
-  const antigua = (rol: 'DUENO' | 'JUEZ') => ({ tiendaId: TIENDA_DEL_MOCK.id, tienda: TIENDA_DEL_MOCK.nombre, rol })
+  const antigua = (rol: 'DUENO' | 'JUEZ') => ({ tiendaId: TIENDA_DEL_MOCK.id, tienda: TIENDA_DEL_MOCK.nombre, rol, enTorneo: true })
   if (usuario === CUENTA_DE_EJEMPLO.username) return { ...sinNada, jugador: true }
   if (usuario === 'antigua') return { ...sinNada, tiendas: [antigua('DUENO')] }
   if (usuario === 'martin') return { ...sinNada, tiendas: [antigua('JUEZ')] }
+  // una tienda que se registró sola (B3): fuera del torneo
+  if (usuario === 'dragon') return { ...sinNada, jugador: true, tiendas: [{ ...TIENDA_NUEVA_DEL_MOCK, rol: 'DUENO', enTorneo: false }] }
   if (usuario === 'mateo') {
-    return { jugador: true, admin: true, tiendas: [antigua('DUENO'), { tiendaId: 3, tienda: 'Card Citadel', rol: 'JUEZ' }] }
+    return { jugador: true, admin: true, tiendas: [antigua('DUENO'), { tiendaId: 3, tienda: 'Card Citadel', rol: 'JUEZ', enTorneo: true }] }
   }
   return { ...sinNada, admin: true }
 }
@@ -248,7 +254,7 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       const token = request.headers.get('Authorization')?.replace('Bearer ', '') ?? ''
       // al recargar la página el mock se olvida de los logins: el usuario sale del token ("token-de-<usuario>")
       const usuario = { 'token-de-jugador': CUENTA_DE_EJEMPLO.username, 'token-de-antigua': 'antigua',
-        'token-de-martin': 'martin', 'token-de-mateo': 'mateo' }[token]
+        'token-de-martin': 'martin', 'token-de-mateo': 'mateo', 'token-de-dragon': 'dragon' }[token]
       const sesion = sesionesDelMock.get(token) ?? (usuario && { usuario, nombre: null, modos: modosDelMock(usuario) })
       // las sesiones que arman los tests a mano no pasaron por el login del mock: sin datos, el front no cambia nada
       return sesion ? HttpResponse.json(sesion) : noEncontrado('Sesión desconocida en el mock')

@@ -160,7 +160,7 @@ public class JugadorConsultaService {
         Map<Long, Integer> brutos = historial.stream()
                 .collect(Collectors.groupingBy(FechaJugada::tiendaId, Collectors.summingInt(FechaJugada::puntos)));
         int totalBrutos = brutos.values().stream().mapToInt(Integer::intValue).sum();
-        return tiendas.listarTodos().stream()
+        return tiendas.listarDelTorneo().stream()
                 .map(t -> {
                     int puntos = brutos.getOrDefault(t.getId(), 0);
                     FilaTabla fila = filaEnTienda(t, jugador);

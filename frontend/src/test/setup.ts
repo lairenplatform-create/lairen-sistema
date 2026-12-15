@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll } from 'vitest'
 import { cerrarSesion } from '../api/sesion'
 import { reiniciarEquipo } from '../mocks/equipo'
 import { reiniciarInscripciones } from '../mocks/inscripcion'
+import { reiniciarPedidos } from '../mocks/pedidos'
 import { reiniciarMesa } from '../mocks/mesa'
 import { reiniciarRondas } from '../mocks/rondas'
 import { servidor } from './servidor'
@@ -16,6 +17,7 @@ afterEach(() => {
   localStorage.removeItem('torneo.modo') // el último modo elegido
   reiniciarInscripciones()
   reiniciarEquipo()
+  reiniciarPedidos()
   reiniciarRondas()
   reiniciarMesa()
 })

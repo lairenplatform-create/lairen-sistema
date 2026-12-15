@@ -6,7 +6,7 @@ import type {
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Semana, Tabla, Tienda,
   Cuenta, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosFecha, Inscriptos, InscripcionesTienda,
   MiInscripcion, MiMesa, SemanaTienda, Rondas, Vivo, NuevaCuenta, NuevaInvitacion, Premio, SesionRespuesta, UsuarioPanel,
-  EquipoTienda, InvitacionEquipo, MiembroEquipo, RolTienda,
+  EquipoTienda, InvitacionEquipo, MiembroEquipo, RolTienda, DatosTiendaNueva, PedidoTienda, TiendaAdmin,
 } from './tipos'
 
 type Senal = { signal?: AbortSignal }
@@ -103,6 +103,21 @@ export const api = {
   aceptarInvitacion: (id: number) =>
     pedir<SesionRespuesta>(`/api/cuenta/invitaciones/${id}/aceptar`, { metodo: 'POST', admin: true }),
   rechazarInvitacion: (id: number) => pedir<void>(`/api/cuenta/invitaciones/${id}`, { metodo: 'DELETE', admin: true }),
+
+  // tiendas que se registran solas (B3)
+  /** Su pedido de tienda, o undefined si nunca pidió (204). */
+  miPedidoTienda: ({ signal }: Senal = {}) => pedir<PedidoTienda | undefined>('/api/cuenta/tienda', { admin: true, signal }),
+  pedirTienda: (datos: DatosTiendaNueva) =>
+    pedir<PedidoTienda>('/api/cuenta/tienda', { metodo: 'POST', cuerpo: datos, admin: true }),
+  corregirPedidoTienda: (datos: DatosTiendaNueva) =>
+    pedir<PedidoTienda>('/api/cuenta/tienda', { metodo: 'PUT', cuerpo: datos, admin: true }),
+  cancelarPedidoTienda: () => pedir<void>('/api/cuenta/tienda', { metodo: 'DELETE', admin: true }),
+  pedidosTienda: ({ signal }: Senal = {}) => pedir<PedidoTienda[]>('/api/admin/pedidos-tienda', { admin: true, signal }),
+  aprobarPedidoTienda: (id: number) =>
+    pedir<PedidoTienda>(`/api/admin/pedidos-tienda/${id}/aprobar`, { metodo: 'POST', admin: true }),
+  rechazarPedidoTienda: (id: number, motivo: string) =>
+    pedir<PedidoTienda>(`/api/admin/pedidos-tienda/${id}/rechazar`, { metodo: 'POST', cuerpo: { motivo }, admin: true }),
+  todasLasTiendas: ({ signal }: Senal = {}) => pedir<TiendaAdmin[]>('/api/admin/tiendas', { admin: true, signal }),
   fechasDeMiTienda: ({ signal }: Senal = {}) => pedir<FechaAdmin[]>('/api/tienda/fechas', { admin: true, signal }),
   borrarFechaMiTienda: (id: number) => pedir<void>(`/api/tienda/fechas/${id}`, { metodo: 'DELETE', admin: true }),
   semanasMiTienda: ({ signal }: Senal = {}) => pedir<SemanaTienda[]>('/api/tienda/semanas', { admin: true, signal }),

@@ -5,7 +5,7 @@ import { ApiError } from './cliente'
 import { api } from './endpoints'
 import { actualizarModos, guardarSesion } from './sesion'
 import type {
-  AgregarJugador, DatosFecha, FiltrosFechas, FiltrosPartidos, NuevaCuenta, NuevaInvitacion, Premio, RolTienda,
+  AgregarJugador, DatosFecha, DatosTiendaNueva, FiltrosFechas, FiltrosPartidos, NuevaCuenta, NuevaInvitacion, Premio, RolTienda,
 } from './tipos'
 
 /** Cada cuánto se refresca lo que está en vivo. */
@@ -47,6 +47,9 @@ export const claves = {
   invitaciones: ['invitaciones'] as const,
   equipo: ['mi-tienda', 'equipo'] as const,
   misInvitaciones: ['miCuenta', 'invitaciones'] as const,
+  miPedidoTienda: ['miCuenta', 'tienda'] as const,
+  pedidosTienda: ['pedidos-tienda'] as const,
+  todasLasTiendas: ['tiendas', 'todas'] as const,
   miCuenta: ['miCuenta'] as const,
   miTiendaFechas: ['mi-tienda', 'fechas'] as const,
   miTiendaSemanas: ['mi-tienda', 'semanas'] as const,
@@ -536,4 +539,56 @@ export function useVivo(id: number | undefined, { enabled = true } = {}) {
     refetchInterval: REFRESCO_VIDAS_MS,
     staleTime: 0,
   })
+}
+
+// ------------------------------------------------- tiendas que se registran solas (B3)
+
+/** Su pedido de tienda; null si nunca pidió. */
+export function useMiPedidoTienda({ activo = true } = {}) {
+  return useQuery({
+    queryKey: claves.miPedidoTienda,
+    queryFn: async ({ signal }) => (await api.miPedidoTienda({ signal })) ?? null,
+    enabled: activo,
+  })
+}
+
+/** Pedir la tienda, o corregir el pedido si ya hay uno. */
+export function useGuardarPedidoTienda() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ datos, corregir }: { datos: DatosTiendaNueva; corregir: boolean }) =>
+      corregir ? api.corregirPedidoTienda(datos) : api.pedirTienda(datos),
+    onSuccess: (pedido) => qc.setQueryData(claves.miPedidoTienda, pedido),
+  })
+}
+
+export function useCancelarPedidoTienda() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.cancelarPedidoTienda(),
+    onSuccess: () => qc.setQueryData(claves.miPedidoTienda, null),
+  })
+}
+
+export function usePedidosTienda() {
+  return useQuery({ queryKey: claves.pedidosTienda, queryFn: ({ signal }) => api.pedidosTienda({ signal }) })
+}
+
+/** Aprobar o rechazar un pedido: refresca los pedidos y la lista de tiendas. */
+export function useResolverPedidoTienda() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, motivo }: { id: number; motivo?: string }) =>
+      motivo === undefined ? api.aprobarPedidoTienda(id) : api.rechazarPedidoTienda(id, motivo),
+    onSuccess: () => Promise.all([
+      qc.invalidateQueries({ queryKey: claves.pedidosTienda }),
+      qc.invalidateQueries({ queryKey: claves.todasLasTiendas }),
+      qc.invalidateQueries({ queryKey: claves.usuarios }),
+    ]),
+  })
+}
+
+/** Todas las tiendas (para el admin): las del torneo y las nuevas. */
+export function useTodasLasTiendas() {
+  return useQuery({ queryKey: claves.todasLasTiendas, queryFn: ({ signal }) => api.todasLasTiendas({ signal }) })
 }

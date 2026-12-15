@@ -110,6 +110,10 @@ function ListaTiendas({ alElegir }: { alElegir: () => void }) {
           )
         })}
       </ul>
+      <Link to="/tiendas/registrar" onClick={alElegir}
+        className="flex items-center gap-2 px-4 py-3 border-t border-surface-container font-body-md text-body-md text-secondary hover:bg-surface-container">
+        <Icono nombre="add_business" className="text-[20px]" /> ¿Tenés una tienda? Registrala
+      </Link>
     </nav>
   )
 }

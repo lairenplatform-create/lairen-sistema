@@ -56,7 +56,7 @@ public class ConsultaService {
     // ------------------------------------------------------------------ tablas
 
     public List<TiendaResponse> tiendas() {
-        return tiendas.listarTodos().stream()
+        return tiendas.listarDelTorneo().stream()
                 .map(TiendaResponse::de)
                 .toList();
     }

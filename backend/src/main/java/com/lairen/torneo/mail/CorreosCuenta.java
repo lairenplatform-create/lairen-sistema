@@ -1,6 +1,7 @@
 package com.lairen.torneo.mail;
 
 import com.lairen.torneo.entity.InvitacionTienda;
+import com.lairen.torneo.entity.PedidoTienda;
 import com.lairen.torneo.entity.Usuario;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -63,13 +64,42 @@ public class CorreosCuenta {
                 "Si no conocés a esta tienda, rechazala: nadie entra a tu cuenta sin que la aceptes.");
     }
 
+    /** A un admin: hay una tienda nueva (o corregida) para revisar. */
+    public Mail pedidoTienda(Usuario admin, PedidoTienda pedido, boolean corregido) {
+        Usuario quien = pedido.getUsuario();
+        return armar(admin, (corregido ? "Corrigieron el pedido de " : "Tienda nueva para revisar: ") + pedido.getNombre(),
+                "%s (usuario %s) %s la tienda %s, en %s. Revisala y aprobala o rechazala desde el panel:".formatted(
+                        quien.nombreParaMostrar(), quien.getUsername(), corregido ? "corrigió el pedido de" : "pidió sumar",
+                        pedido.getNombre(), pedido.getProvincia()),
+                "Ver los pedidos", front + "/admin/tiendas",
+                "Antes de aprobarla podés escribirle por WhatsApp para confirmar que la tienda es suya.");
+    }
+
+    /** Aprobaron su tienda: ya es su dueño y tiene el modo tienda. */
+    public Mail tiendaAprobada(PedidoTienda pedido) {
+        return armar(pedido.getUsuario(), "Aprobamos tu tienda " + pedido.getNombre(),
+                "¡Listo! %s ya está en Lairen y sos su dueño. Entrá a tu cuenta y elegí el modo tienda para armar tu equipo:"
+                        .formatted(pedido.getNombre()),
+                "Ir a mi cuenta", front + "/cuenta",
+                "Desde el panel de la tienda invitás a tu equipo: organizadores y jueces.");
+    }
+
+    /** Rechazaron su pedido: lo puede corregir y volver a mandar. */
+    public Mail tiendaRechazada(PedidoTienda pedido) {
+        return armar(pedido.getUsuario(), "Revisá el pedido de tu tienda " + pedido.getNombre(),
+                "No pudimos aprobar todavía %s. El motivo: %s. Corregí el pedido y mandalo de nuevo:"
+                        .formatted(pedido.getNombre(), pedido.getMotivo()),
+                "Corregir el pedido", front + "/tiendas/registrar",
+                "Si tenés dudas, respondé este mail.");
+    }
+
     /** Escapa lo que podría meter HTML (el nombre lo escribe el jugador); los acentos quedan como están. */
     private static String esc(String texto) {
         return HtmlUtils.htmlEscape(texto, "UTF-8");
     }
 
     private Mail armar(Usuario usuario, String asunto, String intro, String boton, String link, String pie) {
-        String nombre = usuario.getNombre();
+        String nombre = usuario.nombreParaMostrar();
         String texto = """
                 Hola %s:
 

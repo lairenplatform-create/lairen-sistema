@@ -181,6 +181,8 @@ Partido         id, fecha, ronda, etiquetaRonda, mesa, jugadorA, jugadorB (null 
 PremioFecha     id, fecha, posicion, descripcion
 Usuario         id, username, passwordHash, nombre, email (null = sin modo jugador), admin, activo, versionToken
 MiembroTienda   id, usuario, tienda, rol (DUENO | ORGANIZADOR | JUEZ)
+PedidoTienda    id, usuario, nombre, diasJuego, direccion, provincia, ciudad, whatsapp, instagram,
+                estado (PENDIENTE | RECHAZADO | APROBADO), motivo, tienda (al aprobarse)
 InvitacionTienda id, tienda, usuario, rol, invitadoPor (nullable), creadoEn  (una por tienda y persona)
 ```
 
@@ -208,6 +210,8 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
   - **Juez:** solo lleva la fecha el día que se juega: lista, presentes, mesas, reloj, resultados, drops y terminar. No crea ni borra fechas, no carga premios y no ve Semanas.
   - Todos ven el equipo y cualquiera puede dejarlo. El back controla cada permiso (403 con el motivo); el front esconde lo que el rol no puede hacer.
 - **Invitaciones:** al equipo se entra por invitación. El dueño (o el admin, a cualquier tienda) invita con el mail o el usuario de una cuenta que ya existe y tiene el mail confirmado; si no tiene cuenta, que se registre primero. Le llega un mail con un link a Mi cuenta, donde la acepta o la rechaza; al aceptar, la tienda aparece en su selector de modo. Las invitaciones no vencen: el dueño las cancela si se equivocó.
+- **Tiendas nuevas (B3):** cualquiera con cuenta pide sumar su tienda desde "Registrar mi tienda" (`/tiendas/registrar`, también en el menú Tiendas y en Mi cuenta): nombre, días de juego, dirección, provincia o país, ciudad, WhatsApp (lo ve solo el admin) e Instagram. A los admins con mail les llega un aviso. El admin la aprueba en Admin → Tiendas (se crea la tienda y quien la pidió queda de dueño) o la rechaza con un motivo que le llega por mail; un pedido rechazado se corrige y vuelve a esperar. Cada persona tiene a lo sumo un pedido sin aprobar. El logo lo carga el admin más adelante.
+- **Las tiendas nuevas no juegan el torneo Entretienda.** El torneo sigue siendo de Magic Dealers, Antigua y Card Citadel (`en_torneo`): las semanas, las tablas y `/api/tiendas` miran solo a esas. Una tienda nueva no tiene fechas ni semanas del torneo (400); en su panel ve su equipo. Sus propios torneos y ligas vienen después, y los torneos especiales los arma solo el admin.
 - **Cuentas de equipo viejas:** las que había creado el admin (sin mail) siguen andando y las sigue manejando el admin, pero ya no se crean nuevas. A una cuenta de jugador no la maneja el admin: es de esa persona.
 - **Activar / desactivar:** el admin puede desactivar una cuenta de equipo; no entra hasta que la reactive y no se borra nada.
 - **Jugadores:** se registran con nombre y apellido, usuario, email y contraseña (mínimo 8, con letras y números), o con Google. No entran hasta confirmar el email con el link del mail (vence en 24 h; se puede pedir otro). Entran con el usuario o el email, sin importar mayúsculas. "Olvidé mi contraseña" manda un link que vence en 1 h. Al confirmar se crea su jugador de las tablas.
@@ -269,7 +273,7 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/api/tiendas` | Las tiendas, con el día en que juegan y su dirección |
+| GET | `/api/tiendas` | Las tiendas del torneo Entretienda, con los días en que juegan y su dirección (las nuevas no aparecen) |
 | GET | `/api/tablas/general` | Tabla general con descartes y desempates (incluye la fecha en curso, marcada como provisoria) |
 | GET | `/api/tablas/tiendas/{tiendaId}` | Tabla de una tienda |
 | GET | `/api/fechas?tienda=&semana=&estado=` | Listado de fechas, la más reciente primero (`estado=EN_CURSO` para las fechas en vivo) |
@@ -300,6 +304,10 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 | GET | `/api/admin/jugadores/unidos` | Cuentas unidas a otra, con su principal (para poder separarlas) |
 | POST | `/api/admin/jugadores/{id}/separar` | Deshace una unión |
 | GET | `/api/admin/usuarios` | Los equipos de todas las tiendas: cada cuenta con su tienda y su rol (`deEquipo` = la maneja el admin) |
+| GET | `/api/admin/pedidos-tienda` | Los pedidos de tiendas sin aprobar: primero los que esperan, después los rechazados |
+| POST | `/api/admin/pedidos-tienda/{id}/aprobar` | Crea la tienda (fuera del torneo) y deja de dueño a quien la pidió; le llega un mail |
+| POST | `/api/admin/pedidos-tienda/{id}/rechazar` | Lo rechaza con un motivo (`{motivo}`), que le llega por mail |
+| GET | `/api/admin/tiendas` | Todas las tiendas, las del torneo y las nuevas (`enTorneo`) |
 | GET | `/api/admin/invitaciones` | Las invitaciones pendientes de todas las tiendas |
 | POST | `/api/admin/tiendas/{tiendaId}/invitaciones` | Invita a alguien al equipo de esa tienda (`{usuario, rol: DUENO\|ORGANIZADOR\|JUEZ}`; `usuario` es el mail o el nombre de usuario) |
 | DELETE | `/api/admin/invitaciones/{id}` | Cancela una invitación |
@@ -336,6 +344,10 @@ Las semanas se identifican por su **número** (el que ve el admin), no por id.
 | POST | `/api/cuenta/mesa/turno` | Cuenta los turnos del tiempo adicional (`{cambio}`, de 0 a 6) |
 | POST | `/api/cuenta/mesa/reporte` | Reporta el resultado (`{gamesMios, gamesRival}`); vale el primero |
 | POST | `/api/cuenta/mesa/drop` | Deja el torneo (con la mesa ya reportada) |
+| GET | `/api/cuenta/tienda` | Su pedido de tienda (el abierto, o el último aprobado); 204 si nunca pidió |
+| POST | `/api/cuenta/tienda` | Pide una tienda (`{nombre, diasJuego: ["Martes", ...], direccion, provincia, ciudad, whatsapp, instagram}`; `ciudad` e `instagram` opcionales); 201 |
+| PUT | `/api/cuenta/tienda` | Corrige el pedido (esperando o rechazado): vuelve a esperar al admin |
+| DELETE | `/api/cuenta/tienda` | Cancela el pedido |
 | GET | `/api/cuenta/invitaciones` | Sus invitaciones a equipos de tiendas |
 | POST | `/api/cuenta/invitaciones/{id}/aceptar` | Acepta: entra al equipo y devuelve la sesión con sus modos nuevos |
 | DELETE | `/api/cuenta/invitaciones/{id}` | Rechaza la invitación |

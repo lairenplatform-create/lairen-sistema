@@ -57,7 +57,7 @@ public class TablaService {
     private final PartidoRepository partidos;
 
     public TablaGeneral tablaGeneral() {
-        long cantidadTiendas = tiendas.contar();
+        long cantidadTiendas = tiendas.contarDelTorneo();
         List<Fecha> incluidas = fechas.listarTodasEnOrden().stream()
                 .filter(f -> ENTRAN_EN_GENERAL.contains(f.getEstado()))
                 .toList();

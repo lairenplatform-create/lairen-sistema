@@ -19,11 +19,15 @@ public record ModosResponse(boolean jugador, boolean admin, List<Equipo> tiendas
     public static ModosResponse de(Usuario u) {
         return new ModosResponse(u.esJugador(), u.esAdmin(), u.getEquipos().stream()
                 .sorted(Comparator.comparing((MiembroTienda m) -> m.getTienda().getNombre()))
-                .map(m -> new Equipo(m.getTienda().getId(), m.getTienda().getNombre(), m.getRol()))
+                .map(m -> new Equipo(m.getTienda().getId(), m.getTienda().getNombre(), m.getRol(), m.getTienda().isEnTorneo()))
                 .toList());
     }
 
-    /** Su lugar en el equipo de una tienda: DUENO u ORGANIZADOR entran en modo tienda, JUEZ en modo juez. */
-    public record Equipo(long tiendaId, String tienda, RolTienda rol) {
+    /**
+     * Su lugar en el equipo de una tienda: DUENO u ORGANIZADOR entran en modo tienda, JUEZ en modo juez.
+     *
+     * @param enTorneo si la tienda juega el torneo Entretienda (las que se registraron solas, no: B3)
+     */
+    public record Equipo(long tiendaId, String tienda, RolTienda rol, boolean enTorneo) {
     }
 }

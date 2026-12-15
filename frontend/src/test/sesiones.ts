@@ -11,7 +11,7 @@ const enUnaHora = () => new Date(Date.now() + 3_600_000).toISOString()
  * @param enTienda su rol en el equipo; por defecto, dueño en modo tienda y juez en modo juez
  */
 export function modosDe(rol: Rol, enTienda?: RolTienda): Modos {
-  const equipo = (r: RolTienda) => [{ tiendaId: TIENDA_DEL_MOCK.id, tienda: TIENDA_DEL_MOCK.nombre, rol: r }]
+  const equipo = (r: RolTienda) => [{ tiendaId: TIENDA_DEL_MOCK.id, tienda: TIENDA_DEL_MOCK.nombre, rol: r, enTorneo: true }]
   return {
     jugador: rol === 'JUGADOR',
     admin: rol === 'ADMIN',

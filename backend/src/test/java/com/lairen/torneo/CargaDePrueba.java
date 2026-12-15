@@ -89,10 +89,15 @@ public class CargaDePrueba {
                 ADMIN, HASH_ADMIN);
     }
 
-    /** Borra los equipos de las tiendas, las invitaciones y las cuentas sin email que no son del admin. */
+    /**
+     * Borra los equipos de las tiendas, las invitaciones, los pedidos de tienda y las tiendas que no son del
+     * torneo, y las cuentas sin email que no son del admin.
+     */
     public void limpiarEquipos() {
+        jdbc.update("delete from pedido_tienda");
         jdbc.update("delete from invitacion_tienda");
         jdbc.update("delete from miembro_tienda");
+        jdbc.update("delete from tienda where not en_torneo");
         jdbc.update("delete from usuario where email is null and username <> ?", ADMIN);
     }
 
@@ -117,6 +122,11 @@ public class CargaDePrueba {
     /** Saca a la cuenta de todos sus equipos. */
     public void sacarDeLosEquipos(long usuarioId) {
         tx.executeWithoutResult(s -> miembros.listarDe(usuarioId).forEach(miembros::borrar));
+    }
+
+    /** Le da el modo admin a una cuenta (con mail, para que le lleguen los avisos). */
+    public void hacerAdmin(String username) {
+        tx.executeWithoutResult(s -> usuarios.buscarPorUsername(username).orElseThrow().setAdmin(true));
     }
 
     /** El id de una cuenta, por su usuario. */

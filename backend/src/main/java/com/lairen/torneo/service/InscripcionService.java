@@ -74,7 +74,7 @@ public class InscripcionService {
     /** Las semanas que creó el admin y, para cada una, la fecha de la tienda (si ya tiene). */
     @Transactional(readOnly = true)
     public List<SemanaTiendaResponse> semanas(Long usuarioId, Long tiendaId) {
-        Tienda tienda = panel.tiendaDe(usuarioId, tiendaId, Tarea.FECHAS);
+        Tienda tienda = panel.delTorneo(usuarioId, tiendaId, Tarea.FECHAS);
         Map<Integer, Long> propias = fechas.listarDeTienda(tienda.getId()).stream()
                 .collect(Collectors.toMap(f -> f.getSemana().getNumero(), Fecha::getId, (a, b) -> a));
         return semanas.listarTodos().stream()
@@ -85,7 +85,7 @@ public class InscripcionService {
 
     /** @param tiendaId la tienda en la que trabaja (header X-Tienda); null si está en un solo equipo */
     public FechaResponse crear(Long usuarioId, Long tiendaId, CrearFechaRequest pedido) {
-        Tienda tienda = panel.tiendaDe(usuarioId, tiendaId, Tarea.FECHAS);
+        Tienda tienda = panel.delTorneo(usuarioId, tiendaId, Tarea.FECHAS);
         Semana semana = semanas.buscarPorNumero(pedido.semana()).orElseThrow(() -> new DatoInvalidoException(
                 "La semana " + pedido.semana() + " todavía no existe. Pedile al admin que la cree."));
         if (fechas.listarPorSemana(semana.getId()).stream().anyMatch(f -> f.getTienda().equals(tienda))) {

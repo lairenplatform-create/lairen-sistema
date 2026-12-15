@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
-import { useCambiarMiClave, useMiCuenta, useMiMesa, useMisInscripciones } from '../../api/consultas'
+import { useCambiarMiClave, useMiCuenta, useMiMesa, useMiPedidoTienda, useMisInscripciones } from '../../api/consultas'
 import { useSalir, useSesion } from '../../api/useSesion'
 import { INICIO_PANEL } from '../../layout/panel'
 import { SelectorModo } from '../../layout/SelectorModo'
@@ -49,6 +49,7 @@ function Datos({ bienvenida, claveCambiada }: { bienvenida: boolean; claveCambia
         </dl>
       )}
       <IrAMiMesa />
+      <MiTienda />
       <MisFechas />
       {cuenta.data?.jugadorId && (
         <Link to={`/jugadores/${cuenta.data.jugadorId}`} className="flex items-center gap-2 font-body-md text-body-md text-secondary hover:underline">
@@ -126,6 +127,22 @@ function IrAMiMesa() {
 }
 
 /** Las fechas que vienen a las que estoy anotado. */
+/** El pedido de su tienda (B3), o el link para registrar una. */
+function MiTienda() {
+  const pedido = useMiPedidoTienda()
+  if (pedido.isPending || pedido.isError) return null
+  const p = pedido.data
+  const texto = !p || p.estado === 'APROBADO' ? '¿Tenés una tienda? Registrala'
+    : p.estado === 'PENDIENTE' ? `Tu tienda ${p.nombre}: esperando que la apruebe un admin`
+    : `Tu tienda ${p.nombre}: un admin pidió cambios`
+  return (
+    <Link to="/tiendas/registrar" className="flex items-center gap-2 font-body-md text-body-md text-secondary hover:underline">
+      <Icono nombre={p?.estado === 'RECHAZADO' ? 'error' : p?.estado === 'PENDIENTE' ? 'hourglass_top' : 'add_business'}
+        className="text-[20px]" /> {texto}
+    </Link>
+  )
+}
+
 function MisFechas() {
   const mias = useMisInscripciones()
   if (!mias.data?.length) return null

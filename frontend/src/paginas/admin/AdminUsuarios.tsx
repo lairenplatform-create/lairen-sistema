@@ -6,10 +6,10 @@
 import { useState } from 'react'
 import {
   useActivarUsuario, useBorrarUsuario, useCambiarClave, useCancelarInvitacionComoAdmin, useDesactivarUsuario,
-  useInvitaciones, useInvitarComoAdmin, useTiendas, useUsuarios,
+  useInvitaciones, useInvitarComoAdmin, useTodasLasTiendas, useUsuarios,
 } from '../../api/consultas'
 import { ROLES } from '../../api/permisos'
-import type { InvitacionEquipo, Tienda, UsuarioPanel } from '../../api/tipos'
+import type { InvitacionEquipo, TiendaAdmin, UsuarioPanel } from '../../api/tipos'
 import { useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
 import { Icono } from '../../ui/Icono'
@@ -38,7 +38,7 @@ export function AdminUsuarios() {
 }
 
 function Invitar({ avisar }: { avisar: Avisar }) {
-  const { data: tiendas = [] } = useTiendas()
+  const { data: tiendas = [] } = useTodasLasTiendas()
   const invitar = useInvitarComoAdmin()
   return (
     <FormInvitar tiendas={tiendas} enviando={invitar.isPending} enviar={({ tiendaId, ...datos }, limpiar) => {
@@ -52,7 +52,7 @@ function Invitar({ avisar }: { avisar: Avisar }) {
 }
 
 function ListaUsuarios({ avisar }: { avisar: Avisar }) {
-  const { data: tiendas = [] } = useTiendas()
+  const { data: tiendas = [] } = useTodasLasTiendas()
   const usuarios = useUsuarios()
   const { data: invitaciones = [] } = useInvitaciones()
   const cancelarInvitacion = useCancelarInvitacionComoAdmin()
@@ -117,7 +117,7 @@ function ListaUsuarios({ avisar }: { avisar: Avisar }) {
 }
 
 function GrupoTienda({ tienda, usuarios, invitaciones, cancelar, alternarActivo, cambiarClave, borrar }: {
-  tienda: Tienda
+  tienda: TiendaAdmin
   usuarios: UsuarioPanel[]
   invitaciones: InvitacionEquipo[]
   cancelar: (i: InvitacionEquipo) => void

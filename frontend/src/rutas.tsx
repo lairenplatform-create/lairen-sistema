@@ -1,8 +1,8 @@
 import { Navigate, type RouteObject } from 'react-router'
-import { InicioPanel, RutaProtegida, SoloRol, SoloSiPuede } from './layout/LayoutAdmin'
+import { InicioPanel, RutaProtegida, SoloDelTorneo, SoloRol, SoloSiPuede } from './layout/LayoutAdmin'
 import { LayoutPublico } from './layout/LayoutPublico'
 import {
-  AdminFechas, AdminJugadores, AdminSemanas, AdminUsuarios, TiendaEquipo, TiendaEstadisticas, TiendaFechas, TiendaSemanas,
+  AdminFechas, AdminJugadores, AdminSemanas, AdminTiendas, AdminUsuarios, TiendaEquipo, TiendaEstadisticas, TiendaFechas, TiendaSemanas,
   ListaFecha, TiendaRondas,
 } from './paginas/admin/secciones'
 import { Login } from './paginas/admin/Login'
@@ -10,6 +10,7 @@ import { CompletarGoogle } from './paginas/cuenta/CompletarGoogle'
 import { Confirmar } from './paginas/cuenta/Confirmar'
 import { Entrar } from './paginas/cuenta/Entrar'
 import { MiCuenta } from './paginas/cuenta/MiCuenta'
+import { RegistrarTienda } from './paginas/cuenta/RegistrarTienda'
 import { MiMesa } from './paginas/cuenta/MiMesa'
 import { NuevaClave } from './paginas/cuenta/NuevaClave'
 import { OlvideClave } from './paginas/cuenta/OlvideClave'
@@ -39,6 +40,7 @@ export const rutas: RouteObject[] = [
     errorElement: <ErrorDeRuta />,
     children: [
       { index: true, element: <Inicio /> },
+      { path: 'tiendas/registrar', element: <RegistrarTienda /> },
       { path: 'tiendas/:tiendaId', element: <TablaTienda /> },
       { path: 'en-vivo', element: <EnVivo /> },
       { path: 'fechas', element: <Fechas /> },
@@ -71,6 +73,7 @@ export const rutas: RouteObject[] = [
           { path: 'semanas', element: <AdminSemanas /> },
           { path: 'jugadores', element: <AdminJugadores /> },
           { path: 'usuarios', element: <AdminUsuarios /> },
+          { path: 'tiendas', element: <AdminTiendas /> },
         ],
       },
       {
@@ -78,11 +81,16 @@ export const rutas: RouteObject[] = [
         element: <SoloRol roles={['TIENDA', 'JUEZ']} />,
         children: [
           { index: true, element: <Navigate to="fechas" replace /> },
-          { path: 'fechas', element: <TiendaFechas /> },
-          { path: 'fechas/:fechaId', element: <ListaFecha /> },
-          { path: 'fechas/:fechaId/rondas', element: <TiendaRondas /> },
-          { path: 'semanas', element: <SoloSiPuede tarea="FECHAS"><TiendaSemanas /></SoloSiPuede> },
-          { path: 'estadisticas', element: <TiendaEstadisticas /> },
+          {
+            element: <SoloDelTorneo />,
+            children: [
+              { path: 'fechas', element: <TiendaFechas /> },
+              { path: 'fechas/:fechaId', element: <ListaFecha /> },
+              { path: 'fechas/:fechaId/rondas', element: <TiendaRondas /> },
+              { path: 'semanas', element: <SoloSiPuede tarea="FECHAS"><TiendaSemanas /></SoloSiPuede> },
+              { path: 'estadisticas', element: <TiendaEstadisticas /> },
+            ],
+          },
           { path: 'equipo', element: <TiendaEquipo /> },
         ],
       },

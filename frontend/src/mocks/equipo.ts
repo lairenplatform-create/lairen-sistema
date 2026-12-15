@@ -133,7 +133,7 @@ export function handlersEquipo(espera: number) {
       estado.invitaciones = estado.invitaciones.filter((x) => x.id !== i.id)
       const sesion: SesionRespuesta = {
         usuario: 'juanp', nombre: 'Juan Pérez',
-        modos: { jugador: true, admin: false, tiendas: [{ tiendaId: i.tiendaId, tienda: i.tienda, rol: i.rol }] },
+        modos: { jugador: true, admin: false, tiendas: [{ tiendaId: i.tiendaId, tienda: i.tienda, rol: i.rol, enTorneo: true }] },
       }
       return HttpResponse.json(sesion)
     }),
