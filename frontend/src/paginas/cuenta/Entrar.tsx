@@ -6,7 +6,8 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../../api/cliente'
 import { useLogin, useReenviarConfirmacion } from '../../api/consultas'
 import { useSesion } from '../../api/useSesion'
-import { INICIO_PANEL } from '../../layout/panel'
+import { destinoAlEntrar, INICIO_PANEL } from '../../layout/panel'
+import { leerSesion } from '../../api/sesion'
 import { useTitulo } from '../../layout/useTitulo'
 import { EntrarConGoogle } from './EntrarConGoogle'
 import { AvisoOk, BotonCuenta, CampoClave, CampoTexto, ErrorFormulario, PantallaCuenta } from './piezas'
@@ -27,7 +28,8 @@ export function Entrar() {
     e.preventDefault()
     reenviar.reset()
     login.mutate({ usuario: usuario.trim(), clave }, {
-      onSuccess: (r) => navegar(r.rol === 'JUGADOR' ? volverA ?? INICIO_PANEL.JUGADOR : INICIO_PANEL[r.rol], { replace: true }),
+      // el modo con el que entró lo eligió guardarSesion (el último que usó, o jugador)
+      onSuccess: () => navegar(destinoAlEntrar(leerSesion()?.rol ?? 'JUGADOR', volverA), { replace: true }),
     })
   }
   const sinConfirmar = login.error instanceof ApiError && login.error.codigo === 'EMAIL_SIN_CONFIRMAR' ? login.error : null

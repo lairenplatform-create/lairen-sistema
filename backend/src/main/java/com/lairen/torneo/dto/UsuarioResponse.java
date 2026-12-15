@@ -1,23 +1,25 @@
 package com.lairen.torneo.dto;
 
-import com.lairen.torneo.entity.RolUsuario;
-import com.lairen.torneo.entity.Usuario;
+import com.lairen.torneo.entity.MiembroTienda;
+import com.lairen.torneo.entity.RolTienda;
 
 /**
- * Un usuario de tienda o un juez, como lo ve el admin (nunca la contraseña).
+ * Una persona en el equipo de una tienda, como la ve el admin (nunca la contraseña).
  *
- * @param nombre      nombre completo (los jueces)
- * @param activo      false si está desactivado (no puede entrar)
- * @param juezActivo  true si es el juez activo de su tienda
+ * @param id       id de la cuenta
+ * @param nombre   nombre completo, o null
+ * @param rol      su rol en esa tienda
+ * @param activo   false si la cuenta está desactivada (no puede entrar)
+ * @param deEquipo true si es una cuenta creada por el admin (sin email): el admin la puede activar, cambiarle
+ *                 la clave o borrarla. Las cuentas de jugador se manejan solas.
  */
-public record UsuarioResponse(long id, String username, RolUsuario rol, String nombre, long tiendaId, String tienda,
-                              boolean activo, boolean juezActivo) {
+public record UsuarioResponse(long id, String username, String nombre, RolTienda rol, long tiendaId, String tienda,
+                              boolean activo, boolean deEquipo) {
 
-    /** El usuario tiene que venir con su tienda (y el juez activo de la tienda) ya cargados. */
-    public static UsuarioResponse de(Usuario u) {
-        Usuario activoDeLaTienda = u.getTienda().getJuezActivo();
-        return new UsuarioResponse(u.getId(), u.getUsername(), u.getRol(), u.getNombre(), u.getTienda().getId(),
-                u.getTienda().getNombre(), u.isActivo(),
-                u.esJuez() && activoDeLaTienda != null && activoDeLaTienda.getId().equals(u.getId()));
+    /** Con la cuenta y la tienda ya cargadas. */
+    public static UsuarioResponse de(MiembroTienda m) {
+        return new UsuarioResponse(m.getUsuario().getId(), m.getUsuario().getUsername(), m.getUsuario().getNombre(),
+                m.getRol(), m.getTienda().getId(), m.getTienda().getNombre(), m.getUsuario().isActivo(),
+                !m.getUsuario().esJugador());
     }
 }

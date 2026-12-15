@@ -104,7 +104,7 @@ Estructura de `frontend/src`:
 
 ### Admin (con login)
 
-Hay hasta 2 usuarios admin, uno por tienda y jueces (ver [usuarios](#usuarios)).
+Una cuenta es admin si su usuario está en `ADMINS`; las tiendas las manejan sus equipos (ver [usuarios](#usuarios)).
 
 - Crear y correr las fechas de una tienda (S5 a S7).
 - Cargar premios, marcar fechas no jugadas y borrar fechas.
@@ -179,8 +179,8 @@ ResultadoFecha  id, fecha, jugador, posicion, puntos, datoOponente (OMW%), provi
 Partido         id, fecha, ronda, etiquetaRonda, mesa, jugadorA, jugadorB (null = bye),
                 ganador (null = empate), gamesGanador, gamesPerdedor, enJuego, provisorio
 PremioFecha     id, fecha, posicion, descripcion
-Usuario         id, username, passwordHash, rol (ADMIN | TIENDA | JUEZ | JUGADOR), nombre, tienda, activo, versionToken
-Tienda.juezActivo  el juez que arbitra; null = arbitra la tienda
+Usuario         id, username, passwordHash, nombre, email (null = sin modo jugador), admin, activo, versionToken
+MiembroTienda   id, usuario, tienda, rol (DUENO | ORGANIZADOR | JUEZ)
 ```
 
 - `ResultadoFecha` es el standing de cada fecha y la base de todas las tablas.
@@ -196,12 +196,13 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 
 ### Usuarios
 
-- Una sola tabla `usuario` con un tipo: `JUGADOR`, `ADMIN`, `TIENDA` o `JUEZ`.
-- **Tiendas:** un usuario por tienda (`dealers`, `antigua`, `citadel`). Se crean con un script SQL que no está en el repo (el repo es público).
-- **Jueces:** los crea solo un admin (usuario, contraseña y nombre completo). Una tienda puede tener varios, pero solo el activo puede entrar; si no hay ninguno arbitra la propia tienda ("juez de tienda"). El primer juez de una tienda queda activo solo. La tienda o el admin eligen al activo, y al cambiarlo el anterior queda afuera en el momento. Para desactivar o borrar al juez activo hay que elegir quién lo reemplaza (otro juez o la tienda).
-- **Activar / desactivar:** el admin puede desactivar cualquier usuario de tienda o juez; no entra hasta que lo reactive y no se borra nada.
-- **Script de las tiendas:** `privado/usuarios_tienda.sql` (carpeta ignorada por git), se corre una vez en la base después de la migración V10.
-- **Tienda y juez** pueden hacer todo sobre las fechas de su tienda.
+- **Una cuenta por persona, con modos.** La misma cuenta puede ser jugador, estar en el equipo de una o varias tiendas y ser admin. Si tiene más de un modo, elige en cuál trabaja con el selector de "Modo" (en Mi cuenta y en el panel); el front recuerda el último.
+  - **Jugador:** si la cuenta tiene email (se registró como jugador).
+  - **Tienda:** si está en el equipo de una tienda (`miembro_tienda`) como dueño u organizador. **Juez:** si está como juez. Una persona puede estar en el equipo de varias tiendas; el front manda la elegida en el encabezado `X-Tienda`.
+  - **Admin:** si su usuario está en `ADMINS` (en el `.env`). Al arrancar, el back les da el modo admin a esas cuentas y se lo saca a las demás; con `ADMINS` vacío no toca nada.
+- **Los modos se leen de la base en cada pedido,** no del token: si a alguien lo suman o lo sacan de un equipo, lo nota al instante sin volver a entrar. Una cuenta sin ningún modo no puede entrar.
+- **Equipos:** por ahora los arma el admin en "Equipos" (usuario, contraseña, tienda y rol; el nombre es opcional). Todos los del equipo pueden entrar a la vez y hacer todo sobre las fechas de su tienda. A una cuenta de jugador no la maneja el admin: es de esa persona.
+- **Activar / desactivar:** el admin puede desactivar una cuenta de equipo; no entra hasta que la reactive y no se borra nada.
 - **Jugadores:** se registran con nombre y apellido, usuario, email y contraseña (mínimo 8, con letras y números), o con Google. No entran hasta confirmar el email con el link del mail (vence en 24 h; se puede pedir otro). Entran con el usuario o el email, sin importar mayúsculas. "Olvidé mi contraseña" manda un link que vence en 1 h. Al confirmar se crea su jugador de las tablas.
 - **Links de los mails:** código al azar de 256 bits; en la base queda solo su SHA-256 (`codigo_cuenta`). Sirve una vez y pedir otro anula el anterior. "Olvidé mi contraseña" y "reenviar" responden igual tenga o no cuenta el email, y los mails salen en otro hilo (no se puede averiguar qué emails tienen cuenta). Límites: 30 pedidos de mail cada 15 min por IP y 5 por hora a un mismo email.
 - **Con Google:** botón oficial de Google en el front; el back verifica el ID token con las claves públicas de Google (firma RS256, emisor `accounts.google.com`, audiencia = nuestro ID de cliente, vencimiento) y que el email esté verificado. Si ya hay una cuenta con esa cuenta de Google o con ese email, entra y quedan unidas (si ese email no estaba confirmado, la contraseña anterior se borra: la pudo haber puesto otro). La primera vez recibe un permiso de 15 minutos y la cuenta se crea recién al elegir nombre (precargado con el de Google) y usuario. Una cuenta creada con Google no tiene contraseña hasta que pide una con "Me olvidé la contraseña".
@@ -226,7 +227,7 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 
 ### Prueba de punta a punta (E2E)
 
-En `e2e/`, con Playwright: levanta el back real contra una base Postgres vacía (Docker, en memoria, aparte de la de desarrollo), el front de Vite y Chrome, y juega una fecha entera. El admin crea la semana y el usuario de la tienda. La tienda crea la fecha con top 4. Cuatro jugadores se registran, cada uno en su navegador, y confirman con el link del mail (sin `RESEND_API_KEY` el back lo escribe en `e2e/salida/back.log`); a otros cuatro los anota la tienda. Después presentes y empezar, tres rondas suizas con vidas y reportes desde "Mi mesa" mientras el público las ve en vivo, el juez corrige un resultado y carga los de las mesas sin cuenta, un drop, semifinal, final, terminar, y el campeón en la página de la fecha y en la tabla general.
+En `e2e/`, con Playwright: levanta el back real contra una base Postgres vacía (Docker, en memoria, aparte de la de desarrollo), el front de Vite y Chrome, y juega una fecha entera. El admin crea la semana y la cuenta del dueño de la tienda (la cuenta del admin la inserta `e2e/global-setup.ts`). La tienda crea la fecha con top 4. Cuatro jugadores se registran, cada uno en su navegador, y confirman con el link del mail (sin `RESEND_API_KEY` el back lo escribe en `e2e/salida/back.log`); a otros cuatro los anota la tienda. Después presentes y empezar, tres rondas suizas con vidas y reportes desde "Mi mesa" mientras el público las ve en vivo, el juez corrige un resultado y carga los de las mesas sin cuenta, un drop, semifinal, final, terminar, y el campeón en la página de la fecha y en la tabla general.
 
 Necesita Docker. Puertos: base 55432, back 8082, front 5174.
 
@@ -280,8 +281,9 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| POST | `/api/auth/login` | Devuelve el JWT, el rol (`ADMIN`, `TIENDA` o `JUEZ`) y la tienda del usuario (`{username, password}`). 403 si el usuario está desactivado o es un juez que no es el activo. 429 si hubo demasiados intentos desde esa IP o contra ese usuario |
+| POST | `/api/auth/login` | Devuelve el JWT, el usuario, su nombre y sus modos (`{jugador, admin, tiendas: [{tiendaId, tienda, rol}]}`) (`{username, password}`). 403 si la cuenta está desactivada o no tiene ningún modo. 429 si hubo demasiados intentos desde esa IP o contra ese usuario |
 | POST | `/api/auth/logout` | Anula el token con el que se llama (botón "Salir"); las otras sesiones del mismo usuario siguen abiertas |
+| GET | `/api/auth/sesion` | Usuario, nombre y modos de hoy (el front los refresca para enterarse si lo sumaron o sacaron de un equipo) |
 | POST | `/api/admin/semanas` | Crea una semana (`{numero}`) |
 | DELETE | `/api/admin/semanas/{numero}` | Borra una semana, solo si está vacía |
 | POST | `/api/admin/semanas/{numero}/no-jugada` | Marca la fecha de una tienda como no jugada (`{tiendaId}`) |
@@ -290,18 +292,16 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 | POST | `/api/admin/jugadores/merge` | Une dos jugadores (`{origenId, destinoId}`); siempre al principal final |
 | GET | `/api/admin/jugadores/unidos` | Cuentas unidas a otra, con su principal (para poder separarlas) |
 | POST | `/api/admin/jugadores/{id}/separar` | Deshace una unión |
-| GET | `/api/admin/usuarios` | Usuarios de tienda y jueces, por tienda |
-| POST | `/api/admin/usuarios` | Crea un usuario de tienda (uno por tienda) o un juez (`{rol: TIENDA\|JUEZ, username, password, nombre, tiendaId}`; `nombre` obligatorio para el juez) |
+| GET | `/api/admin/usuarios` | Los equipos de todas las tiendas: cada cuenta con su tienda y su rol (`deEquipo` = la maneja el admin) |
+| POST | `/api/admin/usuarios` | Crea una cuenta de equipo (`{rol: DUENO\|ORGANIZADOR\|JUEZ, username, password, nombre, tiendaId}`; `nombre` opcional) |
 | POST | `/api/admin/usuarios/{id}/clave` | Cambia su contraseña (`{password}`) |
 | POST | `/api/admin/usuarios/{id}/activar` | Lo vuelve a dejar entrar |
-| POST | `/api/admin/usuarios/{id}/desactivar?reemplazo=` | No puede entrar más. Si es el juez activo, `reemplazo` es el id de otro juez o `tienda` |
-| DELETE | `/api/admin/usuarios/{id}?reemplazo=` | Lo borra (sus fechas quedan). Mismo `reemplazo` si es el juez activo |
-| GET | `/api/admin/tiendas/{tiendaId}/jueces` | Jueces de la tienda y cuál está activo |
-| POST | `/api/admin/tiendas/{tiendaId}/juez` | Elige el juez activo (`{juezId}`; `null` = arbitra la tienda) |
+| POST | `/api/admin/usuarios/{id}/desactivar` | No puede entrar más |
+| DELETE | `/api/admin/usuarios/{id}` | Lo borra (sus fechas quedan) |
 
 Las semanas se identifican por su **número** (el que ve el admin), no por id.
 
-**Sesiones.** El token dura 30 días (`JWT_DURACION`) y el front lo guarda en `localStorage`, y en cada pedido se verifica contra la base: deja de valer si se hace "Salir", si se le cambia la contraseña al usuario (o al admin en sus variables), si se lo borra o desactiva, si deja de ser el juez activo, o si un admin sale de las variables de entorno. En esos casos el pedido da 401 y el front vuelve al login.
+**Sesiones.** El token dura 30 días (`JWT_DURACION`) y el front lo guarda en `localStorage`, y en cada pedido se verifica contra la base: deja de valer si se hace "Salir", si se le cambia la contraseña al usuario, si se lo borra o desactiva, o si se queda sin ningún modo. Los modos no van en el token: salen de la base en cada pedido. En esos casos el pedido da 401 y el front vuelve al login.
 
 **Límites.** Login: 10 intentos por minuto por IP, 10 fallos cada 15 minutos por usuario (desde cualquier IP) y 100 por minuto en total. Resto de la API: con sesión, 300 pedidos por minuto por cuenta (desde cualquier IP), así en el wifi de una tienda el juez y los jugadores no quedan cortados porque otros navegan mucho al publicarse una ronda; sin sesión, 1000 por minuto por IP, salvo las vidas en vivo (`/api/fechas/{id}/vivo`, que cada celular pide cada 3 segundos): 3000 por minuto por IP. Pasado el límite, 429 con `Retry-After`. Se configuran en `seguridad.limites` de `application.yml`.
 
@@ -332,9 +332,9 @@ Las semanas se identifican por su **número** (el que ve el admin), no por id.
 
 El login es el mismo de todos (`/api/auth/login`). Un jugador sin el email confirmado recibe 403 con `codigo: EMAIL_SIN_CONFIRMAR`. En el front: `/entrar`, `/registro`, `/registro/google`, `/cuenta`, y los links de los mails `/cuenta/confirmar` y `/cuenta/nueva-clave`.
 
-### Panel de tienda (JWT de una tienda o de su juez activo)
+### Panel de tienda (JWT de alguien del equipo de la tienda)
 
-Lo mismo que el admin con las fechas, pero solo las de su tienda. El juez activo puede todo lo mismo menos elegir al juez. Con la semana cerrada ya no puede borrar su fecha (403): eso lo hace el admin.
+Lo mismo que el admin con las fechas, pero solo las de su tienda; todo el equipo puede lo mismo (los permisos por rol vienen después). Los pedidos de una fecha usan la tienda de esa fecha; los demás, la del encabezado `X-Tienda` (obligatorio si la cuenta está en varios equipos). Con la semana cerrada ya no puede borrar su fecha (403): eso lo hace el admin.
 
 | Método | Ruta | Descripción |
 |---|---|---|
@@ -364,8 +364,6 @@ Lo mismo que el admin con las fechas, pero solo las de su tienda. El juez activo
 | POST | `/api/tienda/fechas/{id}/premios` | Premios por puesto de una de sus fechas (se pueden cambiar siempre) |
 | POST | `/api/tienda/semanas/{numero}/no-jugada` | Marca su fecha de esa semana como no jugada |
 | GET | `/api/tienda/estadisticas` | Asistencia por fecha, jugadores nuevos y habituales |
-| GET | `/api/tienda/jueces` | Sus jueces y cuál está activo |
-| POST | `/api/tienda/juez` | Solo la tienda: elige el juez activo (`{juezId}`; `null` = arbitra la tienda) |
 
 ### Errores
 
@@ -431,8 +429,7 @@ En todas las pantallas públicas hay un header con buscador, una barra inferior 
 | `SPRING_DATASOURCE_USERNAME` | Usuario de la base |
 | `SPRING_DATASOURCE_PASSWORD` | Contraseña de la base |
 | `JWT_SECRET` | Clave para firmar los tokens (HS256). Obligatoria, mínimo 32 caracteres: sin ella la app no arranca |
-| `ADMIN1_USER` / `ADMIN1_PASS` | Primer admin. Se crea al arrancar; si cambia la contraseña, se actualiza en el próximo arranque (y se cortan sus sesiones abiertas). Conviene una contraseña de 12 caracteres o más: si es más corta, el arranque lo avisa en el log |
-| `ADMIN2_USER` / `ADMIN2_PASS` | Segundo admin (opcional: si faltan las variables, se saltea) |
+| `ADMINS` | Cuentas con modo admin: nombres de usuario separados por coma. Las cuentas tienen que existir (se registran como cualquier jugador). En cada arranque se les da el modo admin y se les saca a las demás; si está vacía no se cambia nada |
 | `FRONT_URL` | Dominio(s) del front permitidos por CORS, separados por coma (por ejemplo `https://lairen-sistema.ejemplo.com`). Por defecto `http://localhost:5173` (Vite en desarrollo) |
 | `JWT_DURACION` | Cuánto dura una sesión (opcional, por defecto `30d`) |
 | `PROXIES_CONFIABLES` | Cuántos proxies de confianza hay delante de la app, para sacar la IP real de `X-Forwarded-For` (opcional, por defecto `1`; `0` sin proxy) |

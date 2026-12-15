@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import org.springframework.boot.test.context.TestComponent;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -69,15 +70,36 @@ public class CargaDePrueba {
         this.usuarios = usuarios;
     }
 
-    /** Borra fechas, semanas y jugadores (quedan las tiendas y los usuarios). */
+    /** El admin de los tests: tiene que estar en seguridad.admins y existir en la base (B1). */
+    public static final String ADMIN = "admin";
+    public static final String CLAVE_ADMIN = "clave-del-admin-123";
+    private static final String HASH_ADMIN = new BCryptPasswordEncoder().encode(CLAVE_ADMIN);
+
+    /** Deja la cuenta del admin (sin email, con el modo admin y su clave), como si la hubiera registrado. */
+    public void asegurarAdmin() {
+        jdbc.update("""
+                insert into usuario (username, password_hash, admin) values (?, ?, true)
+                on conflict (username) do update set admin = true, activo = true, password_hash = excluded.password_hash""",
+                ADMIN, HASH_ADMIN);
+    }
+
+    /** Borra los equipos de las tiendas y las cuentas sin email que no son del admin. */
+    public void limpiarEquipos() {
+        jdbc.update("delete from miembro_tienda");
+        jdbc.update("delete from usuario where email is null and username <> ?", ADMIN);
+    }
+
+    /** Borra fechas, semanas, jugadores y sus cuentas (quedan las tiendas y las cuentas sin email), y deja al admin. */
     public void limpiar() {
         jdbc.update("delete from partido");
         jdbc.update("delete from resultado_fecha");
         jdbc.update("delete from premio_fecha");
         jdbc.update("delete from fecha");
         jdbc.update("delete from semana");
-        jdbc.update("delete from usuario where rol = 'JUGADOR'"); // cuentas de jugador (S3)
+        jdbc.update("delete from miembro_tienda m using usuario u where m.usuario_id = u.id and u.email is not null");
+        jdbc.update("delete from usuario where email is not null"); // cuentas de jugador (S3)
         jdbc.update("delete from jugador");
+        asegurarAdmin();
     }
 
     public long tienda(ReglaEnum regla) {

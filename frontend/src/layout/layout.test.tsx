@@ -2,9 +2,9 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
-import { guardarSesion } from '../api/sesion'
 import { renderizarEn } from '../test/renderizar'
 import { FECHA_EN_CURSO, servidor, url } from '../test/servidor'
+import { entrarComo } from '../test/sesiones'
 
 describe('layout público', () => {
   it('muestra la navegación y el acceso al panel, sin atribución a TopDeck', async () => {
@@ -108,7 +108,10 @@ describe('panel admin', () => {
 
   it('el login guarda la sesión y vuelve a donde se quería entrar', async () => {
     servidor.use(http.post(url('/api/auth/login'), () =>
-      HttpResponse.json({ token: 't', tipo: 'Bearer', expiraEn: new Date(Date.now() + 3_600_000).toISOString() })))
+      HttpResponse.json({
+        token: 't', tipo: 'Bearer', expiraEn: new Date(Date.now() + 3_600_000).toISOString(), usuario: 'admin', nombre: null,
+        modos: { jugador: false, admin: true, tiendas: [] },
+      })))
     const { router } = renderizarEn('/admin/semanas')
     await userEvent.type(screen.getByLabelText('Usuario'), 'admin')
     await userEvent.type(screen.getByLabelText('Contraseña'), 'clave')
@@ -128,7 +131,7 @@ describe('panel admin', () => {
   })
 
   it('con sesión entra al panel y "Salir" la cierra', async () => {
-    guardarSesion({ token: 't', tipo: 'Bearer', expiraEn: new Date(Date.now() + 3_600_000).toISOString() })
+    entrarComo('ADMIN', { token: 't', expiraEn: new Date(Date.now() + 3_600_000).toISOString() })
     const { router } = renderizarEn('/admin')
     expect(router.state.location.pathname).toBe('/admin/fechas')
     await userEvent.click(screen.getByRole('button', { name: /salir/i }))

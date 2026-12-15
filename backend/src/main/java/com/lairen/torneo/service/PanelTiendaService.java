@@ -5,11 +5,11 @@ import com.lairen.torneo.dto.PremiosRequest.Premio;
 import com.lairen.torneo.dto.publico.PremioResponse;
 import com.lairen.torneo.dto.publico.TiendaResponse;
 import com.lairen.torneo.entity.Fecha;
+import com.lairen.torneo.entity.MiembroTienda;
 import com.lairen.torneo.entity.Tienda;
-import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.repository.FechaRepository;
 import com.lairen.torneo.repository.TiendaRepository;
-import com.lairen.torneo.repository.UsuarioRepository;
+import com.lairen.torneo.repository.MiembroTiendaRepository;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -17,41 +17,57 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Lo que puede hacer un usuario de tienda: lo mismo que el admin con las fechas, pero solo con las de
- * su tienda. Además, una vez que la semana cierra (las tres tiendas con su fecha definitiva), ya no
- * puede borrar su fecha: eso queda para el admin.
+ * Lo que puede hacer el equipo de una tienda (dueños, organizadores y jueces): lo mismo que el admin con
+ * las fechas, pero solo con las de su tienda. Además, una vez que la semana cierra (las tres tiendas con
+ * su fecha definitiva), ya no puede borrar su fecha: eso queda para el admin.
  *
- * La tienda sale siempre de la base (no del token), así si un admin borra al usuario, deja de poder
- * hacer cambios en el momento.
+ * Una persona puede estar en varios equipos (B1). En los pedidos de una fecha manda la tienda de la fecha;
+ * en los demás, la que eligió en el front (header X-Tienda), o la única si está en un solo equipo.
+ * El equipo sale siempre de la base (no del token): sacar a alguien corta sus permisos en el momento.
  */
 @Service
 @RequiredArgsConstructor
 public class PanelTiendaService {
 
-    private final UsuarioRepository usuarios;
+    /** La tienda en la que trabaja la persona, cuando está en varios equipos. */
+    public static final String HEADER_TIENDA = "X-Tienda";
+
+    private final MiembroTiendaRepository miembros;
     private final FechaRepository fechas;
     private final TiendaRepository tiendas;
     private final FechaService fechaService;
     private final PremioService premioService;
 
-    /** La tienda del usuario logueado. */
-    public Tienda tiendaDe(Long usuarioId) {
-        Usuario usuario = usuarioId == null ? null : usuarios.buscarConTienda(usuarioId).orElse(null);
-        if (usuario == null || usuario.getTienda() == null) {
-            throw new SinPermisoException("Tu usuario ya no tiene una tienda asignada. Pedile ayuda al admin.");
+    /**
+     * La tienda en la que trabaja la persona logueada.
+     *
+     * @param tiendaId la que eligió (header X-Tienda); null si está en un solo equipo
+     */
+    public Tienda tiendaDe(Long usuarioId, Long tiendaId) {
+        List<MiembroTienda> equipos = usuarioId == null ? List.of() : miembros.listarDe(usuarioId);
+        if (equipos.isEmpty()) {
+            throw new SinPermisoException("No estás en el equipo de ninguna tienda. Pedile ayuda al admin.");
         }
-        return usuario.getTienda();
+        if (tiendaId == null) {
+            if (equipos.size() > 1) {
+                throw new DatoInvalidoException("Estás en el equipo de varias tiendas: elegí en cuál trabajar.");
+            }
+            return equipos.getFirst().getTienda();
+        }
+        return equipos.stream().map(MiembroTienda::getTienda).filter(t -> t.getId().equals(tiendaId)).findFirst()
+                .orElseThrow(() -> new SinPermisoException("No estás en el equipo de esa tienda."));
     }
 
-    /** Los datos de la tienda del usuario logueado. */
+    /** Los datos de la tienda en la que trabaja. */
     @Transactional(readOnly = true)
-    public TiendaResponse miTienda(Long usuarioId) {
-        return TiendaResponse.de(tiendaDe(usuarioId));
+    public TiendaResponse miTienda(Long usuarioId, Long tiendaId) {
+        return TiendaResponse.de(tiendaDe(usuarioId, tiendaId));
     }
 
     @Transactional(readOnly = true)
-    public List<FechaResponse> fechas(Long usuarioId) {
-        return fechas.listarDeTienda(tiendaDe(usuarioId).getId()).stream().map(FechaResponse::paraTienda).toList();
+    public List<FechaResponse> fechas(Long usuarioId, Long tiendaId) {
+        return fechas.listarDeTienda(tiendaDe(usuarioId, tiendaId).getId()).stream()
+                .map(FechaResponse::paraTienda).toList();
     }
 
     public void borrar(Long usuarioId, long fechaId) {
@@ -70,17 +86,17 @@ public class PanelTiendaService {
     }
 
     /** @return id de la fecha no jugada */
-    public long marcarNoJugada(Long usuarioId, int semana) {
-        return fechaService.marcarNoJugada(tiendaDe(usuarioId).getId(), semana, usuarioId);
+    public long marcarNoJugada(Long usuarioId, Long tiendaId, int semana) {
+        return fechaService.marcarNoJugada(tiendaDe(usuarioId, tiendaId).getId(), semana, usuarioId);
     }
 
-    /** La fecha, si es de la tienda del usuario (con tienda, semana y quién la cargó). */
+    /** La fecha, si es de una tienda en cuyo equipo está (con tienda, semana y quién la cargó). */
     public Fecha propia(Long usuarioId, long fechaId) {
         return deSuTienda(usuarioId, fechas.buscarConDetalle(fechaId), fechaId);
     }
 
     /**
-     * La fecha bloqueada para escribir, si es de la tienda del usuario. Primero bloquea, así el estado que
+     * La fecha bloqueada para escribir, si es de una tienda en cuyo equipo está. Primero bloquea, así el estado que
      * se mira después es el último.
      */
     public Fecha propiaBloqueada(Long usuarioId, long fechaId) {
@@ -88,10 +104,9 @@ public class PanelTiendaService {
     }
 
     private Fecha deSuTienda(Long usuarioId, Optional<Fecha> buscada, long fechaId) {
-        long tiendaId = tiendaDe(usuarioId).getId();
         Fecha fecha = buscada.orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));
-        if (!fecha.getTienda().getId().equals(tiendaId)) {
-            throw new SinPermisoException("Esa fecha es de " + fecha.getTienda().getNombre() + ", no de tu tienda");
+        if (usuarioId == null || miembros.buscar(usuarioId, fecha.getTienda().getId()).isEmpty()) {
+            throw new SinPermisoException("Esa fecha es de " + fecha.getTienda().getNombre() + " y no estás en su equipo");
         }
         return fecha;
     }

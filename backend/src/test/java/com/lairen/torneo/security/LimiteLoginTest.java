@@ -1,5 +1,7 @@
 package com.lairen.torneo.security;
 
+import org.junit.jupiter.api.BeforeEach;
+import com.lairen.torneo.CargaDePrueba;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -23,10 +25,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * (por X-Forwarded-For), así no se pisan los contadores entre tests.
  */
 @SpringBootTest(properties = {
-        "seguridad.admins[0].usuario=admin",
-        "seguridad.admins[0].clave=clave-del-admin-123",
-        "seguridad.admins[1].usuario=",
-        "seguridad.admins[1].clave=",
+        "seguridad.admins=admin",
         "seguridad.limites.login-por-ip.cantidad=3",
         "seguridad.limites.login-por-ip.ventana=1h",
         "seguridad.limites.fallos-por-usuario.cantidad=3",
@@ -38,11 +37,17 @@ import org.springframework.test.web.servlet.ResultActions;
         "seguridad.limites.api-por-usuario.ventana=1h"
 })
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, CargaDePrueba.class})
 @DirtiesContext
 class LimiteLoginTest {
 
     @Autowired MockMvc mvc;
+    @Autowired CargaDePrueba carga;
+
+    @BeforeEach
+    void conAdmin() {
+        carga.asegurarAdmin();
+    }
 
     ResultActions intento(String ip, String usuario, String clave) throws Exception {
         return mvc.perform(post("/api/auth/login").header("X-Forwarded-For", ip)

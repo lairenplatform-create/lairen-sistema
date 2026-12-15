@@ -141,7 +141,7 @@ class MesaTest extends PruebaDeIntegracion {
 
         // otra tienda no puede
         pedir(admin, post("/api/admin/usuarios").content("""
-                {"rol":"TIENDA","username":"antigua","password":"clave-segura-123","tiendaId":%d}"""
+                {"rol":"DUENO","username":"antigua","password":"clave-segura-123","tiendaId":%d}"""
                 .formatted(carga.tienda(ReglaEnum.ANTIGUA)))).andExpect(status().isCreated());
         pedir(token("antigua", "clave-segura-123"), put(resultado).content("{\"gamesA\":2,\"gamesB\":0}"))
                 .andExpect(status().isForbidden());

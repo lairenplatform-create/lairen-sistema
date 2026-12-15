@@ -4,7 +4,7 @@ import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } 
 import { ApiError } from './cliente'
 import { api } from './endpoints'
 import { guardarSesion } from './sesion'
-import type { AgregarJugador, DatosFecha, FiltrosFechas, FiltrosPartidos, NuevaCuenta, NuevoUsuario, Premio, Reemplazo } from './tipos'
+import type { AgregarJugador, DatosFecha, FiltrosFechas, FiltrosPartidos, NuevaCuenta, NuevoUsuario, Premio } from './tipos'
 
 /** Cada cuánto se refresca lo que está en vivo. */
 const REFRESCO_EN_VIVO_MS = 60_000
@@ -42,7 +42,6 @@ export const claves = {
   caraACara: (id: number, rivalId: number) => ['jugadores', 'vs', id, rivalId] as const,
   unidos: ['jugadores', 'unidos'] as const,
   usuarios: ['usuarios'] as const,
-  misJueces: ['usuarios', 'misJueces'] as const,
   miCuenta: ['miCuenta'] as const,
   miTiendaFechas: ['mi-tienda', 'fechas'] as const,
   miTiendaSemanas: ['mi-tienda', 'semanas'] as const,
@@ -215,7 +214,7 @@ export function useCambiarClave() {
 export function useBorrarUsuario() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, reemplazo }: { id: number; reemplazo?: Reemplazo }) => api.borrarUsuario(id, reemplazo),
+    mutationFn: (id: number) => api.borrarUsuario(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: claves.usuarios }),
   })
 }
@@ -231,16 +230,7 @@ export function useActivarUsuario() {
 export function useDesactivarUsuario() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, reemplazo }: { id: number; reemplazo?: Reemplazo }) => api.desactivarUsuario(id, reemplazo),
-    onSuccess: () => qc.invalidateQueries({ queryKey: claves.usuarios }),
-  })
-}
-
-/** Elige el juez activo de una tienda (admin). null: arbitra la propia tienda. */
-export function useElegirJuez() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ tiendaId, juezId }: { tiendaId: number; juezId: number | null }) => api.elegirJuez(tiendaId, juezId),
+    mutationFn: (id: number) => api.desactivarUsuario(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: claves.usuarios }),
   })
 }
@@ -273,20 +263,6 @@ export function useGuardarPremios(deTienda: boolean) {
 export function useNoJugadaMiTienda() {
   const invalidar = useInvalidarTodo()
   return useMutation({ mutationFn: (semana: number) => api.noJugadaMiTienda(semana), onSuccess: invalidar })
-}
-
-/** Los jueces de la tienda del usuario logueado (tienda o juez). */
-export function useMisJueces() {
-  return useQuery({ queryKey: claves.misJueces, queryFn: ({ signal }) => api.misJueces({ signal }) })
-}
-
-/** Elige el juez activo de la propia tienda (solo el usuario de la tienda). */
-export function useElegirMiJuez() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (juezId: number | null) => api.elegirMiJuez(juezId),
-    onSuccess: (jueces) => qc.setQueryData(claves.misJueces, jueces),
-  })
 }
 
 // ------------------------------------------------------- cuenta de jugador

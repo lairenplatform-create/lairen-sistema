@@ -37,10 +37,8 @@ const back = spawn('java', ['-jar', join(backend, 'target', jar)], {
     SPRING_DATASOURCE_PASSWORD: 'torneo',
     SPRING_DOCKER_COMPOSE_ENABLED: 'false',
     JWT_SECRET: 'secreto-de-la-prueba-e2e-no-sirve-para-nada-mas-0123456789',
-    ADMIN1_USER: ADMIN.usuario,
-    ADMIN1_PASS: ADMIN.clave,
-    ADMIN2_USER: '',
-    ADMIN2_PASS: '',
+    // la cuenta la crea global-setup.ts (todavía no existe al arrancar: el back avisa y sigue)
+    ADMINS: ADMIN.usuario,
     FRONT_URL: `http://localhost:${PUERTOS.front}`,
     RESEND_API_KEY: '',
     GOOGLE_CLIENT_ID: '',

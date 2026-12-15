@@ -8,13 +8,13 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * Configuración de seguridad (prefijo "seguridad" en application.yml).
  *
  * @param jwt    firma y duración de los tokens
- * @param admins usuarios admin que se crean al arrancar, desde variables de entorno (RNF-05)
+ * @param admins nombres de usuario de las cuentas con modo admin (variable ADMINS, separados por coma)
  */
 @ConfigurationProperties(prefix = "seguridad")
-public record SeguridadProperties(Jwt jwt, List<Admin> admins) {
+public record SeguridadProperties(Jwt jwt, List<String> admins) {
 
     public SeguridadProperties {
-        admins = admins == null ? List.of() : admins;
+        admins = admins == null ? List.of() : admins.stream().map(String::trim).filter(a -> !a.isEmpty()).toList();
     }
 
     /**
@@ -22,12 +22,5 @@ public record SeguridadProperties(Jwt jwt, List<Admin> admins) {
      * @param duracion cuánto dura un token
      */
     public record Jwt(String secreto, Duration duracion) {
-    }
-
-    public record Admin(String usuario, String clave) {
-
-        public boolean completo() {
-            return usuario != null && !usuario.isBlank() && clave != null && !clave.isBlank();
-        }
     }
 }

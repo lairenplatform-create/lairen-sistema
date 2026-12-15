@@ -4,13 +4,9 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 /** Las 3 tiendas son fijas: las inserta V1__init.sql. */
 @Entity
@@ -31,10 +27,4 @@ public class Tienda extends EntidadBase {
 
     @Column(length = 200)
     private String direccion;
-
-    /** El único juez que puede entrar. Null: arbitra la propia tienda ("juez de tienda"). */
-    @Setter
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "juez_activo_id")
-    private Usuario juezActivo;
 }

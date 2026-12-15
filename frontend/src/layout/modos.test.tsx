@@ -1,0 +1,69 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { describe, expect, it } from 'vitest'
+import { actualizarModos, elegirModo, guardarSesion, leerSesion } from '../api/sesion'
+import type { Modos } from '../api/tipos'
+import { renderizarEn } from '../test/renderizar'
+import { servidor, url } from '../test/servidor'
+import { entrarComo } from '../test/sesiones'
+
+/** Jugador, dueño de Antigua, juez de Card Citadel y admin. */
+const TODOS: Modos = {
+  jugador: true, admin: true,
+  tiendas: [{ tiendaId: 2, tienda: 'Antigua', rol: 'DUENO' }, { tiendaId: 3, tienda: 'Card Citadel', rol: 'JUEZ' }],
+}
+const entrarConTodos = (modos = TODOS) => guardarSesion({
+  token: 'token-de-mateo', expiraEn: new Date(Date.now() + 3_600_000).toISOString(), usuario: 'mateo', nombre: 'Mateo', modos,
+})
+
+describe('una cuenta con varios modos', () => {
+  it('entra como jugador y elige otro modo en Mi cuenta', async () => {
+    entrarConTodos()
+    const { router } = renderizarEn('/cuenta')
+    const selector = await screen.findByRole('combobox', { name: 'Modo' })
+    expect(within(selector).getAllByRole('option').map((o) => o.textContent))
+      .toEqual(['Jugador', 'Tienda: Antigua', 'Juez: Card Citadel', 'Admin'])
+    expect(selector).toHaveDisplayValue('Jugador')
+
+    await userEvent.selectOptions(selector, 'Tienda: Antigua')
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/fechas'))
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Fechas de Antigua')
+  })
+
+  it('en modo tienda o juez, cada pedido dice de qué tienda', async () => {
+    entrarConTodos()
+    elegirModo({ rol: 'JUEZ', tienda: { id: 3, nombre: 'Card Citadel' } })
+    const tiendas: (string | null)[] = []
+    servidor.use(http.get(url('/api/tienda/fechas'), ({ request }) => {
+      tiendas.push(request.headers.get('X-Tienda'))
+      return HttpResponse.json([])
+    }))
+    renderizarEn('/admin/tienda/fechas')
+    await waitFor(() => expect(tiendas).toContain('3'))
+    expect(screen.getAllByText('Panel de juez').length).toBeGreaterThan(0)
+  })
+
+  it('al volver a entrar, arranca en el último modo que eligió', () => {
+    entrarConTodos()
+    expect(leerSesion()?.rol).toBe('JUGADOR')
+    elegirModo({ rol: 'ADMIN', tienda: null })
+    entrarConTodos()
+    expect(leerSesion()?.rol).toBe('ADMIN')
+  })
+
+  it('si lo sacan del equipo en el que estaba, pasa a otro modo', () => {
+    entrarConTodos()
+    elegirModo({ rol: 'TIENDA', tienda: { id: 2, nombre: 'Antigua' } })
+    actualizarModos({ usuario: 'mateo', nombre: 'Mateo', modos: { ...TODOS, tiendas: TODOS.tiendas.slice(1) } })
+    expect(leerSesion()).toMatchObject({ rol: 'JUGADOR', tienda: null })
+  })
+
+  it('con un solo modo no muestra el selector', async () => {
+    entrarComo('TIENDA')
+    renderizarEn('/admin/tienda/fechas')
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Modo' })).not.toBeInTheDocument()
+  })
+})

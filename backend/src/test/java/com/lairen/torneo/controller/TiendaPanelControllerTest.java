@@ -31,10 +31,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * App completa y Postgres real.
  */
 @SpringBootTest(properties = {
-        "seguridad.admins[0].usuario=admin",
-        "seguridad.admins[0].clave=clave-del-admin-123",
-        "seguridad.admins[1].usuario=",
-        "seguridad.admins[1].clave="
+        "seguridad.admins=admin"
 })
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, CargaDePrueba.class})
@@ -51,8 +48,7 @@ class TiendaPanelControllerTest {
     @BeforeEach
     void setUp() throws Exception {
         carga.limpiar();
-        jdbc.update("update tienda set juez_activo_id = null");
-        jdbc.update("delete from usuario where rol in ('TIENDA', 'JUEZ')");
+        carga.limpiarEquipos();
         dealers = carga.tienda(ReglaEnum.DEALERS);
         antigua = carga.tienda(ReglaEnum.ANTIGUA);
         citadel = carga.tienda(ReglaEnum.CITADEL);
@@ -79,7 +75,7 @@ class TiendaPanelControllerTest {
 
     ResultActions crearUsuario(String usuario, String clave, long tienda) throws Exception {
         return pedir(admin, post("/api/admin/usuarios").content(
-                "{\"rol\":\"TIENDA\",\"username\":\"" + usuario + "\",\"password\":\"" + clave + "\",\"tiendaId\":" + tienda + "}"));
+                "{\"rol\":\"DUENO\",\"username\":\"" + usuario + "\",\"password\":\"" + clave + "\",\"tiendaId\":" + tienda + "}"));
     }
 
     /** Una fecha terminada: Mateo 9 y Carlos 6 (y Lucía 3, si se pide). */
@@ -103,17 +99,19 @@ class TiendaPanelControllerTest {
     // ---------------------------------------------------------------- usuarios
 
     @Test
-    void elLoginDiceElRolYLaTienda() throws Exception {
+    void elLoginDiceLosModosYLaTienda() throws Exception {
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"dealers\",\"password\":\"clave-de-dealers\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.rol").value("TIENDA"))
-                .andExpect(jsonPath("$.tienda.id").value(dealers))
-                .andExpect(jsonPath("$.tienda.nombre").value("Magic Dealers"));
+                .andExpect(jsonPath("$.modos.jugador").value(false))
+                .andExpect(jsonPath("$.modos.admin").value(false))
+                .andExpect(jsonPath("$.modos.tiendas[0].tiendaId").value(dealers))
+                .andExpect(jsonPath("$.modos.tiendas[0].tienda").value("Magic Dealers"))
+                .andExpect(jsonPath("$.modos.tiendas[0].rol").value("DUENO"));
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"admin\",\"password\":\"clave-del-admin-123\"}"))
-                .andExpect(jsonPath("$.rol").value("ADMIN"))
-                .andExpect(jsonPath("$.tienda").doesNotExist());
+                .andExpect(jsonPath("$.modos.admin").value(true))
+                .andExpect(jsonPath("$.modos.tiendas").isEmpty());
     }
 
     @Test

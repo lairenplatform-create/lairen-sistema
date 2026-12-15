@@ -1,5 +1,6 @@
 package com.lairen.torneo.service;
 
+import com.lairen.torneo.dto.SesionResponse;
 import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.repository.UsuarioRepository;
 import com.lairen.torneo.security.TokenService;
@@ -105,10 +106,16 @@ public class AuthService {
         }
         if (!usuario.puedeEntrar()) {
             throw new SinPermisoException(usuario.isActivo()
-                    ? "No sos el juez activo de " + usuario.getTienda().getNombre()
-                            + ". Pedile a la tienda que te active."
+                    ? "Tu usuario ya no está en el equipo de ninguna tienda. Pedile ayuda al admin."
                     : "Tu usuario está desactivado. Pedile ayuda al admin.");
         }
+    }
+
+    /** Quién está logueado y sus modos de ahora (pueden haber cambiado desde el login). */
+    @Transactional(readOnly = true)
+    public SesionResponse sesion(Long usuarioId) {
+        return usuarios.buscarConEquipos(usuarioId).map(SesionResponse::de)
+                .orElseThrow(() -> new NoEncontradoException("Tu usuario ya no existe"));
     }
 
     /**

@@ -2,22 +2,24 @@ package com.lairen.torneo.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import java.time.Instant;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.Set;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Usuario. Los admins (hasta 2) se crean al arrancar desde las variables de entorno (T7). Los de tienda
- * (uno por tienda) los crea un script SQL o un admin, y los jueces un admin (V10).
+ * Una cuenta. Puede tener varios modos (B1, V16): jugador si tiene email, tienda o juez según su rol en el
+ * equipo de cada tienda, y admin si lo dicen las variables de entorno (ADMINS).
  * Los jugadores se registran solos con email y contraseña, y entran recién al confirmar el email (V11).
+ * Las cuentas sin email son las que creó un admin para una tienda (usuario y contraseña).
  */
 @Entity
 @Getter
@@ -36,24 +38,24 @@ public class Usuario extends EntidadBase {
     @Column(name = "google_sub", unique = true)
     private String googleSub;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 10)
-    private RolUsuario rol = RolUsuario.ADMIN;
+    /** El modo admin: lo deciden las variables de entorno al arrancar (InicializadorAdmins). */
+    @Column(nullable = false)
+    private boolean admin;
 
-    /** Solo para los usuarios de tienda y los jueces. */
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "tienda_id")
-    private Tienda tienda;
+    /** Sus lugares en el equipo de cada tienda. */
+    @Setter(AccessLevel.NONE)
+    @OneToMany(mappedBy = "usuario")
+    private Set<MiembroTienda> equipos = new HashSet<>();
 
-    /** Nombre completo (obligatorio para los jueces). */
+    /** Nombre completo (obligatorio si tiene email). */
     @Column(length = 120)
     private String nombre;
 
-    /** Email de un jugador (en minúsculas). Los demás usuarios no tienen. */
+    /** Email de la persona (en minúsculas). Las cuentas que creó un admin para una tienda no tienen. */
     @Column(length = 254)
     private String email;
 
-    /** Un jugador no puede entrar hasta confirmar su email con el link del mail. */
+    /** Una cuenta con email no puede entrar hasta confirmarlo con el link del mail. */
     @Column(name = "email_confirmado", nullable = false)
     private boolean emailConfirmado;
 
@@ -78,33 +80,22 @@ public class Usuario extends EntidadBase {
     @Column(name = "version_token", nullable = false)
     private int versionToken;
 
-    /** Un admin. */
+    /** Una cuenta con usuario y contraseña, sin email (la crea un admin para el equipo de una tienda). */
     public Usuario(String username, String passwordHash) {
         this.username = username;
         this.passwordHash = passwordHash;
     }
 
-    /** Un usuario de tienda. */
-    public static Usuario deTienda(String username, String passwordHash, Tienda tienda) {
+    /** Una cuenta para el equipo de una tienda, creada por un admin. */
+    public static Usuario deEquipo(String username, String passwordHash, String nombre) {
         Usuario u = new Usuario(username, passwordHash);
-        u.rol = RolUsuario.TIENDA;
-        u.tienda = tienda;
-        return u;
-    }
-
-    /** Un juez de una tienda. */
-    public static Usuario juez(String username, String passwordHash, String nombre, Tienda tienda) {
-        Usuario u = new Usuario(username, passwordHash);
-        u.rol = RolUsuario.JUEZ;
         u.nombre = nombre;
-        u.tienda = tienda;
         return u;
     }
 
     /** Una cuenta de jugador, sin confirmar todavía. */
     public static Usuario jugador(String username, String passwordHash, String nombre, String email) {
         Usuario u = new Usuario(username, passwordHash);
-        u.rol = RolUsuario.JUGADOR;
         u.nombre = nombre;
         u.email = email;
         return u;
@@ -123,15 +114,12 @@ public class Usuario extends EntidadBase {
     }
 
     public boolean esAdmin() {
-        return rol == RolUsuario.ADMIN;
+        return admin;
     }
 
-    public boolean esJuez() {
-        return rol == RolUsuario.JUEZ;
-    }
-
+    /** Tiene el modo jugador: toda cuenta con email. */
     public boolean esJugador() {
-        return rol == RolUsuario.JUGADOR;
+        return email != null;
     }
 
     /** Un jugador que todavía no confirmó su email. */
@@ -139,15 +127,25 @@ public class Usuario extends EntidadBase {
         return esJugador() && !emailConfirmado;
     }
 
+    /** Sus modos. Los equipos tienen que venir cargados. */
+    public Set<Modo> modos() {
+        Set<Modo> modos = EnumSet.noneOf(Modo.class);
+        if (esJugador()) {
+            modos.add(Modo.JUGADOR);
+        }
+        if (admin) {
+            modos.add(Modo.ADMIN);
+        }
+        equipos.forEach(m -> modos.add(m.modo()));
+        return modos;
+    }
+
     /**
-     * Si puede entrar: tiene que estar activo; si es juez, ser el juez activo de su tienda; y si es
-     * jugador, haber confirmado su email. La tienda tiene que venir cargada (si es juez).
+     * Si puede entrar: tiene que estar activo, haber confirmado su email (si tiene) y tener algún modo.
+     * Los equipos tienen que venir cargados.
      */
     public boolean puedeEntrar() {
-        if (!activo || faltaConfirmarEmail()) {
-            return false;
-        }
-        return !esJuez() || (tienda.getJuezActivo() != null && tienda.getJuezActivo().getId().equals(getId()));
+        return activo && !faltaConfirmarEmail() && !modos().isEmpty();
     }
 
     /** Corta todas las sesiones abiertas: los tokens ya emitidos dejan de valer en el próximo pedido. */

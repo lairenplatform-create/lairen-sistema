@@ -5,6 +5,7 @@ import { Link, Navigate, useLocation } from 'react-router'
 import { useCambiarMiClave, useMiCuenta, useMiMesa, useMisInscripciones } from '../../api/consultas'
 import { useSalir, useSesion } from '../../api/useSesion'
 import { INICIO_PANEL } from '../../layout/panel'
+import { SelectorModo } from '../../layout/SelectorModo'
 import { useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError } from '../../ui/Estados'
 import { momentoArgentina } from '../../ui/formato'
@@ -27,6 +28,7 @@ function Datos({ bienvenida, claveCambiada }: { bienvenida: boolean; claveCambia
 
   return (
     <PantallaCuenta titulo="Mi cuenta">
+      <SelectorModo />
       {bienvenida && <AvisoOk>¡Listo! Tu cuenta quedó confirmada.</AvisoOk>}
       {claveCambiada && <AvisoOk>Contraseña cambiada. Las otras sesiones se cerraron.</AvisoOk>}
       {cuenta.isPending ? (

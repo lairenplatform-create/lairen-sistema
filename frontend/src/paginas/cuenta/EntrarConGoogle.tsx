@@ -3,7 +3,8 @@
 
 import { useNavigate } from 'react-router'
 import { useEntrarConGoogle } from '../../api/consultas'
-import { INICIO_PANEL } from '../../layout/panel'
+import { destinoAlEntrar } from '../../layout/panel'
+import { leerSesion } from '../../api/sesion'
 import { Icono } from '../../ui/Icono'
 import { BotonGoogle } from './BotonGoogle'
 import { clientIdGoogle } from './google'
@@ -17,7 +18,7 @@ export function EntrarConGoogle({ volverA, texto }: { volverA?: string; texto?: 
   const alEntrar = (credencial: string) => google.mutate(credencial, {
     onSuccess: (r) => {
       if (r.sesion) {
-        navegar(r.sesion.rol === 'JUGADOR' ? volverA ?? INICIO_PANEL.JUGADOR : INICIO_PANEL[r.sesion.rol], { replace: true })
+        navegar(destinoAlEntrar(leerSesion()?.rol ?? 'JUGADOR', volverA), { replace: true })
       } else if (r.registro) {
         navegar('/registro/google', { state: { registro: r.registro, volverA } })
       }

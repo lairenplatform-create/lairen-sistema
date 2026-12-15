@@ -123,8 +123,16 @@ public class Partido extends EntidadBase {
         return empate || ganador.getId().equals(quien.getId()) ? gamesGanador : gamesPerdedor;
     }
 
-    /** Quién reportó el resultado: el nombre del jugador, o "el juez" (no se muestra el usuario de la tienda). */
+    /**
+     * Quién reportó el resultado: el nombre del jugador si fue uno de los dos de la mesa, o "el juez" (no se
+     * muestra el usuario de la tienda). Un juez también puede tener cuenta de jugador: cuenta como juez.
+     */
     public String quienReporto() {
-        return reportadoPor == null ? null : reportadoPor.esJugador() ? reportadoPor.getNombre() : "el juez";
+        if (reportadoPor == null) {
+            return null;
+        }
+        Jugador suJugador = reportadoPor.getJugador();
+        boolean deLaMesa = suJugador != null && (suJugador.equals(jugadorA) || suJugador.equals(jugadorB));
+        return deLaMesa ? reportadoPor.getNombre() : "el juez";
     }
 }

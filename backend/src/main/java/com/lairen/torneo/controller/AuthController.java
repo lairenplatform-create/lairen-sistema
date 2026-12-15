@@ -5,8 +5,10 @@ import com.lairen.torneo.dto.GoogleRequest;
 import com.lairen.torneo.dto.GoogleResponse;
 import com.lairen.torneo.dto.LoginRequest;
 import com.lairen.torneo.dto.LoginResponse;
+import com.lairen.torneo.dto.SesionResponse;
 import com.lairen.torneo.config.OpenApiConfig;
 import com.lairen.torneo.security.IpCliente;
+import com.lairen.torneo.security.TokenService;
 import com.lairen.torneo.security.TokenService.Token;
 import com.lairen.torneo.service.AuthService;
 import com.lairen.torneo.service.GoogleService;
@@ -20,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -72,5 +75,14 @@ public class AuthController {
     public ResponseEntity<Void> logout(@AuthenticationPrincipal Jwt token) {
         auth.logout(token.getId(), token.getExpiresAt());
         return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Mi sesión y mis modos",
+            description = "Quién está logueado y sus modos de ahora (jugador, tiendas con su rol, admin). "
+                    + "Sirve para actualizarlos sin volver a entrar, por ejemplo después de sumarse a un equipo.")
+    @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
+    @GetMapping("/sesion")
+    public SesionResponse sesion(@AuthenticationPrincipal Jwt token) {
+        return auth.sesion(TokenService.usuarioId(token));
     }
 }

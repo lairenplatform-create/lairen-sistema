@@ -1,13 +1,13 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { guardarSesion } from '../../api/sesion'
 import { FECHAS, NOMBRES } from '../../mocks/datos'
 import { renderizarEn } from '../../test/renderizar'
+import { entrarComo } from '../../test/sesiones'
 
 // Todas las pantallas de admin necesitan sesión
 beforeEach(() => {
-  guardarSesion({ token: 'token-de-ejemplo', tipo: 'Bearer', expiraEn: new Date(Date.now() + 3_600_000).toISOString() })
+  entrarComo('ADMIN', { token: 'token-de-ejemplo', expiraEn: new Date(Date.now() + 3_600_000).toISOString() })
 })
 
 describe('Admin · Fechas', () => {

@@ -1,7 +1,7 @@
 package com.lairen.torneo.repository;
 
-import com.lairen.torneo.entity.RolUsuario;
 import com.lairen.torneo.entity.Usuario;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
@@ -9,14 +9,16 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class UsuarioRepository extends RepositorioBase<Usuario> {
 
+    /** La cuenta con sus equipos y las tiendas de cada uno: lo que hace falta para saber sus modos. */
+    private static final String CON_EQUIPOS = "select distinct u from Usuario u left join fetch u.equipos e left join fetch e.tienda ";
+
     public UsuarioRepository() {
         super(Usuario.class);
     }
 
-    /** Sin importar mayúsculas ("Juan" y "juan" son el mismo usuario), con su tienda ya cargada. */
+    /** Sin importar mayúsculas ("Juan" y "juan" son el mismo usuario), con sus equipos ya cargados. */
     public Optional<Usuario> buscarPorUsername(String username) {
-        return primero(em.createQuery(
-                        "from Usuario u left join fetch u.tienda where lower(u.username) = lower(:username)", Usuario.class)
+        return primero(em.createQuery(CON_EQUIPOS + "where lower(u.username) = lower(:username)", Usuario.class)
                 .setParameter("username", username));
     }
 
@@ -26,13 +28,12 @@ public class UsuarioRepository extends RepositorioBase<Usuario> {
                 .setParameter("email", email));
     }
 
-    /** Para el login: por email si tiene "@", si no por nombre de usuario. Con su tienda cargada. */
+    /** Para el login: por email si tiene "@", si no por nombre de usuario. Con sus equipos cargados. */
     public Optional<Usuario> buscarParaLogin(String usuarioOEmail) {
         if (!usuarioOEmail.contains("@")) {
             return buscarPorUsername(usuarioOEmail);
         }
-        return primero(em.createQuery(
-                        "from Usuario u left join fetch u.tienda where lower(u.email) = lower(:email)", Usuario.class)
+        return primero(em.createQuery(CON_EQUIPOS + "where lower(u.email) = lower(:email)", Usuario.class)
                 .setParameter("email", usuarioOEmail));
     }
 
@@ -53,43 +54,20 @@ public class UsuarioRepository extends RepositorioBase<Usuario> {
                 .setParameter("id", id));
     }
 
-    /** Con su tienda ya cargada (si es de tienda). */
-    public Optional<Usuario> buscarConTienda(Long id) {
-        return primero(em.createQuery("from Usuario u left join fetch u.tienda where u.id = :id", Usuario.class)
+    /** Con sus equipos ya cargados (para saber sus modos). */
+    public Optional<Usuario> buscarConEquipos(Long id) {
+        return primero(em.createQuery(CON_EQUIPOS + "where u.id = :id", Usuario.class)
                 .setParameter("id", id));
     }
 
     public List<Usuario> listarAdmins() {
-        return em.createQuery("from Usuario u where u.rol = :rol", Usuario.class)
-                .setParameter("rol", RolUsuario.ADMIN)
-                .getResultList();
+        return em.createQuery("from Usuario u where u.admin = true", Usuario.class).getResultList();
     }
 
-    /** Usuarios de tienda y jueces, por tienda (primero el de tienda) y nombre; con la tienda y su juez activo. */
-    public List<Usuario> listarDelPanel() {
-        return em.createQuery("""
-                        from Usuario u join fetch u.tienda t left join fetch t.juezActivo
-                        where u.rol in :roles
-                        order by t.id, u.rol desc, lower(u.username)""", Usuario.class)
-                .setParameter("roles", List.of(RolUsuario.TIENDA, RolUsuario.JUEZ))
-                .getResultList();
-    }
-
-    /** El usuario TIENDA de una tienda (hay uno como mucho). */
-    public Optional<Usuario> buscarUsuarioDeTienda(Long tiendaId) {
-        return primero(em.createQuery("from Usuario u where u.rol = :rol and u.tienda.id = :tienda", Usuario.class)
-                .setParameter("rol", RolUsuario.TIENDA)
-                .setParameter("tienda", tiendaId));
-    }
-
-    /** Los jueces de una tienda, por nombre. */
-    public List<Usuario> listarJuecesDe(Long tiendaId) {
-        return em.createQuery("""
-                        from Usuario u
-                        where u.rol = :rol and u.tienda.id = :tienda
-                        order by lower(u.nombre), u.id""", Usuario.class)
-                .setParameter("rol", RolUsuario.JUEZ)
-                .setParameter("tienda", tiendaId)
+    /** Las cuentas con esos nombres de usuario, sin importar mayúsculas. */
+    public List<Usuario> listarPorUsernames(Collection<String> usernames) {
+        return em.createQuery("from Usuario u where lower(u.username) in :usernames", Usuario.class)
+                .setParameter("usernames", usernames.stream().map(String::toLowerCase).toList())
                 .getResultList();
     }
 }

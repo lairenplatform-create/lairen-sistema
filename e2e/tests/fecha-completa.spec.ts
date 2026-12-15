@@ -17,7 +17,7 @@ test('una fecha completa: inscripción, suizo con vidas y reportes, top 4 y tabl
   let fechaId = ''
   let jugadores: Jugador[] = []
 
-  await test.step('el admin crea la semana 1 y el usuario de la tienda', async () => {
+  await test.step('el admin crea la semana 1 y la cuenta del dueño de la tienda', async () => {
     await entrarAlPanel(juez, ADMIN.usuario, ADMIN.clave)
     await juez.goto('/admin/semanas')
     const semana = juez.getByRole('region', { name: 'Nueva semana' })
@@ -26,12 +26,12 @@ test('una fecha completa: inscripción, suizo con vidas y reportes, top 4 y tabl
     await expect(juez.getByText('Semana 1 creada')).toBeVisible()
 
     await juez.goto('/admin/usuarios')
-    const usuario = juez.getByRole('region', { name: 'Nuevo usuario' })
-    await usuario.getByRole('combobox', { name: /^Tipo/ }).selectOption('Usuario de tienda')
+    const usuario = juez.getByRole('region', { name: 'Nueva cuenta de equipo' })
+    await usuario.getByRole('combobox', { name: /^Rol/ }).selectOption('Dueño')
     await usuario.getByRole('combobox', { name: /^Tienda/ }).selectOption('Magic Dealers')
     await usuario.getByRole('textbox', { name: /^Usuario/ }).fill(TIENDA.usuario)
     await usuario.getByLabel(/^Contraseña/).fill(TIENDA.clave)
-    await usuario.getByRole('button', { name: 'Crear usuario de tienda' }).click()
+    await usuario.getByRole('button', { name: 'Crear cuenta' }).click()
     await expect(juez.getByRole('status')).toContainText(TIENDA.usuario)
     await juez.context().clearCookies()
     await juez.evaluate(() => localStorage.clear())

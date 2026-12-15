@@ -64,6 +64,8 @@ export async function pedir<T>(ruta: string, { metodo = 'GET', cuerpo, admin = f
   if (admin) {
     const sesion = leerSesion()
     if (sesion) headers.Authorization = `Bearer ${sesion.token}`
+    // en modo tienda o juez, de qué tienda (la persona puede estar en varios equipos)
+    if (sesion?.tienda && (sesion.rol === 'TIENDA' || sesion.rol === 'JUEZ')) headers['X-Tienda'] = String(sesion.tienda.id)
   }
 
   let respuesta: Response

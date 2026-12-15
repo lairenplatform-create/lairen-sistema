@@ -1,14 +1,13 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { guardarSesion } from '../api/sesion'
-import { TIENDA_DEL_MOCK } from '../mocks/handlers'
 import { FECHA_PROXIMA } from '../mocks/inscripcion'
 import { renderizarEn } from '../test/renderizar'
+import { entrarComo } from '../test/sesiones'
 
 const expira = () => new Date(Date.now() + 3_600_000).toISOString()
-const comoJugador = () => guardarSesion({ token: 't', tipo: 'Bearer', expiraEn: expira(), rol: 'JUGADOR', tienda: null, usuario: 'juanp', nombre: 'Juan Pérez' })
-const comoTienda = () => guardarSesion({ token: 't', tipo: 'Bearer', expiraEn: expira(), rol: 'TIENDA', tienda: TIENDA_DEL_MOCK })
+const comoJugador = () => entrarComo('JUGADOR', { token: 't', expiraEn: expira(), usuario: 'juanp', nombre: 'Juan Pérez' })
+const comoTienda = () => entrarComo('TIENDA', { token: 't', expiraEn: expira() })
 const RUTA = `/fechas/${FECHA_PROXIMA.id}`
 
 describe('Anotarse a una fecha (página pública)', () => {

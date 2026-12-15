@@ -1,17 +1,13 @@
 package com.lairen.torneo.security;
 
-import com.lairen.torneo.repository.TokenRevocadoRepository;
-import com.lairen.torneo.repository.UsuarioRepository;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtValidators;
-import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
@@ -36,15 +32,12 @@ public class JwtConfig {
 
     /**
      * Solo HS256 (rechaza "none" y cualquier otro algoritmo), con firma, vencimiento y emisor
-     * ("torneo-lairen"), y además que la sesión siga vigente en la base (ValidadorTokenVigente).
+     * ("torneo-lairen"). Que la sesión siga vigente en la base lo mira SesionDelToken.
      */
     @Bean
-    JwtDecoder jwtDecoder(SecretKey claveJwt, UsuarioRepository usuarios, TokenRevocadoRepository revocados,
-                          TransactionOperations transaccion) {
+    JwtDecoder jwtDecoder(SecretKey claveJwt) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(claveJwt).macAlgorithm(MacAlgorithm.HS256).build();
-        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
-                JwtValidators.createDefaultWithIssuer(TokenService.EMISOR),
-                new ValidadorTokenVigente(usuarios, revocados, transaccion)));
+        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(TokenService.EMISOR));
         return decoder;
     }
 

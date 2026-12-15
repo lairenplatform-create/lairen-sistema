@@ -1,14 +1,13 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { guardarSesion, leerSesion } from '../../api/sesion'
+import { leerSesion } from '../../api/sesion'
 import { CODIGO_VALIDO, CUENTA_DE_EJEMPLO } from '../../mocks/handlers'
 import { renderizarEn } from '../../test/renderizar'
+import { entrarComo } from '../../test/sesiones'
 
 const expira = () => new Date(Date.now() + 3_600_000).toISOString()
-const comoJugador = () => guardarSesion({
-  token: 'token-de-jugador', tipo: 'Bearer', expiraEn: expira(), rol: 'JUGADOR', usuario: 'juanp', nombre: 'Juan Pérez', tienda: null,
-})
+const comoJugador = () => entrarComo('JUGADOR', { token: 'token-de-jugador', expiraEn: expira(), usuario: 'juanp', nombre: 'Juan Pérez' })
 
 describe('Crear cuenta', () => {
   it('valida antes de mandar y después pide revisar el email', async () => {

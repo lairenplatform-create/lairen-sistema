@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { servidor, url } from '../test/servidor'
 import { ApiError, consulta, pedir } from './cliente'
 import { api } from './endpoints'
-import { guardarSesion, leerSesion } from './sesion'
+import { leerSesion } from './sesion'
+import { entrarComo } from '../test/sesiones'
 
 const enUnaHora = () => new Date(Date.now() + 3_600_000).toISOString()
 
@@ -70,7 +71,7 @@ describe('pedir', () => {
 
 describe('sesión de admin', () => {
   it('manda el token en los pedidos de admin y no en los públicos', async () => {
-    guardarSesion({ token: 'tok-123', tipo: 'Bearer', expiraEn: enUnaHora() })
+    entrarComo('ADMIN', { token: 'tok-123', expiraEn: enUnaHora() })
     const headers: Record<string, string | null> = {}
     servidor.use(
       http.delete(url('/api/admin/fechas/5'), ({ request }) => {
@@ -88,14 +89,14 @@ describe('sesión de admin', () => {
   })
 
   it('un 401 en un pedido de admin cierra la sesión', async () => {
-    guardarSesion({ token: 'vencido', tipo: 'Bearer', expiraEn: enUnaHora() })
+    entrarComo('ADMIN', { token: 'vencido', expiraEn: enUnaHora() })
     servidor.use(http.post(url('/api/admin/semanas'), () => HttpResponse.json({ title: 'No autorizado', status: 401 }, { status: 401 })))
     await expect(api.crearSemana(1)).rejects.toMatchObject({ status: 401 })
     expect(leerSesion()).toBeNull()
   })
 
   it('una sesión vencida no se usa', () => {
-    guardarSesion({ token: 'viejo', tipo: 'Bearer', expiraEn: new Date(Date.now() - 1000).toISOString() })
+    entrarComo('ADMIN', { token: 'viejo', expiraEn: new Date(Date.now() - 1000).toISOString() })
     expect(leerSesion()).toBeNull()
   })
 })

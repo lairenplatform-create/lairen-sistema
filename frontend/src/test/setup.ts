@@ -12,6 +12,7 @@ afterEach(() => {
   servidor.resetHandlers()
   cleanup()
   cerrarSesion()
+  localStorage.removeItem('torneo.modo') // el último modo elegido
   reiniciarInscripciones()
   reiniciarRondas()
   reiniciarMesa()

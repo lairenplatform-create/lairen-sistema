@@ -1,23 +1,58 @@
-import { useCallback, useMemo, useSyncExternalStore } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './endpoints'
-import { cerrarSesion, leerSesion, suscribirSesion, type Sesion } from './sesion'
+import { actualizarModos, cerrarSesion, elegirModo, leerSesion, modosDe, suscribirSesion, type Modo, type Sesion } from './sesion'
 
 /** true si hay alguien logueado con el token vigente. Se actualiza solo al entrar o salir. */
 export function useHaySesion() {
   return useSyncExternalStore(suscribirSesion, () => leerSesion() !== null)
 }
 
-type DatosSesion = Pick<Sesion, 'rol' | 'tienda' | 'usuario' | 'nombre'>
+type DatosSesion = Pick<Sesion, 'rol' | 'tienda' | 'usuario' | 'nombre' | 'modos'>
 
-/** Rol, tienda y nombre del que está logueado, o null. */
+/** Modo (rol y tienda), nombre y modos del que está logueado, o null. */
 export function useSesion(): DatosSesion | null {
   // el snapshot es un texto para que no cambie de identidad en cada lectura
   const clave = useSyncExternalStore(suscribirSesion, () => {
     const s = leerSesion()
-    return s ? JSON.stringify({ rol: s.rol, tienda: s.tienda, usuario: s.usuario, nombre: s.nombre }) : ''
+    return s ? JSON.stringify({ rol: s.rol, tienda: s.tienda, usuario: s.usuario, nombre: s.nombre, modos: s.modos }) : ''
   })
   return useMemo(() => (clave ? (JSON.parse(clave) as DatosSesion) : null), [clave])
+}
+
+/** Los modos de la cuenta logueada, en el orden en que se muestran. */
+export function useModos(): Modo[] {
+  const sesion = useSesion()
+  return useMemo(() => (sesion ? modosDe(sesion.modos) : []), [sesion])
+}
+
+/**
+ * Cambia de modo. Borra lo que había en caché: los datos de una tienda no tienen que verse en otra.
+ * @returns la función para elegir un modo
+ */
+export function useCambiarModo() {
+  const qc = useQueryClient()
+  return useCallback((modo: Modo) => {
+    elegirModo(modo)
+    qc.clear()
+  }, [qc])
+}
+
+/**
+ * Trae los modos de ahora al abrir la app (alguien lo pudo sumar a un equipo o sacar). Se usa una vez,
+ * en el marco de la app.
+ */
+export function useModosAlDia() {
+  const haySesion = useHaySesion()
+  const { data } = useQuery({
+    queryKey: ['sesion'],
+    queryFn: ({ signal }) => api.sesion({ signal }),
+    enabled: haySesion,
+    staleTime: 60_000,
+  })
+  useEffect(() => {
+    if (data) actualizarModos(data)
+  }, [data])
 }
 
 /** Cerrar la sesión: avisa al back sin esperarlo y la cierra acá, aunque el back no conteste. */

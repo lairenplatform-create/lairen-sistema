@@ -27,10 +27,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 /** Endpoints de admin y formato de errores, con la app completa y Postgres real. */
 @SpringBootTest(properties = {
-        "seguridad.admins[0].usuario=admin",
-        "seguridad.admins[0].clave=clave-del-admin-123",
-        "seguridad.admins[1].usuario=",
-        "seguridad.admins[1].clave="
+        "seguridad.admins=admin"
 })
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, CargaDePrueba.class})

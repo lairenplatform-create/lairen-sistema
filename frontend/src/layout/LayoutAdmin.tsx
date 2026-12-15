@@ -4,25 +4,21 @@
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router'
 import type { Rol } from '../api/tipos'
 import { INICIO_PANEL } from './panel'
-import { useSalir, useSesion } from '../api/useSesion'
+import { useModos, useModosAlDia, useSalir, useSesion } from '../api/useSesion'
+import { SelectorModo } from './SelectorModo'
 import { Icono } from '../ui/Icono'
 
 const SECCIONES_ADMIN = [
   { ruta: '/admin/fechas', etiqueta: 'Fechas', icono: 'event_available', ayuda: 'Premios y borrado' },
   { ruta: '/admin/semanas', etiqueta: 'Semanas', icono: 'date_range', ayuda: 'Semanas y fechas no jugadas' },
   { ruta: '/admin/jugadores', etiqueta: 'Jugadores', icono: 'group', ayuda: 'Unir y separar cuentas' },
-  { ruta: '/admin/usuarios', etiqueta: 'Usuarios', icono: 'manage_accounts', ayuda: 'Tiendas y jueces' },
+  { ruta: '/admin/usuarios', etiqueta: 'Equipos', icono: 'manage_accounts', ayuda: 'Quién maneja cada tienda' },
 ]
 
 const SECCIONES_TIENDA = [
   { ruta: '/admin/tienda/fechas', etiqueta: 'Fechas', icono: 'event_available', ayuda: 'Premios y borrado' },
   { ruta: '/admin/tienda/semanas', etiqueta: 'Semanas', icono: 'date_range', ayuda: 'Pendientes y no jugadas' },
   { ruta: '/admin/tienda/estadisticas', etiqueta: 'Estadísticas', icono: 'monitoring', ayuda: 'Asistencia y jugadores' },
-]
-
-/** La tienda además elige a su juez activo; el juez no. */
-const SECCIONES_SOLO_TIENDA = [
-  { ruta: '/admin/tienda/jueces', etiqueta: 'Jueces', icono: 'gavel', ayuda: 'Quién arbitra' },
 ]
 
 /** Solo deja pasar con sesión del panel (admin, tienda o juez); si no, manda al login y vuelve después. */
@@ -49,9 +45,11 @@ export function InicioPanel() {
 
 function LayoutAdmin() {
   const sesion = useSesion()
+  useModosAlDia()
+  // en mobile, con el selector de modo el header es más alto
+  const variosModos = useModos().length > 1
   const deTienda = sesion?.rol === 'TIENDA' || sesion?.rol === 'JUEZ'
-  const SECCIONES = !deTienda ? SECCIONES_ADMIN
-    : sesion?.rol === 'TIENDA' ? [...SECCIONES_TIENDA, ...SECCIONES_SOLO_TIENDA] : SECCIONES_TIENDA
+  const SECCIONES = deTienda ? SECCIONES_TIENDA : SECCIONES_ADMIN
   const titulo = deTienda ? sesion?.tienda?.nombre ?? 'Tienda' : 'Panel Admin'
   const subtitulo = sesion?.rol === 'JUEZ' ? 'Panel de juez' : deTienda ? 'Panel de tienda' : 'Control oficial'
   const salir = useSalir()
@@ -66,6 +64,7 @@ function LayoutAdmin() {
             <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline mt-1">{subtitulo}</span>
           </div>
         </div>
+        <SelectorModo className="px-6 mb-6" />
         <nav aria-label={deTienda ? 'Tienda' : 'Admin'} className="flex-1 px-3 space-y-1">
           {SECCIONES.map((s) => (
             <NavLink
@@ -118,6 +117,7 @@ function LayoutAdmin() {
               </button>
             </div>
           </div>
+          <SelectorModo className="lg:hidden px-margin pb-2" />
           <nav aria-label={deTienda ? 'Tienda' : 'Admin'} className="lg:hidden flex gap-1 px-margin pb-2 overflow-x-auto">
             {SECCIONES.map((s) => (
               <NavLink
@@ -134,7 +134,7 @@ function LayoutAdmin() {
             ))}
           </nav>
         </header>
-        <main className="pt-28 lg:pt-16 min-h-dvh w-full px-margin lg:px-8 py-6">
+        <main className={`${variosModos ? 'pt-48' : 'pt-28'} lg:pt-16 min-h-dvh w-full px-margin lg:px-8 py-6`}>
           <Outlet />
         </main>
       </div>

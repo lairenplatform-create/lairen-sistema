@@ -2,7 +2,7 @@ import { Navigate, type RouteObject } from 'react-router'
 import { InicioPanel, RutaProtegida, SoloRol } from './layout/LayoutAdmin'
 import { LayoutPublico } from './layout/LayoutPublico'
 import {
-  AdminFechas, AdminJugadores, AdminSemanas, AdminUsuarios, TiendaEstadisticas, TiendaFechas, TiendaJueces, TiendaSemanas,
+  AdminFechas, AdminJugadores, AdminSemanas, AdminUsuarios, TiendaEstadisticas, TiendaFechas, TiendaSemanas,
   ListaFecha, TiendaRondas,
 } from './paginas/admin/secciones'
 import { Login } from './paginas/admin/Login'
@@ -83,7 +83,6 @@ export const rutas: RouteObject[] = [
           { path: 'fechas/:fechaId/rondas', element: <TiendaRondas /> },
           { path: 'semanas', element: <TiendaSemanas /> },
           { path: 'estadisticas', element: <TiendaEstadisticas /> },
-          { element: <SoloRol roles={['TIENDA']} />, children: [{ path: 'jueces', element: <TiendaJueces /> }] },
         ],
       },
     ],

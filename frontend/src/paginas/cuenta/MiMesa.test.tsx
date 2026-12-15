@@ -1,13 +1,13 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { guardarSesion } from '../../api/sesion'
 import { cambiarMesa, relojDeHace, sinMesa } from '../../mocks/mesa'
 import { renderizarEn } from '../../test/renderizar'
 import { FECHA_EN_CURSO } from '../../test/servidor'
+import { entrarComo } from '../../test/sesiones'
 
 const expira = () => new Date(Date.now() + 3_600_000).toISOString()
-const comoJugador = () => guardarSesion({ token: 't', tipo: 'Bearer', expiraEn: expira(), rol: 'JUGADOR', tienda: null })
+const comoJugador = () => entrarComo('JUGADOR', { token: 't', expiraEn: expira() })
 const vidasDe = (nombre: string) => screen.getByRole('status', { name: `Vidas de ${nombre}` })
 
 describe('Mi mesa', () => {

@@ -1,13 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { guardarSesion } from '../../api/sesion'
-import { TIENDA_DEL_MOCK } from '../../mocks/handlers'
 import { renderizarEn } from '../../test/renderizar'
 import { FECHA_EN_CURSO } from '../../test/servidor'
+import { entrarComo } from '../../test/sesiones'
 
 const expira = () => new Date(Date.now() + 3_600_000).toISOString()
-const comoJuez = () => guardarSesion({ token: 't', tipo: 'Bearer', expiraEn: expira(), rol: 'JUEZ', tienda: TIENDA_DEL_MOCK })
+const comoJuez = () => entrarComo('JUEZ', { token: 't', expiraEn: expira() })
 const RUTA = `/admin/tienda/fechas/${FECHA_EN_CURSO.id}/rondas`
 
 /** El juez carga "gana el de la izquierda 2-0" en cada mesa en juego. */

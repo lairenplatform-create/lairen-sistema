@@ -31,10 +31,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 @SpringBootTest(properties = {
         "google.client-id=" + GoogleDePrueba.CLIENT_ID,
-        "seguridad.admins[0].usuario=",
-        "seguridad.admins[0].clave=",
-        "seguridad.admins[1].usuario=",
-        "seguridad.admins[1].clave=",
+        "seguridad.admins=",
         "seguridad.limites.mails-por-ip.cantidad=1000",
         "seguridad.limites.mails-por-email.cantidad=1000"
 })
@@ -95,7 +92,7 @@ class GoogleTest {
                 .andExpect(jsonPath("$.sesion").doesNotExist())
                 .andExpect(jsonPath("$.registro.email").value("ana@gmail.com"))
                 .andExpect(jsonPath("$.registro.nombreSugerido").value("Ana Gómez")), "$.registro.permiso");
-        assertThat(jdbc.queryForObject("select count(*) from usuario where rol = 'JUGADOR'", Long.class))
+        assertThat(jdbc.queryForObject("select count(*) from usuario where email is not null", Long.class))
                 .as("la cuenta no se crea hasta completar").isZero();
 
         // el permiso no sirve como sesión
@@ -104,7 +101,7 @@ class GoogleTest {
         completar(permiso, "", "anag").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errores.nombre").value("poné tu nombre y apellido"));
         String sesion = leer(completar(permiso, "Ana  Gómez", "anag").andExpect(status().isCreated())
-                .andExpect(jsonPath("$.rol").value("JUGADOR"))
+                .andExpect(jsonPath("$.modos.jugador").value(true))
                 .andExpect(jsonPath("$.usuario").value("anag"))
                 .andExpect(jsonPath("$.nombre").value("Ana Gómez")), "$.token");
         pedir(sesion, get("/api/cuenta")).andExpect(status().isOk())
@@ -119,7 +116,7 @@ class GoogleTest {
 
         // la segunda vez entra directo
         conGoogle(google.token("g-1", "ana@gmail.com", true, "Ana Gómez")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.sesion.rol").value("JUGADOR"))
+                .andExpect(jsonPath("$.sesion.modos.jugador").value(true))
                 .andExpect(jsonPath("$.sesion.usuario").value("anag"))
                 .andExpect(jsonPath("$.registro").doesNotExist());
     }
@@ -160,7 +157,7 @@ class GoogleTest {
         registrarConContrasena("intruso", "ana@gmail.com");
 
         String sesion = leer(conGoogle(google.token("g-1", "ana@gmail.com", true, "Ana")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.sesion.rol").value("JUGADOR")), "$.sesion.token");
+                .andExpect(jsonPath("$.sesion.modos.jugador").value(true)), "$.sesion.token");
         pedir(sesion, get("/api/cuenta")).andExpect(jsonPath("$.tieneClave").value(false)).andExpect(jsonPath("$.jugadorId").isNumber());
         login("intruso", CLAVE).andExpect(status().isUnauthorized());
     }

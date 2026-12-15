@@ -3,8 +3,8 @@
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
 import type {
-  Cuenta, EstadisticasTienda, EstadoFecha, Fecha, FechaAdmin, Jueces, JugadorUnido, LoginRespuesta, NuevaCuenta,
-  NuevoUsuario, Premio, UsuarioPanel,
+  Cuenta, EstadisticasTienda, EstadoFecha, Fecha, FechaAdmin, JugadorUnido, LoginRespuesta, Modos, NuevaCuenta,
+  NuevoUsuario, Premio, SesionRespuesta, UsuarioPanel,
 } from '../api/tipos'
 import { detalleDeFecha, FECHAS, NOMBRES, TABLA_GENERAL, TABLAS_TIENDA, TIENDAS } from './datos'
 import { buscarJugadores, caraACara, existeJugador, partidosDe, perfilDe } from './jugadores'
@@ -105,20 +105,11 @@ const UNIDOS_DE_EJEMPLO: JugadorUnido[] = [
 ]
 
 const USUARIOS_DE_EJEMPLO: UsuarioPanel[] = [
-  { id: 2, username: 'antigua', rol: 'TIENDA', nombre: null, tiendaId: 2, tienda: 'Antigua', activo: true, juezActivo: false },
-  { id: 4, username: 'martin', rol: 'JUEZ', nombre: 'Martín López', tiendaId: 2, tienda: 'Antigua', activo: true, juezActivo: true },
-  { id: 5, username: 'sofia', rol: 'JUEZ', nombre: 'Sofía Pérez', tiendaId: 2, tienda: 'Antigua', activo: true, juezActivo: false },
-  { id: 3, username: 'citadel', rol: 'TIENDA', nombre: null, tiendaId: 3, tienda: 'Card Citadel', activo: true, juezActivo: false },
+  { id: 2, username: 'antigua', rol: 'DUENO', nombre: null, tiendaId: 2, tienda: 'Antigua', activo: true, deEquipo: true },
+  { id: 4, username: 'martin', rol: 'JUEZ', nombre: 'Martín López', tiendaId: 2, tienda: 'Antigua', activo: true, deEquipo: true },
+  { id: 5, username: 'sofia', rol: 'JUEZ', nombre: 'Sofía Pérez', tiendaId: 2, tienda: 'Antigua', activo: true, deEquipo: false },
+  { id: 3, username: 'citadel', rol: 'DUENO', nombre: null, tiendaId: 3, tienda: 'Card Citadel', activo: true, deEquipo: true },
 ]
-
-/** Los jueces de la tienda del mock (Antigua). */
-const JUECES_DE_EJEMPLO: Jueces = {
-  juezActivoId: 4,
-  jueces: [
-    { id: 4, username: 'martin', nombre: 'Martín López', activo: true },
-    { id: 5, username: 'sofia', nombre: 'Sofía Pérez', activo: true },
-  ],
-}
 
 /** La cuenta del jugador del mock ("juanp"). */
 export const CUENTA_DE_EJEMPLO: Cuenta = { id: 30, username: 'juanp', nombre: 'Juan Pérez', email: 'juan@mail.com', jugadorId: 1,
@@ -127,16 +118,36 @@ export const CUENTA_DE_EJEMPLO: Cuenta = { id: 30, username: 'juanp', nombre: 'J
 /** Los links de los mails del mock: este código sirve; cualquier otro, no. */
 export const CODIGO_VALIDO = 'codigo-bueno'
 
-const sesionDeJugador = (): LoginRespuesta => ({
-  token: 'token-de-jugador', tipo: 'Bearer', expiraEn: new Date(Date.now() + 30 * 86_400_000).toISOString(),
-  rol: 'JUGADOR', usuario: CUENTA_DE_EJEMPLO.username, nombre: CUENTA_DE_EJEMPLO.nombre, tienda: null,
-})
-
 /**
- * En el mock, "antigua" es la tienda y "martin" su juez; "juanp" (o juan@mail.com) un jugador y
- * "sinconfirmar" un jugador que no confirmó el email; cualquier otro, admin.
+ * En el mock, "antigua" es la dueña de la tienda y "martin" su juez; "juanp" (o juan@mail.com) un jugador,
+ * "mateo" tiene todos los modos (jugador, dueño de Antigua, juez de Card Citadel y admin) y "sinconfirmar"
+ * un jugador que no confirmó el email; cualquier otro, admin.
  */
 export const TIENDA_DEL_MOCK = { id: 2, nombre: 'Antigua' }
+
+export function modosDelMock(usuario: string): Modos {
+  const sinNada: Modos = { jugador: false, admin: false, tiendas: [] }
+  const antigua = (rol: 'DUENO' | 'JUEZ') => ({ tiendaId: TIENDA_DEL_MOCK.id, tienda: TIENDA_DEL_MOCK.nombre, rol })
+  if (usuario === CUENTA_DE_EJEMPLO.username) return { ...sinNada, jugador: true }
+  if (usuario === 'antigua') return { ...sinNada, tiendas: [antigua('DUENO')] }
+  if (usuario === 'martin') return { ...sinNada, tiendas: [antigua('JUEZ')] }
+  if (usuario === 'mateo') {
+    return { jugador: true, admin: true, tiendas: [antigua('DUENO'), { tiendaId: 3, tienda: 'Card Citadel', rol: 'JUEZ' }] }
+  }
+  return { ...sinNada, admin: true }
+}
+
+/** Lo que devolvió cada login del mock, para GET /api/auth/sesion (por token). */
+const sesionesDelMock = new Map<string, SesionRespuesta>()
+
+function sesionDelMock(usuario: string, nombre: string | null = null, token = `token-de-${usuario}`,
+                       modos = modosDelMock(usuario)): LoginRespuesta {
+  sesionesDelMock.set(token, { usuario, nombre, modos })
+  return { token, tipo: 'Bearer', expiraEn: new Date(Date.now() + 30 * 86_400_000).toISOString(), usuario, nombre, modos }
+}
+
+const sesionDeJugador = (): LoginRespuesta =>
+  sesionDelMock(CUENTA_DE_EJEMPLO.username, CUENTA_DE_EJEMPLO.nombre, 'token-de-jugador')
 
 export const ESTADISTICAS_DE_EJEMPLO: EstadisticasTienda = {
   fechasJugadas: 3,
@@ -209,20 +220,6 @@ function handlersTienda(esperar: () => Promise<void> | undefined) {
       await esperar()
       return sinToken(request) ?? HttpResponse.json(ESTADISTICAS_DE_EJEMPLO)
     }),
-    http.get(url('/api/tienda/jueces'), async ({ request }) => {
-      await esperar()
-      return sinToken(request) ?? HttpResponse.json(JUECES_DE_EJEMPLO)
-    }),
-    http.post(url('/api/tienda/juez'), async ({ request }) => {
-      await esperar()
-      const falta = sinToken(request)
-      if (falta) return falta
-      const { juezId } = (await request.json()) as { juezId: number | null }
-      if (juezId !== null && !JUECES_DE_EJEMPLO.jueces.some((j) => j.id === juezId)) {
-        return invalido('Ese juez no es de tu tienda')
-      }
-      return HttpResponse.json({ ...JUECES_DE_EJEMPLO, juezActivoId: juezId })
-    }),
   ]
 }
 
@@ -241,13 +238,19 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
         }, { status: 403 })
       }
       if (username === CUENTA_DE_EJEMPLO.username || username === CUENTA_DE_EJEMPLO.email) return HttpResponse.json(sesionDeJugador())
-      const rol = username === 'antigua' ? 'TIENDA' : username === 'martin' ? 'JUEZ' : 'ADMIN'
-      return HttpResponse.json({
-        token: 'token-de-ejemplo', tipo: 'Bearer', expiraEn: new Date(Date.now() + 12 * 3_600_000).toISOString(),
-        rol, tienda: rol === 'ADMIN' ? null : TIENDA_DEL_MOCK,
-      })
+      return HttpResponse.json(sesionDelMock(username))
     }),
     http.post(url('/api/auth/logout'), () => new HttpResponse(null, { status: 204 })),
+    http.get(url('/api/auth/sesion'), async ({ request }) => {
+      await esperar()
+      const token = request.headers.get('Authorization')?.replace('Bearer ', '') ?? ''
+      // al recargar la página el mock se olvida de los logins: el usuario sale del token ("token-de-<usuario>")
+      const usuario = { 'token-de-jugador': CUENTA_DE_EJEMPLO.username, 'token-de-antigua': 'antigua',
+        'token-de-martin': 'martin', 'token-de-mateo': 'mateo' }[token]
+      const sesion = sesionesDelMock.get(token) ?? (usuario && { usuario, nombre: null, modos: modosDelMock(usuario) })
+      // las sesiones que arman los tests a mano no pasaron por el login del mock: sin datos, el front no cambia nada
+      return sesion ? HttpResponse.json(sesion) : noEncontrado('Sesión desconocida en el mock')
+    }),
     ...handlersCuenta(esperar),
     http.delete(url('/api/admin/fechas/:id'), async ({ params, request }) => {
       await esperar()
@@ -319,13 +322,8 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       const { rol, username, nombre, tiendaId } = (await request.json()) as NuevoUsuario
       if (USUARIOS_DE_EJEMPLO.some((u) => u.username === username)) return invalido(`Ya existe un usuario ${username}`)
       const tienda = TIENDAS.find((t) => t.id === tiendaId)!
-      if (rol === 'TIENDA' && USUARIOS_DE_EJEMPLO.some((u) => u.rol === 'TIENDA' && u.tiendaId === tiendaId)) {
-        return invalido(`${tienda.nombre} ya tiene su usuario de tienda`)
-      }
-      const primerJuez = rol === 'JUEZ' && !USUARIOS_DE_EJEMPLO.some((u) => u.tiendaId === tiendaId && u.juezActivo)
       const nuevo: UsuarioPanel = {
-        id: 50, username, rol, nombre: rol === 'JUEZ' ? nombre ?? null : null, tiendaId, tienda: tienda.nombre,
-        activo: true, juezActivo: primerJuez,
+        id: 50, username, rol, nombre: nombre ?? null, tiendaId, tienda: tienda.nombre, activo: true, deEquipo: true,
       }
       return HttpResponse.json(nuevo, { status: 201 })
     }),
@@ -344,27 +342,15 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       if (!u) return noEncontrado(`No existe el usuario ${params.id}`)
       if (params.accion === 'activar') return HttpResponse.json({ ...u, activo: true })
       if (params.accion !== 'desactivar') return noEncontrado('No existe')
-      if (u.juezActivo && !new URL(request.url).searchParams.get('reemplazo')) {
-        return invalido(`${u.nombre} es el juez activo de ${u.tienda}: elegí quién queda como juez`)
-      }
-      return HttpResponse.json({ ...u, activo: false, juezActivo: false })
+      return HttpResponse.json({ ...u, activo: false })
     }),
     http.delete(url('/api/admin/usuarios/:id'), async ({ params, request }) => {
       await esperar()
       const falta = sinToken(request)
       if (falta) return falta
-      const u = USUARIOS_DE_EJEMPLO.find((x) => x.id === Number(params.id))
-      if (u?.juezActivo && !new URL(request.url).searchParams.get('reemplazo')) {
-        return invalido(`${u.nombre} es el juez activo de ${u.tienda}: elegí quién queda como juez`)
-      }
-      return new HttpResponse(null, { status: 204 })
-    }),
-    http.post(url('/api/admin/tiendas/:tiendaId/juez'), async ({ request }) => {
-      await esperar()
-      const falta = sinToken(request)
-      if (falta) return falta
-      const { juezId } = (await request.json()) as { juezId: number | null }
-      return HttpResponse.json({ ...JUECES_DE_EJEMPLO, juezActivoId: juezId })
+      return USUARIOS_DE_EJEMPLO.some((x) => x.id === Number(params.id))
+        ? new HttpResponse(null, { status: 204 })
+        : noEncontrado(`No existe el usuario ${params.id}`)
     }),
     ...handlersTienda(esperar),
     http.post(url('/api/admin/jugadores/:id/separar'), async ({ params, request }) => {
@@ -396,7 +382,8 @@ function handlersCuenta(esperar: () => Promise<void> | undefined) {
       const { permiso, nombre, username } = (await request.json()) as { permiso: string; nombre: string; username: string }
       if (permiso !== 'permiso-google') return invalido('Pasaron más de 15 minutos. Volvé a tocar "Entrar con Google".')
       if (username.toLowerCase() === CUENTA_DE_EJEMPLO.username) return invalido(`El usuario ${username} ya está en uso. Probá con otro.`)
-      return HttpResponse.json({ ...sesionDeJugador(), usuario: username, nombre }, { status: 201 })
+      const jugador: Modos = { jugador: true, admin: false, tiendas: [] }
+      return HttpResponse.json(sesionDelMock(username, nombre, `token-de-${username}`, jugador), { status: 201 })
     }),
     http.post(url('/api/cuenta/registro'), async ({ request }) => {
       await esperar()

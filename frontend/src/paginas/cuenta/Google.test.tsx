@@ -1,8 +1,9 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { guardarSesion, leerSesion } from '../../api/sesion'
+import { leerSesion } from '../../api/sesion'
 import { renderizarEn } from '../../test/renderizar'
+import { entrarComo } from '../../test/sesiones'
 
 /**
  * Simula el script de Google: renderButton dibuja un botón que, al tocarlo, le pasa al callback la
@@ -89,7 +90,7 @@ describe('Sin ID de cliente de Google', () => {
 
 describe('Mi cuenta creada con Google', () => {
   it('sin contraseña ofrece pedir una en vez de cambiarla', async () => {
-    guardarSesion({ token: 't', tipo: 'Bearer', expiraEn: new Date(Date.now() + 3_600_000).toISOString(), rol: 'JUGADOR', tienda: null })
+    entrarComo('JUGADOR', { token: 't', expiraEn: new Date(Date.now() + 3_600_000).toISOString() })
     const { servidor } = await import('../../test/servidor')
     const { http, HttpResponse } = await import('msw')
     const { url, CUENTA_DE_EJEMPLO } = await import('../../mocks/handlers')

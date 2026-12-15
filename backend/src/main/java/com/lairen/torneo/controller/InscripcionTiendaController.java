@@ -10,6 +10,7 @@ import com.lairen.torneo.dto.PresenteRequest;
 import com.lairen.torneo.dto.SemanaTiendaResponse;
 import com.lairen.torneo.security.TokenService;
 import com.lairen.torneo.service.InscripcionService;
+import com.lairen.torneo.service.PanelTiendaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -27,6 +28,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -42,14 +44,15 @@ public class InscripcionTiendaController {
 
     @Operation(summary = "Semanas del torneo", description = "Las que creó el admin, con la fecha de la tienda en cada una.")
     @GetMapping("/semanas")
-    public List<SemanaTiendaResponse> semanas(@AuthenticationPrincipal Jwt usuario) {
-        return inscripcion.semanas(id(usuario));
+    public List<SemanaTiendaResponse> semanas(@AuthenticationPrincipal Jwt usuario, @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda) {
+        return inscripcion.semanas(id(usuario), tienda);
     }
 
     @Operation(summary = "Crear la fecha", description = "Semana (de las del admin), día y hora de Argentina y cupo.")
     @PostMapping("/fechas")
-    public ResponseEntity<FechaResponse> crear(@Valid @RequestBody CrearFechaRequest pedido, @AuthenticationPrincipal Jwt usuario) {
-        FechaResponse fecha = inscripcion.crear(id(usuario), pedido);
+    public ResponseEntity<FechaResponse> crear(@Valid @RequestBody CrearFechaRequest pedido, @AuthenticationPrincipal Jwt usuario,
+                                               @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda) {
+        FechaResponse fecha = inscripcion.crear(id(usuario), tienda, pedido);
         return ResponseEntity.created(URI.create("/api/tienda/fechas/" + fecha.id())).body(fecha);
     }
 

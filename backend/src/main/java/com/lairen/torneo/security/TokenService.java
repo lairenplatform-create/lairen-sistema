@@ -1,9 +1,9 @@
 package com.lairen.torneo.security;
 
-import com.lairen.torneo.entity.RolUsuario;
+import com.lairen.torneo.dto.SesionResponse;
+import com.lairen.torneo.entity.Modo;
 import com.lairen.torneo.entity.Usuario;
 import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -22,28 +22,25 @@ import org.springframework.stereotype.Service;
 public class TokenService {
 
     static final String EMISOR = "torneo-lairen";
-    static final String CLAIM_ROLES = "roles";
     public static final String CLAIM_USUARIO_ID = "uid";
     /** Versión de los tokens del usuario (Usuario.versionToken): si no coincide, el token ya no vale. */
     static final String CLAIM_VERSION = "ver";
-    static final String ROL_ADMIN = RolUsuario.ADMIN.name();
-    static final String ROL_TIENDA = RolUsuario.TIENDA.name();
-    static final String ROL_JUEZ = RolUsuario.JUEZ.name();
-    static final String ROL_JUGADOR = RolUsuario.JUGADOR.name();
+    static final String ROL_ADMIN = Modo.ADMIN.name();
+    static final String ROL_TIENDA = Modo.TIENDA.name();
+    static final String ROL_JUEZ = Modo.JUEZ.name();
+    static final String ROL_JUGADOR = Modo.JUGADOR.name();
 
     private final JwtEncoder encoder;
     private final SeguridadProperties props;
 
-    /**
-     * @param nombre       nombre completo (jueces y jugadores); null para admins y tiendas
-     * @param tiendaId     solo para los usuarios de tienda y los jueces
-     * @param tiendaNombre solo para los usuarios de tienda y los jueces
-     */
-    public record Token(String valor, Instant expiraEn, RolUsuario rol, String username, String nombre,
-                       Long tiendaId, String tiendaNombre) {
+    /** @param sesion quién es y sus modos */
+    public record Token(String valor, Instant expiraEn, SesionResponse sesion) {
     }
 
-    /** El usuario tiene que venir con su tienda ya cargada (UsuarioRepository.buscarPorUsername). */
+    /**
+     * Los modos no van en el token: SesionDelToken los lee de la base en cada pedido.
+     * La cuenta tiene que venir con sus equipos ya cargados (UsuarioRepository.buscarConEquipos).
+     */
     public Token emitir(Usuario usuario) {
         Instant ahora = Instant.now();
         Instant vence = ahora.plus(props.jwt().duracion());
@@ -54,15 +51,11 @@ public class TokenService {
                 .expiresAt(vence)
                 .id(UUID.randomUUID().toString())   // jti: para poder cerrar esta sesión sola (logout)
                 .claim(CLAIM_USUARIO_ID, usuario.getId())
-                .claim(CLAIM_ROLES, List.of(usuario.getRol().name()))
                 .claim(CLAIM_VERSION, usuario.getVersionToken())
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         String valor = encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
-        return usuario.getTienda() == null
-                ? new Token(valor, vence, usuario.getRol(), usuario.getUsername(), usuario.getNombre(), null, null)
-                : new Token(valor, vence, usuario.getRol(), usuario.getUsername(), usuario.getNombre(),
-                        usuario.getTienda().getId(), usuario.getTienda().getNombre());
+        return new Token(valor, vence, SesionResponse.de(usuario));
     }
 
     /** El id del usuario del token (claim uid); null si no viene. */

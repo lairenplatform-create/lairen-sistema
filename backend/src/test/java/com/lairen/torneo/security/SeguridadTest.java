@@ -1,5 +1,8 @@
 package com.lairen.torneo.security;
 
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.junit.jupiter.api.BeforeEach;
+import com.lairen.torneo.CargaDePrueba;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -35,13 +38,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Login, JWT y reglas de acceso, con la app completa y Postgres real. */
 @SpringBootTest(properties = {
-        "seguridad.admins[0].usuario=admin",
-        "seguridad.admins[0].clave=clave-del-admin-123",
-        "seguridad.admins[1].usuario=",
-        "seguridad.admins[1].clave="
+        "seguridad.admins=admin"
 })
 @AutoConfigureMockMvc
-@Import({TestcontainersConfiguration.class, SeguridadTest.EndpointDeAdmin.class})
+@Import({TestcontainersConfiguration.class, CargaDePrueba.class, SeguridadTest.EndpointDeAdmin.class})
 class SeguridadTest {
 
     /** Un endpoint de admin cualquiera, para probar el acceso (los reales llegan en T8). */
@@ -54,8 +54,18 @@ class SeguridadTest {
         }
     }
 
+    /** Claim que traían los tokens viejos: ya no se usa (los modos salen de la base), pero no tiene que molestar. */
+    static final String ROLES = "roles";
+
     @Autowired MockMvc mvc;
     @Autowired JwtEncoder encoder;
+    @Autowired CargaDePrueba carga;
+    @Autowired JdbcTemplate jdbc;
+
+    @BeforeEach
+    void conAdmin() {
+        carga.asegurarAdmin();
+    }
 
     String login(String usuario, String clave) throws Exception {
         String json = mvc.perform(post("/api/auth/login")
@@ -70,7 +80,7 @@ class SeguridadTest {
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(TokenService.EMISOR).subject("admin")
                 .issuedAt(vence.minusSeconds(3600)).expiresAt(vence)
-                .claim(TokenService.CLAIM_ROLES, roles)
+                .claim(ROLES, roles)
                 .build();
         return conEncoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
                 .getTokenValue();
@@ -129,18 +139,35 @@ class SeguridadTest {
     }
 
     @Test
-    void unTokenConOtroEmisorOConElRolCambiadoDa401() throws Exception {
+    void unTokenConOtroEmisorDa401() throws Exception {
         Map<String, Object> real = claims(login("admin", "clave-del-admin-123"));
 
         String otroEmisor = firmar(real, "otro-emisor", List.of("ADMIN"));
-        String rolCambiado = firmar(real, TokenService.EMISOR, List.of("TIENDA"));
         String igual = firmar(real, TokenService.EMISOR, List.of("ADMIN"));
 
         mvc.perform(get("/api/admin/prueba").header(HttpHeaders.AUTHORIZATION, "Bearer " + otroEmisor))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/admin/prueba").header(HttpHeaders.AUTHORIZATION, "Bearer " + rolCambiado))
-                .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/admin/prueba").header(HttpHeaders.AUTHORIZATION, "Bearer " + igual))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void losModosSalenDeLaBaseYNoDelToken() throws Exception {
+        String token = login("admin", "clave-del-admin-123");
+        // un token que dice ser de tienda no le saca el modo admin, ni uno que dice admin se lo da
+        String diceTienda = firmar(claims(token), TokenService.EMISOR, List.of("TIENDA"));
+        mvc.perform(get("/api/admin/prueba").header(HttpHeaders.AUTHORIZATION, "Bearer " + diceTienda))
+                .andExpect(status().isOk());
+
+        jdbc.update("update usuario set admin = false where username = 'admin'");
+        try {
+            // sin ningún modo, la sesión ya no vale; con el modo admin quitado no entra al panel
+            mvc.perform(get("/api/admin/prueba").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                    .andExpect(status().isUnauthorized());
+        } finally {
+            carga.asegurarAdmin();
+        }
+        mvc.perform(get("/api/admin/prueba").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk());
     }
 
@@ -157,7 +184,7 @@ class SeguridadTest {
                 .id((String) base.get("jti"))
                 .claim(TokenService.CLAIM_USUARIO_ID, base.get(TokenService.CLAIM_USUARIO_ID))
                 .claim(TokenService.CLAIM_VERSION, base.get(TokenService.CLAIM_VERSION))
-                .claim(TokenService.CLAIM_ROLES, roles)
+                .claim(ROLES, roles)
                 .build();
         return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
                 .getTokenValue();

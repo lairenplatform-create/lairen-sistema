@@ -3,8 +3,6 @@ package com.lairen.torneo.controller;
 import com.lairen.torneo.config.OpenApiConfig;
 import com.lairen.torneo.dto.EstadisticasTiendaResponse;
 import com.lairen.torneo.dto.FechaResponse;
-import com.lairen.torneo.dto.JuecesResponse;
-import com.lairen.torneo.dto.JuezRequest;
 import com.lairen.torneo.dto.PremiosRequest;
 import com.lairen.torneo.dto.publico.PremioResponse;
 import com.lairen.torneo.dto.publico.TiendaResponse;
@@ -12,7 +10,6 @@ import com.lairen.torneo.security.TokenService;
 import com.lairen.torneo.service.EstadisticasTiendaService;
 import com.lairen.torneo.service.FechaService;
 import com.lairen.torneo.service.PanelTiendaService;
-import com.lairen.torneo.service.UsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,14 +25,15 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Panel de un usuario de tienda: lo mismo que el admin con las fechas, pero solo las de su tienda.
- * Todos necesitan el JWT de un usuario de tienda.
+ * Panel del equipo de una tienda: lo mismo que el admin con las fechas, pero solo las de su tienda.
+ * Todos necesitan el modo tienda o juez. Quien está en varios equipos manda la tienda en el header X-Tienda.
  */
-@Tag(name = "Panel de tienda (tienda y juez activo)")
+@Tag(name = "Panel de tienda (equipo de la tienda)")
 @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
 @RestController
 @RequestMapping("/api/tienda")
@@ -45,18 +43,17 @@ public class TiendaPanelController {
     private final PanelTiendaService panel;
     private final FechaService fechas;
     private final EstadisticasTiendaService estadisticas;
-    private final UsuarioService usuarios;
 
     @Operation(summary = "La tienda del usuario logueado")
     @GetMapping
-    public TiendaResponse tienda(@AuthenticationPrincipal Jwt usuario) {
-        return panel.miTienda(usuarioId(usuario));
+    public TiendaResponse tienda(@AuthenticationPrincipal Jwt usuario, @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda) {
+        return panel.miTienda(usuarioId(usuario), tienda);
     }
 
     @Operation(summary = "Fechas de la tienda", description = "De la más reciente a la más vieja.")
     @GetMapping("/fechas")
-    public List<FechaResponse> fechas(@AuthenticationPrincipal Jwt usuario) {
-        return panel.fechas(usuarioId(usuario));
+    public List<FechaResponse> fechas(@AuthenticationPrincipal Jwt usuario, @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda) {
+        return panel.fechas(usuarioId(usuario), tienda);
     }
 
     @Operation(summary = "Cargar los premios de una fecha de la tienda",
@@ -79,28 +76,15 @@ public class TiendaPanelController {
     @Operation(summary = "Marcar que la tienda no hizo su fecha esa semana",
             description = "Vale 0 para todos en la general. Si se va a recuperar, no hay que marcarla.")
     @PostMapping("/semanas/{numero}/no-jugada")
-    public ResponseEntity<FechaResponse> noJugada(@PathVariable int numero, @AuthenticationPrincipal Jwt usuario) {
-        return creada(panel.marcarNoJugada(usuarioId(usuario), numero));
-    }
-
-    @Operation(summary = "Jueces de la tienda y cuál es el activo")
-    @GetMapping("/jueces")
-    public JuecesResponse jueces(@AuthenticationPrincipal Jwt usuario) {
-        return usuarios.jueces(panel.tiendaDe(usuarioId(usuario)).getId());
-    }
-
-    @Operation(summary = "Elegir el juez activo de la tienda",
-            description = "Solo el usuario de la tienda (no un juez). juezId de un juez activo de la tienda, o null "
-                    + "para que arbitre la propia tienda. El juez anterior deja de poder entrar en el momento.")
-    @PostMapping("/juez")
-    public JuecesResponse elegirJuez(@RequestBody JuezRequest pedido, @AuthenticationPrincipal Jwt usuario) {
-        return usuarios.elegirJuez(panel.tiendaDe(usuarioId(usuario)).getId(), pedido.juezId());
+    public ResponseEntity<FechaResponse> noJugada(@PathVariable int numero, @AuthenticationPrincipal Jwt usuario,
+                                                  @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda) {
+        return creada(panel.marcarNoJugada(usuarioId(usuario), tienda, numero));
     }
 
     @Operation(summary = "Estadísticas de la tienda", description = "Asistencia por fecha, jugadores nuevos y habituales.")
     @GetMapping("/estadisticas")
-    public EstadisticasTiendaResponse estadisticas(@AuthenticationPrincipal Jwt usuario) {
-        return estadisticas.de(panel.tiendaDe(usuarioId(usuario)).getId());
+    public EstadisticasTiendaResponse estadisticas(@AuthenticationPrincipal Jwt usuario, @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda) {
+        return estadisticas.de(panel.tiendaDe(usuarioId(usuario), tienda).getId());
     }
 
     private ResponseEntity<FechaResponse> creada(long id) {

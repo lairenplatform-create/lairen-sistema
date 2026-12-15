@@ -33,10 +33,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * cambiar la contraseña. Los mails los atrapa BuzonDePrueba.
  */
 @SpringBootTest(properties = {
-        "seguridad.admins[0].usuario=",
-        "seguridad.admins[0].clave=",
-        "seguridad.admins[1].usuario=",
-        "seguridad.admins[1].clave=",
+        "seguridad.admins=",
         "seguridad.limites.mails-por-ip.cantidad=1000",   // los límites se prueban en LimiteMailsTest
         "seguridad.limites.mails-por-email.cantidad=1000",
         "torneo.front-url=https://torneo.ejemplo.com/,http://localhost:5173"
@@ -109,10 +106,10 @@ class CuentaTest {
         login("juanp", "otra-clave-9").andExpect(status().isUnauthorized()); // con la clave mala no dice nada más
 
         String sesion = token(enviar("/api/cuenta/confirmar", "{\"codigo\":\"" + codigo + "\"}").andExpect(status().isOk())
-                .andExpect(jsonPath("$.rol").value("JUGADOR"))
+                .andExpect(jsonPath("$.modos.jugador").value(true))
                 .andExpect(jsonPath("$.usuario").value("juanp"))
                 .andExpect(jsonPath("$.nombre").value("Juan Pérez"))
-                .andExpect(jsonPath("$.tienda").doesNotExist()));
+                .andExpect(jsonPath("$.modos.tiendas").isEmpty()));
         pedir(sesion, get("/api/cuenta")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("juanp"))
                 .andExpect(jsonPath("$.email").value("juan.perez@mail.com"))
@@ -124,7 +121,7 @@ class CuentaTest {
                 .andExpect(jsonPath("$.detail").value(containsString("ya se usó")));
 
         // entra con el usuario o con el email, sin importar mayúsculas
-        login("JuanP", CLAVE).andExpect(status().isOk()).andExpect(jsonPath("$.rol").value("JUGADOR"));
+        login("JuanP", CLAVE).andExpect(status().isOk()).andExpect(jsonPath("$.modos.jugador").value(true));
         login("JUAN.PEREZ@mail.com", CLAVE).andExpect(status().isOk());
     }
 
@@ -199,7 +196,7 @@ class CuentaTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("La contraseña tiene que tener letras y números"));
         String sesionNueva = token(enviar("/api/cuenta/nueva-clave", "{\"codigo\":\"" + codigo + "\",\"password\":\"nueva-clave-2\"}")
-                .andExpect(status().isOk()).andExpect(jsonPath("$.rol").value("JUGADOR")));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.modos.jugador").value(true)));
 
         pedir(sesionVieja, get("/api/cuenta")).andExpect(status().isUnauthorized());
         pedir(sesionNueva, get("/api/cuenta")).andExpect(status().isOk());

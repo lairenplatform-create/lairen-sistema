@@ -210,57 +210,73 @@ export interface CaraACara {
 // ----------------------------------------------------------------- admin
 
 /**
- * ADMIN: todo el panel. TIENDA: las fechas de su tienda y elegir su juez. JUEZ: las fechas de su tienda.
+ * El modo en el que está la cuenta (B1): una misma persona puede tener varios y elige en cuál está.
+ * ADMIN: todo el panel. TIENDA: dueño u organizador de una tienda. JUEZ: arbitra los eventos de una tienda.
  * JUGADOR: su cuenta (sin panel).
  */
 export type Rol = 'ADMIN' | 'TIENDA' | 'JUEZ' | 'JUGADOR'
+
+/** Qué hace una persona en el equipo de una tienda. DUENO y ORGANIZADOR entran en modo tienda; JUEZ, en modo juez. */
+export type RolTienda = 'DUENO' | 'ORGANIZADOR' | 'JUEZ'
+
+/** Su lugar en el equipo de una tienda. */
+export interface Equipo {
+  tiendaId: number
+  tienda: string
+  rol: RolTienda
+}
+
+/** Los modos de la cuenta. */
+export interface Modos {
+  /** Tiene su cuenta de jugador (tiene email). */
+  jugador: boolean
+  admin: boolean
+  /** Los equipos de tienda en los que está, por nombre de tienda. */
+  tiendas: Equipo[]
+}
 
 export interface LoginRespuesta {
   token: string
   tipo: 'Bearer'
   expiraEn: Instante
-  rol: Rol
   /** Nombre de usuario. */
-  usuario?: string
-  /** Nombre completo (jueces y jugadores). */
-  nombre?: string | null
-  /** La tienda del usuario (tienda o juez); null si es admin o jugador. */
-  tienda: { id: number; nombre: string } | null
+  usuario: string
+  /** Nombre completo, o null. */
+  nombre: string | null
+  modos: Modos
 }
 
-/** Un usuario de tienda o un juez, como lo ve el admin. */
+/** GET /api/auth/sesion: los modos de ahora, sin volver a entrar. */
+export interface SesionRespuesta {
+  usuario: string
+  nombre: string | null
+  modos: Modos
+}
+
+/** Una persona en el equipo de una tienda, como la ve el admin. */
 export interface UsuarioPanel {
+  /** Id de la cuenta. */
   id: number
   username: string
-  rol: 'TIENDA' | 'JUEZ'
-  /** Nombre completo (los jueces). */
   nombre: string | null
+  rol: RolTienda
   tiendaId: number
   tienda: string
-  /** false si está desactivado: no puede entrar. */
+  /** false si está desactivada: no puede entrar. */
   activo: boolean
-  /** true si es el juez activo de su tienda (el único juez que puede entrar). */
-  juezActivo: boolean
+  /** true si es una cuenta creada por el admin (sin email): la puede activar, cambiarle la clave o borrarla. */
+  deEquipo: boolean
 }
 
 export interface NuevoUsuario {
-  rol: 'TIENDA' | 'JUEZ'
+  rol: RolTienda
   username: string
   password: string
-  /** Obligatorio para un juez. */
   nombre?: string
   tiendaId: number
 }
 
-/** Los jueces de una tienda. */
-export interface Jueces {
-  /** null: arbitra la propia tienda ("juez de tienda"). */
-  juezActivoId: number | null
-  jueces: { id: number; username: string; nombre: string; activo: boolean }[]
-}
-
 /** Quién reemplaza al juez activo cuando se lo desactiva o se lo borra: otro juez o la tienda. */
-export type Reemplazo = number | 'tienda'
 
 /** Estadísticas de una tienda (cuenta personas: las cuentas unidas van como su principal). */
 export interface EstadisticasTienda {

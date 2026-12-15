@@ -27,10 +27,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * una sola vez para las cuatro.
  */
 @SpringBootTest(properties = {
-        "seguridad.admins[0].usuario=admin",
-        "seguridad.admins[0].clave=" + PruebaDeIntegracion.CLAVE_ADMIN,
-        "seguridad.admins[1].usuario=",
-        "seguridad.admins[1].clave=",
+        "seguridad.admins=admin",
         "seguridad.limites.mails-por-ip.cantidad=1000",
         "seguridad.limites.mails-por-email.cantidad=1000",
         "seguridad.limites.login-por-ip.cantidad=1000"
@@ -58,8 +55,7 @@ abstract class PruebaDeIntegracion {
     void limpiarYEntrarComoAdmin() throws Exception {
         carga.limpiar();
         buzon.vaciar();
-        jdbc.update("update tienda set juez_activo_id = null");
-        jdbc.update("delete from usuario where rol in ('TIENDA', 'JUEZ')");
+        carga.limpiarEquipos();
         admin = token("admin", CLAVE_ADMIN);
     }
 
@@ -84,7 +80,7 @@ abstract class PruebaDeIntegracion {
     /** Crea la cuenta de la tienda y devuelve su token. */
     String crearTienda(String usuario, long tiendaId) throws Exception {
         pedir(admin, post("/api/admin/usuarios").content("""
-                {"rol":"TIENDA","username":"%s","password":"%s","tiendaId":%d}""".formatted(usuario, CLAVE_TIENDA, tiendaId)))
+                {"rol":"DUENO","username":"%s","password":"%s","tiendaId":%d}""".formatted(usuario, CLAVE_TIENDA, tiendaId)))
                 .andExpect(status().isCreated());
         return token(usuario, CLAVE_TIENDA);
     }

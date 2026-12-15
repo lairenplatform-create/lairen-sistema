@@ -96,10 +96,7 @@ seguridad:
     vivo-por-ip:           # las vidas en vivo sin sesión (cada celular pregunta cada 3 s; el wifi de la tienda comparte la IP)
       cantidad: 3000
       ventana: 1m
-  # Admins creados (o con la contraseña actualizada) en cada arranque. Si faltan variables, se saltean.
-  admins:
-    - usuario: ${ADMIN1_USER:}
-      clave: ${ADMIN1_PASS:}
-    - usuario: ${ADMIN2_USER:}
-      clave: ${ADMIN2_PASS:}
+  # Las cuentas con modo admin, por nombre de usuario y separadas por coma (por ejemplo "mateo,tomas").
+  # Las cuentas tienen que existir: primero se registran como cualquier jugador. Se aplica en cada arranque.
+  admins: ${ADMINS:}
 

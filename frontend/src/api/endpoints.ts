@@ -5,7 +5,7 @@ import type {
   CaraACara, JugadorUnido, Fecha, FechaAdmin, FechaDetalle, FiltrosFechas, FiltrosPartidos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Semana, Tabla, Tienda,
   Cuenta, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosFecha, Inscriptos, InscripcionesTienda,
-  MiInscripcion, MiMesa, SemanaTienda, Rondas, Vivo, Jueces, NuevaCuenta, NuevoUsuario, Premio, Reemplazo, UsuarioPanel,
+  MiInscripcion, MiMesa, SemanaTienda, Rondas, Vivo, NuevaCuenta, NuevoUsuario, Premio, SesionRespuesta, UsuarioPanel,
 } from './tipos'
 
 type Senal = { signal?: AbortSignal }
@@ -33,6 +33,8 @@ export const api = {
     pedir<LoginRespuesta>('/api/auth/login', { metodo: 'POST', cuerpo: { username, password } }),
   /** Anula el token en el back: aunque alguien lo hubiera copiado, deja de servir. */
   logout: () => pedir<void>('/api/auth/logout', { metodo: 'POST', admin: true }),
+  /** Los modos de ahora, sin volver a entrar. */
+  sesion: ({ signal }: Senal = {}) => pedir<SesionRespuesta>('/api/auth/sesion', { admin: true, signal }),
 
   /** Con el token del botón de Google. */
   entrarConGoogle: (credencial: string) =>
@@ -80,14 +82,10 @@ export const api = {
     pedir<UsuarioPanel>(`/api/admin/usuarios/${id}/clave`, { metodo: 'POST', cuerpo: { password }, admin: true }),
   activarUsuario: (id: number) =>
     pedir<UsuarioPanel>(`/api/admin/usuarios/${id}/activar`, { metodo: 'POST', admin: true }),
-  /** Si es el juez activo, hace falta el reemplazo (otro juez o la tienda). */
-  desactivarUsuario: (id: number, reemplazo?: Reemplazo) =>
-    pedir<UsuarioPanel>(`/api/admin/usuarios/${id}/desactivar${consulta({ reemplazo })}`, { metodo: 'POST', admin: true }),
-  borrarUsuario: (id: number, reemplazo?: Reemplazo) =>
-    pedir<void>(`/api/admin/usuarios/${id}${consulta({ reemplazo })}`, { metodo: 'DELETE', admin: true }),
+  desactivarUsuario: (id: number) =>
+    pedir<UsuarioPanel>(`/api/admin/usuarios/${id}/desactivar`, { metodo: 'POST', admin: true }),
+  borrarUsuario: (id: number) => pedir<void>(`/api/admin/usuarios/${id}`, { metodo: 'DELETE', admin: true }),
   /** null: arbitra la propia tienda. */
-  elegirJuez: (tiendaId: number, juezId: number | null) =>
-    pedir<Jueces>(`/api/admin/tiendas/${tiendaId}/juez`, { metodo: 'POST', cuerpo: { juezId }, admin: true }),
 
   // ------------------------------------------------- panel de una tienda
   fechasDeMiTienda: ({ signal }: Senal = {}) => pedir<FechaAdmin[]>('/api/tienda/fechas', { admin: true, signal }),
@@ -149,10 +147,6 @@ export const api = {
     pedir<Premio[]>(`/api/tienda/fechas/${id}/premios`, { metodo: 'POST', cuerpo: { premios }, admin: true }),
   noJugadaMiTienda: (semana: number) =>
     pedir<FechaAdmin>(`/api/tienda/semanas/${semana}/no-jugada`, { metodo: 'POST', admin: true }),
-  misJueces: ({ signal }: Senal = {}) => pedir<Jueces>('/api/tienda/jueces', { admin: true, signal }),
-  /** Solo el usuario de la tienda. null: arbitra la propia tienda. */
-  elegirMiJuez: (juezId: number | null) =>
-    pedir<Jueces>('/api/tienda/juez', { metodo: 'POST', cuerpo: { juezId }, admin: true }),
   estadisticasMiTienda: ({ signal }: Senal = {}) =>
     pedir<EstadisticasTienda>('/api/tienda/estadisticas', { admin: true, signal }),
 }
