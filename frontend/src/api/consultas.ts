@@ -588,6 +588,15 @@ export function useResolverPedidoTienda() {
   })
 }
 
+/** Pausa o reactiva una tienda que se registró sola. */
+export function usePausarTienda() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, pausar }: { id: number; pausar: boolean }) => api.pausarTienda(id, pausar),
+    onSuccess: () => qc.invalidateQueries({ queryKey: claves.todasLasTiendas }),
+  })
+}
+
 /** Todas las tiendas (para el admin): las del torneo y las nuevas. */
 export function useTodasLasTiendas() {
   return useQuery({ queryKey: claves.todasLasTiendas, queryFn: ({ signal }) => api.todasLasTiendas({ signal }) })

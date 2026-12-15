@@ -42,9 +42,17 @@ public class Tienda extends EntidadBase {
     @Column(length = 80)
     private String ciudad;
 
+    /** Pausada por el admin: su equipo no tiene el modo tienda hasta que la reactive (V19). */
+    @Column(nullable = false)
+    private boolean pausada;
+
     /** Usuario de Instagram, sin la arroba. */
     @Column(length = 60)
     private String instagram;
+
+    public void pausar(boolean pausar) {
+        pausada = pausar;
+    }
 
     /** Una tienda nueva, con los datos del pedido que aprobó el admin: queda fuera del torneo. */
     public static Tienda nueva(PedidoTienda pedido) {

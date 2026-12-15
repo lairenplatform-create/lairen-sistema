@@ -117,6 +117,8 @@ export const api = {
     pedir<PedidoTienda>(`/api/admin/pedidos-tienda/${id}/aprobar`, { metodo: 'POST', admin: true }),
   rechazarPedidoTienda: (id: number, motivo: string) =>
     pedir<PedidoTienda>(`/api/admin/pedidos-tienda/${id}/rechazar`, { metodo: 'POST', cuerpo: { motivo }, admin: true }),
+  pausarTienda: (id: number, pausar: boolean) =>
+    pedir<TiendaAdmin>(`/api/admin/tiendas/${id}/${pausar ? 'pausar' : 'reactivar'}`, { metodo: 'POST', admin: true }),
   todasLasTiendas: ({ signal }: Senal = {}) => pedir<TiendaAdmin[]>('/api/admin/tiendas', { admin: true, signal }),
   fechasDeMiTienda: ({ signal }: Senal = {}) => pedir<FechaAdmin[]>('/api/tienda/fechas', { admin: true, signal }),
   borrarFechaMiTienda: (id: number) => pedir<void>(`/api/tienda/fechas/${id}`, { metodo: 'DELETE', admin: true }),

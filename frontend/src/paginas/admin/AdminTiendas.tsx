@@ -2,8 +2,8 @@
 // tiendas. Las que se aprueban quedan fuera del torneo Entretienda: el torneo sigue siendo de las 3 de siempre.
 
 import { useState, type FormEvent } from 'react'
-import { usePedidosTienda, useResolverPedidoTienda, useTodasLasTiendas } from '../../api/consultas'
-import type { PedidoTienda } from '../../api/tipos'
+import { usePausarTienda, usePedidosTienda, useResolverPedidoTienda, useTodasLasTiendas } from '../../api/consultas'
+import type { PedidoTienda, TiendaAdmin } from '../../api/tipos'
 import { useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
 import { Icono } from '../../ui/Icono'
@@ -26,7 +26,7 @@ export function AdminTiendas() {
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-space-lg items-start">
         <div className="lg:col-span-3"><Pedidos avisar={setResultado} /></div>
-        <div className="lg:col-span-2"><Todas /></div>
+        <div className="lg:col-span-2"><Todas avisar={setResultado} /></div>
       </div>
     </div>
   )
@@ -154,8 +154,17 @@ function Pedido({ pedido: p, ocupado, aprobar, rechazar }: {
   )
 }
 
-function Todas() {
+function Todas({ avisar }: { avisar: Avisar }) {
   const tiendas = useTodasLasTiendas()
+  const pausar = usePausarTienda()
+  const [aPausar, setAPausar] = useState<TiendaAdmin | null>(null)
+  const cambiar = (t: TiendaAdmin, pausada: boolean) => pausar.mutate({ id: t.id, pausar: pausada }, {
+    onSuccess: () => avisar({ tipo: 'ok', texto: pausada
+      ? `Pausada ${t.nombre}: su equipo no entra al panel hasta que la reactives.`
+      : `Reactivada ${t.nombre}: su equipo ya puede entrar al panel.` }),
+    onError: (error) => avisar({ tipo: 'error', error }),
+    onSettled: () => setAPausar(null),
+  })
   return (
     <Tarjeta titulo="Todas las tiendas" icono="storefront">
       {tiendas.isPending ? <Cargando /> : tiendas.isError ? (
@@ -171,14 +180,31 @@ function Todas() {
                   {[t.diaJuego && `Juega los ${t.diaJuego}`, t.ciudad ?? t.provincia].filter(Boolean).join(' · ')}
                 </span>
               </span>
-              {t.enTorneo && (
+              {t.enTorneo ? (
                 <span className="px-2 py-0.5 bg-surface-container-high font-label-sm text-label-sm uppercase tracking-wider text-secondary">
                   Torneo
                 </span>
+              ) : t.pausada ? (
+                <>
+                  <span className="px-2 py-0.5 bg-error-container font-label-sm text-label-sm uppercase tracking-wider text-on-error-container">
+                    Pausada
+                  </span>
+                  <button type="button" disabled={pausar.isPending} onClick={() => cambiar(t, false)}
+                    aria-label={`Reactivar ${t.nombre}`} className={botonChico}>Reactivar</button>
+                </>
+              ) : (
+                <button type="button" disabled={pausar.isPending} onClick={() => setAPausar(t)}
+                  aria-label={`Pausar ${t.nombre}`} className={botonChico}>Pausar</button>
               )}
             </li>
           ))}
         </ul>
+      )}
+      {aPausar && (
+        <Confirmar titulo={`¿Pausar ${aPausar.nombre}?`} textoConfirmar="Pausar" ocupado={pausar.isPending}
+          confirmar={() => cambiar(aPausar, true)} cancelar={() => setAPausar(null)}>
+          <p>Su equipo pierde el modo tienda hasta que la reactives. No se borra nada.</p>
+        </Confirmar>
       )}
     </Tarjeta>
   )

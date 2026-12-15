@@ -290,6 +290,8 @@ export interface TiendaAdmin extends Omit<Tienda, 'regla'> {
   provincia: string | null
   ciudad: string | null
   instagram: string | null
+  /** Pausada por el admin: su equipo no tiene el modo tienda. */
+  pausada: boolean
 }
 
 export type EstadoPedido = 'PENDIENTE' | 'RECHAZADO' | 'APROBADO'

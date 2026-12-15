@@ -18,6 +18,7 @@ public record ModosResponse(boolean jugador, boolean admin, List<Equipo> tiendas
     /** Los equipos tienen que venir cargados (UsuarioRepository.buscarConEquipos). */
     public static ModosResponse de(Usuario u) {
         return new ModosResponse(u.esJugador(), u.esAdmin(), u.getEquipos().stream()
+                .filter(MiembroTienda::activo)
                 .sorted(Comparator.comparing((MiembroTienda m) -> m.getTienda().getNombre()))
                 .map(m -> new Equipo(m.getTienda().getId(), m.getTienda().getNombre(), m.getRol(), m.getTienda().isEnTorneo()))
                 .toList());

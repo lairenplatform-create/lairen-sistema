@@ -41,6 +41,11 @@ public class MiembroTienda extends EntidadBase {
         this.rol = rol;
     }
 
+    /** Si su tienda no está pausada: solo así le da un modo. */
+    public boolean activo() {
+        return !tienda.isPausada();
+    }
+
     public Modo modo() {
         return rol.modo();
     }

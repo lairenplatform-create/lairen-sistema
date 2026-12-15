@@ -134,7 +134,7 @@ public class Usuario extends EntidadBase {
         if (admin) {
             modos.add(Modo.ADMIN);
         }
-        equipos.forEach(m -> modos.add(m.modo()));
+        equipos.stream().filter(MiembroTienda::activo).forEach(m -> modos.add(m.modo()));
         return modos;
     }
 

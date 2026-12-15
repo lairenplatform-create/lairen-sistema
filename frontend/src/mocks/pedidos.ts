@@ -27,7 +27,7 @@ export function reiniciarPedidos() {
         usuario: 'tomas', quien: 'Tomás Ruiz', email: 'tomas@mail.com' },
     ],
     nuevas: [{ id: 4, nombre: 'Dragon Shop', regla: null, diaJuego: 'Martes, Viernes', direccion: 'Av. Corrientes 1234',
-      enTorneo: false, provincia: 'CABA', ciudad: 'Almagro', instagram: 'dragonshop' }],
+      enTorneo: false, provincia: 'CABA', ciudad: 'Almagro', instagram: 'dragonshop', pausada: false }],
   }
 }
 reiniciarPedidos()
@@ -35,7 +35,7 @@ reiniciarPedidos()
 const invalido = (detail: string) => HttpResponse.json({ title: 'Dato inválido', status: 400, detail }, { status: 400 })
 const noEncontrado = (detail: string) => HttpResponse.json({ title: 'No encontrado', status: 404, detail }, { status: 404 })
 const todas = (): TiendaAdmin[] => [
-  ...TIENDAS.map((t) => ({ ...t, enTorneo: true, provincia: 'CABA', ciudad: null, instagram: null })), ...estado.nuevas,
+  ...TIENDAS.map((t) => ({ ...t, enTorneo: true, provincia: 'CABA', ciudad: null, instagram: null, pausada: false })), ...estado.nuevas,
 ].sort((a, b) => a.nombre.localeCompare(b.nombre))
 
 /** Como el back: días en orden, sin espacios de más, Instagram sin la arroba, y el nombre libre. */
@@ -106,7 +106,7 @@ export function handlersPedidos(espera: number) {
       } else {
         const id = 100 + estado.nuevas.length
         estado.nuevas.push({ id, nombre: pedido.nombre, regla: null, diaJuego: pedido.diasJuego.join(', '),
-          direccion: pedido.direccion, enTorneo: false, provincia: pedido.provincia, ciudad: pedido.ciudad, instagram: pedido.instagram })
+          direccion: pedido.direccion, enTorneo: false, provincia: pedido.provincia, ciudad: pedido.ciudad, instagram: pedido.instagram, pausada: false })
         Object.assign(pedido, { estado: 'APROBADO', tiendaId: id })
       }
       return HttpResponse.json(pedido)
@@ -114,6 +114,13 @@ export function handlersPedidos(espera: number) {
     http.get(url('/api/admin/tiendas'), async () => {
       await esperar()
       return HttpResponse.json(todas())
+    }),
+    http.post(url('/api/admin/tiendas/:id/:accion'), async ({ params }) => {
+      await esperar()
+      const tienda = estado.nuevas.find((t) => t.id === Number(params.id))
+      if (!tienda) return invalido('Esa tienda juega el torneo Entretienda: no se puede pausar.')
+      tienda.pausada = params.accion === 'pausar'
+      return HttpResponse.json(tienda)
     }),
   ]
 }

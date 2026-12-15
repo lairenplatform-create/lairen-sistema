@@ -53,7 +53,8 @@ public class PanelTiendaService {
 
     /** Su lugar en el equipo de la tienda en la que trabaja, si su rol puede hacer esa tarea. */
     public MiembroTienda miembroDe(Long usuarioId, Long tiendaId, Tarea tarea) {
-        List<MiembroTienda> equipos = usuarioId == null ? List.of() : miembros.listarDe(usuarioId);
+        List<MiembroTienda> equipos = usuarioId == null ? List.of()
+                : miembros.listarDe(usuarioId).stream().filter(MiembroTienda::activo).toList();
         if (equipos.isEmpty()) {
             throw new SinPermisoException("No estás en el equipo de ninguna tienda. Pedile ayuda al admin.");
         }
@@ -128,6 +129,9 @@ public class PanelTiendaService {
 
     /** Que su rol pueda hacer la tarea. */
     private static MiembroTienda controlar(MiembroTienda miembro, Tarea tarea) {
+        if (!miembro.activo()) {
+            throw new SinPermisoException(miembro.getTienda().getNombre() + " está pausada: hablá con el admin.");
+        }
         if (!miembro.getRol().puede(tarea)) {
             String tienda = miembro.getTienda().getNombre();
             throw new SinPermisoException(switch (tarea) {

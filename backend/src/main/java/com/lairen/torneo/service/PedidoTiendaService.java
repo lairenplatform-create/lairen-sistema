@@ -120,6 +120,18 @@ public class PedidoTiendaService {
         return tiendas.listarPorNombre().stream().map(TiendaResponse::de).toList();
     }
 
+    /** Pausa o reactiva una tienda que se registró sola; las del torneo no se pausan. */
+    public TiendaResponse pausar(long tiendaId, boolean pausar) {
+        Tienda tienda = tiendas.buscarPorId(tiendaId)
+                .orElseThrow(() -> new NoEncontradoException("No existe la tienda " + tiendaId));
+        if (tienda.isEnTorneo()) {
+            throw new DatoInvalidoException(tienda.getNombre() + " juega el torneo Entretienda: no se puede pausar.");
+        }
+        tienda.pausar(pausar);
+        log.info("{} la tienda {} ({})", pausar ? "Pausada" : "Reactivada", tienda.getNombre(), tienda.getId());
+        return TiendaResponse.de(tienda);
+    }
+
     // ------------------------------------------------------------------ piezas
 
     private PedidoTienda abierto(Long usuarioId) {

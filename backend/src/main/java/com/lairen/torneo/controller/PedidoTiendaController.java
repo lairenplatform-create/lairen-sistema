@@ -91,4 +91,17 @@ public class PedidoTiendaController {
     public List<TiendaResponse> tiendas() {
         return pedidos.todasLasTiendas();
     }
+
+    @Operation(summary = "Pausar una tienda", description = "Su equipo pierde el modo tienda hasta que se reactive. "
+            + "Las del torneo Entretienda no se pausan.")
+    @PostMapping("/api/admin/tiendas/{id}/pausar")
+    public TiendaResponse pausar(@PathVariable long id) {
+        return pedidos.pausar(id, true);
+    }
+
+    @Operation(summary = "Reactivar una tienda pausada")
+    @PostMapping("/api/admin/tiendas/{id}/reactivar")
+    public TiendaResponse reactivar(@PathVariable long id) {
+        return pedidos.pausar(id, false);
+    }
 }

@@ -105,7 +105,7 @@ describe('Admin · Tiendas', () => {
     expect(within(tiendas).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       expect.stringMatching(/^Antigua.*Torneo$/),
       expect.stringMatching(/^Card Citadel.*Torneo$/),
-      expect.stringMatching(/^Dragon Shop.*Almagro$/),
+      expect.stringMatching(/^Dragon Shop.*Almagro.*Pausar$/),
       expect.stringMatching(/^Magic Dealers.*Torneo$/),
     ])
   })
@@ -136,6 +136,21 @@ describe('Admin · Tiendas', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Rechazado el pedido de Taberna del Mago')
     await waitFor(() => expect(screen.getByRole('list', { name: 'Pedidos de tiendas' }))
       .toHaveTextContent('Le pediste: Mandanos una foto del local'))
+  })
+
+  it('pausa y reactiva una tienda nueva; las del torneo no se pausan', async () => {
+    comoAdmin()
+    renderizarEn('/admin/tiendas')
+    await userEvent.click(await screen.findByRole('button', { name: 'Pausar Dragon Shop' }))
+    expect(screen.queryByRole('button', { name: /^Pausar Antigua/ })).not.toBeInTheDocument()
+    const dialogo = screen.getByRole('alertdialog')
+    expect(dialogo).toHaveTextContent('pierde el modo tienda')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Pausar' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Pausada Dragon Shop')
+    await userEvent.click(await screen.findByRole('button', { name: 'Reactivar Dragon Shop' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Reactivada Dragon Shop')
+    expect(await screen.findByRole('button', { name: 'Pausar Dragon Shop' })).toBeInTheDocument()
   })
 })
 

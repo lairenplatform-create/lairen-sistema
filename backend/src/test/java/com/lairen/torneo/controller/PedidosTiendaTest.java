@@ -127,6 +127,31 @@ class PedidosTiendaTest extends PruebaDeIntegracion {
     }
 
     @Test
+    void elAdminPausaYReactivaUnaTiendaNueva() throws Exception {
+        String lucia = jugador("lucia");
+        long tienda = ((Number) JsonPath.read(pedir(admin, post("/api/admin/pedidos-tienda/"
+                + id(pedirTienda(lucia, DRAGON)) + "/aprobar")).andReturn().getResponse().getContentAsString(),
+                "$.tiendaId")).longValue();
+
+        pedir(lucia, post("/api/admin/tiendas/" + tienda + "/pausar")).andExpect(status().isForbidden());
+        pedir(admin, post("/api/admin/tiendas/" + tienda + "/pausar")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.pausada").value(true));
+        // sigue siendo jugadora, pero sin el modo tienda ni su panel
+        pedir(lucia, get("/api/auth/sesion")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.modos.jugador").value(true))
+                .andExpect(jsonPath("$.modos.tiendas.length()").value(0));
+        pedir(lucia, get("/api/tienda/equipo")).andExpect(status().isForbidden());
+
+        pedir(admin, post("/api/admin/tiendas/" + tienda + "/reactivar")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.pausada").value(false));
+        pedir(lucia, get("/api/tienda/equipo")).andExpect(status().isOk());
+
+        pedir(admin, post("/api/admin/tiendas/" + carga.tienda(ReglaEnum.ANTIGUA) + "/pausar"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("no se puede pausar")));
+    }
+
+    @Test
     void laCiudadYElInstagramSonOpcionales() throws Exception {
         String lucia = jugador("lucia");
         pedirTienda(lucia, DRAGON.replace("\"Almagro\"", "\"\"").replace("\"@dragonshop\"", "\"\""))
