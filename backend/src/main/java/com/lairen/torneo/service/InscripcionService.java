@@ -253,21 +253,18 @@ public class InscripcionService {
 
     // ------------------------------------------------------------------ interno
 
-    /** Primero bloquea (así el estado que mira es el último) y después controla que sea de su tienda. */
+    /** La fecha bloqueada, si es de la tienda del usuario y todavía se puede anotar. */
     private Fecha abiertaDeLaTienda(Long usuarioId, long fechaId) {
-        Long tiendaId = panel.tiendaDe(usuarioId).getId();
-        Fecha fecha = fechas.bloquear(fechaId)
-                .orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));
-        if (!fecha.getTienda().getId().equals(tiendaId)) {
-            throw new SinPermisoException("Esa fecha es de " + fecha.getTienda().getNombre() + ", no de tu tienda");
-        }
-        return abierta(fechaId);
+        return abierta(panel.propiaBloqueada(usuarioId, fechaId));
     }
 
     /** La fecha bloqueada, si todavía se puede anotar. */
     private Fecha abierta(long fechaId) {
-        Fecha fecha = fechas.bloquear(fechaId)
-                .orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));
+        return abierta(fechas.bloquear(fechaId)
+                .orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId)));
+    }
+
+    private static Fecha abierta(Fecha fecha) {
         if (fecha.getEstado() == EstadoFecha.NO_JUGADA || fecha.getCupo() == null) {
             throw new DatoInvalidoException("En esta fecha no hay inscripción.");
         }

@@ -3,12 +3,9 @@
 // En mobile la barra lateral pasa a pestañas arriba.
 
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router'
-import { useQueryClient } from '@tanstack/react-query'
-import { api } from '../api/endpoints'
-import { cerrarSesion } from '../api/sesion'
 import type { Rol } from '../api/tipos'
 import { INICIO_PANEL } from './panel'
-import { useSesion } from '../api/useSesion'
+import { useSalir, useSesion } from '../api/useSesion'
 import { Icono } from '../ui/Icono'
 
 const SECCIONES_ADMIN = [
@@ -52,20 +49,13 @@ export function InicioPanel() {
 }
 
 function LayoutAdmin() {
-  const qc = useQueryClient()
   const sesion = useSesion()
   const deTienda = sesion?.rol === 'TIENDA' || sesion?.rol === 'JUEZ'
   const SECCIONES = !deTienda ? SECCIONES_ADMIN
     : sesion?.rol === 'TIENDA' ? [...SECCIONES_TIENDA, ...SECCIONES_SOLO_TIENDA] : SECCIONES_TIENDA
   const titulo = deTienda ? sesion?.tienda?.nombre ?? 'Tienda' : 'Panel Admin'
   const subtitulo = sesion?.rol === 'JUEZ' ? 'Panel de juez' : deTienda ? 'Panel de tienda' : 'Control oficial'
-  const salir = () => {
-    // primero se avisa al back (con el token todavía guardado) y se cierra acá sin esperar la respuesta:
-    // si el back no contesta (dormido, sin conexión), la sesión se cierra igual en el navegador
-    api.logout().catch(() => {})
-    cerrarSesion()
-    qc.clear()
-  }
+  const salir = useSalir()
 
   return (
     <div className="min-h-dvh">

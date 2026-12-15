@@ -16,6 +16,7 @@ import com.lairen.torneo.repository.FechaRepository;
 import com.lairen.torneo.repository.InscripcionRepository;
 import com.lairen.torneo.repository.PartidoRepository;
 import com.lairen.torneo.repository.ResultadoFechaRepository;
+import com.lairen.torneo.repository.UsuarioRepository;
 import com.lairen.torneo.suizo.Azar;
 import com.lairen.torneo.suizo.Corte;
 import com.lairen.torneo.suizo.Emparejador;
@@ -63,7 +64,7 @@ public class RondaService {
     private final ResultadoFechaRepository resultados;
     private final PanelTiendaService panel;
     private final Azar azar;
-    private final com.lairen.torneo.repository.UsuarioRepository usuarios;
+    private final UsuarioRepository usuarios;
 
     // ------------------------------------------------------------------ consultas
 
@@ -291,12 +292,7 @@ public class RondaService {
     }
 
     private Fecha enCurso(Long usuarioId, long fechaId) {
-        Long tiendaId = panel.tiendaDe(usuarioId).getId();
-        Fecha fecha = fechas.bloquear(fechaId)
-                .orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));
-        if (!fecha.getTienda().getId().equals(tiendaId)) {
-            throw new SinPermisoException("Esa fecha es de " + fecha.getTienda().getNombre() + ", no de tu tienda");
-        }
+        Fecha fecha = panel.propiaBloqueada(usuarioId, fechaId);
         if (fecha.getEstado() != EstadoFecha.EN_CURSO || fecha.getRondasSuizas() == null) {
             throw new DatoInvalidoException(fecha.getEstado() == EstadoFecha.TERMINADA
                     ? "La fecha ya terminó." : "La fecha todavía no empezó: empezala desde la lista de anotados.");

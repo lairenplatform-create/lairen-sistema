@@ -10,6 +10,7 @@ import com.lairen.torneo.repository.FechaRepository;
 import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,9 +69,20 @@ public class PanelTiendaService {
 
     /** La fecha, si es de la tienda del usuario (con tienda, semana y quién la cargó). */
     public Fecha propia(Long usuarioId, long fechaId) {
+        return deSuTienda(usuarioId, fechas.buscarConDetalle(fechaId), fechaId);
+    }
+
+    /**
+     * La fecha bloqueada para escribir, si es de la tienda del usuario. Primero bloquea, así el estado que
+     * se mira después es el último.
+     */
+    public Fecha propiaBloqueada(Long usuarioId, long fechaId) {
+        return deSuTienda(usuarioId, fechas.bloquear(fechaId), fechaId);
+    }
+
+    private Fecha deSuTienda(Long usuarioId, Optional<Fecha> buscada, long fechaId) {
         long tiendaId = tiendaDe(usuarioId).getId();
-        Fecha fecha = fechas.buscarConDetalle(fechaId)
-                .orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));
+        Fecha fecha = buscada.orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));
         if (!fecha.getTienda().getId().equals(tiendaId)) {
             throw new SinPermisoException("Esa fecha es de " + fecha.getTienda().getNombre() + ", no de tu tienda");
         }

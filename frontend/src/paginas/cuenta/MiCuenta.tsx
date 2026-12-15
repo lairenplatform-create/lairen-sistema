@@ -2,11 +2,8 @@
 
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
-import { useQueryClient } from '@tanstack/react-query'
-import { api } from '../../api/endpoints'
 import { useCambiarMiClave, useMiCuenta, useMiMesa, useMisInscripciones } from '../../api/consultas'
-import { cerrarSesion } from '../../api/sesion'
-import { useSesion } from '../../api/useSesion'
+import { useSalir, useSesion } from '../../api/useSesion'
 import { INICIO_PANEL } from '../../layout/panel'
 import { useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError } from '../../ui/Estados'
@@ -25,13 +22,8 @@ export function MiCuenta() {
 }
 
 function Datos({ bienvenida, claveCambiada }: { bienvenida: boolean; claveCambiada: boolean }) {
-  const qc = useQueryClient()
   const cuenta = useMiCuenta()
-  const salir = () => {
-    api.logout().catch(() => {})
-    cerrarSesion()
-    qc.clear()
-  }
+  const salir = useSalir()
 
   return (
     <PantallaCuenta titulo="Mi cuenta">

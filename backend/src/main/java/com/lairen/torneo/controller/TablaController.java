@@ -34,7 +34,7 @@ public class TablaController {
         return consultas.tablaGeneral();
     }
 
-    @Operation(summary = "Tabla de una tienda", description = "Con la regla de la tienda, solo fechas terminadas.")
+    @Operation(summary = "Tabla de una tienda", description = "Suma todas las fechas terminadas de la tienda, sin descarte.")
     @GetMapping("/tablas/tiendas/{tiendaId}")
     public TablaResponse tienda(@PathVariable long tiendaId) {
         return consultas.tablaTienda(tiendaId);
