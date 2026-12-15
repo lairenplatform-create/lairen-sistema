@@ -1,16 +1,12 @@
 package com.lairen.torneo.service.tabla;
 
+import com.lairen.torneo.service.tabla.ArmadoTabla.LoQueCuenta;
 import com.lairen.torneo.service.tabla.Desempate.Candidato;
-import com.lairen.torneo.service.tabla.Desempate.Posicionado;
 import com.lairen.torneo.service.tabla.FilaTabla.FechaDeJugador;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Calcula la tabla de una tienda a partir de sus fechas terminadas.
@@ -22,9 +18,6 @@ import java.util.Set;
  */
 public final class CalculadoraTablaTienda {
 
-    /** Escala del promedio de oponente (igual que la columna dato_oponente). */
-    static final int ESCALA_PROMEDIO = 10;
-
     private CalculadoraTablaTienda() {
     }
 
@@ -35,65 +28,26 @@ public final class CalculadoraTablaTienda {
      */
     public static List<FilaTabla> calcular(List<FechaParaTabla> fechas, List<PartidoParaTabla> partidos,
                                            Map<Long, String> nombres) {
-        // resultados por jugador y por fecha
-        Set<Long> jugadores = new LinkedHashSet<>();
-        List<Map<Long, ResultadoEnFecha>> porFecha = new ArrayList<>();
-        for (FechaParaTabla fecha : fechas) {
-            Map<Long, ResultadoEnFecha> standing = new HashMap<>();
-            for (ResultadoEnFecha r : fecha.resultados()) {
-                standing.put(r.jugadorId(), r);
-                jugadores.add(r.jugadorId());
-            }
-            porFecha.add(standing);
-        }
-
+        Map<Long, Map<Long, ResultadoEnFecha>> standings = ArmadoTabla.standings(fechas);
         List<Candidato> candidatos = new ArrayList<>();
         Map<Long, List<FechaDeJugador>> detalles = new HashMap<>();
-        Map<Long, Integer> jugadas = new HashMap<>();
 
-        for (long jugadorId : jugadores) {
-            List<ResultadoEnFecha> suyos = porFecha.stream().map(m -> m.get(jugadorId)).toList();
-
-            int total = 0;
+        for (long jugadorId : ArmadoTabla.jugadores(fechas)) {
+            LoQueCuenta cuenta = new LoQueCuenta();
             List<FechaDeJugador> detalle = new ArrayList<>();
-            List<Integer> posicionesQueCuentan = new ArrayList<>();
-            List<BigDecimal> datosQueCuentan = new ArrayList<>();
-            for (int i = 0; i < fechas.size(); i++) {
-                ResultadoEnFecha r = suyos.get(i);
-                detalle.add(new FechaDeJugador(fechas.get(i).fechaId(),
-                        r == null ? null : r.puntos(),
-                        r == null ? null : r.posicion(),
-                        r == null ? 0 : r.puntos(),
-                        false));
-                if (r != null) {
-                    total += r.puntos();
-                    posicionesQueCuentan.add(r.posicion());
-                    if (r.datoOponente() != null) {
-                        datosQueCuentan.add(r.datoOponente());
-                    }
-                }
+            for (FechaParaTabla fecha : fechas) {
+                ResultadoEnFecha r = standings.get(fecha.fechaId()).get(jugadorId);
+                detalle.add(ArmadoTabla.fechaDeJugador(fecha.fechaId(), r, false));
+                cuenta.sumar(r);
             }
-
-            candidatos.add(new Candidato(jugadorId, nombres.getOrDefault(jugadorId, "#" + jugadorId),
-                    total, promedio(datosQueCuentan), posicionesQueCuentan));
+            candidatos.add(cuenta.candidato(jugadorId, nombres));
             detalles.put(jugadorId, detalle);
-            jugadas.put(jugadorId, (int) suyos.stream().filter(r -> r != null).count());
         }
 
-        List<FilaTabla> tabla = new ArrayList<>();
-        for (Posicionado p : Desempate.ordenar(candidatos, partidos)) {
-            Candidato c = p.candidato();
-            tabla.add(new FilaTabla(p.posicion(), c.jugadorId(), c.nombre(), jugadas.get(c.jugadorId()),
-                    c.total(), c.promedioOponente(), detalles.get(c.jugadorId())));
-        }
-        return tabla;
-    }
-
-    static BigDecimal promedio(List<BigDecimal> valores) {
-        if (valores.isEmpty()) {
-            return null;
-        }
-        BigDecimal suma = valores.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
-        return suma.divide(BigDecimal.valueOf(valores.size()), ESCALA_PROMEDIO, RoundingMode.HALF_EVEN);
+        return ArmadoTabla.ordenar(candidatos, partidos, (posicion, c) -> {
+            List<FechaDeJugador> detalle = detalles.get(c.jugadorId());
+            return new FilaTabla(posicion, c.jugadorId(), c.nombre(), ArmadoTabla.jugadas(detalle), c.total(),
+                    c.promedioOponente(), detalle);
+        });
     }
 }

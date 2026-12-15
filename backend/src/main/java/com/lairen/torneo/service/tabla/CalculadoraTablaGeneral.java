@@ -1,13 +1,11 @@
 package com.lairen.torneo.service.tabla;
 
+import com.lairen.torneo.service.tabla.ArmadoTabla.LoQueCuenta;
 import com.lairen.torneo.service.tabla.Desempate.Candidato;
-import com.lairen.torneo.service.tabla.Desempate.Posicionado;
 import com.lairen.torneo.service.tabla.FilaTabla.FechaDeJugador;
 import com.lairen.torneo.service.tabla.FilaTablaGeneral.SemanaDeJugador;
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -37,82 +35,57 @@ public final class CalculadoraTablaGeneral {
      */
     public static List<FilaTablaGeneral> calcular(List<SemanaParaTabla> semanas, List<PartidoParaTabla> partidos,
                                                   Map<Long, String> nombres) {
-        // standing de cada fecha, por jugador
-        Map<Long, Map<Long, ResultadoEnFecha>> standings = new HashMap<>();
-        Set<Long> jugadores = new LinkedHashSet<>();
-        for (SemanaParaTabla semana : semanas) {
-            for (FechaParaTabla fecha : semana.fechas()) {
-                Map<Long, ResultadoEnFecha> standing = new HashMap<>();
-                for (ResultadoEnFecha r : fecha.resultados()) {
-                    standing.put(r.jugadorId(), r);
-                    jugadores.add(r.jugadorId());
-                }
-                standings.put(fecha.fechaId(), standing);
-            }
-        }
-
+        List<FechaParaTabla> fechas = semanas.stream().flatMap(s -> s.fechas().stream()).toList();
+        Map<Long, Map<Long, ResultadoEnFecha>> standings = ArmadoTabla.standings(fechas);
         List<Candidato> candidatos = new ArrayList<>();
         Map<Long, List<SemanaDeJugador>> detalles = new HashMap<>();
-        Map<Long, Integer> jugadas = new HashMap<>();
 
-        for (long jugadorId : jugadores) {
-            int total = 0;
-            int fechasJugadas = 0;
-            List<Integer> posicionesQueCuentan = new ArrayList<>();
-            List<BigDecimal> datosQueCuentan = new ArrayList<>();
-            List<SemanaDeJugador> detalle = new ArrayList<>();
-
-            for (SemanaParaTabla semana : semanas) {
-                List<ResultadoEnFecha> suyos = semana.fechas().stream()
-                        .map(f -> standings.get(f.fechaId()).get(jugadorId))
-                        .toList();
-                List<Integer> valores = suyos.stream().map(r -> r == null ? 0 : r.puntos()).toList();
-                List<Boolean> ausencias = suyos.stream().map(r -> r == null).toList();
-
-                Set<Integer> descartadas = semana.cerrada()
-                        ? Descarte.elegir(valores, ausencias,
-                                Descarte.cantidadEfectiva(DESCARTES_POR_SEMANA, valores.size()))
-                        : Set.of();
-
-                int totalSemana = 0;
-                List<FechaDeJugador> fechasDeLaSemana = new ArrayList<>();
-                for (int i = 0; i < suyos.size(); i++) {
-                    ResultadoEnFecha r = suyos.get(i);
-                    boolean descartada = descartadas.contains(i);
-                    fechasDeLaSemana.add(new FechaDeJugador(semana.fechas().get(i).fechaId(),
-                            r == null ? null : r.puntos(),
-                            r == null ? null : r.posicion(),
-                            valores.get(i),
-                            descartada));
-                    if (r != null) {
-                        fechasJugadas++;
-                    }
-                    if (!descartada) {
-                        totalSemana += valores.get(i);
-                        if (r != null) {
-                            posicionesQueCuentan.add(r.posicion());
-                            if (r.datoOponente() != null) {
-                                datosQueCuentan.add(r.datoOponente());
-                            }
-                        }
-                    }
-                }
-                total += totalSemana;
-                detalle.add(new SemanaDeJugador(semana.numero(), semana.cerrada(), totalSemana, fechasDeLaSemana));
-            }
-
-            candidatos.add(new Candidato(jugadorId, nombres.getOrDefault(jugadorId, "#" + jugadorId), total,
-                    CalculadoraTablaTienda.promedio(datosQueCuentan), posicionesQueCuentan));
+        for (long jugadorId : ArmadoTabla.jugadores(fechas)) {
+            LoQueCuenta cuenta = new LoQueCuenta();
+            List<SemanaDeJugador> detalle = semanas.stream()
+                    .map(semana -> semanaDe(semana, jugadorId, standings, cuenta))
+                    .toList();
+            candidatos.add(cuenta.candidato(jugadorId, nombres));
             detalles.put(jugadorId, detalle);
-            jugadas.put(jugadorId, fechasJugadas);
         }
 
-        List<FilaTablaGeneral> tabla = new ArrayList<>();
-        for (Posicionado p : Desempate.ordenar(candidatos, partidos)) {
-            Candidato c = p.candidato();
-            tabla.add(new FilaTablaGeneral(p.posicion(), c.jugadorId(), c.nombre(), jugadas.get(c.jugadorId()),
-                    c.total(), c.promedioOponente(), detalles.get(c.jugadorId())));
+        return ArmadoTabla.ordenar(candidatos, partidos, (posicion, c) -> {
+            List<SemanaDeJugador> detalle = detalles.get(c.jugadorId());
+            int jugadas = detalle.stream().mapToInt(s -> ArmadoTabla.jugadas(s.fechas())).sum();
+            return new FilaTablaGeneral(posicion, c.jugadorId(), c.nombre(), jugadas, c.total(),
+                    c.promedioOponente(), detalle);
+        });
+    }
+
+    /** La semana del jugador: con la semana cerrada, descarta su peor fecha; suma a "cuenta" lo que vale. */
+    private static SemanaDeJugador semanaDe(SemanaParaTabla semana, long jugadorId,
+                                            Map<Long, Map<Long, ResultadoEnFecha>> standings, LoQueCuenta cuenta) {
+        List<ResultadoEnFecha> suyos = semana.fechas().stream()
+                .map(f -> standings.get(f.fechaId()).get(jugadorId))
+                .toList();
+        Set<Integer> descartadas = descartadas(semana, suyos);
+
+        int total = 0;
+        List<FechaDeJugador> fechas = new ArrayList<>();
+        for (int i = 0; i < suyos.size(); i++) {
+            FechaDeJugador fecha = ArmadoTabla.fechaDeJugador(semana.fechas().get(i).fechaId(), suyos.get(i),
+                    descartadas.contains(i));
+            fechas.add(fecha);
+            if (!fecha.descartada()) {
+                total += fecha.valor();
+                cuenta.sumar(suyos.get(i));
+            }
         }
-        return tabla;
+        return new SemanaDeJugador(semana.numero(), semana.cerrada(), total, fechas);
+    }
+
+    /** Las fechas que se descartan (por índice): ninguna si la semana sigue abierta. */
+    private static Set<Integer> descartadas(SemanaParaTabla semana, List<ResultadoEnFecha> suyos) {
+        if (!semana.cerrada()) {
+            return Set.of();
+        }
+        List<Integer> valores = suyos.stream().map(r -> r == null ? 0 : r.puntos()).toList();
+        List<Boolean> ausencias = suyos.stream().map(r -> r == null).toList();
+        return Descarte.elegir(valores, ausencias, Descarte.cantidadEfectiva(DESCARTES_POR_SEMANA, valores.size()));
     }
 }

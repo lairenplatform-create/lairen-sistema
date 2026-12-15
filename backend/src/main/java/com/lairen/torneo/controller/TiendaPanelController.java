@@ -50,7 +50,7 @@ public class TiendaPanelController {
     @Operation(summary = "La tienda del usuario logueado")
     @GetMapping
     public TiendaResponse tienda(@AuthenticationPrincipal Jwt usuario) {
-        return TiendaResponse.de(panel.tiendaDe(usuarioId(usuario)));
+        return panel.miTienda(usuarioId(usuario));
     }
 
     @Operation(summary = "Fechas de la tienda", description = "De la más reciente a la más vieja.")

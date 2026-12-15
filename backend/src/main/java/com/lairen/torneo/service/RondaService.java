@@ -29,7 +29,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -82,38 +81,45 @@ public class RondaService {
         if (!GENERAR.equals(s.siguiente)) {
             throw new DatoInvalidoException(motivoNoGenerar(s));
         }
+        RondaNueva nueva = proximaRonda(s);
+        guardarBorrador(s, nueva);
+        log.info("Fecha {}: ronda {} armada en borrador ({} mesas)", fechaId, nueva.etiqueta(), nueva.mesas().size());
+        return respuesta(situacion(s.fecha));
+    }
+
+    private record RondaNueva(int ronda, String etiqueta, List<Mesa> mesas) {
+    }
+
+    /** La ronda que toca: otra del suizo, la primera del corte (y fija el corte) o la siguiente del corte. */
+    private RondaNueva proximaRonda(SituacionFecha s) {
         Fecha fecha = s.fecha;
-        List<Mesa> mesas;
-        int ronda;
-        String etiqueta;
+        List<Long> activosEnOrden = s.standing.stream().map(FilaSuizo::jugadorId).filter(s::activo).toList();
         if (s.swissJugadas < fecha.getRondasSuizas()) {
-            ronda = s.swissJugadas + 1;
-            etiqueta = String.valueOf(ronda);
-            List<Long> orden = s.standing.stream().map(FilaSuizo::jugadorId).filter(s::activo).toList();
-            mesas = Emparejador.armar(orden, s.rivales(), s.conBye(), ronda == 1, azar.nuevo()).mesas();
-        } else if (fecha.getCorte() == null) {
+            int ronda = s.swissJugadas + 1;
+            return new RondaNueva(ronda, String.valueOf(ronda),
+                    Emparejador.armar(activosEnOrden, s.rivales(), s.conBye(), ronda == 1, azar.nuevo()).mesas());
+        }
+        if (fecha.getCorte() == null) {
             int corte = s.corteDisponible;
             fecha.setCorte(corte);
-            ronda = fecha.getRondasSuizas() + 1;
-            etiqueta = Corte.etiqueta(corte);
-            List<Long> clasificados = s.standing.stream().map(FilaSuizo::jugadorId).filter(s::activo).limit(corte).toList();
-            mesas = Corte.primeraRonda(clasificados);
-        } else {
-            List<Partido> ultima = s.rondasTop().getLast();
-            ronda = ultima.getFirst().getRonda() + 1;
-            etiqueta = Corte.etiqueta(ultima.size());
-            mesas = Corte.siguiente(ultima.stream().map(p -> p.getGanador().getId()).toList());
+            return new RondaNueva(fecha.getRondasSuizas() + 1, Corte.etiqueta(corte),
+                    Corte.primeraRonda(activosEnOrden.stream().limit(corte).toList()));
         }
+        List<Partido> ultima = s.rondasTop().getLast();
+        return new RondaNueva(ultima.getFirst().getRonda() + 1, Corte.etiqueta(ultima.size()),
+                Corte.siguiente(ultima.stream().map(p -> p.getGanador().getId()).toList()));
+    }
 
+    /** Guarda las mesas en borrador, numeradas; el bye va sin número. */
+    private void guardarBorrador(SituacionFecha s, RondaNueva nueva) {
         Map<Long, Jugador> porId = s.jugadoresPorId();
         int numero = 1;
-        for (Mesa m : mesas) {
-            borradores.guardar(new Emparejamiento(fecha, ronda, etiqueta, m.b() == null ? null : numero++,
-                    porId.get(m.a()), m.b() == null ? null : porId.get(m.b())));
+        for (Mesa m : nueva.mesas()) {
+            boolean bye = m.b() == null;
+            borradores.guardar(new Emparejamiento(s.fecha, nueva.ronda(), nueva.etiqueta(), bye ? null : numero++,
+                    porId.get(m.a()), bye ? null : porId.get(m.b())));
         }
-        log.info("Fecha {}: ronda {} armada en borrador ({} mesas)", fechaId, etiqueta, mesas.size());
         borradores.flush();
-        return respuesta(situacion(fecha));
     }
 
     /** Cambia de lugar a dos jugadores de la ronda en borrador. */
@@ -327,31 +333,43 @@ public class RondaService {
     }
 
     private RondasResponse respuesta(SituacionFecha s) {
-        Function<Jugador, JugadorRef> ref = j -> j == null ? null : new JugadorRef(j.getId(), j.getNombre());
-        List<RondasResponse.Ronda> rondas = s.porRonda.values().stream()
+        return new RondasResponse(FechaResponse.paraTienda(s.fecha), s.siguiente, s.etiquetaSiguiente, s.aviso,
+                s.swissJugadas, rondas(s), borrador(s), jugadores(s),
+                RelojResponse.de(s.fecha, s.partidos.isEmpty() ? null : s.partidos.getLast().getRonda()));
+    }
+
+    /** Las rondas publicadas, cada una con sus mesas en orden. */
+    private static List<RondasResponse.Ronda> rondas(SituacionFecha s) {
+        return s.porRonda.values().stream()
                 .map(ps -> new RondasResponse.Ronda(ps.getFirst().getRonda(), ps.getFirst().getEtiquetaRonda(), ps.stream()
                         .sorted(Comparator.comparing(Partido::getMesa, Comparator.nullsLast(Comparator.naturalOrder())))
-                        .map(p -> new RondasResponse.Mesa(p.getMesa(), ref.apply(p.getJugadorA()), ref.apply(p.getJugadorB()),
+                        .map(p -> new RondasResponse.Mesa(p.getMesa(), ref(p.getJugadorA()), ref(p.getJugadorB()),
                                 p.getGanador() == null ? null : p.getGanador().getId(), p.isEnJuego(), p.getId(),
                                 p.gamesDe(true), p.gamesDe(false), p.quienReporto()))
                         .toList()))
                 .toList();
+    }
 
-        RondasResponse.Borrador borrador = null;
-        if (!s.borrador.isEmpty()) {
-            Map<Long, Set<Long>> rivales = s.rivales();
-            List<String> repetidas = s.borrador.stream()
-                    .filter(e -> e.getJugadorB() != null
-                            && rivales.getOrDefault(e.getJugadorA().getId(), Set.of()).contains(e.getJugadorB().getId()))
-                    .map(e -> e.getJugadorA().getNombre() + " vs " + e.getJugadorB().getNombre())
-                    .toList();
-            Emparejamiento primera = s.borrador.getFirst();
-            borrador = new RondasResponse.Borrador(primera.getRonda(), primera.getEtiquetaRonda(), s.borrador.stream()
-                    .map(e -> new RondasResponse.Mesa(e.getMesa(), ref.apply(e.getJugadorA()), ref.apply(e.getJugadorB()), null, false,
-                            null, null, null, null))
-                    .toList(), repetidas);
+    /** La ronda en borrador (null si no hay), con los cruces que ya se jugaron antes. */
+    private static RondasResponse.Borrador borrador(SituacionFecha s) {
+        if (s.borrador.isEmpty()) {
+            return null;
         }
+        Map<Long, Set<Long>> rivales = s.rivales();
+        List<String> repetidas = s.borrador.stream()
+                .filter(e -> e.getJugadorB() != null
+                        && rivales.getOrDefault(e.getJugadorA().getId(), Set.of()).contains(e.getJugadorB().getId()))
+                .map(e -> e.getJugadorA().getNombre() + " vs " + e.getJugadorB().getNombre())
+                .toList();
+        Emparejamiento primera = s.borrador.getFirst();
+        return new RondasResponse.Borrador(primera.getRonda(), primera.getEtiquetaRonda(), s.borrador.stream()
+                .map(e -> new RondasResponse.Mesa(e.getMesa(), ref(e.getJugadorA()), ref(e.getJugadorB()), null, false,
+                        null, null, null, null))
+                .toList(), repetidas);
+    }
 
+    /** Los jugadores en el orden final (con el top cut primero si ya se jugó). */
+    private static List<RondasResponse.Jugador> jugadores(SituacionFecha s) {
         Map<Long, Inscripcion> porJugador = s.inscriptos.stream()
                 .collect(Collectors.toMap(i -> i.getJugador().getId(), i -> i));
         List<RondasResponse.Jugador> jugadores = new ArrayList<>();
@@ -362,9 +380,11 @@ public class RondaService {
                     f.puntos(), f.victorias(), f.derrotas(), f.empates(),
                     BigDecimal.valueOf(f.omw()).setScale(4, RoundingMode.HALF_UP), i.getDropEnRonda()));
         }
-        return new RondasResponse(FechaResponse.paraTienda(s.fecha), s.siguiente, s.etiquetaSiguiente, s.aviso,
-                s.swissJugadas, rondas, borrador, jugadores,
-                RelojResponse.de(s.fecha, s.partidos.isEmpty() ? null : s.partidos.getLast().getRonda()));
+        return jugadores;
+    }
+
+    private static JugadorRef ref(Jugador j) {
+        return j == null ? null : new JugadorRef(j.getId(), j.getNombre());
     }
 
     /** Carga lo que hace falta para decidir qué sigue en la fecha. */

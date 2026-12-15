@@ -3,6 +3,7 @@ package com.lairen.torneo.service;
 import com.lairen.torneo.dto.FechaResponse;
 import com.lairen.torneo.dto.PremiosRequest.Premio;
 import com.lairen.torneo.dto.publico.PremioResponse;
+import com.lairen.torneo.dto.publico.TiendaResponse;
 import com.lairen.torneo.entity.Fecha;
 import com.lairen.torneo.entity.Tienda;
 import com.lairen.torneo.entity.Usuario;
@@ -40,6 +41,12 @@ public class PanelTiendaService {
             throw new SinPermisoException("Tu usuario ya no tiene una tienda asignada. Pedile ayuda al admin.");
         }
         return usuario.getTienda();
+    }
+
+    /** Los datos de la tienda del usuario logueado. */
+    @Transactional(readOnly = true)
+    public TiendaResponse miTienda(Long usuarioId) {
+        return TiendaResponse.de(tiendaDe(usuarioId));
     }
 
     @Transactional(readOnly = true)

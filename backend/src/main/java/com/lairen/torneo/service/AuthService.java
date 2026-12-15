@@ -61,21 +61,9 @@ public class AuthService {
      * @throws DemasiadosIntentosException    si se pasó alguno de los límites
      */
     public Token login(String username, String password, String ip) {
-        if (!global.consumir("login")) {
-            throw new DemasiadosIntentosException("Hay demasiados intentos de login en este momento. "
-                    + "Probá de nuevo en un minuto.", limites.loginGlobal().ventana());
-        }
-        if (!porIp.consumir(ip)) {
-            throw new DemasiadosIntentosException("Demasiados intentos de login. Probá de nuevo en un minuto.",
-                    limites.loginPorIp().ventana());
-        }
         // el mismo usuario o email con otras mayúsculas cuenta como el mismo para el límite
         String clave = username.trim().toLowerCase(Locale.ROOT);
-        // se mira antes de comparar la clave: con el usuario bloqueado ni la correcta entra hasta que pase la espera
-        if (fallosPorUsuario.agotado(clave)) {
-            throw new DemasiadosIntentosException("Demasiados intentos fallidos con ese usuario. "
-                    + "Probá de nuevo en unos minutos.", limites.fallosPorUsuario().ventana());
-        }
+        controlarLimites(clave, ip);
 
         Optional<Usuario> usuario = usuarios.buscarParaLogin(username.trim());
         // se compara siempre, exista o no el usuario, para no revelar cuáles existen por el tiempo de respuesta
@@ -87,17 +75,40 @@ public class AuthService {
             throw new CredencialesInvalidasException();
         }
         fallosPorUsuario.olvidar(clave);
-        // la clave es correcta: recién ahora se dice por qué no puede entrar (no revela usuarios a quien no la sabe)
-        if (usuario.get().faltaConfirmarEmail()) {
-            throw new EmailSinConfirmarException(usuario.get().getEmail());
+        controlarQuePuedeEntrar(usuario.get());
+        return tokens.emitir(usuario.get());
+    }
+
+    /** Los límites de intentos: entre todos, por IP y por usuario. */
+    private void controlarLimites(String clave, String ip) {
+        if (!global.consumir("login")) {
+            throw new DemasiadosIntentosException("Hay demasiados intentos de login en este momento. "
+                    + "Probá de nuevo en un minuto.", limites.loginGlobal().ventana());
         }
-        if (!usuario.get().puedeEntrar()) {
-            throw new SinPermisoException(usuario.get().isActivo()
-                    ? "No sos el juez activo de " + usuario.get().getTienda().getNombre()
+        if (!porIp.consumir(ip)) {
+            throw new DemasiadosIntentosException("Demasiados intentos de login. Probá de nuevo en un minuto.",
+                    limites.loginPorIp().ventana());
+        }
+        // se mira antes de comparar la clave: con el usuario bloqueado ni la correcta entra hasta que pase la espera
+        if (fallosPorUsuario.agotado(clave)) {
+            throw new DemasiadosIntentosException("Demasiados intentos fallidos con ese usuario. "
+                    + "Probá de nuevo en unos minutos.", limites.fallosPorUsuario().ventana());
+        }
+    }
+
+    /**
+     * Con la clave ya correcta, por qué no puede entrar (así no se revela nada a quien no sabe la clave).
+     */
+    private static void controlarQuePuedeEntrar(Usuario usuario) {
+        if (usuario.faltaConfirmarEmail()) {
+            throw new EmailSinConfirmarException(usuario.getEmail());
+        }
+        if (!usuario.puedeEntrar()) {
+            throw new SinPermisoException(usuario.isActivo()
+                    ? "No sos el juez activo de " + usuario.getTienda().getNombre()
                             + ". Pedile a la tienda que te active."
                     : "Tu usuario está desactivado. Pedile ayuda al admin.");
         }
-        return tokens.emitir(usuario.get());
     }
 
     /**

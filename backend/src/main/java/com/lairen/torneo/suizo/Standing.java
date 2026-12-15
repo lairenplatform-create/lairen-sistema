@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Standing del suizo, como en las reglas de torneo de Magic: 3 puntos la victoria, 1 el empate, el
@@ -28,65 +29,100 @@ public final class Standing {
 
     /** Los jugadores en orden (del primero al último). */
     public static List<FilaSuizo> calcular(Collection<Long> jugadores, List<PartidoSuizo> partidos) {
-        Map<Long, int[]> datos = new HashMap<>(); // puntos, jugados, games ganados, games jugados, V, D, E
-        Map<Long, List<Long>> rivales = new HashMap<>();
-        for (long j : jugadores) {
-            datos.put(j, new int[7]);
-            rivales.put(j, new ArrayList<>());
-        }
-        for (PartidoSuizo p : partidos) {
-            if (p.enJuego()) {
-                continue;
-            }
-            if (p.esBye()) {
-                sumar(datos, p.a(), 3, 2, 2, 0);
-                continue;
-            }
-            rivales.computeIfAbsent(p.a(), k -> new ArrayList<>()).add(p.b());
-            rivales.computeIfAbsent(p.b(), k -> new ArrayList<>()).add(p.a());
-            if (p.ganador() == null) {
-                int g = p.gamesGanador() == null ? 1 : p.gamesGanador();
-                sumar(datos, p.a(), 1, g, g * 2, 2);
-                sumar(datos, p.b(), 1, g, g * 2, 2);
-            } else {
-                long perdedor = p.rivalDe(p.ganador());
-                int gg = p.gamesGanador() == null ? 2 : p.gamesGanador();
-                int gp = p.gamesPerdedor() == null ? 0 : p.gamesPerdedor();
-                sumar(datos, p.ganador(), 3, gg, gg + gp, 0);
-                sumar(datos, perdedor, 0, gp, gg + gp, 1);
-            }
-        }
+        Map<Long, Acumulado> datos = new HashMap<>();
+        jugadores.forEach(j -> datos.put(j, new Acumulado()));
+        partidos.stream().filter(p -> !p.enJuego()).forEach(p -> sumar(datos, p));
 
         Map<Long, Double> mw = new HashMap<>();
         Map<Long, Double> gw = new HashMap<>();
         datos.forEach((j, d) -> {
-            mw.put(j, d[1] == 0 ? MINIMO : Math.max(MINIMO, d[0] / (3.0 * d[1])));
-            gw.put(j, d[3] == 0 ? MINIMO : Math.max(MINIMO, (double) d[2] / d[3]));
+            mw.put(j, d.mw());
+            gw.put(j, d.gw());
         });
 
         List<FilaSuizo> filas = new ArrayList<>();
         for (long j : jugadores) {
-            int[] d = datos.get(j);
-            List<Long> rs = rivales.getOrDefault(j, List.of());
-            double omw = rs.stream().mapToDouble(r -> mw.getOrDefault(r, MINIMO)).average().orElse(0);
-            double ogw = rs.stream().mapToDouble(r -> gw.getOrDefault(r, MINIMO)).average().orElse(0);
-            filas.add(new FilaSuizo(j, d[0], d[4], d[5], d[6], omw, d[3] == 0 ? 0 : gw.get(j), ogw));
+            Acumulado d = datos.get(j);
+            double omw = d.rivales.stream().mapToDouble(r -> mw.getOrDefault(r, MINIMO)).average().orElse(0);
+            double ogw = d.rivales.stream().mapToDouble(r -> gw.getOrDefault(r, MINIMO)).average().orElse(0);
+            filas.add(new FilaSuizo(j, d.puntos, d.victorias, d.derrotas, d.empates, omw,
+                    d.gamesJugados == 0 ? 0 : d.gw(), ogw));
         }
         filas.sort(ORDEN);
         return filas;
     }
 
-    /** @param resultado 0 victoria, 1 derrota, 2 empate */
-    private static void sumar(Map<Long, int[]> datos, long jugador, int puntos, int gamesGanados, int gamesJugados,
-                              int resultado) {
-        int[] d = datos.get(jugador);
-        if (d == null) {
-            return; // no está entre los jugadores pedidos
+    /** Suma un partido con resultado a los dos jugadores. */
+    private static void sumar(Map<Long, Acumulado> datos, PartidoSuizo p) {
+        if (p.esBye()) {
+            con(datos, p.a(), a -> a.victoria(2, 0));
+            return;
         }
-        d[0] += puntos;
-        d[1] += 1;
-        d[2] += gamesGanados;
-        d[3] += gamesJugados;
-        d[4 + resultado] += 1;
+        con(datos, p.a(), a -> a.rivales.add(p.b()));
+        con(datos, p.b(), b -> b.rivales.add(p.a()));
+        if (p.ganador() == null) {
+            int g = p.gamesGanador() == null ? 1 : p.gamesGanador();
+            con(datos, p.a(), a -> a.empate(g));
+            con(datos, p.b(), b -> b.empate(g));
+            return;
+        }
+        int gg = p.gamesGanador() == null ? 2 : p.gamesGanador();
+        int gp = p.gamesPerdedor() == null ? 0 : p.gamesPerdedor();
+        con(datos, p.ganador(), g -> g.victoria(gg, gp));
+        con(datos, p.rivalDe(p.ganador()), d -> d.derrota(gp, gg));
+    }
+
+    /** Hace algo con lo del jugador, si está entre los jugadores pedidos. */
+    private static void con(Map<Long, Acumulado> datos, long jugador, Consumer<Acumulado> accion) {
+        Acumulado a = datos.get(jugador);
+        if (a != null) {
+            accion.accept(a);
+        }
+    }
+
+    /** Lo que lleva un jugador en el suizo. */
+    private static final class Acumulado {
+
+        int puntos;
+        int partidos;
+        int gamesGanados;
+        int gamesJugados;
+        int victorias;
+        int derrotas;
+        int empates;
+        final List<Long> rivales = new ArrayList<>();
+
+        void victoria(int ganados, int perdidos) {
+            puntos += 3;
+            victorias++;
+            jugo(ganados, ganados + perdidos);
+        }
+
+        void derrota(int ganados, int perdidos) {
+            derrotas++;
+            jugo(ganados, ganados + perdidos);
+        }
+
+        void empate(int games) {
+            puntos += 1;
+            empates++;
+            jugo(games, games * 2);
+        }
+
+        private void jugo(int ganados, int jugados) {
+            partidos++;
+            gamesGanados += ganados;
+            gamesJugados += jugados;
+        }
+
+        /** % de partidos ganados, como mínimo 33 %. */
+        double mw() {
+            return partidos == 0 ? MINIMO : Math.max(MINIMO, puntos / (3.0 * partidos));
+        }
+
+        /** % de games ganados, como mínimo 33 %. */
+        double gw() {
+            return gamesJugados == 0 ? MINIMO : Math.max(MINIMO, (double) gamesGanados / gamesJugados);
+        }
     }
 }

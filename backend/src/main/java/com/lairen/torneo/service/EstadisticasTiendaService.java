@@ -21,8 +21,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,12 +45,8 @@ public class EstadisticasTiendaService {
                 .toList();
         int noJugadas = (int) todas.stream().filter(f -> f.getEstado() == EstadoFecha.NO_JUGADA).count();
 
-        Map<Long, Jugador> principal = principales();
-        Map<Long, Set<Long>> personasPorFecha = new HashMap<>();
-        for (ResultadoFecha r : resultados.listarPorFechas(jugadas.stream().map(Fecha::getId).toList())) {
-            Jugador persona = principal.getOrDefault(r.getJugador().getId(), r.getJugador());
-            personasPorFecha.computeIfAbsent(r.getFecha().getId(), id -> new HashSet<>()).add(persona.getId());
-        }
+        Unidos unidos = Unidos.de(jugadores.listarTodos());
+        Map<Long, Set<Long>> personasPorFecha = personasPorFecha(jugadas, unidos);
 
         Set<Long> yaVinieron = new LinkedHashSet<>();
         Map<Long, Integer> fechasPorPersona = new HashMap<>();
@@ -69,30 +63,39 @@ public class EstadisticasTiendaService {
             asistencia.add(new AsistenciaFecha(f.getId(), f.getSemana().getNumero(), f.getDia(), personas.size(), nuevos));
         }
 
-        double promedio = asistencia.isEmpty() ? 0
-                : Math.round(asistencia.stream().mapToInt(AsistenciaFecha::jugadores).average().orElse(0) * 10) / 10.0;
         int maxima = asistencia.stream().mapToInt(AsistenciaFecha::jugadores).max().orElse(0);
+        return new EstadisticasTiendaResponse(jugadas.size(), noJugadas, yaVinieron.size(), promedio(asistencia),
+                maxima, asistencia, habituales(fechasPorPersona, unidos));
+    }
 
-        Map<Long, Jugador> porId = principal.values().stream().distinct()
-                .collect(Collectors.toMap(Jugador::getId, Function.identity(), (a, b) -> a));
+    /** Las personas (ya resueltas a su principal) que jugó cada fecha. */
+    private Map<Long, Set<Long>> personasPorFecha(List<Fecha> jugadas, Unidos unidos) {
+        Map<Long, Set<Long>> personasPorFecha = new HashMap<>();
+        for (ResultadoFecha r : resultados.listarPorFechas(jugadas.stream().map(Fecha::getId).toList())) {
+            personasPorFecha.computeIfAbsent(r.getFecha().getId(), id -> new HashSet<>())
+                    .add(unidos.ref(r.getJugador()).id());
+        }
+        return personasPorFecha;
+    }
+
+    /** Jugadores por fecha, con un decimal. */
+    private static double promedio(List<AsistenciaFecha> asistencia) {
+        double promedio = asistencia.stream().mapToInt(AsistenciaFecha::jugadores).average().orElse(0);
+        return Math.round(promedio * 10) / 10.0;
+    }
+
+    /** Los que más fechas jugaron; a igual cantidad, por nombre. */
+    private static List<Habitual> habituales(Map<Long, Integer> fechasPorPersona, Unidos unidos) {
         Collator orden = Collator.getInstance(Locale.forLanguageTag("es-AR"));
         orden.setStrength(Collator.PRIMARY);
-        List<Habitual> habituales = fechasPorPersona.entrySet().stream()
+        return fechasPorPersona.entrySet().stream()
                 .map(e -> {
-                    Jugador j = porId.get(e.getKey());
+                    Jugador j = unidos.principal().get(e.getKey());
                     return new Habitual(new JugadorRef(e.getKey(), j == null ? "?" : j.getNombre()), e.getValue());
                 })
                 .sorted(Comparator.comparingInt(Habitual::fechas).reversed()
                         .thenComparing(h -> h.jugador().nombre(), orden))
                 .limit(MAXIMO_HABITUALES)
                 .toList();
-
-        return new EstadisticasTiendaResponse(jugadas.size(), noJugadas, yaVinieron.size(), promedio, maxima,
-                asistencia, habituales);
-    }
-
-    /** Para cada jugador, su principal (él mismo si no está unido a nadie). */
-    private Map<Long, Jugador> principales() {
-        return Jugador.principales(jugadores.listarTodos());
     }
 }

@@ -4,7 +4,7 @@ import com.lairen.torneo.dto.publico.CaraACaraResponse;
 import com.lairen.torneo.dto.publico.JugadorBusquedaResponse;
 import com.lairen.torneo.dto.publico.PartidoJugadorResponse;
 import com.lairen.torneo.dto.publico.PerfilResponse;
-import com.lairen.torneo.service.ConsultaService;
+import com.lairen.torneo.service.JugadorConsultaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class JugadorController {
 
-    private final ConsultaService consultas;
+    private final JugadorConsultaService consultas;
 
     @Operation(summary = "Buscador de jugadores",
             description = "Por nombre, sin importar mayúsculas ni acentos (máximo 20). "

@@ -96,55 +96,60 @@ final class SituacionFecha {
     private void decidir() {
         if (fecha.getEstado() == EstadoFecha.TERMINADA) {
             siguiente = TERMINADA;
-            return;
-        }
-        if (!borrador.isEmpty()) {
+        } else if (!borrador.isEmpty()) {
             siguiente = BORRADOR;
+        } else if (faltanResultados()) {
+            siguiente = ESPERANDO;
+        } else if (swissJugadas < fecha.getRondasSuizas()) {
+            generar("Ronda " + (swissJugadas + 1));
+        } else if (fecha.getCorte() == null) {
+            decidirCorte();
+        } else if (rondasTop().size() < Corte.rondas(fecha.getCorte())) {
+            generar(Corte.etiqueta(rondasTop().getLast().size()));
+        } else {
+            siguiente = TERMINAR;
+        }
+    }
+
+    /** true si la última ronda tiene mesas en juego, o empates en el top cut (ahí no puede haber). */
+    private boolean faltanResultados() {
+        if (porRonda.isEmpty()) {
+            return false;
+        }
+        List<Partido> ultima = porRonda.values().stream().reduce((a, b) -> b).orElseThrow();
+        if (ultima.stream().anyMatch(Partido::isEnJuego)) {
+            return true;
+        }
+        boolean esTop = ultima.getFirst().getRonda() > fecha.getRondasSuizas();
+        if (esTop && ultima.stream().anyMatch(p -> !p.esBye() && p.getGanador() == null)) {
+            aviso = "En el top cut no puede haber empates: corregí el resultado de la ronda "
+                    + ultima.getFirst().getEtiquetaRonda() + ".";
+            return true;
+        }
+        return false;
+    }
+
+    /** Terminó el suizo y el top todavía no se armó: se arma con los que siguen, o se termina. */
+    private void decidirCorte() {
+        long activos = inscriptos.stream().filter(i -> i.getDropEnRonda() == null).count();
+        corteDisponible = Corte.tamano(fecha.getTopCut(), (int) activos);
+        if (corteDisponible == null) {
+            siguiente = TERMINAR;
+            if (fecha.getTopCut() != null) {
+                aviso = "Quedaron muy pocos jugadores para el top cut: la fecha termina con el suizo.";
+            }
             return;
         }
-        if (!porRonda.isEmpty()) {
-            List<Partido> ultima = porRonda.values().stream().reduce((a, b) -> b).orElseThrow();
-            if (ultima.stream().anyMatch(Partido::isEnJuego)) {
-                siguiente = ESPERANDO;
-                return;
-            }
-            if (ultima.getFirst().getRonda() > fecha.getRondasSuizas()
-                    && ultima.stream().anyMatch(p -> !p.esBye() && p.getGanador() == null)) {
-                siguiente = ESPERANDO;
-                aviso = "En el top cut no puede haber empates: corregí el resultado de la ronda " + ultima.getFirst().getEtiquetaRonda() + ".";
-                return;
-            }
+        generar(Corte.etiqueta(corteDisponible));
+        if (!corteDisponible.equals(fecha.getTopCut())) {
+            aviso = "Quedaron " + activos + " jugadores: el top " + fecha.getTopCut() + " se juega como "
+                    + Corte.etiqueta(corteDisponible).toLowerCase() + ".";
         }
-        if (swissJugadas < fecha.getRondasSuizas()) {
-            siguiente = GENERAR;
-            etiquetaSiguiente = "Ronda " + (swissJugadas + 1);
-            return;
-        }
-        if (fecha.getCorte() == null) {
-            long activos = inscriptos.stream().filter(i -> i.getDropEnRonda() == null).count();
-            corteDisponible = Corte.tamano(fecha.getTopCut(), (int) activos);
-            if (corteDisponible == null) {
-                siguiente = TERMINAR;
-                if (fecha.getTopCut() != null) {
-                    aviso = "Quedaron muy pocos jugadores para el top cut: la fecha termina con el suizo.";
-                }
-                return;
-            }
-            siguiente = GENERAR;
-            etiquetaSiguiente = Corte.etiqueta(corteDisponible);
-            if (!corteDisponible.equals(fecha.getTopCut())) {
-                aviso = "Quedaron " + activos + " jugadores: el top " + fecha.getTopCut() + " se juega como "
-                        + Corte.etiqueta(corteDisponible).toLowerCase() + ".";
-            }
-            return;
-        }
-        List<List<Partido>> top = rondasTop();
-        if (top.size() < Corte.rondas(fecha.getCorte())) {
-            siguiente = GENERAR;
-            etiquetaSiguiente = Corte.etiqueta(top.getLast().size());
-            return;
-        }
-        siguiente = TERMINAR;
+    }
+
+    private void generar(String etiqueta) {
+        siguiente = GENERAR;
+        etiquetaSiguiente = etiqueta;
     }
 
     /**

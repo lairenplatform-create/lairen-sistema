@@ -98,13 +98,13 @@ class PublicoControllerTest {
     }
 
     @Test
-    void laTablaDeTiendaUsaSuRegla() throws Exception {
+    void laTablaDeTiendaSumaSusFechas() throws Exception {
         mvc.perform(get("/api/tablas/tiendas/" + dealers))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tienda").value("Magic Dealers"))
                 .andExpect(jsonPath("$.regla").value("DEALERS"))
                 .andExpect(jsonPath("$.provisoria").value(false))
-                .andExpect(jsonPath("$.filas[*].total", contains(10, 7, 4))); // +1 por asistencia
+                .andExpect(jsonPath("$.filas[*].total", contains(9, 6, 3))); // todas las tiendas suman igual, sin extras
 
         mvc.perform(get("/api/tablas/tiendas/9999")).andExpect(status().isNotFound());
     }
