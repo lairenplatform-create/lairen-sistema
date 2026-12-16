@@ -1,9 +1,11 @@
 package com.lairen.torneo.service;
 
 import com.lairen.torneo.dto.EventoResponse;
+import com.lairen.torneo.dto.PremioJuezRequest;
 import com.lairen.torneo.dto.PremiosRequest.Premio;
 import com.lairen.torneo.dto.publico.PremioResponse;
 import com.lairen.torneo.dto.publico.TiendaResponse;
+import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.MiembroTienda;
 import com.lairen.torneo.entity.Tarea;
@@ -95,6 +97,41 @@ public class PanelTiendaService {
     public List<PremioResponse> guardarPremios(Long usuarioId, long eventoId, List<Premio> premios) {
         propio(usuarioId, eventoId, Tarea.EVENTOS);
         return premioService.guardar(eventoId, premios);
+    }
+
+    /** B12: el juez suma un premio propio, solo con el evento en curso. */
+    public List<PremioResponse> agregarPremioJuez(Long usuarioId, long eventoId, PremioJuezRequest pedido) {
+        Evento evento = propio(usuarioId, eventoId, Tarea.EL_DIA);
+        enCurso(evento);
+        return premioService.agregarDelJuez(evento, usuarios.referencia(usuarioId), pedido);
+    }
+
+    /**
+     * B12: el juez saca uno de los suyos, con el evento en curso. El dueño y los organizadores sacan
+     * cualquiera del juez, siempre (para corregir después).
+     */
+    public List<PremioResponse> quitarPremioJuez(Long usuarioId, long eventoId, long premioId) {
+        Evento evento = propio(usuarioId, eventoId, Tarea.EL_DIA);
+        boolean organiza = puede(usuarioId, eventoId, Tarea.EVENTOS);
+        if (!organiza) {
+            enCurso(evento);
+        }
+        return premioService.quitarDelJuez(eventoId, premioId, usuarioId, !organiza);
+    }
+
+    private static void enCurso(Evento evento) {
+        if (evento.getEstado() != EstadoEvento.EN_CURSO) {
+            throw new DatoInvalidoException("Los premios del juez se suman o se sacan con el evento en curso");
+        }
+    }
+
+    private boolean puede(Long usuarioId, long eventoId, Tarea tarea) {
+        try {
+            propio(usuarioId, eventoId, tarea);
+            return true;
+        } catch (SinPermisoException e) {
+            return false;
+        }
     }
 
     /** @return id del evento no jugado */

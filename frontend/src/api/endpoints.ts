@@ -5,7 +5,7 @@ import type {
   CaraACara, JugadorUnido, Evento, EventoAdmin, EventoDetalle, FiltrosEventos, FiltrosPartidos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Semana, Tabla, Tienda,
   Cuenta, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosEspecial, DatosEvento, Inscriptos, InscripcionesTienda,
-  MiInscripcion, MiMesa, SemanaTienda, Rondas, Vivo, NuevaCuenta, NuevaInvitacion, Premio, SesionRespuesta, UsuarioPanel,
+  MiInscripcion, MiMesa, SemanaTienda, Rondas, Vivo, NuevaCuenta, NuevaInvitacion, Premio, PremioJuez, PremioTienda, SesionRespuesta, UsuarioPanel,
   EquipoTienda, InvitacionEquipo, MiembroEquipo, RolTienda, DatosTiendaNueva, PedidoTienda, TiendaDetalle, DatosPagina,
 } from './tipos'
 
@@ -68,7 +68,7 @@ export const api = {
   marcarNoJugada: (semana: number, tiendaId: number) =>
     pedir<EventoAdmin>(`/api/admin/semanas/${semana}/no-jugada`, { metodo: 'POST', cuerpo: { tiendaId }, admin: true }),
   borrarEvento: (id: number) => pedir<void>(`/api/admin/eventos/${id}`, { metodo: 'DELETE', admin: true }),
-  guardarPremios: (id: number, premios: Premio[]) =>
+  guardarPremios: (id: number, premios: PremioTienda[]) =>
     pedir<Premio[]>(`/api/admin/eventos/${id}/premios`, { metodo: 'POST', cuerpo: { premios }, admin: true }),
   unirJugadores: (origenId: number, destinoId: number) =>
     pedir<JugadorAdmin>('/api/admin/jugadores/merge', { metodo: 'POST', cuerpo: { origenId, destinoId }, admin: true }),
@@ -190,8 +190,12 @@ export const api = {
     pedir<void>(`/api/eventos/${id}/inscripcion/lista`, { metodo: 'PUT', cuerpo: { texto }, admin: true }),
   misInscripciones: ({ signal }: Senal = {}) =>
     pedir<MiInscripcion[]>('/api/cuenta/inscripciones', { admin: true, signal }),
-  guardarPremiosMiTienda: (id: number, premios: Premio[]) =>
+  guardarPremiosMiTienda: (id: number, premios: PremioTienda[]) =>
     pedir<Premio[]>(`/api/tienda/eventos/${id}/premios`, { metodo: 'POST', cuerpo: { premios }, admin: true }),
+  sumarPremioJuez: (id: number, premio: PremioJuez) =>
+    pedir<Premio[]>(`/api/tienda/eventos/${id}/premios/juez`, { metodo: 'POST', cuerpo: premio, admin: true }),
+  quitarPremioJuez: (id: number, premioId: number) =>
+    pedir<Premio[]>(`/api/tienda/eventos/${id}/premios/juez/${premioId}`, { metodo: 'DELETE', admin: true }),
   noJugadaMiTienda: (semana: number) =>
     pedir<EventoAdmin>(`/api/tienda/semanas/${semana}/no-jugada`, { metodo: 'POST', admin: true }),
   estadisticasMiTienda: ({ signal }: Senal = {}) =>

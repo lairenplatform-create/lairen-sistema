@@ -3,6 +3,7 @@ package com.lairen.torneo.controller;
 import com.lairen.torneo.config.OpenApiConfig;
 import com.lairen.torneo.dto.EstadisticasTiendaResponse;
 import com.lairen.torneo.dto.EventoResponse;
+import com.lairen.torneo.dto.PremioJuezRequest;
 import com.lairen.torneo.dto.PremiosRequest;
 import com.lairen.torneo.dto.publico.PremioResponse;
 import com.lairen.torneo.dto.publico.TiendaResponse;
@@ -64,6 +65,23 @@ public class TiendaPanelController {
     public List<PremioResponse> premios(@PathVariable long id, @Valid @RequestBody PremiosRequest pedido,
                                         @AuthenticationPrincipal Jwt usuario) {
         return panel.guardarPremios(usuarioId(usuario), id, pedido.premios());
+    }
+
+    @Operation(summary = "El juez suma un premio propio (B12)",
+            description = "Aparte de los de la tienda: por rango de puestos, o aparte (sin desde) con el jugador que lo ganó. "
+                    + "Solo con el evento en curso.")
+    @PostMapping("/eventos/{id}/premios/juez")
+    public List<PremioResponse> premioJuez(@PathVariable long id, @Valid @RequestBody PremioJuezRequest pedido,
+                                           @AuthenticationPrincipal Jwt usuario) {
+        return panel.agregarPremioJuez(usuarioId(usuario), id, pedido);
+    }
+
+    @Operation(summary = "Sacar un premio del juez (B12)",
+            description = "El juez saca solo los suyos y con el evento en curso; el dueño y los organizadores, cualquiera.")
+    @DeleteMapping("/eventos/{id}/premios/juez/{premioId}")
+    public List<PremioResponse> quitarPremioJuez(@PathVariable long id, @PathVariable long premioId,
+                                                 @AuthenticationPrincipal Jwt usuario) {
+        return panel.quitarPremioJuez(usuarioId(usuario), id, premioId);
     }
 
     @Operation(summary = "Borrar un evento de la tienda",

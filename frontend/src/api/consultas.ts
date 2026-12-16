@@ -5,7 +5,7 @@ import { ApiError } from './cliente'
 import { api } from './endpoints'
 import { actualizarModos, guardarSesion } from './sesion'
 import type {
-  AgregarJugador, DatosEvento, DatosTiendaNueva, FiltrosEventos, FiltrosPartidos, NuevaCuenta, NuevaInvitacion, Premio, RolTienda,
+  AgregarJugador, DatosEvento, DatosTiendaNueva, FiltrosEventos, FiltrosPartidos, NuevaCuenta, NuevaInvitacion, PremioJuez, PremioTienda, RolTienda,
 } from './tipos'
 
 /** Cada cuánto se refresca lo que está en vivo. */
@@ -321,9 +321,19 @@ export function useBorrarEventoMiTienda() {
 export function useGuardarPremios(deTienda: boolean) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, premios }: { id: number; premios: Premio[] }) =>
+    mutationFn: ({ id, premios }: { id: number; premios: PremioTienda[] }) =>
       deTienda ? api.guardarPremiosMiTienda(id, premios) : api.guardarPremios(id, premios),
     onSuccess: (_, { id }) => qc.invalidateQueries({ queryKey: claves.evento(id) }),
+  })
+}
+
+/** B12: el juez suma o saca sus premios (premioId para sacar). */
+export function usePremioJuez(id: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (p: { sumar: PremioJuez } | { quitar: number }) =>
+      'sumar' in p ? api.sumarPremioJuez(id, p.sumar) : api.quitarPremioJuez(id, p.quitar),
+    onSuccess: () => qc.invalidateQueries({ queryKey: claves.evento(id) }),
   })
 }
 

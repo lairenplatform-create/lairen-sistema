@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { claves, useEvento, useGuardarPremios } from '../../api/consultas'
 import { api } from '../../api/endpoints'
-import type { Premio } from '../../api/tipos'
+import type { Premio, PremioTienda } from '../../api/tipos'
 import { Cargando, MensajeError } from '../../ui/Estados'
 import { Icono } from '../../ui/Icono'
 import { claseCampo } from './estilos'
@@ -65,7 +65,11 @@ export function EditorPremios({ evento, anteriorId, deTienda, cerrar, avisar }: 
   )
 }
 
-type Fila = Premio
+type Fila = PremioTienda
+
+/** Solo la lista de la tienda: los del juez se manejan aparte (B12). */
+const deLaTienda = (premios: Premio[]): Fila[] =>
+  premios.filter((p) => !p.delJuez && p.desde !== null).map((p) => ({ desde: p.desde!, hasta: p.hasta!, descripcion: p.descripcion }))
 
 const vacias = (): Fila[] =>
   Array.from({ length: PUESTOS_POR_DEFECTO }, (_, i) => ({ desde: i + 1, hasta: i + 1, descripcion: '' }))
@@ -83,7 +87,7 @@ function Formulario({ evento, iniciales, anteriorId, deTienda, cerrar, avisar }:
 }) {
   const qc = useQueryClient()
   const guardar = useGuardarPremios(deTienda)
-  const [filas, setFilas] = useState<Fila[]>(iniciales.length ? iniciales : vacias())
+  const [filas, setFilas] = useState<Fila[]>(deLaTienda(iniciales).length ? deLaTienda(iniciales) : vacias())
   const [copiando, setCopiando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
 
@@ -100,7 +104,7 @@ function Formulario({ evento, iniciales, anteriorId, deTienda, cerrar, avisar }:
     setAviso(null)
     try {
       const anterior = await qc.fetchQuery({ queryKey: claves.evento(anteriorId), queryFn: ({ signal }) => api.evento(anteriorId, { signal }) })
-      if (anterior.premios.length) setFilas(anterior.premios.map((p) => ({ ...p })))
+      if (deLaTienda(anterior.premios).length) setFilas(deLaTienda(anterior.premios))
       else setAviso('El evento anterior no tenía premios cargados.')
     } catch {
       setAviso('No se pudieron traer los premios del evento anterior.')

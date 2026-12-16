@@ -4,7 +4,7 @@ import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
 import type {
   Cuenta, EstadisticasTienda, EstadoEvento, Evento, EventoAdmin, JugadorUnido, LoginRespuesta, Modos, NuevaCuenta,
-  Premio, SesionRespuesta, UsuarioPanel,
+  Premio, PremioJuez, PremioTienda, SesionRespuesta, UsuarioPanel,
 } from '../api/tipos'
 import { detalleDeEvento, EVENTOS, NOMBRES, TABLA_GENERAL, TABLAS_TIENDA, TIENDAS } from './datos'
 import { buscarJugadores, caraACara, existeJugador, partidosDe, perfilDe } from './jugadores'
@@ -176,10 +176,10 @@ export const ESTADISTICAS_DE_EJEMPLO: EstadisticasTienda = {
 }
 
 /** Como el back: valida y devuelve los premios en el orden de la lista (sin guardarlos: el mock no tiene estado). */
-function guardarPremiosMock(f: Evento, pedidos: (Omit<Premio, 'hasta'> & { hasta?: number | null })[]) {
+function guardarPremiosMock(f: Evento, pedidos: { desde: number; hasta?: number | null; descripcion: string }[]) {
   if (f.estado === 'NO_JUGADA') return invalido('Un evento no jugado no tiene premios')
-  const premios = pedidos.map((p) => ({ desde: p.desde, hasta: p.hasta ?? p.desde, descripcion: p.descripcion.trim() }))
-  if (premios.some((p) => p.hasta < p.desde)) return invalido('El rango va del puesto más alto al más bajo')
+  const premios: Premio[] = pedidos.map((p, i) => ({ id: i + 1, desde: p.desde, hasta: p.hasta ?? p.desde, descripcion: p.descripcion.trim(), delJuez: false, jugador: null }))
+  if (premios.some((p) => p.hasta! < p.desde!)) return invalido('El rango va del puesto más alto al más bajo')
   const repetido = premios.find((p, i) => premios.findIndex((q) => q.desde === p.desde && q.hasta === p.hasta) !== i)
   if (repetido) return invalido(`El premio del ${repetido.desde}° al ${repetido.hasta}° está repetido`)
   return HttpResponse.json(premios)
@@ -222,7 +222,21 @@ function handlersTienda(esperar: () => Promise<void> | undefined) {
       const f = EVENTOS.find((x) => x.id === Number(params.id))
       if (!f) return noEncontrado(`No existe el evento ${params.id}`)
       if (f.tiendaId !== TIENDA_DEL_MOCK.id) return prohibido(`Ese evento es de ${f.tienda}, no de tu tienda`)
-      return guardarPremiosMock(f, ((await request.json()) as { premios: Premio[] }).premios)
+      return guardarPremiosMock(f, ((await request.json()) as { premios: PremioTienda[] }).premios)
+    }),
+    // B12: el mock no guarda los premios del juez; devuelve la lista con el que se sumó
+    http.post(url('/api/tienda/eventos/:id/premios/juez'), async ({ params, request }) => {
+      await esperar()
+      const f = EVENTOS.find((x) => x.id === Number(params.id))
+      if (!f) return noEncontrado(`No existe el evento ${params.id}`)
+      if (f.estado !== 'EN_CURSO') return invalido('Los premios del juez se suman o se sacan con el evento en curso')
+      const p = (await request.json()) as PremioJuez
+      return HttpResponse.json([{ id: 99, desde: p.desde, hasta: p.desde === null ? null : p.hasta ?? p.desde,
+        descripcion: p.descripcion.trim(), delJuez: true, jugador: null }])
+    }),
+    http.delete(url('/api/tienda/eventos/:id/premios/juez/:premio'), async () => {
+      await esperar()
+      return HttpResponse.json([])
     }),
     http.get(url('/api/tienda/estadisticas'), async ({ request }) => {
       await esperar()
@@ -274,7 +288,7 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       if (falta) return falta
       const f = EVENTOS.find((x) => x.id === Number(params.id))
       if (!f) return noEncontrado(`No existe el evento ${params.id}`)
-      return guardarPremiosMock(f, ((await request.json()) as { premios: Premio[] }).premios)
+      return guardarPremiosMock(f, ((await request.json()) as { premios: PremioTienda[] }).premios)
     }),
     http.post(url('/api/admin/semanas'), async ({ request }) => {
       await esperar()

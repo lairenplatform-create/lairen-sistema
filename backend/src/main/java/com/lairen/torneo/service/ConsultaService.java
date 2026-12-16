@@ -32,8 +32,10 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -126,13 +128,26 @@ public class ConsultaService {
         return resultados.listarPorEvento(evento.getId()).stream()
                 .map(r -> new FilaStanding(r.getPosicion(), unidos.ref(r.getJugador()), r.getPuntos(),
                         r.getDatoOponente(), balances.getOrDefault(r.getJugador().getId(), Balance.VACIO),
-                        subtipos.get(r.getJugador().getId()), terminada ? premioDe(r.getPosicion(), premiosDelEvento) : null))
+                        subtipos.get(r.getJugador().getId()),
+                        terminada ? premiosDe(r.getPosicion(), r.getJugador().getId(), premiosDelEvento) : List.of()))
                 .toList();
     }
 
-    /** B11: cada uno se lleva solo el primero de la lista que le toca (la tienda los ordena de mejor a peor). */
-    static String premioDe(int puesto, List<PremioEvento> premiosDelEvento) {
-        return premiosDelEvento.stream().filter(p -> p.incluye(puesto)).findFirst().map(PremioEvento::getDescripcion).orElse(null);
+    /**
+     * Lo que se lleva cada uno. B11: de la lista de la tienda, solo el primero que le toca (los ordena de
+     * mejor a peor). B12: los del juez son otra lista y se suman: el primero por puesto más los aparte que le dio.
+     */
+    static List<String> premiosDe(int puesto, long jugadorId, List<PremioEvento> premiosDelEvento) {
+        List<String> suyos = new ArrayList<>();
+        primeroQueLeToca(puesto, premiosDelEvento.stream().filter(p -> !p.delJuez())).ifPresent(suyos::add);
+        primeroQueLeToca(puesto, premiosDelEvento.stream().filter(PremioEvento::delJuez)).ifPresent(suyos::add);
+        premiosDelEvento.stream().filter(p -> p.getJugador() != null && p.getJugador().getId() == jugadorId)
+                .forEach(p -> suyos.add(p.getDescripcion()));
+        return suyos;
+    }
+
+    private static Optional<String> primeroQueLeToca(int puesto, Stream<PremioEvento> lista) {
+        return lista.filter(p -> p.incluye(puesto)).findFirst().map(PremioEvento::getDescripcion);
     }
 
     /** Los subtipos de cada mazo se hacen públicos cuando termina el evento (B8); la lista, nunca. */

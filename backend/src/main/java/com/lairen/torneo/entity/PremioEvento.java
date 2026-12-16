@@ -12,6 +12,9 @@ import lombok.NoArgsConstructor;
 /**
  * Un premio de un evento, del puesto {@code desde} al {@code hasta} (B11). Texto libre: cada tienda da lo
  * suyo. {@code orden} es el lugar en la lista, de mejor a peor.
+ *
+ * <p>B12: los del juez llevan {@code cargadoPor} y son otra lista, que se suma a la de la tienda. Uno "aparte"
+ * (un sorteo) no tiene rango y puede tener el {@code jugador} que lo ganó.
  */
 @Entity
 @Getter
@@ -22,10 +25,8 @@ public class PremioEvento extends EntidadBase {
     @JoinColumn(name = "evento_id")
     private Evento evento;
 
-    @Column(nullable = false)
     private Integer desde;
 
-    @Column(nullable = false)
     private Integer hasta;
 
     @Column(nullable = false)
@@ -34,7 +35,17 @@ public class PremioEvento extends EntidadBase {
     @Column(nullable = false, length = 120)
     private String descripcion;
 
-    public PremioEvento(Evento evento, int desde, int hasta, int orden, String descripcion) {
+    /** El juez que lo sumó; null = de la tienda. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cargado_por_id")
+    private Usuario cargadoPor;
+
+    /** En uno aparte, quién lo ganó. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "jugador_id")
+    private Jugador jugador;
+
+    public PremioEvento(Evento evento, Integer desde, Integer hasta, int orden, String descripcion) {
         this.evento = evento;
         this.desde = desde;
         this.hasta = hasta;
@@ -42,7 +53,18 @@ public class PremioEvento extends EntidadBase {
         this.descripcion = descripcion;
     }
 
+    /** Uno del juez (B12). */
+    public PremioEvento(Evento evento, Integer desde, Integer hasta, int orden, String descripcion, Usuario juez, Jugador jugador) {
+        this(evento, desde, hasta, orden, descripcion);
+        this.cargadoPor = juez;
+        this.jugador = jugador;
+    }
+
     public boolean incluye(int puesto) {
-        return desde <= puesto && puesto <= hasta;
+        return desde != null && desde <= puesto && puesto <= hasta;
+    }
+
+    public boolean delJuez() {
+        return cargadoPor != null;
     }
 }

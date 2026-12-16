@@ -1,5 +1,6 @@
 package com.lairen.torneo.controller;
 
+import static org.hamcrest.Matchers.contains;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -181,6 +182,42 @@ class InvitacionesTest extends PruebaDeIntegracion {
         pedir(dueno, delete("/api/tienda/equipo/" + idEnEquipo(pedir(dueno, get("/api/tienda/equipo")), "tomas")))
                 .andExpect(status().isNoContent());
         pedir(organizador, get("/api/tienda/eventos")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void elJuezSumaPremiosConElEventoEnCursoYSoloSacaLosSuyos() throws Exception {
+        crearSemana(1);
+        String juez = delEquipo("rafael", RolTienda.JUEZ);
+        String otroJuez = delEquipo("lucia", RolTienda.JUEZ);
+        String organizador = delEquipo("tomas", RolTienda.ORGANIZADOR);
+        long evento = id(pedir(organizador, post("/api/tienda/eventos")
+                .content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":8}".formatted(MANANA))).andExpect(status().isCreated()));
+        String base = "/api/tienda/eventos/" + evento;
+        pedir(juez, post(base + "/inscripciones").content("{\"nombre\":\"Ana Gómez\"}")).andExpect(status().isOk());
+        pedir(juez, post(base + "/inscripciones").content("{\"nombre\":\"Beto Paz\"}")).andExpect(status().isOk());
+        String sorteo = "{\"descripcion\":\"Sorteo: playmat\",\"jugadorId\":%d}";
+        long ana = jdbc.queryForObject("select id from jugador where nombre = 'Ana Gómez'", Long.class);
+
+        // antes de empezar, no
+        pedir(juez, post(base + "/premios/juez").content(sorteo.formatted(ana))).andExpect(status().isBadRequest());
+        pedir(juez, post(base + "/presentes")).andExpect(status().isOk());
+        pedir(juez, post(base + "/empezar")).andExpect(status().isOk());
+
+        pedir(juez, post(base + "/premios/juez").content(sorteo.formatted(ana))).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].delJuez").value(true)).andExpect(jsonPath("$[0].jugador").value("Ana Gómez"));
+        pedir(juez, post(base + "/premios/juez").content("{\"desde\":1,\"jugadorId\":%d,\"descripcion\":\"x\"}".formatted(ana)))
+                .andExpect(status().isBadRequest());
+        long premio = dato(pedir(juez, post(base + "/premios/juez").content("{\"desde\":1,\"hasta\":2,\"descripcion\":\"Promo\"}"))
+                .andExpect(status().isOk()), "$[1].id");
+
+        // la tienda cambia su lista y los del juez quedan
+        pedir(organizador, post(base + "/premios").content("{\"premios\":[{\"desde\":1,\"descripcion\":\"Caja\"}]}"))
+                .andExpect(jsonPath("$[*].descripcion", contains("Caja", "Sorteo: playmat", "Promo")));
+
+        // otro juez no saca lo que no sumó; el organizador sí
+        pedir(otroJuez, delete(base + "/premios/juez/" + premio)).andExpect(status().isForbidden());
+        pedir(organizador, delete(base + "/premios/juez/" + premio)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].descripcion", contains("Caja", "Sorteo: playmat")));
     }
 
     @Test

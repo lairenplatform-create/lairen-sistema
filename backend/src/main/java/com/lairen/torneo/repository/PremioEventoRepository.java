@@ -11,15 +11,17 @@ public class PremioEventoRepository extends RepositorioBase<PremioEvento> {
         super(PremioEvento.class);
     }
 
-    /** Premios de un evento, de mejor a peor (como los ordenó la tienda). */
+    /** Premios de un evento: los de la tienda y después los del juez, cada lista de mejor a peor. */
     public List<PremioEvento> listarPorEvento(Long eventoId) {
-        return em.createQuery("from PremioEvento p where p.evento.id = :eventoId order by p.orden", PremioEvento.class)
+        return em.createQuery("from PremioEvento p left join fetch p.jugador where p.evento.id = :eventoId"
+                        + " order by case when p.cargadoPor is null then 0 else 1 end, p.orden", PremioEvento.class)
                 .setParameter("eventoId", eventoId)
                 .getResultList();
     }
 
-    public int borrarPorEvento(Long eventoId) {
-        return em.createQuery("delete from PremioEvento p where p.evento.id = :eventoId")
+    /** Los de la tienda; los del juez quedan (B12). */
+    public int borrarDeLaTienda(Long eventoId) {
+        return em.createQuery("delete from PremioEvento p where p.evento.id = :eventoId and p.cargadoPor is null")
                 .setParameter("eventoId", eventoId)
                 .executeUpdate();
     }

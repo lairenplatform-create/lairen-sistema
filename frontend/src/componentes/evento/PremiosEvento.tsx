@@ -15,9 +15,11 @@ export function PremiosEvento({ premios }: { premios: Premio[] }) {
         <Icono nombre="redeem" className="text-secondary" /> Premios
       </h2>
       <ol className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        {premios.map((p, i) => (
-          <li key={i} className="flex items-center gap-3 bg-surface-container-lowest px-3 py-2">
-            <span className={`shrink-0 font-headline-sm text-headline-sm ${p.desde === p.hasta ? METAL[p.desde] ?? 'text-on-surface-variant' : 'text-on-surface-variant'}`}>{rangoPremio(p)}</span>
+        {premios.map((p) => (
+          <li key={p.id} className="flex items-center gap-3 bg-surface-container-lowest px-3 py-2">
+            <span className={`shrink-0 font-headline-sm text-headline-sm ${p.desde !== null && p.desde === p.hasta ? METAL[p.desde] ?? 'text-on-surface-variant' : 'text-on-surface-variant'}`}>
+              {p.desde === null ? 'Sorteo' : rangoPremio({ desde: p.desde, hasta: p.hasta! })}
+            </span>
             <span className="font-body-md text-body-md text-on-surface">{p.descripcion}</span>
           </li>
         ))}

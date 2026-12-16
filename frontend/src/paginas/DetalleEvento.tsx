@@ -47,8 +47,10 @@ export function DetalleEvento() {
       ) : (
         <>
           {detalle.data.evento.estado === 'PROXIMA' && detalle.data.evento.cupo !== null && <Inscripcion evento={detalle.data.evento} />}
-          {/* antes de que haya standing, los premios van en su tarjeta; después, al lado de cada puesto */}
-          {detalle.data.standing.length === 0 && <PremiosEvento premios={detalle.data.premios} />}
+          {/* antes de que haya standing, los premios van en su tarjeta; después, al lado de cada puesto
+              (menos los sorteos del juez que todavía no se dieron, B12) */}
+          <PremiosEvento premios={detalle.data.standing.length === 0 ? detalle.data.premios
+            : detalle.data.premios.filter((p) => p.desde === null && p.jugador === null)} />
           <VistaEvento detalle={detalle.data} />
         </>
       )}

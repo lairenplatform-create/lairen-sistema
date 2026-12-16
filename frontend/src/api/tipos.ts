@@ -110,8 +110,8 @@ export interface FilaStanding {
   record: Balance
   /** B8: los subtipos del mazo, públicos cuando el evento terminó. */
   subtipos: string | null
-  /** B11: lo que se llevó, cuando el evento terminó (el primero de la lista que le toca). */
-  premio: string | null
+  /** B11-B12: lo que se llevó, cuando el evento terminó: de la tienda y del juez. */
+  premios: string[]
 }
 
 export interface Partido {
@@ -146,10 +146,22 @@ export interface EventoDetalle {
 /** El premio de un puesto, en texto libre ("$20.000 en crédito", "3 sobres"...). */
 /** B11: un premio del puesto desde al hasta ("Top 8" = 1 a 8). La lista va de mejor a peor. */
 export interface Premio {
-  desde: number
-  hasta: number
+  id: number
+  /** null en uno aparte del juez (un sorteo). */
+  desde: number | null
+  hasta: number | null
   descripcion: string
+  /** B12: lo sumó el juez; es otra lista, que se suma a la de la tienda. */
+  delJuez: boolean
+  /** En uno aparte, quién lo ganó (null si todavía no se dio). */
+  jugador: string | null
 }
+
+/** Lo que manda la tienda al guardar su lista. */
+export type PremioTienda = { desde: number; hasta: number; descripcion: string }
+
+/** Lo que suma el juez (B12): por rango, o aparte (sin desde) con el jugador que lo ganó. */
+export type PremioJuez = { desde: number | null; hasta: number | null; jugadorId: number | null; descripcion: string }
 
 // ------------------------------------------------------------- jugadores
 

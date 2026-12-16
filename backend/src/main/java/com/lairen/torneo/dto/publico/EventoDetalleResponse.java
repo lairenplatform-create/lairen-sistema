@@ -17,7 +17,7 @@ public record EventoDetalleResponse(EventoPublicaResponse evento, Integer rondaA
      * @param record       récord en este evento
      */
     public record FilaStanding(int posicion, JugadorRef jugador, int puntos, BigDecimal datoOponente, Balance record,
-                               String subtipos, String premio) {
+                               String subtipos, List<String> premios) {
     }
 
     /** @param etiqueta cómo se muestra: "1", "2"... o "Top 8", "Final" */

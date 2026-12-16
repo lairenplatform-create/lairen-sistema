@@ -188,7 +188,7 @@ Jugador         id, nombre, unidoA (nullable, para el merge)
 ResultadoEvento  id, evento, jugador, posicion, puntos, datoOponente (OMW%), provisorio
 Partido         id, evento, ronda, etiquetaRonda, mesa, jugadorA, jugadorB (null = bye),
                 ganador (null = empate), gamesGanador, gamesPerdedor, enJuego, provisorio
-PremioEvento     id, evento, desde, hasta, orden, descripcion
+PremioEvento     id, evento, desde, hasta, orden, descripcion, cargadoPor (juez), jugador (sorteo)
 Usuario         id, username, passwordHash, nombre, email (null = sin modo jugador), admin, activo, versionToken
 MiembroTienda   id, usuario, tienda, rol (DUENO | ORGANIZADOR | JUEZ)
 Tienda          (además) presentacion, whatsapp, web, logoVersion, horarios [{dia, desde, hasta}]
@@ -248,6 +248,7 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 - **Reloj del top (B9):** en el top cut no hay tiempo límite; el reloj cuenta para arriba desde que el juez lo larga.
 - **Empate en el top (B10):** no se puede cargar; el juez toca "Empate: empezar de cero" y la mesa vuelve a 0-0 y 20 vidas (`DELETE .../partidos/{id}/resultado` sobre una mesa en juego).
 - **Premios (B11):** cada premio va de un puesto a otro (1°, "5° a 8°", "Top 8" = 1 a 8) y la lista va de mejor a peor. Cada jugador se lleva solo el primero que le toca, y se ve en el standing cuando el evento termina. En el top, los que pierden en la misma ronda se ordenan por el suizo.
+- **Premios del juez (B12):** con el evento en curso, el juez suma premios propios: por rango de puestos o aparte (un sorteo), con el jugador que lo ganó. Son otra lista y se suman a los de la tienda. El juez saca solo los suyos; el dueño y los organizadores, cualquiera y siempre.
 - **Drop en el top (B10):** si el juez marca el drop de alguien con la mesa del top en juego, la mesa queda ganada por el rival, que pasa. El jugador no puede irse con la mesa abierta.
 - **Resultados:** a 1 o al mejor de 3, según el evento (B7): el suizo y el top se eligen por separado y arrancan a 1. Los eventos jugados antes de B7 quedaron al mejor de 3. A 1 el resultado es 1-0 o empate 0-0 (en el top no hay empate). Cuando alguien gana el match (1 game a 1, 2 al mejor de 3) aparece "Reportar resultado" ya cargado; también se reporta a mano (empates, concesiones). Vale el primero que reporta; si el rival no está de acuerdo, habla con el juez. Si ninguno de los dos tiene cuenta, el resultado lo carga el juez. El juez carga, corrige o borra cualquier resultado desde el panel (en el top cut, solo la última ronda; con una ronda en borrador, no). Cada resultado recalcula el standing.
 - **Puntos y desempates del evento:** 3/1/0, el bye vale una victoria 2-0. Desempates: OMW% (mínimo 33 % por oponente), GW% y OGW%.
@@ -413,7 +414,9 @@ Lo mismo que el admin con los eventos, pero solo las de su tienda, y según su r
 | PUT | `/api/tienda/eventos/{id}/partidos/{partidoId}/resultado` | Carga o corrige el resultado de una mesa (`{gamesA, gamesB}`) |
 | DELETE | `/api/tienda/eventos/{id}/partidos/{partidoId}/resultado` | Borra el resultado: la mesa vuelve a estar en juego |
 | DELETE | `/api/tienda/eventos/{id}` | Borra una de sus eventos, si su semana no cerró |
-| POST | `/api/tienda/eventos/{id}/premios` | Premios por rango de puestos de uno de sus eventos (se pueden cambiar siempre) |
+| POST | `/api/tienda/eventos/{id}/premios` | Premios por rango de puestos de uno de sus eventos (se pueden cambiar siempre; no toca los del juez) |
+| POST | `/api/tienda/eventos/{id}/premios/juez` | El juez suma un premio (`{desde, hasta, jugadorId, descripcion}`; sin `desde` = aparte), con el evento en curso |
+| DELETE | `/api/tienda/eventos/{id}/premios/juez/{premioId}` | Saca un premio del juez: el juez solo los suyos y en curso; dueño y organizadores, cualquiera |
 | POST | `/api/tienda/semanas/{numero}/no-jugada` | Marca su evento de esa semana como no jugado |
 | GET | `/api/tienda/estadisticas` | Asistencia por evento, jugadores nuevos y habituales |
 | GET | `/api/tienda/pagina` | Mi página: la de la tienda en la que trabaja (solo el dueño) |

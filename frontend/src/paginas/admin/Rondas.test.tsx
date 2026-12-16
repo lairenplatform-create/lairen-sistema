@@ -75,7 +75,7 @@ describe('Rondas de un evento en curso', () => {
     expect(mesas).not.toHaveTextContent('Dani')
     expect(within(mesas).getAllByRole('listitem')).toHaveLength(2)
 
-    const cantidad = screen.getByRole('spinbutton')
+    const cantidad = screen.getByRole('spinbutton', { name: 'Cantidad' })
     await userEvent.clear(cantidad)
     await userEvent.type(cantidad, '4')
     await userEvent.click(screen.getByRole('button', { name: 'Cambiar' }))
@@ -100,6 +100,17 @@ describe('Rondas de un evento en curso', () => {
     await userEvent.click(within(publicadas).getByRole('button', { name: 'Corregir el resultado de Ana vs Beto' }))
     await userEvent.click(within(publicadas).getByRole('button', { name: 'Borrar resultado' }))
     await waitFor(() => expect(within(publicadas).getByRole('button', { name: 'Cargar el resultado de Ana vs Beto' })).toBeInTheDocument())
+  })
+
+  it('B12: el juez suma un premio aparte (sorteo)', async () => {
+    comoJuez()
+    renderizarEn(RUTA)
+    const premios = await screen.findByRole('region', { name: 'Premios del juez' })
+    await userEvent.selectOptions(within(premios).getByRole('combobox', { name: 'Para quién' }), 'Aparte (sorteo)')
+    expect(within(premios).getByRole('combobox', { name: 'Ganador' })).toHaveValue('')
+    await userEvent.type(within(premios).getByRole('textbox', { name: 'Premio' }), 'Playmat')
+    await userEvent.click(within(premios).getByRole('button', { name: 'Sumar' }))
+    await waitFor(() => expect(within(premios).getByRole('textbox', { name: 'Premio' })).toHaveValue(''))
   })
 
   it('se llega desde la lista de eventos de la tienda', async () => {
