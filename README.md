@@ -188,7 +188,7 @@ Jugador         id, nombre, unidoA (nullable, para el merge)
 ResultadoEvento  id, evento, jugador, posicion, puntos, datoOponente (OMW%), provisorio
 Partido         id, evento, ronda, etiquetaRonda, mesa, jugadorA, jugadorB (null = bye),
                 ganador (null = empate), gamesGanador, gamesPerdedor, enJuego, provisorio
-PremioEvento     id, evento, posicion, descripcion
+PremioEvento     id, evento, desde, hasta, orden, descripcion
 Usuario         id, username, passwordHash, nombre, email (null = sin modo jugador), admin, activo, versionToken
 MiembroTienda   id, usuario, tienda, rol (DUENO | ORGANIZADOR | JUEZ)
 Tienda          (además) presentacion, whatsapp, web, logoVersion, horarios [{dia, desde, hasta}]
@@ -247,6 +247,7 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 - **Ver el mazo rival (B9):** opcional por evento con lista (`verMazo`, lo deciden organizador, jueces y admin). Al largar el reloj corren primero 5 minutos para ver el mazo del rival y sidear, y después solos los 35 de partida.
 - **Reloj del top (B9):** en el top cut no hay tiempo límite; el reloj cuenta para arriba desde que el juez lo larga.
 - **Empate en el top (B10):** no se puede cargar; el juez toca "Empate: empezar de cero" y la mesa vuelve a 0-0 y 20 vidas (`DELETE .../partidos/{id}/resultado` sobre una mesa en juego).
+- **Premios (B11):** cada premio va de un puesto a otro (1°, "5° a 8°", "Top 8" = 1 a 8) y la lista va de mejor a peor. Cada jugador se lleva solo el primero que le toca, y se ve en el standing cuando el evento termina. En el top, los que pierden en la misma ronda se ordenan por el suizo.
 - **Drop en el top (B10):** si el juez marca el drop de alguien con la mesa del top en juego, la mesa queda ganada por el rival, que pasa. El jugador no puede irse con la mesa abierta.
 - **Resultados:** a 1 o al mejor de 3, según el evento (B7): el suizo y el top se eligen por separado y arrancan a 1. Los eventos jugados antes de B7 quedaron al mejor de 3. A 1 el resultado es 1-0 o empate 0-0 (en el top no hay empate). Cuando alguien gana el match (1 game a 1, 2 al mejor de 3) aparece "Reportar resultado" ya cargado; también se reporta a mano (empates, concesiones). Vale el primero que reporta; si el rival no está de acuerdo, habla con el juez. Si ninguno de los dos tiene cuenta, el resultado lo carga el juez. El juez carga, corrige o borra cualquier resultado desde el panel (en el top cut, solo la última ronda; con una ronda en borrador, no). Cada resultado recalcula el standing.
 - **Puntos y desempates del evento:** 3/1/0, el bye vale una victoria 2-0. Desempates: OMW% (mínimo 33 % por oponente), GW% y OGW%.
@@ -299,7 +300,7 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 | GET | `/api/tablas/tiendas/{tiendaId}` | Tabla de una tienda |
 | GET | `/api/eventos?tienda=&semana=&estado=` | Listado de eventos, la más reciente primero (`estado=EN_CURSO` para los eventos en vivo) |
 | GET | `/api/eventos/{id}/inscriptos` | Quién va y la lista de espera en orden, el cupo y si la inscripción está abierta |
-| GET | `/api/eventos/{id}` | Standing con el récord de cada jugador, las rondas con sus mesas (en vivo si está en curso) y los premios por puesto |
+| GET | `/api/eventos/{id}` | Standing con el récord de cada jugador, las rondas con sus mesas (en vivo si está en curso), los premios y, al terminar, el premio de cada uno |
 | GET | `/api/eventos/{id}/vivo` | La ronda en juego: vidas y games de cada mesa y el reloj (para preguntar cada 3 segundos) |
 | GET | `/api/jugadores?buscar=` | Buscador por nombre, sin importar mayúsculas ni acentos (máximo 20) |
 | GET | `/api/jugadores/{id}` | Perfil: posición y total general, promedio de oponente, récord y % de victorias, puntos por tienda (brutos y en cada tabla) e historial con los eventos descartados |
@@ -321,7 +322,7 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 | POST | `/api/admin/semanas/{numero}/no-jugada` | Marca el evento de una tienda como no jugado (`{tiendaId}`) |
 | POST | `/api/admin/eventos` | Crea un especial en una tienda (`{tiendaId, tipo, nombre, inicio, cupo, topCut}`; `tipo` COPA, REGIONAL, CLASIFICATORIO, NACIONAL, WINTER_CUP o SUMMER_CUP). Lo llevan el admin y el equipo de la tienda |
 | DELETE | `/api/admin/eventos/{id}` | Borra un evento y sus resultados |
-| POST | `/api/admin/eventos/{id}/premios` | Premios por puesto, en texto libre (`{premios: [{posicion, descripcion}]}`); reemplaza los anteriores |
+| POST | `/api/admin/eventos/{id}/premios` | Premios por rango de puestos, de mejor a peor, en texto libre (`{premios: [{desde, hasta, descripcion}]}`, `hasta` vacío = solo `desde`); reemplaza los anteriores |
 | POST | `/api/admin/jugadores/merge` | Une dos jugadores (`{origenId, destinoId}`); siempre al principal final. 400 si los dos (con sus cuentas ya unidas) jugaron o están anotados en el mismo evento: no pueden ser la misma persona |
 | GET | `/api/admin/jugadores/unidos` | Cuentas unidas a otra, con su principal (para poder separarlas) |
 | POST | `/api/admin/jugadores/{id}/separar` | Deshace una unión |
@@ -412,7 +413,7 @@ Lo mismo que el admin con los eventos, pero solo las de su tienda, y según su r
 | PUT | `/api/tienda/eventos/{id}/partidos/{partidoId}/resultado` | Carga o corrige el resultado de una mesa (`{gamesA, gamesB}`) |
 | DELETE | `/api/tienda/eventos/{id}/partidos/{partidoId}/resultado` | Borra el resultado: la mesa vuelve a estar en juego |
 | DELETE | `/api/tienda/eventos/{id}` | Borra una de sus eventos, si su semana no cerró |
-| POST | `/api/tienda/eventos/{id}/premios` | Premios por puesto de una de sus eventos (se pueden cambiar siempre) |
+| POST | `/api/tienda/eventos/{id}/premios` | Premios por rango de puestos de uno de sus eventos (se pueden cambiar siempre) |
 | POST | `/api/tienda/semanas/{numero}/no-jugada` | Marca su evento de esa semana como no jugado |
 | GET | `/api/tienda/estadisticas` | Asistencia por evento, jugadores nuevos y habituales |
 | GET | `/api/tienda/pagina` | Mi página: la de la tienda en la que trabaja (solo el dueño) |
