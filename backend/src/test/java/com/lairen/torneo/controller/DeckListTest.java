@@ -1,0 +1,79 @@
+package com.lairen.torneo.controller;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.jayway.jsonpath.JsonPath;
+import com.lairen.torneo.entity.ReglaEnum;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.ResultActions;
+
+/** B8: la deck list se pega tal cual; la ven el juez y el rival, y los subtipos salen al terminar. */
+class DeckListTest extends PruebaDeIntegracion {
+
+    static final String LISTA = """
+            Subtipos: DEMONIO INSECTO
+            Reino: (total: 45)
+            CONSQUITO x4
+            Bóveda: (total: 15)
+            RELIQUIA DEL DOLOR x1
+            """;
+
+    ResultActions cargar(String jugador, long evento, String texto) throws Exception {
+        return pedir(jugador, put("/api/eventos/" + evento + "/inscripcion/lista")
+                .content("{\"texto\":%s}".formatted(texto == null ? "null" : "\"" + texto.replace("\n", "\\n") + "\"")));
+    }
+
+    @Test
+    void elJuezYElRivalVenLaListaYLosSubtiposSalenAlTerminar() throws Exception {
+        String dealers = crearTienda("dealers", carga.tienda(ReglaEnum.DEALERS));
+        Number id = JsonPath.read(pedir(dealers, post("/api/tienda/torneos").content(
+                        "{\"inicio\":\"%s\",\"cupo\":16,\"pideLista\":true}".formatted(MANANA)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.pideLista").value(true))
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        long evento = id.longValue();
+        String ana = jugador("jugana");
+        String beto = jugador("jugbeto");
+
+        cargar(ana, evento, LISTA).andExpect(status().isBadRequest()); // primero se anota
+        for (String j : new String[] {ana, beto}) {
+            pedir(j, post("/api/eventos/" + evento + "/inscripcion")).andExpect(status().isCreated());
+        }
+        cargar(ana, evento, LISTA).andExpect(status().isNoContent());
+        cargar(beto, evento, "Subtipos: DRAGON\nReino: (total: 45)").andExpect(status().isNoContent());
+        pedir(ana, get("/api/cuenta/inscripciones")).andExpect(jsonPath("$[0].deckList").value(LISTA.strip()));
+        // sin cuenta no se juega un evento con lista
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content("{\"nombre\":\"Dani\"}"))
+                .andExpect(status().isBadRequest());
+        // el juez la ve; el público no
+        pedir(dealers, get("/api/tienda/eventos/" + evento + "/inscripciones"))
+                .andExpect(jsonPath("$.anotados[?(@.nombre == 'jugana Pérez')].deckList").value(LISTA.strip()));
+        pedir(null, get("/api/eventos/" + evento + "/inscriptos"))
+                .andExpect(jsonPath("$..deckList").isEmpty());
+
+        // pasado el plazo no se cambia
+        jdbc.update("update evento set lista_hasta = now() - interval '1 minute' where id = ?", evento);
+        cargar(ana, evento, "otra").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Ya cerró la carga de listas: si hace falta cambiarla, hablá con el juez."));
+
+        String juez = "/api/tienda/eventos/" + evento;
+        pedir(dealers, post(juez + "/presentes")).andExpect(status().isOk());
+        pedir(dealers, post(juez + "/empezar")).andExpect(status().isOk());
+        pedir(dealers, post(juez + "/rondas/generar")).andExpect(status().isOk());
+        pedir(dealers, post(juez + "/rondas/publicar")).andExpect(status().isOk());
+        // con la ronda publicada, cada uno ve la lista del rival
+        pedir(ana, get("/api/cuenta/mesa")).andExpect(jsonPath("$.listaRival").value("Subtipos: DRAGON\nReino: (total: 45)"));
+        pedir(ana, post("/api/cuenta/mesa/reporte").content("{\"gamesMios\":1,\"gamesRival\":0}")).andExpect(status().isOk());
+        pedir(null, get("/api/eventos/" + evento)).andExpect(jsonPath("$.standing[0].subtipos").doesNotExist());
+
+        jdbc.update("update evento set estado = 'TERMINADA' where id = ?", evento);
+        pedir(null, get("/api/eventos/" + evento))
+                .andExpect(jsonPath("$.standing[0].jugador.nombre").value("jugana Pérez"))
+                .andExpect(jsonPath("$.standing[0].subtipos").value("DEMONIO INSECTO"))
+                .andExpect(jsonPath("$.standing[1].subtipos").value("DRAGON"));
+    }
+}

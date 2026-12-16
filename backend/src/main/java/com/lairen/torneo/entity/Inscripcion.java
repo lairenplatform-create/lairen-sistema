@@ -49,6 +49,12 @@ public class Inscripcion extends EntidadBase {
     @Column(name = "drop_en_ronda")
     private Integer dropEnRonda;
 
+    /** B8: la deck list tal cual la pegó, y sus subtipos (públicos al terminar el evento). */
+    @Column(name = "deck_list")
+    private String deckList;
+
+    private String subtipos;
+
     @Column(name = "creada_en", nullable = false, updatable = false)
     private Instant creadaEn = Instant.now();
 

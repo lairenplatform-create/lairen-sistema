@@ -20,4 +20,10 @@ public interface DatosDelEvento {
 
     /** Texto libre, por ejemplo "Constructed"; null = sin formato. */
     String formato();
+
+    /** B8: pide deck list; null = no. */
+    Boolean pideLista();
+
+    /** Hasta cuándo se carga la lista, hora de Argentina; null = hasta que empieza. */
+    LocalDateTime listaHasta();
 }

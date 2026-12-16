@@ -78,6 +78,9 @@ export interface Evento {
   mejorDeTop: MejorDe
   /** Texto libre, por ejemplo "Constructed"; null = sin formato. */
   formato: string | null
+  /** B8: pide deck list; se carga hasta listaHasta (null = hasta que empieza). */
+  pideLista: boolean
+  listaHasta: Instante | null
   dia: Dia | null
   inicio: Instante | null
   estado: EstadoEvento
@@ -103,6 +106,8 @@ export interface FilaStanding {
   puntos: number
   datoOponente: number | null
   record: Balance
+  /** B8: los subtipos del mazo, públicos cuando el evento terminó. */
+  subtipos: string | null
 }
 
 export interface Partido {
@@ -435,6 +440,9 @@ export interface EventoAdmin {
   mejorDeTop: MejorDe
   /** Texto libre, por ejemplo "Constructed"; null = sin formato. */
   formato: string | null
+  /** B8: pide deck list; se carga hasta listaHasta (null = hasta que empieza). */
+  pideLista: boolean
+  listaHasta: Instante | null
   dia: Dia | null
   inicio: Instante | null
   estado: EstadoEvento
@@ -530,6 +538,9 @@ export interface DatosEvento {
   mejorDeSuizo: MejorDe
   mejorDeTop: MejorDe
   formato: string
+  pideLista: boolean
+  /** Hora de Argentina, "2026-12-19T23:59"; null = hasta que empieza. */
+  listaHasta: string | null
 }
 
 /** Un especial que arma el admin en una tienda (B6). Sin nombre: "Regional de la tienda". */
@@ -549,6 +560,8 @@ export interface InscripcionTienda {
   /** Lugar en la lista de espera (1 = el próximo); null si tiene lugar. */
   lugarEspera: number | null
   anotadoEn: Instante
+  /** B8: la que cargó; el juez la ve siempre. */
+  deckList: string | null
 }
 
 export interface InscripcionesTienda {
@@ -576,6 +589,8 @@ export interface MiInscripcion {
   evento: Evento
   /** Mi lugar en la espera; null si tengo lugar. */
   lugarEspera: number | null
+  /** La deck list que cargué (B8). */
+  deckList: string | null
 }
 
 // ------------------------------------------------------------ rondas (S6)
@@ -642,6 +657,8 @@ export interface MiMesa {
   drop: boolean
   /** Games que gana el match: 1 si se juega a 1, 2 al mejor de 3. */
   paraGanar: number
+  /** B8: la deck list del rival, si el evento la pide. */
+  listaRival: string | null
 }
 
 export interface MesaVivo {

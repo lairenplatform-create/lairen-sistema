@@ -4,6 +4,7 @@
 
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { VerLista } from '../../componentes/evento/VerLista'
 import { nombreEvento } from '../../torneo/evento'
 import {
   useAgregarALista, useBuscarJugadores, useEditarEventoMiTienda, useEmpezarEvento, useListaEvento, useMarcarPresente,
@@ -121,8 +122,9 @@ function EditarEvento({ id, datos, avisar }: { id: number; datos: InscripcionesT
   const [inicio, setInicio] = useState(datos.evento.inicio ? entradaArgentina(datos.evento.inicio) : '')
   const [cupo, setCupo] = useState(String(datos.evento.cupo ?? ''))
   const [topCut, setTopCut] = useState<number | null>(datos.evento.topCut)
-  const { mejorDeSuizo, mejorDeTop, formato } = datos.evento
-  const [juego, setJuego] = useState({ mejorDeSuizo, mejorDeTop, formato: formato ?? '' })
+  const { mejorDeSuizo, mejorDeTop, formato, pideLista, listaHasta } = datos.evento
+  const [juego, setJuego] = useState({ mejorDeSuizo, mejorDeTop, formato: formato ?? '', pideLista,
+    listaHasta: listaHasta ? entradaArgentina(listaHasta) : null })
   const enviar = (e: FormEvent) => {
     e.preventDefault()
     editar.mutate({ inicio, cupo: Number(cupo), topCut, ...juego }, {
@@ -203,7 +205,7 @@ function Anotados({ id, datos, avisarError }: { id: number; datos: Inscripciones
       ) : (
         <ul aria-label="Anotados" className="flex flex-col divide-y divide-surface-container">
           {datos.anotados.map((i) => (
-            <Fila key={i.id} id={id} inscripcion={i} abierta={datos.abierta} avisarError={avisarError}>
+            <Fila key={i.id} id={id} inscripcion={i} abierta={datos.abierta} pideLista={datos.evento.pideLista} avisarError={avisarError}>
               <label className="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant">
                 <input type="checkbox" checked={i.presente} disabled={!datos.abierta || presente.isPending}
                   aria-label={`${i.nombre} presente`}
@@ -233,8 +235,8 @@ function Espera({ id, datos, avisarError }: { id: number; datos: InscripcionesTi
   )
 }
 
-function Fila({ id, inscripcion, abierta, avisarError, children }: {
-  id: number; inscripcion: InscripcionTienda; abierta: boolean; avisarError: (e: unknown) => void; children: ReactNode
+function Fila({ id, inscripcion, abierta, pideLista = false, avisarError, children }: {
+  id: number; inscripcion: InscripcionTienda; abierta: boolean; pideLista?: boolean; avisarError: (e: unknown) => void; children: ReactNode
 }) {
   const sacar = useSacarDeLista(id)
   return (
@@ -246,6 +248,9 @@ function Fila({ id, inscripcion, abierta, avisarError, children }: {
         <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">
           {inscripcion.conCuenta ? 'Se anotó' : 'Lo anotó la tienda'}
         </span>
+        {pideLista && !inscripcion.deckList && (
+          <span className="font-label-sm text-label-sm uppercase tracking-widest text-error">Sin lista</span>
+        )}
       </span>
       <span className="flex items-center gap-space-sm">
         {children}
@@ -257,6 +262,7 @@ function Fila({ id, inscripcion, abierta, avisarError, children }: {
           </button>
         )}
       </span>
+      {pideLista && inscripcion.deckList && <VerLista titulo={`Lista de ${inscripcion.nombre}`} lista={inscripcion.deckList} />}
     </li>
   )
 }

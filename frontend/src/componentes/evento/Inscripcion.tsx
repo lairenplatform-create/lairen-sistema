@@ -6,6 +6,7 @@ import { useAnotarme, useInscriptos, useMisInscripciones } from '../../api/consu
 import type { Evento, JugadorRef } from '../../api/tipos'
 import { useSesion } from '../../api/useSesion'
 import { ErrorFormulario } from '../../paginas/cuenta/piezas'
+import { MiDeckList } from './MiDeckList'
 import { Cargando, MensajeError } from '../../ui/Estados'
 import { Icono } from '../../ui/Icono'
 
@@ -60,6 +61,7 @@ export function Inscripcion({ evento }: { evento: Evento }) {
         )}
       </div>
       <ErrorFormulario error={anotar.error ?? bajar.error} />
+      {evento.pideLista && mia && <MiDeckList evento={evento} deckList={mia.deckList} />}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-space-md">
         <Lista titulo="Van" vacio="Todavía no se anotó nadie." jugadores={anotados} />
         {espera.length > 0 && <Lista titulo="Lista de espera" vacio="" jugadores={espera} numerada />}

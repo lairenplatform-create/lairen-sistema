@@ -59,7 +59,7 @@ function evento(id: number, tiendaId: number, semana: number, dia: string, estad
   const tienda = TIENDAS.find((t) => t.id === tiendaId)!
   return {
     id, tiendaId,
-    tienda: tienda.nombre, semana, tipo: 'FECHA_LIGA', nombre: null, mejorDeSuizo: 3, mejorDeTop: 3, formato: null, dia, inicio: `${dia}T22:00:00Z`, estado,
+    tienda: tienda.nombre, semana, tipo: 'FECHA_LIGA', nombre: null, mejorDeSuizo: 3, mejorDeTop: 3, formato: null, pideLista: false, listaHasta: null, dia, inicio: `${dia}T22:00:00Z`, estado,
     provisoria: estado !== 'TERMINADA' && estado !== 'NO_JUGADA',
     cupo: estado === 'NO_JUGADA' ? null : 16,
     topCut: estado === 'NO_JUGADA' ? null : 8,
@@ -151,7 +151,7 @@ function generarDetalle(f: Evento, cantidad: number, rondas: number, enCurso: bo
 
   const standing: FilaStanding[] = [...ids]
     .sort((a, b) => puntos.get(b)! - puntos.get(a)! || omw.get(b)! - omw.get(a)!)
-    .map((id, i) => ({ posicion: i + 1, jugador: ref(id), puntos: puntos.get(id)!, datoOponente: omw.get(id)!, record: record.get(id)! }))
+    .map((id, i) => ({ posicion: i + 1, jugador: ref(id), puntos: puntos.get(id)!, datoOponente: omw.get(id)!, record: record.get(id)!, subtipos: null }))
 
   return { evento: f, rondaActual: rondas, standing, rondas: listaRondas, premios: premiosDe(f) }
 }

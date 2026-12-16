@@ -158,6 +158,12 @@ public class InscripcionService {
         evento.setMejorDeSuizo(mejorDe(pedido.mejorDeSuizo()));
         evento.setMejorDeTop(mejorDe(pedido.mejorDeTop()));
         evento.setFormato(pedido.formato() == null || pedido.formato().isBlank() ? null : pedido.formato().strip());
+        evento.setPideLista(Boolean.TRUE.equals(pedido.pideLista()));
+        Instant hasta = evento.isPideLista() && pedido.listaHasta() != null ? pedido.listaHasta().atZone(ZONA).toInstant() : null;
+        if (hasta != null && hasta.isAfter(cuando)) {
+            throw new DatoInvalidoException("Las listas se cargan antes de que empiece el evento.");
+        }
+        evento.setListaHasta(hasta);
     }
 
     /** A 1 salvo que el evento diga otra cosa (regla de Lairen); solo 1 o 3. */
@@ -222,6 +228,10 @@ public class InscripcionService {
         if (inscripciones.buscar(eventoId, jugador.getId()).isPresent()) {
             throw new DatoInvalidoException(jugador.getNombre() + " ya está en la lista.");
         }
+        if (evento.isPideLista() && usuarios.buscarPorJugador(jugador.getId()).isEmpty()) {
+            throw new DatoInvalidoException("Este evento pide deck list: " + jugador.getNombre()
+                    + " tiene que crearse una cuenta, anotarse y cargarla.");
+        }
         inscripciones.guardar(new Inscripcion(evento, jugador, null, usuarios.referencia(usuarioId), lleno(evento)));
         return lista(usuarioId, eventoId);
     }
@@ -263,7 +273,7 @@ public class InscripcionService {
             throw new DatoInvalidoException("Ya estás anotado en este evento.");
         }
         Inscripcion nueva = inscripciones.guardar(new Inscripcion(evento, jugador, usuario, null, lleno(evento)));
-        return new MiInscripcionResponse(EventoPublicaResponse.de(evento), lugarEnEspera(nueva));
+        return new MiInscripcionResponse(EventoPublicaResponse.de(evento), lugarEnEspera(nueva), null);
     }
 
     /** El jugador se baja; si tenía lugar, sube el primero de la espera. */
@@ -279,7 +289,7 @@ public class InscripcionService {
     public List<MiInscripcionResponse> misInscripciones(Long usuarioId) {
         Usuario usuario = cuenta(usuarioId);
         return inscripciones.listarVigentesDeJugador(usuario.getJugador().principal().getId()).stream()
-                .map(i -> new MiInscripcionResponse(EventoPublicaResponse.de(i.getEvento()), lugarEnEspera(i)))
+                .map(i -> new MiInscripcionResponse(EventoPublicaResponse.de(i.getEvento()), lugarEnEspera(i), i.getDeckList()))
                 .toList();
     }
 

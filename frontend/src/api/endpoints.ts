@@ -186,6 +186,8 @@ export const api = {
   // inscripción del jugador
   anotarme: (id: number) => pedir<MiInscripcion>(`/api/eventos/${id}/inscripcion`, { metodo: 'POST', admin: true }),
   bajarme: (id: number) => pedir<void>(`/api/eventos/${id}/inscripcion`, { metodo: 'DELETE', admin: true }),
+  cargarLista: (id: number, texto: string) =>
+    pedir<void>(`/api/eventos/${id}/inscripcion/lista`, { metodo: 'PUT', cuerpo: { texto }, admin: true }),
   misInscripciones: ({ signal }: Senal = {}) =>
     pedir<MiInscripcion[]>('/api/cuenta/inscripciones', { admin: true, signal }),
   guardarPremiosMiTienda: (id: number, premios: Premio[]) =>

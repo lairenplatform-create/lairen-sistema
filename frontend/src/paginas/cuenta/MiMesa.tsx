@@ -6,6 +6,7 @@
 
 import { useState } from 'react'
 import { Link, Navigate } from 'react-router'
+import { VerLista } from '../../componentes/evento/VerLista'
 import { useDejarTorneo, useGames, useMiMesa, useReportar, useTurno, useVidas } from '../../api/consultas'
 import type { LadoMesa, MiMesa as Mesa } from '../../api/tipos'
 import { useSesion } from '../../api/useSesion'
@@ -51,6 +52,7 @@ function Tablero({ mesa }: { mesa: Mesa }) {
   return (
     <PantallaCuenta titulo={titulo} bajada={<Link to={`/eventos/${mesa.eventoId}`} className="text-secondary hover:underline">{mesa.tienda}</Link>}>
       <RelojRonda reloj={mesa.reloj} />
+      {mesa.rival && mesa.listaRival && <VerLista titulo={`Lista de ${mesa.rival.nombre}`} lista={mesa.listaRival} />}
       {!mesa.rival ? (
         <AvisoOk>Esta ronda tenés bye: la ganás {mesa.paraGanar}-0. Esperá la ronda que sigue.</AvisoOk>
       ) : mesa.enJuego ? (

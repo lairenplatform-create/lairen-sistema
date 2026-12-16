@@ -1,10 +1,11 @@
 // Cómo se juega un evento (B7): el suizo y el top a 1 o al mejor de 3, y el formato en texto libre.
+// B8: si pide deck list y hasta cuándo se carga.
 
 import type { DatosEvento, MejorDe } from '../../api/tipos'
 import { claseCampo } from './estilos'
 import { Campo } from './piezas'
 
-export type ComoSeJuega = Pick<DatosEvento, 'mejorDeSuizo' | 'mejorDeTop' | 'formato'>
+export type ComoSeJuega = Pick<DatosEvento, 'mejorDeSuizo' | 'mejorDeTop' | 'formato' | 'pideLista' | 'listaHasta'>
 
 export function CamposDelJuego({ valor, cambiar, conTop }: { valor: ComoSeJuega; cambiar: (v: ComoSeJuega) => void; conTop: boolean }) {
   const partidas = (etiqueta: string, campo: 'mejorDeSuizo' | 'mejorDeTop') => (
@@ -22,6 +23,18 @@ export function CamposDelJuego({ valor, cambiar, conTop }: { valor: ComoSeJuega;
       <Campo etiqueta="Formato" ayuda="Opcional, por ejemplo Constructed">
         <input type="text" maxLength={40} value={valor.formato} onChange={(e) => cambiar({ ...valor, formato: e.target.value })} className={claseCampo()} />
       </Campo>
+      <Campo etiqueta="Deck list" ayuda="Los jugadores la pegan; la ven el juez y el rival">
+        <label className="flex items-center gap-2 font-body-md text-body-md text-on-surface py-2">
+          <input type="checkbox" checked={valor.pideLista} onChange={(e) => cambiar({ ...valor, pideLista: e.target.checked })} />
+          Pide deck list
+        </label>
+      </Campo>
+      {valor.pideLista && (
+        <Campo etiqueta="Lista hasta" ayuda="Vacío: hasta que empieza">
+          <input type="datetime-local" value={valor.listaHasta ?? ''} onChange={(e) => cambiar({ ...valor, listaHasta: e.target.value || null })}
+            className={claseCampo()} />
+        </Campo>
+      )}
     </>
   )
 }

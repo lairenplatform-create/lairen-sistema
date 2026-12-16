@@ -88,6 +88,18 @@ public class Evento extends EntidadBase {
     /** Texto libre, solo se muestra; null = sin formato. */
     private String formato;
 
+    /** B8: pide deck list; se carga hasta listaHasta (null = hasta que empieza). */
+    @Column(name = "pide_lista", nullable = false)
+    private boolean pideLista;
+
+    @Column(name = "lista_hasta")
+    private Instant listaHasta;
+
+    /** Se puede cargar o cambiar la deck list: antes de empezar y antes del plazo. */
+    public boolean listaAbierta(Instant ahora) {
+        return inscripcionAbierta() && (listaHasta == null || ahora.isBefore(listaHasta));
+    }
+
     /** Se puede anotar, bajar y marcar presentes hasta que la tienda la empieza. */
     public boolean inscripcionAbierta() {
         return estado == EstadoEvento.PROXIMA;

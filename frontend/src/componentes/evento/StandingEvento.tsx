@@ -1,5 +1,5 @@
 // Standing de un evento.
-// Sin mazo ni tienda del jugador (el back no los tiene). La columna "Mesa / rival" es de la ronda actual.
+// Sin tienda del jugador (el back no la tiene); los subtipos del mazo salen al terminar un evento con deck list. La columna "Mesa / rival" es de la ronda actual.
 
 import { Link } from 'react-router'
 import type { FilaStanding, Premio } from '../../api/tipos'
@@ -82,6 +82,7 @@ export function StandingEvento({ standing, cruces, enCurso, titulo, premios = []
                   <Link to={`/jugadores/${f.jugador.id}`} className="font-title-md text-title-md text-on-surface group-hover:text-primary transition-colors">
                     {f.jugador.nombre}
                   </Link>
+                  {f.subtipos && <span className="block font-body-sm text-body-sm text-outline">{f.subtipos}</span>}
                   {premio.has(f.posicion) && <PremioDe texto={premio.get(f.posicion)!} />}
                 </td>
                 <td className="py-3 px-4 text-right datos">
@@ -111,6 +112,7 @@ export function StandingEvento({ standing, cruces, enCurso, titulo, premios = []
                 <Posicion n={f.posicion} />
                 <div className="flex flex-col min-w-0">
                   <span className="font-title-md text-title-md text-on-surface truncate">{f.jugador.nombre}</span>
+                  {f.subtipos && <span className="font-body-sm text-body-sm text-outline truncate">{f.subtipos}</span>}
                   <span className="font-body-sm text-body-sm text-outline truncate">
                     {textoRecord(f.record)}{f.record.byes > 0 ? ` +${f.record.byes} bye` : ''}
                     {cruce && (cruce.rival ? ` · Mesa ${cruce.mesa} vs ${cruce.rival.nombre}` : ' · Bye')}

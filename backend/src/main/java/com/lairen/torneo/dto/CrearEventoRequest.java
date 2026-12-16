@@ -20,5 +20,6 @@ public record CrearEventoRequest(@NotNull @Min(1) Integer semana,
                                 @Max(value = 512, message = "como mucho 512 lugares") Integer cupo,
                                 @TopCut Integer topCut,
                                 @Min(1) @Max(3) Integer mejorDeSuizo, @Min(1) @Max(3) Integer mejorDeTop,
-                                @Size(max = 40, message = "como mucho 40 letras") String formato) implements DatosDelEvento {
+                                @Size(max = 40, message = "como mucho 40 letras") String formato,
+                                Boolean pideLista, LocalDateTime listaHasta) implements DatosDelEvento {
 }

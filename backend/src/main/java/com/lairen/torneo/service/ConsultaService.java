@@ -14,6 +14,7 @@ import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.Partido;
 import com.lairen.torneo.repository.EventoRepository;
+import com.lairen.torneo.repository.InscripcionRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.PartidoRepository;
 import com.lairen.torneo.repository.PremioEventoRepository;
@@ -52,6 +53,7 @@ public class ConsultaService {
     private final ResultadoEventoRepository resultados;
     private final PartidoRepository partidos;
     private final PremioEventoRepository premios;
+    private final InscripcionRepository inscripciones;
 
     // ------------------------------------------------------------------ tablas
 
@@ -111,16 +113,29 @@ public class ConsultaService {
         Integer rondaActual = rondas.isEmpty() ? null : rondas.getLast().ronda();
         List<PremioResponse> premiosDelEvento = premios.listarPorEvento(eventoId).stream().map(PremioResponse::de).toList();
         return new EventoDetalleResponse(EventoPublicaResponse.de(evento), rondaActual,
-                standing(eventoId, delEvento, unidos), rondas, premiosDelEvento);
+                standing(evento, delEvento, unidos), rondas, premiosDelEvento);
     }
 
     /** El standing guardado del evento, con el balance de cada uno en ella. */
-    private List<FilaStanding> standing(long eventoId, List<Partido> delEvento, Unidos unidos) {
+    private List<FilaStanding> standing(Evento evento, List<Partido> delEvento, Unidos unidos) {
         Map<Long, Balance> balances = balancesPorCuenta(delEvento);
-        return resultados.listarPorEvento(eventoId).stream()
+        Map<Long, String> subtipos = subtiposPublicos(evento);
+        return resultados.listarPorEvento(evento.getId()).stream()
                 .map(r -> new FilaStanding(r.getPosicion(), unidos.ref(r.getJugador()), r.getPuntos(),
-                        r.getDatoOponente(), balances.getOrDefault(r.getJugador().getId(), Balance.VACIO)))
+                        r.getDatoOponente(), balances.getOrDefault(r.getJugador().getId(), Balance.VACIO),
+                        subtipos.get(r.getJugador().getId())))
                 .toList();
+    }
+
+    /** Los subtipos de cada mazo se hacen públicos cuando termina el evento (B8); la lista, nunca. */
+    private Map<Long, String> subtiposPublicos(Evento evento) {
+        if (!evento.isPideLista() || evento.getEstado() != EstadoEvento.TERMINADA) {
+            return Map.of();
+        }
+        Map<Long, String> porJugador = new HashMap<>();
+        inscripciones.listarDeEvento(evento.getId()).stream().filter(i -> i.getSubtipos() != null)
+                .forEach(i -> porJugador.put(i.getJugador().getId(), i.getSubtipos()));
+        return porJugador;
     }
 
     /** Victorias, empates y derrotas de cada cuenta en esos partidos. */

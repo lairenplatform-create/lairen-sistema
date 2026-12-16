@@ -469,6 +469,7 @@ export function useAnotarme(id: number) {
   return {
     anotar: useMutation({ mutationFn: () => api.anotarme(id), onSuccess: refrescar }),
     bajar: useMutation({ mutationFn: () => api.bajarme(id), onSuccess: refrescar }),
+    lista: useMutation({ mutationFn: (texto: string) => api.cargarLista(id, texto), onSuccess: refrescar }),
   }
 }
 

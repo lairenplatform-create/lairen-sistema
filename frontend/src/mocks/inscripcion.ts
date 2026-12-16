@@ -17,7 +17,7 @@ let estado: Estado
 export function reiniciarInscripciones() {
   estado = {
     cupo: 2, abierta: true, siguiente: 3,
-    lista: [{ id: 1, jugadorId: 501, nombre: 'Ana Gómez', conCuenta: true, presente: false, lugarEspera: null, anotadoEn: '2026-12-01T10:00:00Z' }],
+    lista: [{ id: 1, jugadorId: 501, nombre: 'Ana Gómez', conCuenta: true, presente: false, lugarEspera: null, anotadoEn: '2026-12-01T10:00:00Z', deckList: null }],
   }
 }
 reiniciarInscripciones()
@@ -46,7 +46,7 @@ function lista(): InscripcionesTienda {
     evento: {
       id: EVENTO_PROXIMA.id, tiendaId: EVENTO_PROXIMA.tiendaId, tienda: EVENTO_PROXIMA.tienda, semana: EVENTO_PROXIMA.semana,
       tipo: EVENTO_PROXIMA.tipo, nombre: EVENTO_PROXIMA.nombre, mejorDeSuizo: EVENTO_PROXIMA.mejorDeSuizo, mejorDeTop: EVENTO_PROXIMA.mejorDeTop,
-      formato: EVENTO_PROXIMA.formato,
+      formato: EVENTO_PROXIMA.formato, pideLista: EVENTO_PROXIMA.pideLista, listaHasta: EVENTO_PROXIMA.listaHasta,
       dia: EVENTO_PROXIMA.dia, inicio: EVENTO_PROXIMA.inicio, estado: estado.abierta ? 'PROXIMA' : 'EN_CURSO',
       definitiva: false, cargadaPor: 'antigua', cupo: estado.cupo, topCut: 8,
       rondasSuizas: estado.abierta ? null : 3, corte: null,
@@ -63,14 +63,14 @@ function agregar(jugadorId: number, nombre: string, conCuenta: boolean) {
   if (estado.lista.some((i) => i.jugadorId === jugadorId)) {
     return invalido(conCuenta ? 'Ya estás anotado en este evento.' : `${nombre} ya está en la lista.`)
   }
-  estado.lista.push({ id: estado.siguiente++, jugadorId, nombre, conCuenta, presente: false, lugarEspera: null, anotadoEn: new Date().toISOString() })
+  estado.lista.push({ id: estado.siguiente++, jugadorId, nombre, conCuenta, presente: false, lugarEspera: null, anotadoEn: new Date().toISOString(), deckList: null })
   return null
 }
 
 function mia(): MiInscripcion | null {
   ordenar()
   const i = estado.lista.find((x) => x.jugadorId === YO.jugadorId)
-  return i ? { evento: EVENTO_PROXIMA, lugarEspera: i.lugarEspera } : null
+  return i ? { evento: EVENTO_PROXIMA, lugarEspera: i.lugarEspera, deckList: i.deckList } : null
 }
 
 export function handlersInscripcion(espera = 0) {
@@ -88,6 +88,15 @@ export function handlersInscripcion(espera = 0) {
       await esperar()
       if (!conToken(request)) return sinToken()
       return agregar(YO.jugadorId, YO.nombre, true) ?? HttpResponse.json(mia(), { status: 201 })
+    }),
+    http.put(url('/api/eventos/:id/inscripcion/lista'), async ({ request }) => {
+      await esperar()
+      if (!conToken(request)) return sinToken()
+      const { texto } = (await request.json()) as { texto: string }
+      const i = estado.lista.find((x) => x.jugadorId === YO.jugadorId)
+      if (!i) return invalido('Anotate al evento antes de cargar tu lista.')
+      i.deckList = texto.trim() || null
+      return new HttpResponse(null, { status: 204 })
     }),
     http.delete(url('/api/eventos/:id/inscripcion'), async ({ request }) => {
       await esperar()

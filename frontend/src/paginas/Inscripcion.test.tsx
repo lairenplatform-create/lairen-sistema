@@ -128,3 +128,23 @@ describe('Mi cuenta', () => {
     expect(mias).toHaveTextContent(EVENTO_PROXIMA.tienda)
   })
 })
+
+describe('Deck list (B8)', () => {
+  it('el jugador anotado pega su lista y queda guardada', async () => {
+    EVENTO_PROXIMA.pideLista = true
+    try {
+      comoJugador()
+      renderizarEn(RUTA)
+      const seccion = await screen.findByRole('region', { name: 'Inscripción' })
+      expect(within(seccion).queryByRole('form', { name: 'Mi deck list' })).not.toBeInTheDocument()
+      await userEvent.click(await within(seccion).findByRole('button', { name: 'Anotarme' }))
+      const form = await within(seccion).findByRole('form', { name: 'Mi deck list' })
+      await userEvent.type(within(form).getByLabelText('Mi deck list'), 'Subtipos: DEMONIO INSECTO{enter}CONSQUITO x4')
+      await userEvent.click(within(form).getByRole('button', { name: 'Guardar lista' }))
+      expect(await within(form).findByRole('status')).toHaveTextContent('Lista guardada.')
+      expect(within(form).getByText(/La ven el juez y tu rival/)).toBeInTheDocument()
+    } finally {
+      EVENTO_PROXIMA.pideLista = false
+    }
+  })
+})
