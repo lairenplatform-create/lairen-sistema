@@ -228,7 +228,7 @@ class SeguridadTest {
 
     @Test
     void escribirFueraDeAdminSeRechaza() throws Exception {
-        mvc.perform(post("/api/fechas").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mvc.perform(post("/api/eventos").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isUnauthorized());
     }
 }

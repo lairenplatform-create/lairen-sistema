@@ -21,36 +21,36 @@ public class PartidoRepository extends RepositorioBase<Partido> {
         return java.util.Optional.ofNullable(p);
     }
 
-    /** El último partido del jugador en una fecha en curso (su mesa actual o la última que jugó). */
+    /** El último partido del jugador en un evento en curso (su mesa actual o la última que jugó). */
     public java.util.Optional<Partido> ultimoEnCurso(Long jugadorId) {
         return primero(em.createQuery("""
                         from Partido p
-                        join fetch p.fecha f join fetch f.tienda
+                        join fetch p.evento f join fetch f.tienda
                         join fetch p.jugadorA left join fetch p.jugadorB left join fetch p.ganador
                         left join fetch p.reportadoPor
-                        where f.estado = com.lairen.torneo.entity.EstadoFecha.EN_CURSO
+                        where f.estado = com.lairen.torneo.entity.EstadoEvento.EN_CURSO
                           and (p.jugadorA.id = :jugador or p.jugadorB.id = :jugador)
                         order by f.id desc, p.ronda desc""", Partido.class)
                 .setParameter("jugador", jugadorId)
                 .setMaxResults(1));
     }
 
-    /** Partidos de una fecha por ronda, con los jugadores ya cargados. */
-    public List<Partido> listarPorFecha(Long fechaId) {
+    /** Partidos de un evento por ronda, con los jugadores ya cargados. */
+    public List<Partido> listarPorEvento(Long eventoId) {
         return em.createQuery("""
                         from Partido p
                         join fetch p.jugadorA
                         left join fetch p.jugadorB
                         left join fetch p.ganador
-                        where p.fecha.id = :fechaId
+                        where p.evento.id = :eventoId
                         order by p.ronda, p.id""", Partido.class)
-                .setParameter("fechaId", fechaId)
+                .setParameter("eventoId", eventoId)
                 .getResultList();
     }
 
     /**
      * Todos los partidos en los que jugó alguna de estas cuentas (un jugador y las unidas a él),
-     * con fecha, tienda, semana y jugadores ya cargados. Lo más reciente primero.
+     * con evento, tienda, semana y jugadores ya cargados. Lo más reciente primero.
      */
     public List<Partido> listarDeJugadores(Collection<Long> jugadorIds) {
         if (jugadorIds.isEmpty()) {
@@ -58,7 +58,7 @@ public class PartidoRepository extends RepositorioBase<Partido> {
         }
         return em.createQuery("""
                         from Partido p
-                        join fetch p.fecha f
+                        join fetch p.evento f
                         join fetch f.tienda
                         join fetch f.semana s
                         join fetch p.jugadorA a
@@ -70,20 +70,20 @@ public class PartidoRepository extends RepositorioBase<Partido> {
                 .getResultList();
     }
 
-    /** Partidos de varias fechas de una vez (para el cara a cara de las tablas). */
-    public List<Partido> listarPorFechas(Collection<Long> fechaIds) {
-        if (fechaIds.isEmpty()) {
+    /** Partidos de varias eventos de una vez (para el cara a cara de las tablas). */
+    public List<Partido> listarPorEventos(Collection<Long> eventoIds) {
+        if (eventoIds.isEmpty()) {
             return List.of();
         }
-        return em.createQuery("from Partido p where p.fecha.id in :fechaIds", Partido.class)
-                .setParameter("fechaIds", fechaIds)
+        return em.createQuery("from Partido p where p.evento.id in :eventoIds", Partido.class)
+                .setParameter("eventoIds", eventoIds)
                 .getResultList();
     }
 
-    /** Cada sincronización reemplaza los partidos de la fecha, sin acumular (RF-04). */
-    public int borrarPorFecha(Long fechaId) {
-        return em.createQuery("delete from Partido p where p.fecha.id = :fechaId")
-                .setParameter("fechaId", fechaId)
+    /** Cada sincronización reemplaza los partidos del evento, sin acumular (RF-04). */
+    public int borrarPorEvento(Long eventoId) {
+        return em.createQuery("delete from Partido p where p.evento.id = :eventoId")
+                .setParameter("eventoId", eventoId)
                 .executeUpdate();
     }
 }

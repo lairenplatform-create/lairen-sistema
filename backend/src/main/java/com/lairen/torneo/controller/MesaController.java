@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** S7: la mesa del jugador en la fecha en curso (vidas, games, reportar, drop) y las vidas en vivo. */
+/** S7: la mesa del jugador en el evento en curso (vidas, games, reportar, drop) y las vidas en vivo. */
 @Tag(name = "Mi mesa")
 @RestController
 @RequiredArgsConstructor
@@ -29,7 +29,7 @@ public class MesaController {
 
     private final MesaService mesas;
 
-    @Operation(summary = "Mi mesa", description = "La mesa actual del jugador (o la última que jugó) en la fecha en curso. 204 si no juega ninguna.")
+    @Operation(summary = "Mi mesa", description = "La mesa actual del jugador (o la última que jugó) en el evento en curso. 204 si no juega ninguna.")
     @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
     @GetMapping("/api/cuenta/mesa")
     public ResponseEntity<MesaResponse> miMesa(@AuthenticationPrincipal Jwt usuario) {
@@ -73,9 +73,9 @@ public class MesaController {
         return mesas.drop(TokenService.usuarioId(usuario));
     }
 
-    @Tag(name = "Fechas")
+    @Tag(name = "Eventos")
     @Operation(summary = "Vidas en vivo", description = "La ronda en juego: vidas y games de cada mesa y el reloj. Pensado para preguntar cada 3 segundos.")
-    @GetMapping("/api/fechas/{id}/vivo")
+    @GetMapping("/api/eventos/{id}/vivo")
     public VivoResponse vivo(@PathVariable long id) {
         return mesas.vivo(id);
     }

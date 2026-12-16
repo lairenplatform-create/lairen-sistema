@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { FECHAS } from '../../mocks/datos'
+import { EVENTOS } from '../../mocks/datos'
 import { ESTADISTICAS_DE_EJEMPLO, TIENDA_DEL_MOCK } from '../../mocks/handlers'
 import { renderizarEn } from '../../test/renderizar'
 import { entrarComo } from '../../test/sesiones'
@@ -14,50 +14,50 @@ describe('Panel de una tienda', () => {
   it('entra a su propio panel, con sus secciones y sin las del admin', async () => {
     comoTienda()
     const { router } = renderizarEn('/admin')
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/fechas'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/eventos'))
     const nav = screen.getAllByRole('navigation', { name: 'Tienda' })[0]
     expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(
-      expect.arrayContaining([expect.stringContaining('Fechas'), expect.stringContaining('Semanas'), expect.stringContaining('Estadísticas')]))
+      expect.arrayContaining([expect.stringContaining('Eventos'), expect.stringContaining('Semanas'), expect.stringContaining('Estadísticas')]))
     expect(within(nav).queryByRole('link', { name: /Equipos|Jugadores/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(`Fechas de ${TIENDA_DEL_MOCK.nombre}`)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(`Eventos de ${TIENDA_DEL_MOCK.nombre}`)
   })
 
   it('si intenta abrir una sección del admin, vuelve a su panel', async () => {
     comoTienda()
     const { router } = renderizarEn('/admin/usuarios')
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/fechas'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/eventos'))
   })
 
-  it('lista solo sus fechas, sin filtro por tienda', async () => {
+  it('lista solo sus eventos, sin filtro por tienda', async () => {
     comoTienda()
-    renderizarEn('/admin/tienda/fechas')
-    const lista = await screen.findByRole('region', { name: 'Fechas cargadas' })
+    renderizarEn('/admin/tienda/eventos')
+    const lista = await screen.findByRole('region', { name: 'Eventos cargados' })
     await waitFor(() => expect(within(lista).getAllByRole('listitem'))
-      .toHaveLength(FECHAS.filter((f) => f.tiendaId === TIENDA_DEL_MOCK.id).length))
+      .toHaveLength(EVENTOS.filter((f) => f.tiendaId === TIENDA_DEL_MOCK.id).length))
     expect(within(lista).queryByRole('group', { name: 'Filtrar por tienda' })).not.toBeInTheDocument()
   })
 
   it('con la semana cerrada no puede borrar: lo dice el back', async () => {
     comoTienda()
-    renderizarEn('/admin/tienda/fechas')
-    const lista = await screen.findByRole('region', { name: 'Fechas cargadas' })
-    const vieja = FECHAS.find((f) => f.tiendaId === TIENDA_DEL_MOCK.id && f.semana < 3)!
+    renderizarEn('/admin/tienda/eventos')
+    const lista = await screen.findByRole('region', { name: 'Eventos cargados' })
+    const vieja = EVENTOS.find((f) => f.tiendaId === TIENDA_DEL_MOCK.id && f.semana < 3)!
     await userEvent.click(await within(lista).findByRole('button', { name: `Borrar ${vieja.tienda} semana ${vieja.semana}` }))
     const dialogo = screen.getByRole('alertdialog')
-    expect(dialogo).toHaveTextContent('solo la puede borrar el admin')
-    await userEvent.click(within(dialogo).getByRole('button', { name: 'Borrar fecha' }))
+    expect(dialogo).toHaveTextContent('solo lo puede borrar el admin')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Borrar evento' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('ya cerró')
   })
 
-  it('carga los premios de una fecha suya', async () => {
+  it('carga los premios de un evento suyo', async () => {
     comoTienda()
-    renderizarEn('/admin/tienda/fechas')
-    const lista = await screen.findByRole('region', { name: 'Fechas cargadas' })
-    // la de la semana 4 (en curso), que tiene una fecha jugada anterior (la de la semana 3)
-    const f = FECHAS.find((x) => x.tiendaId === TIENDA_DEL_MOCK.id && x.estado === 'EN_CURSO')!
+    renderizarEn('/admin/tienda/eventos')
+    const lista = await screen.findByRole('region', { name: 'Eventos cargados' })
+    // la de la semana 4 (en curso), que tiene un evento jugado anterior (la de la semana 3)
+    const f = EVENTOS.find((x) => x.tiendaId === TIENDA_DEL_MOCK.id && x.estado === 'EN_CURSO')!
     await userEvent.click(await within(lista).findByRole('button', { name: `Premios de ${f.tienda} semana ${f.semana}` }))
 
-    const editor = screen.getByRole('dialog', { name: 'Premios de la fecha' })
+    const editor = screen.getByRole('dialog', { name: 'Premios del evento' })
     // Antigua todavía no cargó premios: arranca con los puestos 1 a 4 vacíos
     const puestos = await within(editor).findAllByRole('textbox')
     expect(puestos).toHaveLength(4)
@@ -66,8 +66,8 @@ describe('Panel de una tienda', () => {
     await userEvent.click(within(editor).getByRole('button', { name: 'Agregar puesto' }))
     expect(within(editor).getByLabelText('Premio del puesto 5')).toBeInTheDocument()
 
-    // la fecha anterior de Antigua tampoco tiene premios
-    await userEvent.click(within(editor).getByRole('button', { name: /Copiar de la fecha anterior/ }))
+    // el evento anterior de Antigua tampoco tiene premios
+    await userEvent.click(within(editor).getByRole('button', { name: /Copiar del evento anterior/ }))
     expect(await within(editor).findByText(/no tenía premios/)).toBeInTheDocument()
 
     await userEvent.click(within(editor).getByRole('button', { name: 'Guardar premios' }))
@@ -78,13 +78,13 @@ describe('Panel de una tienda', () => {
     comoTienda()
     renderizarEn('/admin/tienda/semanas')
     const semanas = await screen.findByRole('list', { name: 'Semanas' })
-    // en los datos de ejemplo Antigua no tiene fecha en la semana 1
+    // en los datos de ejemplo Antigua no tiene evento en la semana 1
     const pendiente = within(semanas).getAllByRole('listitem').find((li) => li.textContent?.startsWith('Semana 1'))!
     expect(pendiente).toHaveTextContent('Pendiente')
     await userEvent.click(within(pendiente).getByRole('button', { name: 'No se jugó' }))
     const dialogo = screen.getByRole('alertdialog', { name: '¿Marcar como no jugada?' })
-    expect(dialogo).toHaveTextContent('Antigua no hizo su fecha en la semana 1')
-    expect(dialogo).toHaveTextContent('Si la vas a recuperar otra semana, no la marques')
+    expect(dialogo).toHaveTextContent('Antigua no hizo su evento en la semana 1')
+    expect(dialogo).toHaveTextContent('Si lo vas a recuperar otra semana, no lo marques')
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Marcar no jugada' }))
     expect(await screen.findByText(/quedó como no jugada/)).toHaveTextContent('La semana 1 quedó como no jugada')
   })
@@ -94,7 +94,7 @@ describe('Panel de una tienda', () => {
     renderizarEn('/admin/tienda/estadisticas')
     const resumen = await screen.findByRole('region', { name: 'Resumen' })
     // el texto incluye el nombre del ícono (en jsdom no hay fuente de íconos)
-    expect(resumen).toHaveTextContent(new RegExp(`Fechas jugadas \\w+${ESTADISTICAS_DE_EJEMPLO.fechasJugadas}1 no jugada`))
+    expect(resumen).toHaveTextContent(new RegExp(`Eventos jugados \\w+${ESTADISTICAS_DE_EJEMPLO.eventosJugados}1 no jugado`))
     expect(resumen).toHaveTextContent(new RegExp(`Jugadores distintos \\w+${ESTADISTICAS_DE_EJEMPLO.jugadoresDistintos}`))
     expect(resumen).toHaveTextContent('6,3')
     const asistencia = screen.getByRole('list', { name: 'Asistencia' })
@@ -181,17 +181,17 @@ describe('Admin · Equipos', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Desactivado Martín López: ya no puede entrar')
   })
 
-  it('el admin edita los premios de cualquier tienda y puede copiar los de la fecha anterior', async () => {
+  it('el admin edita los premios de cualquier tienda y puede copiar los del evento anterior', async () => {
     comoAdmin()
-    renderizarEn('/admin/fechas')
-    const lista = await screen.findByRole('region', { name: 'Fechas cargadas' })
-    const proxima = FECHAS.find((x) => x.estado === 'PROXIMA')! // Card Citadel, ya con sus premios
+    renderizarEn('/admin/eventos')
+    const lista = await screen.findByRole('region', { name: 'Eventos cargados' })
+    const proxima = EVENTOS.find((x) => x.estado === 'PROXIMA')! // Card Citadel, ya con sus premios
     await userEvent.click(await within(lista).findByRole('button', { name: `Premios de ${proxima.tienda} semana ${proxima.semana}` }))
-    const editor = screen.getByRole('dialog', { name: 'Premios de la fecha' })
+    const editor = screen.getByRole('dialog', { name: 'Premios del evento' })
     expect(await within(editor).findByLabelText('Premio del puesto 1')).toHaveValue('6 sobres')
 
     await userEvent.clear(within(editor).getByLabelText('Premio del puesto 1'))
-    await userEvent.click(within(editor).getByRole('button', { name: /Copiar de la fecha anterior/ }))
+    await userEvent.click(within(editor).getByRole('button', { name: /Copiar del evento anterior/ }))
     await waitFor(() => expect(within(editor).getByLabelText('Premio del puesto 1')).toHaveValue('6 sobres'))
     await userEvent.click(within(editor).getByRole('button', { name: 'Quitar el puesto 4' }))
     await userEvent.click(within(editor).getByRole('button', { name: 'Guardar premios' }))
@@ -201,7 +201,7 @@ describe('Admin · Equipos', () => {
   it('un admin que abre el panel de tienda vuelve al suyo', async () => {
     comoAdmin()
     const { router } = renderizarEn('/admin/tienda/estadisticas')
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/fechas'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/eventos'))
   })
 })
 
@@ -211,9 +211,9 @@ describe('El juez en el panel de tienda', () => {
   it('entra al panel de su tienda', async () => {
     comoJuez()
     const { router } = renderizarEn('/admin')
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/fechas'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/eventos'))
     const nav = screen.getAllByRole('navigation', { name: 'Tienda' })[0]
-    expect(within(nav).getByRole('link', { name: /Fechas/ })).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: /Eventos/ })).toBeInTheDocument()
     expect(screen.getAllByText('Panel de juez').length).toBeGreaterThan(0)
   })
 })

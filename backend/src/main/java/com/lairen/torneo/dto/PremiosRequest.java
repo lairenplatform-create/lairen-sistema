@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 
 /**
- * Los premios de una fecha. Reemplaza los que había; una lista vacía los borra.
+ * Los premios de un evento. Reemplaza los que había; una lista vacía los borra.
  *
  * @param premios uno por puesto (sin repetir), hasta 32
  */

@@ -45,7 +45,7 @@ public class CuentaService {
     private final PasswordEncoder encoder;
     private final TokenService tokens;
     private final CorreosCuenta correos;
-    private final ApplicationEventPublisher eventos;
+    private final ApplicationEventPublisher publicador;
     private final LimitesProperties limites;
     private final LimitadorPorClave mailsPorIp;
     private final LimitadorPorClave mailsPorEmail;
@@ -53,14 +53,14 @@ public class CuentaService {
 
     public CuentaService(UsuarioRepository usuarios, CodigoCuentaRepository codigos, JugadorRepository jugadores,
                          PasswordEncoder encoder, TokenService tokens, CorreosCuenta correos,
-                         ApplicationEventPublisher eventos, LimitesProperties limites) {
+                         ApplicationEventPublisher publicador, LimitesProperties limites) {
         this.usuarios = usuarios;
         this.codigos = codigos;
         this.jugadores = jugadores;
         this.encoder = encoder;
         this.tokens = tokens;
         this.correos = correos;
-        this.eventos = eventos;
+        this.publicador = publicador;
         this.limites = limites;
         this.mailsPorIp = limites.mailsPorIp().limitador();
         this.mailsPorEmail = limites.mailsPorEmail().limitador();
@@ -230,7 +230,7 @@ public class CuentaService {
         azar.nextBytes(bytes);
         String codigo = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         codigos.guardar(new CodigoCuenta(usuario, tipo, hash(codigo), ahora));
-        eventos.publishEvent(new MailPendiente(tipo == TipoCodigo.CONFIRMAR_EMAIL
+        publicador.publishEvent(new MailPendiente(tipo == TipoCodigo.CONFIRMAR_EMAIL
                 ? correos.confirmacion(usuario, codigo)
                 : correos.nuevaClave(usuario, codigo)));
     }

@@ -5,14 +5,14 @@ import java.math.BigDecimal;
 import java.util.List;
 
 /**
- * Las rondas de una fecha, como las ve el juez o la tienda.
+ * Las rondas de un evento, como las ve el juez o la tienda.
  *
  * @param siguiente  qué toca: GENERAR (armar la ronda {@code etiquetaSiguiente}), BORRADOR (revisar y
  *                   publicar), ESPERANDO_RESULTADOS, TERMINAR o TERMINADA
  * @param aviso      algo para mostrarle al juez (corte más chico, empate en el corte...), o null
  * @param jugadores  los que juegan, en el orden del standing
  */
-public record RondasResponse(FechaResponse fecha, String siguiente, String etiquetaSiguiente, String aviso,
+public record RondasResponse(EventoResponse evento, String siguiente, String etiquetaSiguiente, String aviso,
                              int rondasSuizasJugadas, List<Ronda> rondas, Borrador borrador,
                              List<Jugador> jugadores, RelojResponse reloj) {
 
@@ -30,7 +30,7 @@ public record RondasResponse(FechaResponse fecha, String siguiente, String etiqu
     public record Ronda(int ronda, String etiqueta, List<Mesa> mesas) {
     }
 
-    /** @param repetidas cruces que ya se jugaron antes en la fecha ("Ana vs Beto") */
+    /** @param repetidas cruces que ya se jugaron antes en el evento ("Ana vs Beto") */
     public record Borrador(int ronda, String etiqueta, List<Mesa> mesas, List<String> repetidas) {
     }
 

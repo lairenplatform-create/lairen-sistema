@@ -17,7 +17,7 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
  *   tienda o juez (de qué tienda lo decide PanelTiendaService), y /api/cuenta/** el de jugador
  *   (header Authorization: Bearer ...);
  * - POST /api/auth/login es público; POST /api/auth/logout y GET /api/auth/sesion, con cualquier token válido;
- * - los GET públicos se listan uno por uno (tiendas, tablas, jugadores, fechas): un GET nuevo queda
+ * - los GET públicos se listan uno por uno (tiendas, tablas, jugadores, eventos): un GET nuevo queda
  *   cerrado hasta que se lo agregue acá;
  * - health y Swagger son públicos (Swagger solo existe si SWAGGER_HABILITADO=true);
  * - cualquier otra cosa se rechaza.
@@ -45,11 +45,11 @@ public class SecurityConfig {
                                 "/api/cuenta/reenviar-confirmacion", "/api/cuenta/olvide-clave",
                                 "/api/cuenta/nueva-clave").permitAll()
                         .requestMatchers("/api/cuenta", "/api/cuenta/**").hasRole(TokenService.ROL_JUGADOR)
-                        .requestMatchers("/api/fechas/*/inscripcion").hasRole(TokenService.ROL_JUGADOR)
+                        .requestMatchers("/api/eventos/*/inscripcion").hasRole(TokenService.ROL_JUGADOR)
                         .requestMatchers("/api/admin/**").hasRole(TokenService.ROL_ADMIN)
                         .requestMatchers("/api/tienda/**").hasAnyRole(TokenService.ROL_TIENDA, TokenService.ROL_JUEZ)
                         .requestMatchers(HttpMethod.GET, "/api/tiendas", "/api/tiendas/**", "/api/tablas/**", "/api/jugadores",
-                                "/api/jugadores/**", "/api/fechas", "/api/fechas/**").permitAll()
+                                "/api/jugadores/**", "/api/eventos", "/api/eventos/**").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/error").permitAll()

@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { FECHAS, NOMBRES } from '../../mocks/datos'
+import { EVENTOS, NOMBRES } from '../../mocks/datos'
 import { renderizarEn } from '../../test/renderizar'
 import { entrarComo } from '../../test/sesiones'
 
@@ -10,37 +10,37 @@ beforeEach(() => {
   entrarComo('ADMIN', { token: 'token-de-ejemplo', expiraEn: new Date(Date.now() + 3_600_000).toISOString() })
 })
 
-describe('Admin · Fechas', () => {
-  it('lista las fechas cargadas, sin alta por link ni sincronización', async () => {
-    renderizarEn('/admin/fechas')
-    const lista = await screen.findByRole('region', { name: 'Fechas cargadas' })
-    await waitFor(() => expect(within(lista).getAllByRole('listitem')).toHaveLength(FECHAS.length))
-    expect(screen.queryByRole('region', { name: 'Cargar fecha' })).not.toBeInTheDocument()
+describe('Admin · Eventos', () => {
+  it('lista los eventos cargados, sin alta por link ni sincronización', async () => {
+    renderizarEn('/admin/eventos')
+    const lista = await screen.findByRole('region', { name: 'Eventos cargados' })
+    await waitFor(() => expect(within(lista).getAllByRole('listitem')).toHaveLength(EVENTOS.length))
+    expect(screen.queryByRole('region', { name: 'Cargar evento' })).not.toBeInTheDocument()
     expect(within(lista).queryByRole('button', { name: /Sincronizar/ })).not.toBeInTheDocument()
   })
 
   it('borrar pide confirmación y se puede cancelar', async () => {
-    renderizarEn('/admin/fechas')
-    const lista = await screen.findByRole('region', { name: 'Fechas cargadas' })
-    const f = FECHAS.find((x) => x.estado === 'TERMINADA')!
+    renderizarEn('/admin/eventos')
+    const lista = await screen.findByRole('region', { name: 'Eventos cargados' })
+    const f = EVENTOS.find((x) => x.estado === 'TERMINADA')!
     await userEvent.click(await within(lista).findByRole('button', { name: `Borrar ${f.tienda} semana ${f.semana}` }))
-    const dialogo = screen.getByRole('alertdialog', { name: '¿Borrar esta fecha?' })
+    const dialogo = screen.getByRole('alertdialog', { name: '¿Borrar este evento?' })
     expect(dialogo).toHaveTextContent(`${f.tienda}, semana ${f.semana}`)
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Cancelar' }))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
 
     await userEvent.click(within(lista).getByRole('button', { name: `Borrar ${f.tienda} semana ${f.semana}` }))
-    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar fecha' }))
-    expect(await screen.findByText(/Borrada la fecha de/)).toHaveTextContent(`${f.tienda}, semana ${f.semana}`)
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar evento' }))
+    expect(await screen.findByText(/Borrado el evento de/)).toHaveTextContent(`${f.tienda}, semana ${f.semana}`)
   })
 
   it('filtra la lista por tienda', async () => {
-    renderizarEn('/admin/fechas')
-    const lista = await screen.findByRole('region', { name: 'Fechas cargadas' })
+    renderizarEn('/admin/eventos')
+    const lista = await screen.findByRole('region', { name: 'Eventos cargados' })
     await userEvent.click(await within(within(lista).getByRole('group', { name: 'Filtrar por tienda' })).findByRole('button', { name: 'Antigua' }))
     await waitFor(() => {
       const items = within(lista).getAllByRole('listitem')
-      expect(items).toHaveLength(FECHAS.filter((f) => f.tiendaId === 2).length)
+      expect(items).toHaveLength(EVENTOS.filter((f) => f.tiendaId === 2).length)
       expect(items.every((li) => li.textContent?.includes('Antigua'))).toBe(true)
     })
   })
@@ -53,10 +53,10 @@ describe('Admin · Semanas', () => {
     const filas = within(await within(estado).findByRole('table')).getAllByRole('row').slice(1)
     expect(filas.map((f) => within(f).getByRole('rowheader').textContent)).toEqual(['Semana 4', 'Semana 3', 'Semana 2', 'Semana 1'])
 
-    // En la semana 1 Antigua no tiene fecha
+    // En la semana 1 Antigua no tiene evento
     await userEvent.click(within(filas[3]).getByRole('button', { name: 'No se jugó' }))
     const dialogo = screen.getByRole('alertdialog', { name: '¿Marcar como no jugada?' })
-    expect(dialogo).toHaveTextContent('Antigua no hizo su fecha en la semana 1')
+    expect(dialogo).toHaveTextContent('Antigua no hizo su evento en la semana 1')
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Marcar no jugada' }))
     expect(await screen.findByText(/quedó como no jugada/)).toHaveTextContent('Antigua quedó como no jugada en la semana 1')
   })
@@ -74,13 +74,13 @@ describe('Admin · Semanas', () => {
     expect(await screen.findByText(/creada/)).toHaveTextContent('Semana 7 creada')
   })
 
-  it('no deja borrar una semana con fechas', async () => {
+  it('no deja borrar una semana con eventos', async () => {
     renderizarEn('/admin/semanas')
     const borrar = await screen.findByRole('region', { name: 'Borrar semana vacía' })
     await userEvent.type(within(borrar).getByRole('spinbutton'), '3')
     await userEvent.click(within(borrar).getByRole('button', { name: /Borrar semana/ }))
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar semana' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('tiene fechas')
+    expect(await screen.findByRole('alert')).toHaveTextContent('tiene eventos')
   })
 })
 
@@ -100,10 +100,10 @@ describe('Admin · Jugadores', () => {
     await userEvent.click(boton)
     const dialogo = screen.getByRole('alertdialog', { name: '¿Unir estos jugadores?' })
     expect(dialogo).toHaveTextContent('Sofía Bravo pasa a contarse como Rodrigo Alarcón')
-    // antes de confirmar ve lo que jugó cada uno, y las fechas que jugaron los dos quedan marcadas
+    // antes de confirmar ve lo que jugó cada uno, y los eventos que jugaron los dos quedan marcados
     expect(await within(dialogo).findByRole('region', { name: 'Lo que jugó Sofía Bravo' })).toHaveTextContent(/Sem \d+ · /)
     expect(within(dialogo).getByRole('region', { name: 'Lo que jugó Rodrigo Alarcón' })).toHaveTextContent(/Sem \d+ · /)
-    expect(within(dialogo).getByRole('alert')).toHaveTextContent('Jugaron los dos la misma fecha')
+    expect(within(dialogo).getByRole('alert')).toHaveTextContent('Jugaron los dos el mismo evento')
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Unir' }))
     expect(await screen.findByText(/ahora se cuenta como/)).toHaveTextContent('Sofía Bravo ahora se cuenta como Rodrigo Alarcón')
   })

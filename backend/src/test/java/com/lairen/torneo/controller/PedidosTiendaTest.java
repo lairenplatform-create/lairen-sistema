@@ -91,10 +91,10 @@ class PedidosTiendaTest extends PruebaDeIntegracion {
                 .andExpect(jsonPath("$[0].enTorneo").value(true));
         pedir(lucia, get("/api/tienda/semanas")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("no juega el torneo Entretienda")));
-        pedir(lucia, post("/api/tienda/fechas").content("""
+        pedir(lucia, post("/api/tienda/eventos").content("""
                 {"semana":1,"inicio":"2026-12-20T19:00","cupo":16,"topCut":null}""")).andExpect(status().isBadRequest());
         pedir(lucia, post("/api/tienda/semanas/1/no-jugada")).andExpect(status().isBadRequest());
-        pedir(lucia, get("/api/tienda/fechas")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        pedir(lucia, get("/api/tienda/eventos")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test

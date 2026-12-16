@@ -76,11 +76,11 @@ describe('Equipo de la tienda', () => {
 })
 
 describe('Qué ve cada rol en el panel', () => {
-  it('el juez no crea fechas, no carga premios ni borra, y no tiene Semanas', async () => {
+  it('el juez no crea eventos, no carga premios ni borra, y no tiene Semanas', async () => {
     comoJuez()
-    const { router } = renderizarEn('/admin/tienda/fechas')
+    const { router } = renderizarEn('/admin/tienda/eventos')
     await screen.findByText('mar 24/11')
-    expect(screen.queryByRole('region', { name: 'Nueva fecha' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Nuevo evento' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Premios de/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Borrar/ })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Rondas de Antigua/ })).toBeInTheDocument() // el día, sí
@@ -89,13 +89,13 @@ describe('Qué ve cada rol en el panel', () => {
     expect(within(nav).getByRole('link', { name: /Equipo/ })).toBeInTheDocument()
 
     await router.navigate('/admin/tienda/semanas')
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/fechas'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/eventos'))
   })
 
-  it('el organizador maneja las fechas como el dueño, pero no arma el equipo', async () => {
+  it('el organizador maneja los eventos como el dueño, pero no arma el equipo', async () => {
     comoOrganizador()
-    renderizarEn('/admin/tienda/fechas')
-    expect(await screen.findByRole('region', { name: 'Nueva fecha' })).toBeInTheDocument()
+    renderizarEn('/admin/tienda/eventos')
+    expect(await screen.findByRole('region', { name: 'Nuevo evento' })).toBeInTheDocument()
     expect((await screen.findAllByRole('button', { name: /^Borrar/ })).length).toBeGreaterThan(0)
     const nav = screen.getAllByRole('navigation', { name: 'Tienda' })[0]
     expect(within(nav).getByRole('link', { name: /Semanas/ })).toBeInTheDocument()

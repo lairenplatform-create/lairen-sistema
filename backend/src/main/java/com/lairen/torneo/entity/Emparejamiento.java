@@ -18,8 +18,8 @@ import lombok.Setter;
 public class Emparejamiento extends EntidadBase {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "fecha_id")
-    private Fecha fecha;
+    @JoinColumn(name = "evento_id")
+    private Evento evento;
 
     @Column(nullable = false)
     private Integer ronda;
@@ -39,8 +39,8 @@ public class Emparejamiento extends EntidadBase {
     @JoinColumn(name = "jugador_b_id")
     private Jugador jugadorB;
 
-    public Emparejamiento(Fecha fecha, int ronda, String etiquetaRonda, Integer mesa, Jugador jugadorA, Jugador jugadorB) {
-        this.fecha = fecha;
+    public Emparejamiento(Evento evento, int ronda, String etiquetaRonda, Integer mesa, Jugador jugadorA, Jugador jugadorB) {
+        this.evento = evento;
         this.ronda = ronda;
         this.etiquetaRonda = etiquetaRonda;
         this.mesa = mesa;

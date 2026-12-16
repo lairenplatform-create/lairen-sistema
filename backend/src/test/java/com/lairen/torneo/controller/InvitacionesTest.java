@@ -180,31 +180,31 @@ class InvitacionesTest extends PruebaDeIntegracion {
 
         pedir(dueno, delete("/api/tienda/equipo/" + idEnEquipo(pedir(dueno, get("/api/tienda/equipo")), "tomas")))
                 .andExpect(status().isNoContent());
-        pedir(organizador, get("/api/tienda/fechas")).andExpect(status().isForbidden());
+        pedir(organizador, get("/api/tienda/eventos")).andExpect(status().isForbidden());
     }
 
     @Test
-    void elJuezLlevaElDiaPeroNoManejaLasFechasYElOrganizadorSi() throws Exception {
+    void elJuezLlevaElDiaPeroNoManejaLosEventosYElOrganizadorSi() throws Exception {
         crearSemana(1);
         crearSemana(2);
         String juez = delEquipo("rafael", RolTienda.JUEZ);
         String organizador = delEquipo("tomas", RolTienda.ORGANIZADOR);
         String nueva = "{\"semana\":%d,\"inicio\":\"%s\",\"cupo\":8}";
 
-        pedir(juez, post("/api/tienda/fechas").content(nueva.formatted(1, MANANA))).andExpect(status().isForbidden())
+        pedir(juez, post("/api/tienda/eventos").content(nueva.formatted(1, MANANA))).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.detail").value(containsString("su dueño y los organizadores")));
-        long fecha = id(pedir(organizador, post("/api/tienda/fechas").content(nueva.formatted(1, MANANA)))
+        long evento = id(pedir(organizador, post("/api/tienda/eventos").content(nueva.formatted(1, MANANA)))
                 .andExpect(status().isCreated()));
 
-        String base = "/api/tienda/fechas/" + fecha;
+        String base = "/api/tienda/eventos/" + evento;
         pedir(juez, patch(base).content("{\"inicio\":\"%s\",\"cupo\":10}".formatted(MANANA))).andExpect(status().isForbidden());
         pedir(juez, post(base + "/premios").content("{\"premios\":[]}")).andExpect(status().isForbidden());
         pedir(juez, delete(base)).andExpect(status().isForbidden());
         pedir(juez, post("/api/tienda/semanas/2/no-jugada")).andExpect(status().isForbidden());
         pedir(juez, get("/api/tienda/semanas")).andExpect(status().isForbidden());
 
-        // el día de la fecha, sí
-        pedir(juez, get("/api/tienda/fechas")).andExpect(status().isOk());
+        // el día del evento, sí
+        pedir(juez, get("/api/tienda/eventos")).andExpect(status().isOk());
         long ana = dato(pedir(juez, post(base + "/inscripciones").content("{\"nombre\":\"Ana Gómez\"}"))
                 .andExpect(status().isOk()), "$.anotados[0].id");
         pedir(juez, put(base + "/inscripciones/" + ana + "/presente").content("{\"presente\":true}")).andExpect(status().isOk());

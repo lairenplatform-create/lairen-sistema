@@ -7,9 +7,9 @@ import java.util.Set;
 public enum RolTienda {
     /** Hace todo y es el único que arma el equipo. */
     DUENO(Modo.TIENDA, EnumSet.allOf(Tarea.class), "dueño"),
-    /** Todo lo de las fechas, pero no toca el equipo. */
-    ORGANIZADOR(Modo.TIENDA, EnumSet.of(Tarea.EL_DIA, Tarea.FECHAS), "organizador"),
-    /** Lleva la fecha el día que se juega. No crea ni borra fechas ni cambia premios. */
+    /** Todo lo de los eventos, pero no toca el equipo. */
+    ORGANIZADOR(Modo.TIENDA, EnumSet.of(Tarea.EL_DIA, Tarea.EVENTOS), "organizador"),
+    /** Lleva el evento el día que se juega. No crea ni borra eventos ni cambia premios. */
     JUEZ(Modo.JUEZ, EnumSet.of(Tarea.EL_DIA), "juez");
 
     private final Modo modo;

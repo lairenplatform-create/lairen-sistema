@@ -1,6 +1,6 @@
 package com.lairen.torneo.repository;
 
-import com.lairen.torneo.entity.Fecha;
+import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Jugador;
 import java.util.Collection;
 import java.util.List;
@@ -22,17 +22,17 @@ public class JugadorRepository extends RepositorioBase<Jugador> {
     }
 
     /**
-     * Una fecha que jugaron (o en la que están anotados) jugadores de los dos grupos, con su tienda y su semana.
+     * Un evento que jugaron (o en la que están anotados) jugadores de los dos grupos, con su tienda y su semana.
      * Si hay una, no pueden ser la misma persona (B5).
      */
-    public Optional<Fecha> fechaEnComun(Collection<Long> unos, Collection<Long> otros) {
+    public Optional<Evento> eventoEnComun(Collection<Long> unos, Collection<Long> otros) {
         return em.createQuery("""
-                        select f from Fecha f join fetch f.tienda join fetch f.semana
-                        where (exists (select 1 from ResultadoFecha r where r.fecha = f and r.jugador.id in :unos)
-                               or exists (select 1 from Inscripcion i where i.fecha = f and i.jugador.id in :unos))
-                          and (exists (select 1 from ResultadoFecha r where r.fecha = f and r.jugador.id in :otros)
-                               or exists (select 1 from Inscripcion i where i.fecha = f and i.jugador.id in :otros))
-                        order by f.dia""", Fecha.class)
+                        select f from Evento f join fetch f.tienda join fetch f.semana
+                        where (exists (select 1 from ResultadoEvento r where r.evento = f and r.jugador.id in :unos)
+                               or exists (select 1 from Inscripcion i where i.evento = f and i.jugador.id in :unos))
+                          and (exists (select 1 from ResultadoEvento r where r.evento = f and r.jugador.id in :otros)
+                               or exists (select 1 from Inscripcion i where i.evento = f and i.jugador.id in :otros))
+                        order by f.dia""", Evento.class)
                 .setParameter("unos", unos)
                 .setParameter("otros", otros)
                 .setMaxResults(1)
@@ -48,8 +48,8 @@ public class JugadorRepository extends RepositorioBase<Jugador> {
 
     /**
      * Borra los jugadores que ya no aparecen en ningún resultado ni partido (por ejemplo, porque se
-     * borró la única fecha que jugaron). No toca a los que participan de un merge (unidos a otro, o
-     * con cuentas unidas a ellos) ni a los que son de una cuenta de jugador: así, si la fecha se vuelve
+     * borró la única evento que jugaron). No toca a los que participan de un merge (unidos a otro, o
+     * con cuentas unidas a ellos) ni a los que son de una cuenta de jugador: así, si el evento se vuelve
      * a cargar, la unión sigue en pie.
      *
      * @return cuántos se borraron
@@ -61,7 +61,7 @@ public class JugadorRepository extends RepositorioBase<Jugador> {
                           and not exists (select 1 from Jugador u where u.unidoA = j)
                           and not exists (select 1 from Usuario c where c.jugador = j)
                           and not exists (select 1 from Inscripcion i where i.jugador = j)
-                          and not exists (select 1 from ResultadoFecha r where r.jugador = j)
+                          and not exists (select 1 from ResultadoEvento r where r.jugador = j)
                           and not exists (select 1 from Partido p
                                           where p.jugadorA = j or p.jugadorB = j or p.ganador = j)""")
                 .executeUpdate();

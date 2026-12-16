@@ -3,14 +3,14 @@ package com.lairen.torneo.service;
 import com.lairen.torneo.dto.MesaResponse;
 import com.lairen.torneo.dto.RelojResponse;
 import com.lairen.torneo.dto.publico.VivoResponse;
-import com.lairen.torneo.entity.EstadoFecha;
-import com.lairen.torneo.entity.Fecha;
+import com.lairen.torneo.entity.EstadoEvento;
+import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Inscripcion;
 import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.Partido;
 import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.repository.EmparejamientoRepository;
-import com.lairen.torneo.repository.FechaRepository;
+import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.InscripcionRepository;
 import com.lairen.torneo.repository.PartidoRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
@@ -23,7 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * S7: "Mi mesa" del jugador en la fecha en curso. Los dos jugadores mueven el mismo contador de vidas
+ * S7: "Mi mesa" del jugador en el evento en curso. Los dos jugadores mueven el mismo contador de vidas
  * (arrancan en 20); cuando alguien llega a 0, el game es para el rival y las vidas vuelven a 20. El
  * resultado vale con el primero que lo reporta; si hay un error, lo corrige el juez. Después de tener
  * su resultado, el jugador puede dejar el torneo (drop).
@@ -37,13 +37,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class MesaService {
 
     private final PartidoRepository partidos;
-    private final FechaRepository fechas;
+    private final EventoRepository eventos;
     private final InscripcionRepository inscripciones;
     private final EmparejamientoRepository borradores;
     private final UsuarioRepository usuarios;
     private final RondaService rondas;
 
-    /** Mi mesa actual (o la última que jugué en la fecha en curso); vacío si no estoy jugando ninguna. */
+    /** Mi mesa actual (o la última que jugué en el evento en curso); vacío si no estoy jugando ninguna. */
     @Transactional(readOnly = true)
     public Optional<MesaResponse> miMesa(Long usuarioId) {
         Jugador yo = jugadorDe(usuarioId);
@@ -100,8 +100,8 @@ public class MesaService {
         Resultados.registrar(p, soyA ? gamesMios : gamesRival, soyA ? gamesRival : gamesMios, p.esCorte(),
                 usuarios.referencia(usuarioId));
         partidos.flush();
-        rondas.recalcular(p.getFecha().getId());
-        log.info("Fecha {} mesa {}: {} reportó {}-{}", p.getFecha().getId(), p.getMesa(), m.yo.getNombre(), gamesMios, gamesRival);
+        rondas.recalcular(p.getEvento().getId());
+        log.info("Evento {} mesa {}: {} reportó {}-{}", p.getEvento().getId(), p.getMesa(), m.yo.getNombre(), gamesMios, gamesRival);
         return respuesta(p, m.yo);
     }
 
@@ -109,22 +109,22 @@ public class MesaService {
     public MesaResponse drop(Long usuarioId) {
         Jugador yo = jugadorDe(usuarioId);
         Partido p = partidos.ultimoEnCurso(yo.getId())
-                .orElseThrow(() -> new DatoInvalidoException("No estás jugando ninguna fecha."));
-        Fecha fecha = fechas.bloquear(p.getFecha().getId()).orElseThrow();
+                .orElseThrow(() -> new DatoInvalidoException("No estás jugando ningún evento."));
+        Evento evento = eventos.bloquear(p.getEvento().getId()).orElseThrow();
         if (p.isEnJuego()) {
             throw new DatoInvalidoException("Primero reportá el resultado de tu mesa; después podés dejar el torneo.");
         }
-        if (!borradores.listarDeFecha(fecha.getId()).isEmpty()) {
+        if (!borradores.listarDeEvento(evento.getId()).isEmpty()) {
             throw new DatoInvalidoException("El juez ya está armando la ronda siguiente: avisale a él que te vas.");
         }
-        Inscripcion inscripcion = inscripciones.buscar(fecha.getId(), yo.getId())
-                .orElseThrow(() -> new DatoInvalidoException("No estás anotado en esta fecha."));
+        Inscripcion inscripcion = inscripciones.buscar(evento.getId(), yo.getId())
+                .orElseThrow(() -> new DatoInvalidoException("No estás anotado en este evento."));
         if (inscripcion.getDropEnRonda() != null) {
             throw new DatoInvalidoException("Ya dejaste el torneo.");
         }
-        int publicadas = (int) partidos.listarPorFecha(fecha.getId()).stream().map(Partido::getRonda).distinct().count();
+        int publicadas = (int) partidos.listarPorEvento(evento.getId()).stream().map(Partido::getRonda).distinct().count();
         inscripcion.setDropEnRonda(publicadas);
-        log.info("Fecha {}: {} dejó el torneo después de la ronda {}", fecha.getId(), yo.getNombre(), publicadas);
+        log.info("Evento {}: {} dejó el torneo después de la ronda {}", evento.getId(), yo.getNombre(), publicadas);
         return respuesta(p, yo);
     }
 
@@ -132,12 +132,12 @@ public class MesaService {
 
     /** La ronda en juego con vidas y reloj (cada 3 segundos desde la página en vivo). */
     @Transactional(readOnly = true)
-    public VivoResponse vivo(long fechaId) {
-        Fecha fecha = fechas.buscarPorId(fechaId)
-                .orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));
-        List<Partido> todos = partidos.listarPorFecha(fechaId);
+    public VivoResponse vivo(long eventoId) {
+        Evento evento = eventos.buscarPorId(eventoId)
+                .orElseThrow(() -> new NoEncontradoException("No existe el evento " + eventoId));
+        List<Partido> todos = partidos.listarPorEvento(eventoId);
         if (todos.isEmpty()) {
-            return new VivoResponse(fechaId, null, null, null, List.of());
+            return new VivoResponse(eventoId, null, null, null, List.of());
         }
         int ultima = todos.getLast().getRonda();
         List<VivoResponse.Mesa> mesas = todos.stream().filter(p -> p.getRonda() == ultima)
@@ -147,7 +147,7 @@ public class MesaService {
                         p.getGamesGanador(), p.getGamesPerdedor(), p.getTurnoAdicional()))
                 .toList();
         Partido muestra = todos.getLast();
-        return new VivoResponse(fechaId, ultima, muestra.getEtiquetaRonda(), RelojResponse.de(fecha, ultima), mesas);
+        return new VivoResponse(eventoId, ultima, muestra.getEtiquetaRonda(), RelojResponse.de(evento, ultima), mesas);
     }
 
     // ------------------------------------------------------------------ interno
@@ -159,7 +159,7 @@ public class MesaService {
     private Mesa mesaEnJuego(Long usuarioId) {
         Jugador yo = jugadorDe(usuarioId);
         Partido ultimo = partidos.ultimoEnCurso(yo.getId())
-                .orElseThrow(() -> new DatoInvalidoException("No estás jugando ninguna fecha."));
+                .orElseThrow(() -> new DatoInvalidoException("No estás jugando ningún evento."));
         Partido p = partidos.bloquear(ultimo.getId()).orElseThrow();
         if (p.esBye()) {
             throw new DatoInvalidoException("Esta ronda tenés bye: ya la ganaste 2-0.");
@@ -194,15 +194,15 @@ public class MesaService {
         MesaResponse.Lado a = MesaResponse.Lado.de(p, true);
         MesaResponse.Lado b = MesaResponse.Lado.de(p, false);
         Jugador rival = soyA ? p.getJugadorB() : p.getJugadorA();
-        Fecha fecha = p.getFecha();
-        Inscripcion mia = inscripciones.buscar(fecha.getId(), yo.getId()).orElse(null);
+        Evento evento = p.getEvento();
+        Inscripcion mia = inscripciones.buscar(evento.getId(), yo.getId()).orElse(null);
         boolean drop = mia != null && mia.getDropEnRonda() != null;
         boolean rivalConCuenta = rival != null && usuarios.buscarPorJugador(rival.getId()).isPresent();
-        return new MesaResponse(fecha.getId(), fecha.getTienda().getNombre(), p.getRonda(), p.getEtiquetaRonda(), p.getMesa(),
+        return new MesaResponse(evento.getId(), evento.getTienda().getNombre(), p.getRonda(), p.getEtiquetaRonda(), p.getMesa(),
                 p.getId(), soyA ? a : b, soyA ? b : a, rivalConCuenta, p.isEnJuego(),
                 p.getGanador() == null ? null : p.getGanador().getId(), p.getGamesGanador(), p.getGamesPerdedor(),
                 p.quienReporto(), p.getTurnoAdicional(),
-                RelojResponse.de(fecha, p.getRonda()), p.esCorte(), !p.isEnJuego() && !drop && fecha.getEstado() == EstadoFecha.EN_CURSO,
+                RelojResponse.de(evento, p.getRonda()), p.esCorte(), !p.isEnJuego() && !drop && evento.getEstado() == EstadoEvento.EN_CURSO,
                 drop);
     }
 }

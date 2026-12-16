@@ -5,8 +5,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { useBuscarJugadores, useFecha, useFechas, useTiendas } from '../api/consultas'
-import type { Fecha, JugadorBusqueda, Tienda } from '../api/tipos'
+import { useBuscarJugadores, useEvento, useEventos, useTiendas } from '../api/consultas'
+import type { Evento, JugadorBusqueda, Tienda } from '../api/tipos'
 import { useTitulo } from '../layout/useTitulo'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
 import { inicial } from '../ui/formato'
@@ -138,11 +138,11 @@ function Resultado({ jugador: j }: { jugador: JugadorBusqueda }) {
   )
 }
 
-/** Ganadores de cada tienda en la semana más reciente (o quién va primero si la fecha está en vivo). */
+/** Ganadores de cada tienda en la semana más reciente (o quién va primero si el evento está en vivo). */
 function GanadoresDeLaSemana() {
   const { data: tiendas = [] } = useTiendas()
-  const { data: fechas = [] } = useFechas()
-  const jugadas = fechas.filter((f) => f.estado === 'TERMINADA' || f.estado === 'EN_CURSO')
+  const { data: eventos = [] } = useEventos()
+  const jugadas = eventos.filter((f) => f.estado === 'TERMINADA' || f.estado === 'EN_CURSO')
   if (jugadas.length === 0 || tiendas.length === 0) return null
   const semana = Math.max(...jugadas.map((f) => f.semana))
 
@@ -157,7 +157,7 @@ function GanadoresDeLaSemana() {
         </div>
         <ul className="grid grid-cols-1 md:grid-cols-3 gap-space-sm">
           {tiendas.map((t) => (
-            <li key={t.id}><Ganador tienda={t} fecha={jugadas.find((f) => f.semana === semana && f.tiendaId === t.id)} /></li>
+            <li key={t.id}><Ganador tienda={t} evento={jugadas.find((f) => f.semana === semana && f.tiendaId === t.id)} /></li>
           ))}
         </ul>
       </div>
@@ -165,11 +165,11 @@ function GanadoresDeLaSemana() {
   )
 }
 
-function Ganador({ tienda, fecha }: { tienda: Tienda; fecha: Fecha | undefined }) {
-  const { data } = useFecha(fecha?.id)
+function Ganador({ tienda, evento }: { tienda: Tienda; evento: Evento | undefined }) {
+  const { data } = useEvento(evento?.id)
   const h = heraldica(tienda.regla)
   const primero = data?.standing[0]
-  const enVivo = fecha?.estado === 'EN_CURSO'
+  const enVivo = evento?.estado === 'EN_CURSO'
 
   return (
     <div className={`h-full bg-surface-container-low p-space-md flex flex-col gap-space-sm border-t-2 ${enVivo ? 'border-primary-container' : h.borde}`}>
@@ -180,20 +180,20 @@ function Ganador({ tienda, fecha }: { tienda: Tienda; fecha: Fecha | undefined }
         </span>
         {enVivo && <span className="font-label-sm text-label-sm uppercase tracking-widest text-primary-container">● En vivo</span>}
       </div>
-      {!fecha ? (
+      {!evento ? (
         <span className="font-body-md text-body-md text-outline">Todavía no jugó esta semana.</span>
       ) : primero ? (
         <>
-          <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">{enVivo ? 'Va primero' : 'Ganó la fecha'}</span>
+          <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">{enVivo ? 'Va primero' : 'Ganó el evento'}</span>
           <Link to={`/jugadores/${primero.jugador.id}`} className="flex items-center gap-space-sm group">
             <span className="w-10 h-10 shrink-0 bg-surface-container-high flex items-center justify-center">
               <Icono nombre="emoji_events" relleno className="text-secondary" />
             </span>
             <span className="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary transition-colors">{primero.jugador.nombre}</span>
           </Link>
-          <Link to={`/fechas/${fecha.id}`} className="flex justify-between bg-surface-container-lowest px-3 py-2 font-label-md text-label-md text-on-surface-variant hover:text-on-surface datos">
+          <Link to={`/eventos/${evento.id}`} className="flex justify-between bg-surface-container-lowest px-3 py-2 font-label-md text-label-md text-on-surface-variant hover:text-on-surface datos">
             <span>{primero.puntos} pts · {primero.record.victorias}-{primero.record.derrotas}-{primero.record.empates}</span>
-            <span className="text-outline">Ver fecha ›</span>
+            <span className="text-outline">Ver evento ›</span>
           </Link>
         </>
       ) : (

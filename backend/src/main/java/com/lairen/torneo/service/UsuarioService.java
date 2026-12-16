@@ -56,7 +56,7 @@ public class UsuarioService {
         return respuesta(usuario);
     }
 
-    /** Las fechas que cargó quedan, sin "cargada por". Su lugar en los equipos se borra con la cuenta. */
+    /** Los eventos que cargó quedan, sin "cargada por". Su lugar en los equipos se borra con la cuenta. */
     public void borrar(long id) {
         Usuario usuario = deEquipo(id);
         usuario.getEquipos().forEach(miembros::borrar);

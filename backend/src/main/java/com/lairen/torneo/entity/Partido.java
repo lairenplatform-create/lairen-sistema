@@ -21,8 +21,8 @@ import lombok.Setter;
 public class Partido extends EntidadBase {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "fecha_id")
-    private Fecha fecha;
+    @JoinColumn(name = "evento_id")
+    private Evento evento;
 
     /** Número de orden de la ronda (1, 2, 3...; los playoffs siguen después de las suizas). */
     @Column(nullable = false)
@@ -89,9 +89,9 @@ public class Partido extends EntidadBase {
 
     public static final int VIDAS_INICIALES = 20;
 
-    public Partido(Fecha fecha, Integer ronda, String etiquetaRonda, Jugador jugadorA, Jugador jugadorB,
+    public Partido(Evento evento, Integer ronda, String etiquetaRonda, Jugador jugadorA, Jugador jugadorB,
                    Jugador ganador, boolean provisorio) {
-        this.fecha = fecha;
+        this.evento = evento;
         this.ronda = ronda;
         this.etiquetaRonda = etiquetaRonda;
         this.jugadorA = jugadorA;
@@ -106,7 +106,7 @@ public class Partido extends EntidadBase {
 
     /** true si es una ronda del top cut (después de las suizas): ahí no puede haber empate. */
     public boolean esCorte() {
-        Integer suizas = fecha.getRondasSuizas();
+        Integer suizas = evento.getRondasSuizas();
         return suizas != null && ronda > suizas;
     }
 

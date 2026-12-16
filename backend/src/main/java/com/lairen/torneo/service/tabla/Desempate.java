@@ -14,9 +14,9 @@ import java.util.stream.Collectors;
  *
  * Criterios, en orden:
  * 1. total, de mayor a menor;
- * 2. promedio de oponente sobre las fechas que cuentan, de mayor a menor (sin dato = último);
+ * 2. promedio de oponente sobre los eventos que cuentan, de mayor a menor (sin dato = último);
  * 3. cara a cara: victorias contra los otros empatados (mini-liga; con 2 es "quién le ganó a quién");
- * 4. mejor puesto individual en una fecha que cuente; si coincide, el segundo mejor, y así;
+ * 4. mejor puesto individual en un evento que cuente; si coincide, el segundo mejor, y así;
  * 5. si sigue igual, comparten la posición (1, 2, 2, 4) y se listan en orden alfabético.
  */
 public final class Desempate {
@@ -32,8 +32,8 @@ public final class Desempate {
 
     /**
      * @param jugadorId            jugador (ya resuelto si hubo merge)
-     * @param promedioOponente     null si no hay ninguna fecha con dato
-     * @param posicionesQueCuentan puesto en cada fecha jugada que no fue descartada
+     * @param promedioOponente     null si no hay ningún evento con dato
+     * @param posicionesQueCuentan puesto en cada evento jugado que no fue descartada
      */
     public record Candidato(long jugadorId, String nombre, int total, BigDecimal promedioOponente,
                             List<Integer> posicionesQueCuentan) {
@@ -56,7 +56,7 @@ public final class Desempate {
             for (List<Candidato> subgrupo : agrupar(grupo,
                     Comparator.comparing((Candidato c) -> victorias.get(c.jugadorId())).reversed())) {
 
-                // 4: mejor puesto en una fecha que cuente
+                // 4: mejor puesto en un evento que cuente
                 for (List<Candidato> empatados : agrupar(subgrupo, Desempate::compararPuestos)) {
                     // 5: comparten posición, en orden alfabético
                     empatados.sort(Comparator.comparing(Candidato::nombre, ALFABETICO));

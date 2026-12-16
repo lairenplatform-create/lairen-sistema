@@ -23,11 +23,11 @@ describe('pedir', () => {
 
   it('manda los filtros como parámetros', async () => {
     let recibida = ''
-    servidor.use(http.get(url('/api/fechas'), ({ request }) => {
+    servidor.use(http.get(url('/api/eventos'), ({ request }) => {
       recibida = new URL(request.url).search
       return HttpResponse.json([])
     }))
-    await api.fechas({ tienda: 2, estado: 'EN_CURSO' })
+    await api.eventos({ tienda: 2, estado: 'EN_CURSO' })
     expect(recibida).toBe('?tienda=2&estado=EN_CURSO')
   })
 
@@ -64,8 +64,8 @@ describe('pedir', () => {
   })
 
   it('204 devuelve undefined', async () => {
-    servidor.use(http.delete(url('/api/admin/fechas/3'), () => new HttpResponse(null, { status: 204 })))
-    await expect(pedir('/api/admin/fechas/3', { metodo: 'DELETE', admin: true })).resolves.toBeUndefined()
+    servidor.use(http.delete(url('/api/admin/eventos/3'), () => new HttpResponse(null, { status: 204 })))
+    await expect(pedir('/api/admin/eventos/3', { metodo: 'DELETE', admin: true })).resolves.toBeUndefined()
   })
 })
 
@@ -74,7 +74,7 @@ describe('sesión de admin', () => {
     entrarComo('ADMIN', { token: 'tok-123', expiraEn: enUnaHora() })
     const headers: Record<string, string | null> = {}
     servidor.use(
-      http.delete(url('/api/admin/fechas/5'), ({ request }) => {
+      http.delete(url('/api/admin/eventos/5'), ({ request }) => {
         headers.admin = request.headers.get('Authorization')
         return new HttpResponse(null, { status: 204 })
       }),
@@ -83,7 +83,7 @@ describe('sesión de admin', () => {
         return HttpResponse.json({ filas: [] })
       }),
     )
-    await api.borrarFecha(5)
+    await api.borrarEvento(5)
     await api.tablaGeneral()
     expect(headers).toEqual({ admin: 'Bearer tok-123', publico: null })
   })

@@ -30,7 +30,7 @@ describe('Cara a cara', () => {
     const filas = within(historial).getAllByRole('link')
     expect(filas).toHaveLength(datos.partidos.length)
     datos.partidos.forEach((p, i) => {
-      expect(filas[i]).toHaveAttribute('href', `/fechas/${p.fechaId}`)
+      expect(filas[i]).toHaveAttribute('href', `/eventos/${p.eventoId}`)
       if (p.resultado === 'VICTORIA') expect(filas[i]).toHaveTextContent('Ganó Rodrigo Alarcón')
       if (p.resultado === 'DERROTA') expect(filas[i]).toHaveTextContent('Ganó Ignacio Valdés')
       if (p.resultado === 'EMPATE') expect(filas[i]).toHaveTextContent('Empate')

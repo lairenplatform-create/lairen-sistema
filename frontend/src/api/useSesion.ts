@@ -30,7 +30,7 @@ export function useRolEnTienda(): RolTienda | null {
 
 /**
  * Si la tienda en la que trabaja juega el torneo Entretienda (true si no está en una tienda). Las que se
- * registraron solas no tienen fechas ni semanas del torneo (B3). Una sesión guardada de antes no trae el dato:
+ * registraron solas no tienen eventos ni semanas del torneo (B3). Una sesión guardada de antes no trae el dato:
  * cuenta como del torneo hasta que se refresquen los modos.
  */
 export function useTiendaEnTorneo() {

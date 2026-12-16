@@ -56,7 +56,7 @@ export function Registro() {
   }
 
   return (
-    <PantallaCuenta titulo="Crear cuenta" bajada="Para anotarte en las fechas y seguir tus resultados.">
+    <PantallaCuenta titulo="Crear cuenta" bajada="Para anotarte en los eventos y seguir tus resultados.">
       <form onSubmit={enviar} noValidate className="flex flex-col gap-space-md">
         <CampoTexto etiqueta="Nombre y apellido" valor={nombre} cambiar={setNombre} autoComplete="name" maxLength={120} error={errores.nombre} />
         <CampoTexto etiqueta="Usuario" valor={usuario} cambiar={setUsuario} autoComplete="username" maxLength={50}

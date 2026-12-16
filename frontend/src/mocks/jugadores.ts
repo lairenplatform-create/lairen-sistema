@@ -1,14 +1,14 @@
 // Datos de ejemplo de jugadores: perfil, enfrentamientos, buscador y cara a cara.
-// Salen de las mismas fechas generadas en datos.ts, así todo cierra entre pantallas.
+// Salen de los mismos eventos generados en datos.ts, así todo cierra entre pantallas.
 
 import type {
-  Balance, CaraACara, FechaDetalle, FechaJugada, JugadorBusqueda, Partido, PartidoJugador, Perfil, ResultadoPartido,
+  Balance, CaraACara, EventoDetalle, EventoJugado, JugadorBusqueda, Partido, PartidoJugador, Perfil, ResultadoPartido,
 } from '../api/tipos'
-import { detalleDeFecha, FECHAS, NOMBRES, TABLA_GENERAL, TABLAS_TIENDA, TIENDAS } from './datos'
+import { detalleDeEvento, EVENTOS, NOMBRES, TABLA_GENERAL, TABLAS_TIENDA, TIENDAS } from './datos'
 
-/** Fechas con resultados (terminadas y en curso), de la más reciente a la más vieja. */
-function detallesJugados(): FechaDetalle[] {
-  return FECHAS.filter((f) => f.estado === 'TERMINADA' || f.estado === 'EN_CURSO').map((f) => detalleDeFecha(f.id)!)
+/** Eventos con resultados (terminados y en curso), del más reciente al más viejo. */
+function detallesJugados(): EventoDetalle[] {
+  return EVENTOS.filter((f) => f.estado === 'TERMINADA' || f.estado === 'EN_CURSO').map((f) => detalleDeEvento(f.id)!)
 }
 
 function resultadoPara(p: Partido, id: number): ResultadoPartido {
@@ -32,16 +32,16 @@ export function existeJugador(id: number) {
 }
 
 /** Enfrentamientos del jugador, del más reciente al más viejo. */
-export function partidosDe(id: number, filtros: { tienda?: number; fecha?: number } = {}): PartidoJugador[] {
+export function partidosDe(id: number, filtros: { tienda?: number; evento?: number } = {}): PartidoJugador[] {
   const lista: PartidoJugador[] = []
   for (const d of detallesJugados()) {
-    if (filtros.tienda && d.fecha.tiendaId !== filtros.tienda) continue
-    if (filtros.fecha && d.fecha.id !== filtros.fecha) continue
+    if (filtros.tienda && d.evento.tiendaId !== filtros.tienda) continue
+    if (filtros.evento && d.evento.id !== filtros.evento) continue
     for (const r of [...d.rondas].reverse()) {
       const p = r.partidos.find((x) => x.jugadorA.id === id || x.jugadorB?.id === id)
       if (!p) continue
       lista.push({
-        fechaId: d.fecha.id, semana: d.fecha.semana, tiendaId: d.fecha.tiendaId, tienda: d.fecha.tienda,
+        eventoId: d.evento.id, semana: d.evento.semana, tiendaId: d.evento.tiendaId, tienda: d.evento.tienda,
         ronda: r.ronda, etiquetaRonda: r.etiqueta, mesa: p.mesa,
         rival: p.jugadorA.id === id ? p.jugadorB : p.jugadorA,
         resultado: resultadoPara(p, id), gamesAFavor: null, gamesEnContra: null,
@@ -55,21 +55,21 @@ export function perfilDe(id: number): Perfil | undefined {
   if (!existeJugador(id)) return undefined
   const detalles = detallesJugados()
 
-  // historial: las fechas donde aparece en el standing
-  const historial: FechaJugada[] = []
+  // historial: los eventos donde aparece en el standing
+  const historial: EventoJugado[] = []
   for (const d of detalles) {
     const fila = d.standing.find((s) => s.jugador.id === id)
     if (!fila) continue
     historial.push({
-      fechaId: d.fecha.id, semana: d.fecha.semana, tiendaId: d.fecha.tiendaId, tienda: d.fecha.tienda, dia: d.fecha.dia,
-      estado: d.fecha.estado, posicion: fila.posicion, puntos: fila.puntos, record: fila.record,
+      eventoId: d.evento.id, semana: d.evento.semana, tiendaId: d.evento.tiendaId, tienda: d.evento.tienda, dia: d.evento.dia,
+      estado: d.evento.estado, posicion: fila.posicion, puntos: fila.puntos, record: fila.record,
       descartadaGeneral: false,
     })
   }
 
-  // descarte general: en las semanas cerradas, la fecha con menos puntos (si jugó las 3; si no, se descarta la ausencia)
+  // descarte general: en las semanas cerradas, el evento con menos puntos (si jugó las 3; si no, se descarta la ausencia)
   for (const semana of new Set(historial.map((h) => h.semana))) {
-    const deLaSemana = FECHAS.filter((f) => f.semana === semana)
+    const deLaSemana = EVENTOS.filter((f) => f.semana === semana)
     const cerrada = deLaSemana.length === 3 && deLaSemana.every((f) => f.estado === 'TERMINADA' || f.estado === 'NO_JUGADA')
     const jugadas = historial.filter((h) => h.semana === semana)
     if (cerrada && jugadas.length === 3) {
@@ -98,8 +98,8 @@ export function perfilDe(id: number): Perfil | undefined {
     // el total y la posición, los de la tabla general de ejemplo, para que coincidan con Inicio
     totalGeneral: general?.total ?? historial.filter((h) => !h.descartadaGeneral).reduce((s, h) => s + h.puntos, 0),
     promedioOponente: general?.promedioOponente ?? null,
-    fechasJugadas: historial.length,
-    fechasDisputadas: detalles.length,
+    eventosJugados: historial.length,
+    eventosDisputados: detalles.length,
     record,
     porcentajeVictorias: jugados === 0 ? null : Math.round((record.victorias * 1000) / jugados) / 10,
     porTienda,

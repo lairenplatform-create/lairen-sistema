@@ -71,7 +71,7 @@ describe('Entrar', () => {
     await userEvent.type(await screen.findByLabelText('Usuario o email'), 'antigua')
     await userEvent.type(screen.getByLabelText('Contraseña'), 'clave-segura-1')
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/fechas'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/eventos'))
   })
 
   it('sin confirmar el email ofrece reenviar el mail', async () => {
@@ -158,7 +158,7 @@ describe('Mi cuenta', () => {
 
   it('un jugador no entra al panel: vuelve a su cuenta', async () => {
     comoJugador()
-    const { router } = renderizarEn('/admin/fechas')
+    const { router } = renderizarEn('/admin/eventos')
     await waitFor(() => expect(router.state.location.pathname).toBe('/cuenta'))
   })
 

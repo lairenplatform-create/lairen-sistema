@@ -2,12 +2,12 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderizarEn } from '../../test/renderizar'
-import { FECHA_EN_CURSO } from '../../test/servidor'
+import { EVENTO_EN_CURSO } from '../../test/servidor'
 import { entrarComo } from '../../test/sesiones'
 
 const expira = () => new Date(Date.now() + 3_600_000).toISOString()
 const comoJuez = () => entrarComo('JUEZ', { token: 't', expiraEn: expira() })
-const RUTA = `/admin/tienda/fechas/${FECHA_EN_CURSO.id}/rondas`
+const RUTA = `/admin/tienda/eventos/${EVENTO_EN_CURSO.id}/rondas`
 
 /** El juez carga "gana el de la izquierda 2-0" en cada mesa en juego. */
 async function cargarTodo() {
@@ -21,8 +21,8 @@ async function cargarTodo() {
   }
 }
 
-describe('Rondas de una fecha en curso', () => {
-  it('arma la ronda en borrador, intercambia dos jugadores, la publica y termina la fecha', async () => {
+describe('Rondas de un evento en curso', () => {
+  it('arma la ronda en borrador, intercambia dos jugadores, la publica y termina el evento', async () => {
     comoJuez()
     renderizarEn(RUTA)
     await userEvent.click(await screen.findByRole('button', { name: 'Armar ronda 1' }))
@@ -47,11 +47,11 @@ describe('Rondas de una fecha en curso', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Armar ronda 2' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Publicar ronda' }))
     await cargarTodo()
-    await userEvent.click(await screen.findByRole('button', { name: 'Terminar fecha' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Terminar evento' }))
     const dialogo = await screen.findByRole('alertdialog')
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Terminar' }))
-    expect(await screen.findByText('La fecha terminó. Ya cuenta en las tablas.')).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'La fecha terminó' })).toBeInTheDocument()
+    expect(await screen.findByText('El evento terminó. Ya cuenta en las tablas.')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'El evento terminó' })).toBeInTheDocument()
   })
 
   it('volver a armar descarta el borrador y arma otro', async () => {
@@ -102,10 +102,10 @@ describe('Rondas de una fecha en curso', () => {
     await waitFor(() => expect(within(publicadas).getByRole('button', { name: 'Cargar el resultado de Ana vs Beto' })).toBeInTheDocument())
   })
 
-  it('se llega desde la lista de fechas de la tienda', async () => {
+  it('se llega desde la lista de eventos de la tienda', async () => {
     comoJuez()
-    const { router } = renderizarEn('/admin/tienda/fechas')
-    await userEvent.click(await screen.findByRole('link', { name: new RegExp(`Rondas de ${FECHA_EN_CURSO.tienda}`) }))
+    const { router } = renderizarEn('/admin/tienda/eventos')
+    await userEvent.click(await screen.findByRole('link', { name: new RegExp(`Rondas de ${EVENTO_EN_CURSO.tienda}`) }))
     await waitFor(() => expect(router.state.location.pathname).toBe(RUTA))
   })
 })

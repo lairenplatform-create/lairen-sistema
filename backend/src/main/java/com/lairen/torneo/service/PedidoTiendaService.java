@@ -43,7 +43,7 @@ public class PedidoTiendaService {
     private final MiembroTiendaRepository miembros;
     private final UsuarioRepository usuarios;
     private final CorreosCuenta correos;
-    private final ApplicationEventPublisher eventos;
+    private final ApplicationEventPublisher publicador;
 
     // ------------------------------------------------------------------ quien pide la tienda
 
@@ -101,7 +101,7 @@ public class PedidoTiendaService {
         Usuario duenio = pedido.getUsuario();
         miembros.guardar(new MiembroTienda(duenio, tienda, RolTienda.DUENO));
         pedido.aprobar(tienda);
-        eventos.publishEvent(new MailPendiente(correos.tiendaAprobada(pedido)));
+        publicador.publishEvent(new MailPendiente(correos.tiendaAprobada(pedido)));
         log.info("Aprobada la tienda {} ({}), dueño {}", tienda.getNombre(), tienda.getId(), duenio.getUsername());
         return PedidoTiendaResponse.de(pedido);
     }
@@ -109,7 +109,7 @@ public class PedidoTiendaService {
     public PedidoTiendaResponse rechazar(long pedidoId, String motivo) {
         PedidoTienda pedido = pendiente(pedidoId);
         pedido.rechazar(motivo.strip());
-        eventos.publishEvent(new MailPendiente(correos.tiendaRechazada(pedido)));
+        publicador.publishEvent(new MailPendiente(correos.tiendaRechazada(pedido)));
         log.info("Rechazado el pedido de la tienda {} ({})", pedido.getNombre(), pedido.getId());
         return PedidoTiendaResponse.de(pedido);
     }
@@ -160,7 +160,7 @@ public class PedidoTiendaService {
     private void avisarAdmins(PedidoTienda pedido, boolean corregido) {
         usuarios.listarAdmins().stream()
                 .filter(Usuario::esJugador)
-                .forEach(admin -> eventos.publishEvent(new MailPendiente(correos.pedidoTienda(admin, pedido, corregido))));
+                .forEach(admin -> publicador.publishEvent(new MailPendiente(correos.pedidoTienda(admin, pedido, corregido))));
     }
 
     /** Sin espacios de más, los días en orden y sin repetir, Instagram sin la arroba. */

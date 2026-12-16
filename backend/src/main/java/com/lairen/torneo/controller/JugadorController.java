@@ -38,12 +38,12 @@ public class JugadorController {
         return consultas.perfil(id);
     }
 
-    @Operation(summary = "Enfrentamientos del jugador", description = "Filtros opcionales: tienda (id) y fecha (id).")
+    @Operation(summary = "Enfrentamientos del jugador", description = "Filtros opcionales: tienda (id) y evento (id).")
     @GetMapping("/{id}/partidos")
     public List<PartidoJugadorResponse> partidos(@PathVariable long id,
                                                  @RequestParam(required = false) Long tienda,
-                                                 @RequestParam(required = false) Long fecha) {
-        return consultas.partidos(id, tienda, fecha);
+                                                 @RequestParam(required = false) Long evento) {
+        return consultas.partidos(id, tienda, evento);
     }
 
     @Operation(summary = "Cara a cara entre dos jugadores")

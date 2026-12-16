@@ -1,23 +1,23 @@
 package com.lairen.torneo.service;
 
 import com.lairen.torneo.dto.publico.Balance;
-import com.lairen.torneo.dto.publico.FechaDetalleResponse;
-import com.lairen.torneo.dto.publico.FechaDetalleResponse.FilaStanding;
-import com.lairen.torneo.dto.publico.FechaDetalleResponse.Ronda;
-import com.lairen.torneo.dto.publico.FechaPublicaResponse;
+import com.lairen.torneo.dto.publico.EventoDetalleResponse;
+import com.lairen.torneo.dto.publico.EventoDetalleResponse.FilaStanding;
+import com.lairen.torneo.dto.publico.EventoDetalleResponse.Ronda;
+import com.lairen.torneo.dto.publico.EventoPublicaResponse;
 import com.lairen.torneo.dto.publico.JugadorRef;
 import com.lairen.torneo.dto.publico.PremioResponse;
 import com.lairen.torneo.dto.publico.TablaResponse;
 import com.lairen.torneo.dto.publico.TiendaResponse;
-import com.lairen.torneo.entity.EstadoFecha;
-import com.lairen.torneo.entity.Fecha;
+import com.lairen.torneo.entity.EstadoEvento;
+import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.Partido;
-import com.lairen.torneo.repository.FechaRepository;
+import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.PartidoRepository;
-import com.lairen.torneo.repository.PremioFechaRepository;
-import com.lairen.torneo.repository.ResultadoFechaRepository;
+import com.lairen.torneo.repository.PremioEventoRepository;
+import com.lairen.torneo.repository.ResultadoEventoRepository;
 import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.service.tabla.FilaTabla;
 import com.lairen.torneo.service.tabla.FilaTablaGeneral;
@@ -37,7 +37,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Consultas públicas (sin login) de tiendas, tablas y fechas. Las de jugadores están en
+ * Consultas públicas (sin login) de tiendas, tablas y eventos. Las de jugadores están en
  * {@link JugadorConsultaService}. Los jugadores unidos se muestran siempre como su principal.
  */
 @Service
@@ -47,11 +47,11 @@ public class ConsultaService {
 
     private final TablaService tablas;
     private final TiendaRepository tiendas;
-    private final FechaRepository fechas;
+    private final EventoRepository eventos;
     private final JugadorRepository jugadores;
-    private final ResultadoFechaRepository resultados;
+    private final ResultadoEventoRepository resultados;
     private final PartidoRepository partidos;
-    private final PremioFechaRepository premios;
+    private final PremioEventoRepository premios;
 
     // ------------------------------------------------------------------ tablas
 
@@ -75,46 +75,46 @@ public class ConsultaService {
 
     private static TablaResponse.Fila fila(FilaTablaGeneral f) {
         return new TablaResponse.Fila(f.posicion(), new JugadorRef(f.jugadorId(), f.nombre()),
-                f.fechasJugadas(), f.total(), f.promedioOponente());
+                f.eventosJugados(), f.total(), f.promedioOponente());
     }
 
     private static TablaResponse.Fila fila(FilaTabla f) {
         return new TablaResponse.Fila(f.posicion(), new JugadorRef(f.jugadorId(), f.nombre()),
-                f.fechasJugadas(), f.total(), f.promedioOponente());
+                f.eventosJugados(), f.total(), f.promedioOponente());
     }
 
-    // ------------------------------------------------------------------ fechas
+    // ------------------------------------------------------------------ eventos
 
-    /** Fechas, de la más reciente a la más vieja. Los filtros son opcionales. */
-    public List<FechaPublicaResponse> fechas(Long tiendaId, Integer semana, EstadoFecha estado) {
-        List<Fecha> todas = new ArrayList<>(fechas.listarTodasEnOrden());
+    /** Eventos, del más reciente al más viejo. Los filtros son opcionales. */
+    public List<EventoPublicaResponse> eventos(Long tiendaId, Integer semana, EstadoEvento estado) {
+        List<Evento> todas = new ArrayList<>(eventos.listarTodasEnOrden());
         Collections.reverse(todas);
         return todas.stream()
                 .filter(f -> tiendaId == null || f.getTienda().getId().equals(tiendaId))
                 .filter(f -> semana == null || f.getSemana().getNumero().equals(semana))
                 .filter(f -> estado == null || f.getEstado() == estado)
-                .map(FechaPublicaResponse::de)
+                .map(EventoPublicaResponse::de)
                 .toList();
     }
 
-    /** Standing y rondas de una fecha (vista en vivo si está en curso). */
-    public FechaDetalleResponse fecha(long fechaId) {
-        Fecha fecha = fechas.buscarConDetalle(fechaId)
-                .orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));
+    /** Standing y rondas de un evento (vista en vivo si está en curso). */
+    public EventoDetalleResponse evento(long eventoId) {
+        Evento evento = eventos.buscarConDetalle(eventoId)
+                .orElseThrow(() -> new NoEncontradoException("No existe el evento " + eventoId));
         Unidos unidos = Unidos.de(jugadores.listarTodos());
-        List<Partido> deLaFecha = partidos.listarPorFecha(fechaId);
+        List<Partido> delEvento = partidos.listarPorEvento(eventoId);
 
-        List<Ronda> rondas = rondas(deLaFecha, unidos);
+        List<Ronda> rondas = rondas(delEvento, unidos);
         Integer rondaActual = rondas.isEmpty() ? null : rondas.getLast().ronda();
-        List<PremioResponse> premiosDeLaFecha = premios.listarPorFecha(fechaId).stream().map(PremioResponse::de).toList();
-        return new FechaDetalleResponse(FechaPublicaResponse.de(fecha), rondaActual,
-                standing(fechaId, deLaFecha, unidos), rondas, premiosDeLaFecha);
+        List<PremioResponse> premiosDelEvento = premios.listarPorEvento(eventoId).stream().map(PremioResponse::de).toList();
+        return new EventoDetalleResponse(EventoPublicaResponse.de(evento), rondaActual,
+                standing(eventoId, delEvento, unidos), rondas, premiosDelEvento);
     }
 
-    /** El standing guardado de la fecha, con el balance de cada uno en ella. */
-    private List<FilaStanding> standing(long fechaId, List<Partido> deLaFecha, Unidos unidos) {
-        Map<Long, Balance> balances = balancesPorCuenta(deLaFecha);
-        return resultados.listarPorFecha(fechaId).stream()
+    /** El standing guardado del evento, con el balance de cada uno en ella. */
+    private List<FilaStanding> standing(long eventoId, List<Partido> delEvento, Unidos unidos) {
+        Map<Long, Balance> balances = balancesPorCuenta(delEvento);
+        return resultados.listarPorEvento(eventoId).stream()
                 .map(r -> new FilaStanding(r.getPosicion(), unidos.ref(r.getJugador()), r.getPuntos(),
                         r.getDatoOponente(), balances.getOrDefault(r.getJugador().getId(), Balance.VACIO)))
                 .toList();
@@ -134,13 +134,13 @@ public class ConsultaService {
     }
 
     /** Las rondas en orden, cada una con sus mesas ordenadas. */
-    private static List<Ronda> rondas(List<Partido> deLaFecha, Unidos unidos) {
-        Map<Integer, List<Partido>> porRonda = deLaFecha.stream()
+    private static List<Ronda> rondas(List<Partido> delEvento, Unidos unidos) {
+        Map<Integer, List<Partido>> porRonda = delEvento.stream()
                 .collect(Collectors.groupingBy(Partido::getRonda, LinkedHashMap::new, Collectors.toList()));
         return porRonda.values().stream()
                 .map(ps -> new Ronda(ps.getFirst().getRonda(), ps.getFirst().getEtiquetaRonda(), ps.stream()
                         .sorted(Comparator.comparing(Partido::getMesa, Comparator.nullsLast(Comparator.naturalOrder())))
-                        .map(p -> VistaPartidos.deLaFecha(p, unidos))
+                        .map(p -> VistaPartidos.delEvento(p, unidos))
                         .toList()))
                 .toList();
     }

@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.lairen.torneo.CargaDePrueba;
 import com.lairen.torneo.TestcontainersConfiguration;
-import com.lairen.torneo.entity.EstadoFecha;
+import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.ReglaEnum;
 import com.lairen.torneo.service.JugadorService;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,7 +43,7 @@ class PublicoControllerTest {
     @Autowired JugadorService jugadorService;
 
     long dealers, antigua, citadel;
-    long fechaDealers, fechaAntigua, fechaCitadel;
+    long eventoDealers, eventoAntigua, eventoCitadel;
     long mateo, carlos, lucia, mateoSegunda;
 
     @BeforeEach
@@ -57,19 +57,19 @@ class PublicoControllerTest {
         lucia = carga.jugador("Lucía");
         mateoSegunda = carga.jugador("Mateo 2da cuenta");
 
-        fechaDealers = carga.fecha(dealers, 1, EstadoFecha.TERMINADA)
+        eventoDealers = carga.evento(dealers, 1, EstadoEvento.TERMINADA)
                 .resultado(mateo, 1, 9).resultado(carlos, 2, 6).resultado(lucia, 3, 3)
                 .ganada(1, 1, mateo, carlos, 2, 1)
                 .bye(1, lucia)
                 .empate(2, 1, carlos, lucia)
                 .partido(3, "Finals", 1, mateo, lucia, mateo, 2, 0, false)
                 .guardar();
-        fechaAntigua = carga.fecha(antigua, 1, EstadoFecha.EN_CURSO)
+        eventoAntigua = carga.evento(antigua, 1, EstadoEvento.EN_CURSO)
                 .resultado(carlos, 1, 3).resultado(mateo, 2, 0)
                 .ganada(1, 1, carlos, mateo, 2, 0)
                 .enJuego(2, 1, mateo, carlos)
                 .guardar();
-        fechaCitadel = carga.fecha(citadel, 1, EstadoFecha.TERMINADA)
+        eventoCitadel = carga.evento(citadel, 1, EstadoEvento.TERMINADA)
                 .resultado(mateoSegunda, 1, 6).resultado(carlos, 2, 3)
                 .ganada(1, 1, mateoSegunda, carlos, 2, 1)
                 .guardar();
@@ -87,7 +87,7 @@ class PublicoControllerTest {
     }
 
     @Test
-    void laTablaGeneralIncluyeLaFechaEnCursoYLasCuentasUnidas() throws Exception {
+    void laTablaGeneralIncluyeElEventoEnCursoYLasCuentasUnidas() throws Exception {
         // semana abierta (Antigua en curso): sin descarte. Mateo 9 + 0 + 6 = 15; Carlos 6 + 3 + 3 = 12
         mvc.perform(get("/api/tablas/general"))
                 .andExpect(status().isOk())
@@ -98,7 +98,7 @@ class PublicoControllerTest {
     }
 
     @Test
-    void laTablaDeTiendaSumaSusFechas() throws Exception {
+    void laTablaDeTiendaSumaSusEventos() throws Exception {
         mvc.perform(get("/api/tablas/tiendas/" + dealers))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tienda").value("Magic Dealers"))
@@ -110,24 +110,24 @@ class PublicoControllerTest {
     }
 
     @Test
-    void listaLasFechasConFiltros() throws Exception {
-        mvc.perform(get("/api/fechas"))
+    void listaLosEventosConFiltros() throws Exception {
+        mvc.perform(get("/api/eventos"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(3)))
-                .andExpect(jsonPath("$[0].id").value(fechaCitadel)) // la más reciente primero
+                .andExpect(jsonPath("$[0].id").value(eventoCitadel)) // la más reciente primero
                 .andExpect(jsonPath("$[0].cargadaPor").doesNotExist());
-        mvc.perform(get("/api/fechas").param("estado", "EN_CURSO"))
-                .andExpect(jsonPath("$[*].id", contains((int) fechaAntigua)))
+        mvc.perform(get("/api/eventos").param("estado", "EN_CURSO"))
+                .andExpect(jsonPath("$[*].id", contains((int) eventoAntigua)))
                 .andExpect(jsonPath("$[0].provisoria").value(true));
-        mvc.perform(get("/api/fechas").param("tienda", String.valueOf(dealers)))
-                .andExpect(jsonPath("$[*].id", contains((int) fechaDealers)));
+        mvc.perform(get("/api/eventos").param("tienda", String.valueOf(dealers)))
+                .andExpect(jsonPath("$[*].id", contains((int) eventoDealers)));
     }
 
     @Test
-    void elDetalleDeUnaFechaTraeStandingConRecordYRondas() throws Exception {
-        mvc.perform(get("/api/fechas/" + fechaDealers))
+    void elDetalleDeUnEventoTraeStandingConRecordYRondas() throws Exception {
+        mvc.perform(get("/api/eventos/" + eventoDealers))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.fecha.estado").value("TERMINADA"))
+                .andExpect(jsonPath("$.evento.estado").value("TERMINADA"))
                 .andExpect(jsonPath("$.rondaActual").value(3))
                 .andExpect(jsonPath("$.standing[*].jugador.nombre", contains("Mateo", "Carlos", "Lucía")))
                 .andExpect(jsonPath("$.standing[0].record.victorias").value(2))
@@ -141,13 +141,13 @@ class PublicoControllerTest {
     }
 
     @Test
-    void enLaFechaEnCursoUnPartidoSinResultadoEstaEnJuegoNoEmpatado() throws Exception {
-        mvc.perform(get("/api/fechas/" + fechaAntigua))
-                .andExpect(jsonPath("$.fecha.provisoria").value(true))
+    void enElEventoEnCursoUnPartidoSinResultadoEstaEnJuegoNoEmpatado() throws Exception {
+        mvc.perform(get("/api/eventos/" + eventoAntigua))
+                .andExpect(jsonPath("$.evento.provisoria").value(true))
                 .andExpect(jsonPath("$.rondaActual").value(2))
                 .andExpect(jsonPath("$.rondas[1].partidos[0].resultado").value("EN_JUEGO"));
 
-        mvc.perform(get("/api/fechas/999999")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/eventos/999999")).andExpect(status().isNotFound());
     }
 
     @Test
@@ -169,8 +169,8 @@ class PublicoControllerTest {
                 .andExpect(jsonPath("$.nombre").value("Mateo"))
                 .andExpect(jsonPath("$.posicionGeneral").value(1))
                 .andExpect(jsonPath("$.totalGeneral").value(15))
-                .andExpect(jsonPath("$.fechasJugadas").value(3))
-                .andExpect(jsonPath("$.fechasDisputadas").value(3))
+                .andExpect(jsonPath("$.eventosJugados").value(3))
+                .andExpect(jsonPath("$.eventosDisputados").value(3))
                 // Dealers 2V, Antigua 1D (+1 en juego, no cuenta), Citadel 1V
                 .andExpect(jsonPath("$.record.victorias").value(3))
                 .andExpect(jsonPath("$.record.derrotas").value(1))

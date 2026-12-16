@@ -1,14 +1,14 @@
-// Admin → Semanas: cómo está cada semana (qué tienda ya tiene su fecha), marcar una fecha como no jugada,
+// Admin → Semanas: cómo está cada semana (qué tienda ya tiene su evento), marcar un evento como no jugado,
 // y crear o borrar semanas. No tiene export propio en Stitch: usa las piezas del panel.
-// Las semanas se arman a partir de las fechas (el back no lista semanas vacías).
+// Las semanas se arman a partir de los eventos (el back no lista semanas vacías).
 
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { useBorrarSemana, useCrearSemana, useFechas, useMarcarNoJugada, useTiendas } from '../../api/consultas'
+import { useBorrarSemana, useCrearSemana, useEventos, useMarcarNoJugada, useTiendas } from '../../api/consultas'
 import type { Tienda } from '../../api/tipos'
 import { useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
-import { EstadoFecha } from '../../ui/EstadoFecha'
+import { EstadoEvento } from '../../ui/EstadoEvento'
 import { Icono } from '../../ui/Icono'
 import { LogoTienda } from '../../ui/LogoTienda'
 import { claseCampo } from './estilos'
@@ -42,7 +42,7 @@ export function AdminSemanas() {
   return (
     <div className="flex flex-col gap-space-lg max-w-6xl">
       <CabeceraAdmin titulo="Semanas"
-        descripcion="Cada semana tiene una fecha por tienda. Si una tienda no hizo su fecha y no la va a recuperar, marcala como no jugada: vale 0 para todos en la general. Si la recupera más adelante, no la marques: cargala desde Fechas con el número de esta semana." />
+        descripcion="Cada semana tiene un evento por tienda. Si una tienda no hizo su evento y no lo va a recuperar, marcalo como no jugado: vale 0 para todos en la general. Si lo recupera más adelante, no lo marques: cargalo desde Eventos con el número de esta semana." />
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
       <EstadoSemanas marcarNoJugada={setNoJugada} />
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-space-lg items-start">
@@ -54,29 +54,29 @@ export function AdminSemanas() {
       {noJugada && (
         <Confirmar titulo="¿Marcar como no jugada?" textoConfirmar="Marcar no jugada" ocupado={marcar.isPending}
           confirmar={confirmarNoJugada} cancelar={() => setNoJugada(null)}>
-          <p><strong className="text-on-surface">{noJugada.tienda.nombre}</strong> no hizo su fecha en la <strong className="text-on-surface">semana {noJugada.semana}</strong>.</p>
-          <p>Esa fecha vale 0 para todos en la tabla general. En la tabla de {noJugada.tienda.nombre} no cuenta. Si te equivocaste, se borra desde Fechas.</p>
-          <p className="text-on-surface"><strong>Si la van a recuperar otra semana, no la marques:</strong> cuando se juegue, cargala desde Fechas con la semana {noJugada.semana}.</p>
+          <p><strong className="text-on-surface">{noJugada.tienda.nombre}</strong> no hizo su evento en la <strong className="text-on-surface">semana {noJugada.semana}</strong>.</p>
+          <p>Ese evento vale 0 para todos en la tabla general. En la tabla de {noJugada.tienda.nombre} no cuenta. Si te equivocaste, se borra desde Eventos.</p>
+          <p className="text-on-surface"><strong>Si lo van a recuperar otra semana, no lo marques:</strong> cuando se juegue, cargalo desde Eventos con la semana {noJugada.semana}.</p>
         </Confirmar>
       )}
     </div>
   )
 }
 
-/** Grilla semana × tienda con el estado de cada fecha. */
+/** Grilla semana × tienda con el estado de cada evento. */
 function EstadoSemanas({ marcarNoJugada }: { marcarNoJugada: (n: NoJugada) => void }) {
   const { data: tiendas = [] } = useTiendas()
-  const fechas = useFechas()
-  const semanas = [...new Set((fechas.data ?? []).map((f) => f.semana))].sort((a, b) => b - a)
+  const eventos = useEventos()
+  const semanas = [...new Set((eventos.data ?? []).map((f) => f.semana))].sort((a, b) => b - a)
 
   return (
-    <Tarjeta titulo="Estado de las semanas" icono="date_range" subtitulo="Una fecha por tienda">
-      {fechas.isPending ? (
+    <Tarjeta titulo="Estado de las semanas" icono="date_range" subtitulo="Un evento por tienda">
+      {eventos.isPending ? (
         <Cargando />
-      ) : fechas.isError ? (
-        <MensajeError error={fechas.error} reintentar={() => void fechas.refetch()} />
+      ) : eventos.isError ? (
+        <MensajeError error={eventos.error} reintentar={() => void eventos.refetch()} />
       ) : semanas.length === 0 ? (
-        <Vacio titulo="Todavía no hay semanas">Se crean solas al cargar la primera fecha.</Vacio>
+        <Vacio titulo="Todavía no hay semanas">Se crean solas al cargar el primer evento.</Vacio>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[36rem]">
@@ -95,16 +95,16 @@ function EstadoSemanas({ marcarNoJugada }: { marcarNoJugada: (n: NoJugada) => vo
                 <tr key={s}>
                   <th scope="row" className="py-3 pr-space-md font-title-md text-title-md text-on-surface">Semana {s}</th>
                   {tiendas.map((t) => {
-                    const f = fechas.data!.find((x) => x.semana === s && x.tiendaId === t.id)
+                    const f = eventos.data!.find((x) => x.semana === s && x.tiendaId === t.id)
                     return (
                       <td key={t.id} className="py-3 pr-space-md">
                         {f ? (
-                          f.estado === 'NO_JUGADA' ? <EstadoFecha estado="NO_JUGADA" /> : (
-                            <Link to={`/fechas/${f.id}`} className="hover:underline"><EstadoFecha estado={f.estado} /></Link>
+                          f.estado === 'NO_JUGADA' ? <EstadoEvento estado="NO_JUGADA" /> : (
+                            <Link to={`/eventos/${f.id}`} className="hover:underline"><EstadoEvento estado={f.estado} /></Link>
                           )
                         ) : (
                           <span className="flex flex-wrap items-center gap-2"
-                            title="Si se va a recuperar, no la marques: cargala después con esta semana">
+                            title="Si se va a recuperar, no lo marques: cargalo después con esta semana">
                             <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Pendiente</span>
                             <button type="button" onClick={() => marcarNoJugada({ semana: s, tienda: t })}
                               className="px-2 py-1 bg-surface-container hover:bg-surface-container-high font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant hover:text-on-surface">
@@ -121,7 +121,7 @@ function EstadoSemanas({ marcarNoJugada }: { marcarNoJugada: (n: NoJugada) => vo
           </table>
           <p className="mt-space-md flex items-start gap-2 font-body-sm text-body-sm text-on-surface-variant">
             <Icono nombre="info" className="text-[18px] text-outline" />
-            <span><strong className="text-on-surface">Pendiente</strong> = esa tienda todavía no tiene fecha. Si se va a recuperar, no la marques: cargala después con esta semana.</span>
+            <span><strong className="text-on-surface">Pendiente</strong> = esa tienda todavía no tiene evento. Si se va a recuperar, no lo marques: cargalo después con esta semana.</span>
           </p>
         </div>
       )}
@@ -139,7 +139,7 @@ function FormNoJugada({ avisar, pedir }: { avisar: (r: Resultado) => void; pedir
     pedir({ semana: Number(semana), tienda: tiendas.find((t) => t.id === Number(tiendaId))! })
   }
   return (
-    <Tarjeta titulo="Fecha no jugada" icono="event_busy">
+    <Tarjeta titulo="Evento no jugado" icono="event_busy">
       <form onSubmit={enviar} className="flex flex-col gap-space-md">
         <Campo etiqueta="Semana" ayuda="Si la semana no existe, se crea. Solo si no se va a recuperar.">
           <input type="number" min={1} required value={semana} onChange={(e) => setSemana(e.target.value)} className={claseCampo()} />
@@ -173,7 +173,7 @@ function FormCrear({ avisar }: { avisar: (r: Resultado) => void }) {
   return (
     <Tarjeta titulo="Nueva semana" icono="add_circle">
       <form onSubmit={enviar} className="flex flex-col gap-space-md">
-        <Campo etiqueta="Número" ayuda="Casi nunca hace falta: al cargar una fecha, su semana se crea sola.">
+        <Campo etiqueta="Número" ayuda="Casi nunca hace falta: al cargar un evento, su semana se crea sola.">
           <input type="number" min={1} required value={numero} onChange={(e) => setNumero(e.target.value)} className={claseCampo()} />
         </Campo>
         <BotonPrincipal type="submit" icono="add" ocupado={crear.isPending} disabled={!numero}>Crear semana</BotonPrincipal>
@@ -202,7 +202,7 @@ function FormBorrar({ avisar }: { avisar: (r: Resultado) => void }) {
   return (
     <Tarjeta titulo="Borrar semana vacía" icono="delete">
       <form onSubmit={(e) => { e.preventDefault(); avisar(null); setConfirmando(true) }} className="flex flex-col gap-space-md">
-        <Campo etiqueta="Número" ayuda="Solo si no tiene fechas (primero borralas desde Fechas).">
+        <Campo etiqueta="Número" ayuda="Solo si no tiene eventos (primero borralas desde Eventos).">
           <input type="number" min={1} required value={numero} onChange={(e) => setNumero(e.target.value)} className={claseCampo()} />
         </Campo>
         <button type="submit" disabled={!numero}
@@ -213,7 +213,7 @@ function FormBorrar({ avisar }: { avisar: (r: Resultado) => void }) {
       {confirmando && (
         <Confirmar titulo="¿Borrar la semana?" textoConfirmar="Borrar semana" peligro ocupado={borrar.isPending}
           confirmar={confirmar} cancelar={() => setConfirmando(false)}>
-          <p>Se borra la <strong className="text-on-surface">semana {numero}</strong>. Si tiene fechas cargadas, el servidor no la deja borrar.</p>
+          <p>Se borra la <strong className="text-on-surface">semana {numero}</strong>. Si tiene eventos cargados, el servidor no la deja borrar.</p>
         </Confirmar>
       )}
     </Tarjeta>

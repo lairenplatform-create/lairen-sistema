@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { renderizarEn } from '../test/renderizar'
 import { DETALLE_EN_CURSO } from '../mocks/datos'
-import { FECHAS, servidor, TABLA_GENERAL, url } from '../test/servidor'
+import { EVENTOS, servidor, TABLA_GENERAL, url } from '../test/servidor'
 
 // En jsdom no hay CSS: las versiones desktop y mobile se renderizan las dos. Por eso se busca dentro de
 // la tabla (desktop) o con getAll.
@@ -51,7 +51,7 @@ describe('Inicio', () => {
     expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(11)
   })
 
-  it('la cabecera muestra semana, jugadores, fechas y tienda líder', async () => {
+  it('la cabecera muestra semana, jugadores, eventos y tienda líder', async () => {
     renderizarEn('/')
     expect(await screen.findByText('Semana 04 / Temporada I')).toBeInTheDocument()
     expect(screen.getByText(/puntos provisorios/)).toBeInTheDocument()
@@ -62,7 +62,7 @@ describe('Inicio', () => {
 
   it('el banner en vivo muestra la tienda, la ronda y las mesas en juego', async () => {
     renderizarEn('/')
-    const banner = await screen.findByRole('region', { name: 'Fecha en vivo' })
+    const banner = await screen.findByRole('region', { name: 'Evento en vivo' })
     expect(await within(banner).findByText(/Ronda 3/)).toBeInTheDocument()
     expect(banner).toHaveTextContent('Antigua')
     const enJuego = DETALLE_EN_CURSO.rondas.at(-1)!.partidos.filter((p) => p.resultado === 'EN_JUEGO').length
@@ -70,41 +70,41 @@ describe('Inicio', () => {
     expect(within(banner).getByRole('link')).toHaveAttribute('href', '/en-vivo')
   })
 
-  /** Las fechas de ejemplo sin las que tengan alguno de estos estados. */
-  const fechasSin = (...estados: string[]) => {
-    const quedan = FECHAS.filter((f) => !estados.includes(f.estado))
-    servidor.use(http.get(url('/api/fechas'), ({ request }) => {
+  /** Los eventos de ejemplo sin las que tengan alguno de estos estados. */
+  const eventosSin = (...estados: string[]) => {
+    const quedan = EVENTOS.filter((f) => !estados.includes(f.estado))
+    servidor.use(http.get(url('/api/eventos'), ({ request }) => {
       const estado = new URL(request.url).searchParams.get('estado')
       return HttpResponse.json(estado ? quedan.filter((f) => f.estado === estado) : quedan)
     }))
   }
 
-  it('sin fecha en curso anuncia la próxima, con su tienda, día y horario', async () => {
-    fechasSin('EN_CURSO')
+  it('sin evento en curso anuncia la próxima, con su tienda, día y horario', async () => {
+    eventosSin('EN_CURSO')
     renderizarEn('/')
-    const banner = await screen.findByRole('region', { name: 'Nueva fecha' })
-    expect(screen.queryByRole('region', { name: 'Fecha en vivo' })).not.toBeInTheDocument()
-    const proxima = FECHAS.find((f) => f.estado === 'PROXIMA')!
+    const banner = await screen.findByRole('region', { name: 'Nuevo evento' })
+    expect(screen.queryByRole('region', { name: 'Evento en vivo' })).not.toBeInTheDocument()
+    const proxima = EVENTOS.find((f) => f.estado === 'PROXIMA')!
     expect(banner).toHaveTextContent(proxima.tienda)
     expect(banner).toHaveTextContent(/Viernes 0?4\/12 · 19:00 hs/)
-    expect(within(banner).getByRole('link', { name: /Ver fecha/ })).toHaveAttribute('href', `/fechas/${proxima.id}`)
+    expect(within(banner).getByRole('link', { name: /Ver evento/ })).toHaveAttribute('href', `/eventos/${proxima.id}`)
   })
 
-  it('sin fecha en curso ni próxima avisa que no hay fechas publicadas', async () => {
-    fechasSin('EN_CURSO', 'PROXIMA')
+  it('sin evento en curso ni próxima avisa que no hay eventos publicados', async () => {
+    eventosSin('EN_CURSO', 'PROXIMA')
     renderizarEn('/')
-    const banner = await screen.findByRole('region', { name: 'Sin fechas publicadas' })
-    expect(banner).toHaveTextContent('Todavía no hay fechas publicadas')
+    const banner = await screen.findByRole('region', { name: 'Sin eventos publicados' })
+    expect(banner).toHaveTextContent('Todavía no hay eventos publicados')
     expect(within(banner).queryByRole('link')).not.toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Fecha en vivo' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Nueva fecha' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Evento en vivo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Nuevo evento' })).not.toBeInTheDocument()
   })
 
-  it('con una fecha en vivo no anuncia la próxima', async () => {
+  it('con un evento en vivo no anuncia la próxima', async () => {
     renderizarEn('/')
-    await screen.findByRole('region', { name: 'Fecha en vivo' })
-    expect(screen.queryByRole('region', { name: 'Nueva fecha' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Sin fechas publicadas' })).not.toBeInTheDocument()
+    await screen.findByRole('region', { name: 'Evento en vivo' })
+    expect(screen.queryByRole('region', { name: 'Nuevo evento' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Sin eventos publicados' })).not.toBeInTheDocument()
   })
 
   it('la pestaña de una tienda cambia la tabla y queda en la URL', async () => {
@@ -113,7 +113,7 @@ describe('Inicio', () => {
     expect(router.state.location.search).toBe('?tabla=2')
     expect(screen.getByRole('tab', { name: 'Antigua' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tabla de Antigua')
-    expect(screen.getAllByText('Se suman todas las fechas terminadas de la tienda.').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Se suman todos los eventos terminados de la tienda.').length).toBeGreaterThan(0)
     const filas = within(await screen.findByRole('table')).getAllByRole('row').slice(1)
     expect(filas).toHaveLength(7)
     await userEvent.click(screen.getByRole('tab', { name: 'General' }))

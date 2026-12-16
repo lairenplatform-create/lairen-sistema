@@ -2,8 +2,8 @@
 // Banner en vivo, cabecera con métricas, pestañas General/tiendas, podio, tabla, balance por tienda y reglas.
 
 import { useSearchParams } from 'react-router'
-import { useFechas, useFechasEnCurso, useTablaGeneral, useTablaTienda, useTiendas } from '../api/consultas'
-import type { Fecha, Tabla, Tienda } from '../api/tipos'
+import { useEventos, useEventosEnCurso, useTablaGeneral, useTablaTienda, useTiendas } from '../api/consultas'
+import type { Evento, Tabla, Tienda } from '../api/tipos'
 import { BalanceTerritorial } from '../componentes/BalanceTerritorial'
 import { useBalanceTiendas, type BalanceTienda } from '../torneo/balance'
 import { BannerEnVivo } from '../componentes/BannerEnVivo'
@@ -24,11 +24,11 @@ export function Inicio() {
   const tiendaElegida = tiendas.find((t) => t.id === Number(params.get('tabla'))) ?? null
   useTitulo(tiendaElegida ? `Tabla de ${tiendaElegida.nombre}` : undefined)
 
-  const { data: enCurso } = useFechasEnCurso()
+  const { data: enCurso } = useEventosEnCurso()
   const general = useTablaGeneral({ enVivo: (enCurso?.length ?? 0) > 0 })
   const deTienda = useTablaTienda(tiendaElegida?.id)
   const consulta = tiendaElegida ? deTienda : general
-  const { data: fechas } = useFechas()
+  const { data: eventos } = useEventos()
   const balance = useBalanceTiendas(tiendas)
 
   const elegir = (tiendaId: number | null) =>
@@ -37,7 +37,7 @@ export function Inicio() {
   return (
     <div className="flex flex-col w-full">
       <BannerEnVivo />
-      <Cabecera tienda={tiendaElegida} general={general.data} fechas={fechas} balance={balance} />
+      <Cabecera tienda={tiendaElegida} general={general.data} eventos={eventos} balance={balance} />
 
       <section className="contenedor pb-space-xl">
         <div className="w-full flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-space-md mb-6">
@@ -54,8 +54,8 @@ export function Inicio() {
         ) : consulta.data.filas.length === 0 ? (
           <Vacio titulo="Todavía no hay resultados">
             {tiendaElegida
-              ? `Cuando termine la primera fecha de ${tiendaElegida.nombre}, su tabla aparece acá.`
-              : 'Cuando se cargue la primera fecha, la tabla aparece acá.'}
+              ? `Cuando termine el primer evento de ${tiendaElegida.nombre}, su tabla aparece acá.`
+              : 'Cuando se cargue el primer evento, la tabla aparece acá.'}
           </Vacio>
         ) : (
           <>
@@ -64,7 +64,7 @@ export function Inicio() {
               <div className="flex items-center gap-2 mb-space-sm px-3 py-2 bg-surface-container-low border-l-[3px] border-secondary text-on-surface-variant font-body-sm text-body-sm">
                 <Icono nombre="hourglass_top" className="text-secondary text-[16px] shrink-0" />
                 {tiendaElegida ? (
-                  <span>Hay una fecha en curso: <strong className="text-primary font-medium">la tabla puede cambiar</strong> hasta que termine</span>
+                  <span>Hay un evento en curso: <strong className="text-primary font-medium">la tabla puede cambiar</strong> hasta que termine</span>
                 ) : (
                   <span>Semana en curso: <strong className="text-primary font-medium">puntos provisorios</strong> hasta que cierre</span>
                 )}
@@ -94,14 +94,14 @@ export function Inicio() {
   )
 }
 
-function Cabecera({ tienda, general, fechas, balance }: {
+function Cabecera({ tienda, general, eventos, balance }: {
   tienda: Tienda | null
   general: Tabla | undefined
-  fechas: Fecha[] | undefined
+  eventos: Evento[] | undefined
   balance: BalanceTienda[] | undefined
 }) {
-  const semana = fechas?.length ? Math.max(...fechas.map((f) => f.semana)) : null
-  const jugadas = fechas?.filter((f) => f.estado === 'TERMINADA' || f.estado === 'EN_CURSO').length
+  const semana = eventos?.length ? Math.max(...eventos.map((f) => f.semana)) : null
+  const jugadas = eventos?.filter((f) => f.estado === 'TERMINADA' || f.estado === 'EN_CURSO').length
   const lider = balance?.[0]?.puntos ? balance[0] : undefined
 
   return (
@@ -128,7 +128,7 @@ function Cabecera({ tienda, general, fechas, balance }: {
 
           <div className="lg:col-span-4 grid grid-cols-3 gap-2">
             <Metrica titulo="Jugadores" valor={general?.filas.length} pie="En la general" />
-            <Metrica titulo="Fechas" valor={jugadas} pie={semana ? `En ${semana} ${semana === 1 ? 'semana' : 'semanas'}` : 'Jugadas'} />
+            <Metrica titulo="Eventos" valor={jugadas} pie={semana ? `En ${semana} ${semana === 1 ? 'semana' : 'semanas'}` : 'Jugados'} />
             <div className="bg-surface-container-low p-3 flex flex-col justify-between relative overflow-hidden">
               <span className="font-label-sm text-label-sm uppercase text-outline">Tienda líder</span>
               {lider ? (

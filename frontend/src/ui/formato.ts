@@ -30,13 +30,13 @@ export function haceCuanto(momento: number, ahora = Date.now()): string {
 
 const ZONA = 'America/Argentina/Buenos_Aires'
 
-/** Inicio de una fecha en hora argentina: { dia: "Jueves", fecha: "04/12", hora: "19:00" }. */
+/** Inicio de un evento en hora argentina: { dia: "Jueves", evento: "04/12", hora: "19:00" }. */
 export function momentoArgentina(instante: string) {
   const d = new Date(instante)
   const dia = d.toLocaleDateString('es-AR', { weekday: 'long', timeZone: ZONA })
   return {
     dia: dia.charAt(0).toUpperCase() + dia.slice(1),
-    fecha: d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', timeZone: ZONA }),
+    evento: d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', timeZone: ZONA }),
     hora: d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: ZONA }),
   }
 }
@@ -60,8 +60,8 @@ export function romano(n: number): string {
 export function diaCorto(dia: string | null): string {
   if (!dia) return ''
   const [a, m, d] = dia.split('-').map(Number)
-  const fecha = new Date(a, m - 1, d)
-  const semana = fecha.toLocaleDateString('es-AR', { weekday: 'short' }).replace('.', '')
+  const evento = new Date(a, m - 1, d)
+  const semana = evento.toLocaleDateString('es-AR', { weekday: 'short' }).replace('.', '')
   return `${semana} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`
 }
 

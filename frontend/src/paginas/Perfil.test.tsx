@@ -24,9 +24,9 @@ describe('Perfil del jugador', () => {
     renderizarEn('/jugadores/1')
     await screen.findByRole('heading', { level: 1 })
     expect(screen.getByText('68.4%')).toBeInTheDocument()
-    const asistencia = Math.round((perfil.fechasJugadas * 100) / perfil.fechasDisputadas)
+    const asistencia = Math.round((perfil.eventosJugados * 100) / perfil.eventosDisputados)
     expect(screen.getByText(`${asistencia}% de asistencia`).parentElement)
-      .toHaveTextContent(`${perfil.fechasJugadas} /${perfil.fechasDisputadas}`)
+      .toHaveTextContent(`${perfil.eventosJugados} /${perfil.eventosDisputados}`)
     const r = perfil.record
     expect(screen.getByText(new RegExp(`${r.victorias}V · ${r.derrotas}D · ${r.empates}E`))).toBeInTheDocument()
   })
@@ -43,14 +43,14 @@ describe('Perfil del jugador', () => {
     }
   })
 
-  it('el historial marca las fechas descartadas y cada fila lleva a su fecha', async () => {
+  it('el historial marca los eventos descartados y cada fila lleva a su evento', async () => {
     renderizarEn('/jugadores/1')
-    const seccion = await screen.findByRole('region', { name: 'Historial de fechas' })
+    const seccion = await screen.findByRole('region', { name: 'Historial de eventos' })
     const links = within(seccion).getAllByRole('link')
     expect(links).toHaveLength(perfil.historial.length)
-    expect(links[0]).toHaveAttribute('href', `/fechas/${perfil.historial[0].fechaId}`)
+    expect(links[0]).toHaveAttribute('href', `/eventos/${perfil.historial[0].eventoId}`)
     const descartadas = perfil.historial.filter((h) => h.descartadaGeneral)
-    expect(within(seccion).queryAllByText('Descartada')).toHaveLength(descartadas.length)
+    expect(within(seccion).queryAllByText('Descartado')).toHaveLength(descartadas.length)
   })
 
   it('lista los enfrentamientos, a un partido, con link al cara a cara', async () => {

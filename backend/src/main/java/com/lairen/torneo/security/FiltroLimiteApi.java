@@ -23,8 +23,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 class FiltroLimiteApi extends OncePerRequestFilter {
 
-    /** Las vidas en vivo de una fecha (pública, cada 3 segundos). */
-    private static final java.util.regex.Pattern VIVO = java.util.regex.Pattern.compile("^/api/fechas/[0-9]+/vivo$");
+    /** Las vidas en vivo de un evento (pública, cada 3 segundos). */
+    private static final java.util.regex.Pattern VIVO = java.util.regex.Pattern.compile("^/api/eventos/[0-9]+/vivo$");
 
     private final IpCliente ip;
     private final Limitador porUsuario;

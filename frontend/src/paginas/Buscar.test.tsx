@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { detalleDeFecha, FECHAS } from '../mocks/datos'
+import { detalleDeEvento, EVENTOS } from '../mocks/datos'
 import { renderizarEn } from '../test/renderizar'
 
 describe('Buscador de jugadores', () => {
@@ -42,14 +42,14 @@ describe('Buscador de jugadores', () => {
   it('muestra los ganadores de cada tienda en la última semana', async () => {
     renderizarEn('/buscar')
     const cuadro = await screen.findByRole('region', { name: 'Ganadores de la semana 4' })
-    const dealers = detalleDeFecha(9)!.standing[0].jugador.nombre
-    const antigua = detalleDeFecha(FECHAS.find((f) => f.estado === 'EN_CURSO')!.id)!.standing[0].jugador.nombre
+    const dealers = detalleDeEvento(9)!.standing[0].jugador.nombre
+    const antigua = detalleDeEvento(EVENTOS.find((f) => f.estado === 'EN_CURSO')!.id)!.standing[0].jugador.nombre
     const [tarjetaDealers, tarjetaAntigua, tarjetaCitadel] = within(cuadro).getAllByRole('listitem')
     await waitFor(() => expect(tarjetaDealers).toHaveTextContent(dealers))
-    expect(tarjetaDealers).toHaveTextContent('Ganó la fecha')
+    expect(tarjetaDealers).toHaveTextContent('Ganó el evento')
     await waitFor(() => expect(tarjetaAntigua).toHaveTextContent(antigua))
     expect(tarjetaAntigua).toHaveTextContent('Va primero')
-    expect(tarjetaCitadel).toHaveTextContent('Todavía no jugó esta semana.') // su fecha es la próxima
+    expect(tarjetaCitadel).toHaveTextContent('Todavía no jugó esta semana.') // su evento es la próxima
   })
 
   it('en el buscador no aparece el campo de búsqueda del header', async () => {

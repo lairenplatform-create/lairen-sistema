@@ -28,13 +28,13 @@ public class TablaController {
 
     @Operation(summary = "Tabla general",
             description = "Suma de todas las semanas con el descarte semanal y los desempates. "
-                    + "Incluye la fecha en curso (provisoria).")
+                    + "Incluye el evento en curso (provisorio).")
     @GetMapping("/tablas/general")
     public TablaResponse general() {
         return consultas.tablaGeneral();
     }
 
-    @Operation(summary = "Tabla de una tienda", description = "Suma todas las fechas terminadas de la tienda, sin descarte.")
+    @Operation(summary = "Tabla de una tienda", description = "Suma todos los eventos terminados de la tienda, sin descarte.")
     @GetMapping("/tablas/tiendas/{tiendaId}")
     public TablaResponse tienda(@PathVariable long tiendaId) {
         return consultas.tablaTienda(tiendaId);

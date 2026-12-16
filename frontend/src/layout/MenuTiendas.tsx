@@ -1,10 +1,10 @@
-// Menú "Tiendas": abre las tres tablas por tienda. La tienda con una fecha en curso lleva el punto de "en vivo".
+// Menú "Tiendas": abre las tres tablas por tienda. La tienda con un evento en curso lleva el punto de "en vivo".
 // - MenuTiendas: botón de la navbar de escritorio, a la derecha de "Inicio".
 // - BotonTiendasMobile: ítem de la barra inferior mobile; el menú se abre hacia arriba.
 // Estilo del menú: Tier 2 de DESIGN.md (Floating Crest: #181820 con borde #3f3f46).
 
 import { Link, useLocation } from 'react-router'
-import { useFechasEnCurso, useTiendas, useTiendasActivas } from '../api/consultas'
+import { useEventosEnCurso, useTiendas, useTiendasActivas } from '../api/consultas'
 import { Icono } from '../ui/Icono'
 import { LogoTienda } from '../ui/LogoTienda'
 import { urlLogo } from '../ui/tiendas'
@@ -72,7 +72,7 @@ function ListaTiendas({ alElegir }: { alElegir: () => void }) {
   const { data: tiendas = [] } = useTiendas()
   const { data: activas = [] } = useTiendasActivas()
   const nuevas = activas.filter((t) => !t.enTorneo)
-  const { data: enCurso = [] } = useFechasEnCurso()
+  const { data: enCurso = [] } = useEventosEnCurso()
   const { pathname } = useLocation()
   const enVivo = new Set(enCurso.map((f) => f.tiendaId))
 

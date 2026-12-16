@@ -12,7 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
-import com.lairen.torneo.entity.EstadoFecha;
+import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.ReglaEnum;
 import com.lairen.torneo.mail.Mail;
 import java.time.Duration;
@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * S5: la tienda crea su fecha con cupo, la gente se anota (o la agrega la tienda), la lista de espera
+ * S5: la tienda crea su evento con cupo, la gente se anota (o la agrega la tienda), la lista de espera
  * sube sola con mail, se marcan presentes y al empezar se cierra la inscripción.
  */
 class InscripcionTest extends PruebaDeIntegracion {
@@ -43,23 +43,23 @@ class InscripcionTest extends PruebaDeIntegracion {
     // ------------------------------------------------------------------ ayudas
 
     /** Una cuenta de jugador confirmada; devuelve su token. */
-    long crearFecha(String tienda, int cupo) throws Exception {
-        Number id = JsonPath.read(pedir(tienda, post("/api/tienda/fechas")
+    long crearEvento(String tienda, int cupo) throws Exception {
+        Number id = JsonPath.read(pedir(tienda, post("/api/tienda/eventos")
                         .content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":%d}".formatted(MANANA, cupo)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
         return id.longValue();
     }
 
-    ResultActions anotarme(String jugador, long fecha) throws Exception {
-        return pedir(jugador, post("/api/fechas/" + fecha + "/inscripcion"));
+    ResultActions anotarme(String jugador, long evento) throws Exception {
+        return pedir(jugador, post("/api/eventos/" + evento + "/inscripcion"));
     }
 
-    ResultActions lista(String tienda, long fecha) throws Exception {
-        return pedir(tienda, get("/api/tienda/fechas/" + fecha + "/inscripciones"));
+    ResultActions lista(String tienda, long evento) throws Exception {
+        return pedir(tienda, get("/api/tienda/eventos/" + evento + "/inscripciones"));
     }
 
-    long inscripcionDe(String tienda, long fecha, String nombre) throws Exception {
-        String json = lista(tienda, fecha).andReturn().getResponse().getContentAsString();
+    long inscripcionDe(String tienda, long evento, String nombre) throws Exception {
+        String json = lista(tienda, evento).andReturn().getResponse().getContentAsString();
         List<Number> ids = JsonPath.read(json, "$..[?(@.nombre == '" + nombre + "')].id");
         return ids.getFirst().longValue();
     }
@@ -67,171 +67,171 @@ class InscripcionTest extends PruebaDeIntegracion {
     // ------------------------------------------------------------------ tests
 
     @Test
-    void laTiendaCreaSuFechaEnUnaSemanaDelAdmin() throws Exception {
+    void laTiendaCreaSuEventoEnUnaSemanaDelAdmin() throws Exception {
         pedir(dealers, get("/api/tienda/semanas")).andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].numero").value(1)).andExpect(jsonPath("$[0].fechaId").doesNotExist());
+                .andExpect(jsonPath("$[0].numero").value(1)).andExpect(jsonPath("$[0].eventoId").doesNotExist());
 
-        pedir(dealers, post("/api/tienda/fechas").content("{\"semana\":2,\"inicio\":\"%s\",\"cupo\":8}".formatted(MANANA)))
+        pedir(dealers, post("/api/tienda/eventos").content("{\"semana\":2,\"inicio\":\"%s\",\"cupo\":8}".formatted(MANANA)))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value(containsString("Pedile al admin")));
-        pedir(dealers, post("/api/tienda/fechas").content("{\"semana\":1,\"inicio\":\"%s\"}".formatted(MANANA)))
+        pedir(dealers, post("/api/tienda/eventos").content("{\"semana\":1,\"inicio\":\"%s\"}".formatted(MANANA)))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errores.cupo").value("poné cuántos lugares hay"));
-        pedir(dealers, post("/api/tienda/fechas").content("{\"semana\":1,\"inicio\":\"2020-01-01T19:00:00\",\"cupo\":8}"))
+        pedir(dealers, post("/api/tienda/eventos").content("{\"semana\":1,\"inicio\":\"2020-01-01T19:00:00\",\"cupo\":8}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value(containsString("de hoy en adelante")));
 
-        long fecha = crearFecha(dealers, 8);
-        pedir(dealers, get("/api/tienda/semanas")).andExpect(jsonPath("$[0].fechaId").value(fecha));
-        pedir(dealers, get("/api/tienda/fechas")).andExpect(jsonPath("$[0].estado").value("PROXIMA"))
+        long evento = crearEvento(dealers, 8);
+        pedir(dealers, get("/api/tienda/semanas")).andExpect(jsonPath("$[0].eventoId").value(evento));
+        pedir(dealers, get("/api/tienda/eventos")).andExpect(jsonPath("$[0].estado").value("PROXIMA"))
                 .andExpect(jsonPath("$[0].cupo").value(8)).andExpect(jsonPath("$[0].dia").value(MANANA.substring(0, 10)));
-        pedir(dealers, post("/api/tienda/fechas").content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":8}".formatted(MANANA)))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("Ya tenés una fecha en la semana 1."));
+        pedir(dealers, post("/api/tienda/eventos").content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":8}".formatted(MANANA)))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("Ya tenés un evento en la semana 1."));
 
         // otra tienda no puede tocarla
-        lista(antigua, fecha).andExpect(status().isForbidden());
-        pedir(antigua, patch("/api/tienda/fechas/" + fecha).content("{\"inicio\":\"%s\",\"cupo\":9}".formatted(MANANA)))
+        lista(antigua, evento).andExpect(status().isForbidden());
+        pedir(antigua, patch("/api/tienda/eventos/" + evento).content("{\"inicio\":\"%s\",\"cupo\":9}".formatted(MANANA)))
                 .andExpect(status().isForbidden());
         // y aparece en las públicas
-        mvc.perform(get("/api/fechas").param("estado", "PROXIMA")).andExpect(jsonPath("$[0].id").value(fecha))
+        mvc.perform(get("/api/eventos").param("estado", "PROXIMA")).andExpect(jsonPath("$[0].id").value(evento))
                 .andExpect(jsonPath("$[0].cupo").value(8));
     }
 
     @Test
     void conElCupoLlenoQuedaEnEsperaYAlBajarseAlguienSubeElPrimeroConMail() throws Exception {
-        long fecha = crearFecha(dealers, 2);
+        long evento = crearEvento(dealers, 2);
         String ana = jugador("ana"), beto = jugador("beto"), caro = jugador("caro"), dani = jugador("dani");
 
-        anotarme(ana, fecha).andExpect(status().isCreated()).andExpect(jsonPath("$.lugarEspera").doesNotExist());
-        anotarme(ana, fecha).andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("Ya estás anotado en esta fecha."));
-        anotarme(beto, fecha).andExpect(status().isCreated());
-        anotarme(caro, fecha).andExpect(status().isCreated()).andExpect(jsonPath("$.lugarEspera").value(1));
-        anotarme(dani, fecha).andExpect(status().isCreated()).andExpect(jsonPath("$.lugarEspera").value(2));
+        anotarme(ana, evento).andExpect(status().isCreated()).andExpect(jsonPath("$.lugarEspera").doesNotExist());
+        anotarme(ana, evento).andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("Ya estás anotado en este evento."));
+        anotarme(beto, evento).andExpect(status().isCreated());
+        anotarme(caro, evento).andExpect(status().isCreated()).andExpect(jsonPath("$.lugarEspera").value(1));
+        anotarme(dani, evento).andExpect(status().isCreated()).andExpect(jsonPath("$.lugarEspera").value(2));
 
-        mvc.perform(get("/api/fechas/" + fecha + "/inscriptos")).andExpect(status().isOk())
+        mvc.perform(get("/api/eventos/" + evento + "/inscriptos")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.cupo").value(2)).andExpect(jsonPath("$.abierta").value(true))
                 .andExpect(jsonPath("$.anotados[*].nombre").value(org.hamcrest.Matchers.contains("ana Pérez", "beto Pérez")))
                 .andExpect(jsonPath("$.espera[*].nombre").value(org.hamcrest.Matchers.contains("caro Pérez", "dani Pérez")));
-        pedir(dani, get("/api/cuenta/inscripciones")).andExpect(jsonPath("$[0].fecha.id").value(fecha))
+        pedir(dani, get("/api/cuenta/inscripciones")).andExpect(jsonPath("$[0].evento.id").value(evento))
                 .andExpect(jsonPath("$[0].lugarEspera").value(2));
 
         // alguien en espera se baja: no sube nadie ni hay mail
-        pedir(dani, delete("/api/fechas/" + fecha + "/inscripcion")).andExpect(status().isNoContent());
+        pedir(dani, delete("/api/eventos/" + evento + "/inscripcion")).andExpect(status().isNoContent());
         assertThat(buzon.recibir(Duration.ofMillis(300))).isNull();
-        pedir(dani, delete("/api/fechas/" + fecha + "/inscripcion")).andExpect(status().isBadRequest());
+        pedir(dani, delete("/api/eventos/" + evento + "/inscripcion")).andExpect(status().isBadRequest());
 
         // se baja uno con lugar: sube caro y le llega el mail
-        pedir(ana, delete("/api/fechas/" + fecha + "/inscripcion")).andExpect(status().isNoContent());
+        pedir(ana, delete("/api/eventos/" + evento + "/inscripcion")).andExpect(status().isNoContent());
         Mail mail = buzon.esperar();
         assertThat(mail.para()).isEqualTo("caro@mail.com");
         assertThat(mail.asunto()).contains("Se liberó un lugar");
-        assertThat(mail.texto()).contains("/fechas/" + fecha);
+        assertThat(mail.texto()).contains("/eventos/" + evento);
         pedir(caro, get("/api/cuenta/inscripciones")).andExpect(jsonPath("$[0].lugarEspera").doesNotExist());
-        mvc.perform(get("/api/fechas/" + fecha + "/inscriptos")).andExpect(jsonPath("$.anotados", hasSize(2)))
+        mvc.perform(get("/api/eventos/" + evento + "/inscriptos")).andExpect(jsonPath("$.anotados", hasSize(2)))
                 .andExpect(jsonPath("$.espera", hasSize(0)));
     }
 
     @Test
     void laTiendaAgregaJugadoresSinCuentaYSubirElCupoHaceSubirLaEspera() throws Exception {
-        long fecha = crearFecha(dealers, 2);
+        long evento = crearEvento(dealers, 2);
         long viejo = carga.jugador("Lucas Viejo");
 
-        pedir(dealers, post("/api/tienda/fechas/" + fecha + "/inscripciones").content("{\"jugadorId\":" + viejo + "}"))
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content("{\"jugadorId\":" + viejo + "}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.anotados[0].nombre").value("Lucas Viejo"))
                 .andExpect(jsonPath("$.anotados[0].conCuenta").value(false));
-        pedir(dealers, post("/api/tienda/fechas/" + fecha + "/inscripciones").content("{\"jugadorId\":" + viejo + "}"))
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content("{\"jugadorId\":" + viejo + "}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("Lucas Viejo ya está en la lista."));
-        pedir(dealers, post("/api/tienda/fechas/" + fecha + "/inscripciones").content("{\"nombre\":\"  Nico   Nuevo \"}"))
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content("{\"nombre\":\"  Nico   Nuevo \"}"))
                 .andExpect(jsonPath("$.anotados[1].nombre").value("Nico Nuevo"));
-        pedir(dealers, post("/api/tienda/fechas/" + fecha + "/inscripciones").content("{\"nombre\":\"Otro Más\"}"))
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content("{\"nombre\":\"Otro Más\"}"))
                 .andExpect(jsonPath("$.espera[0].nombre").value("Otro Más")).andExpect(jsonPath("$.espera[0].lugarEspera").value(1));
-        pedir(dealers, post("/api/tienda/fechas/" + fecha + "/inscripciones").content("{}"))
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content("{}"))
                 .andExpect(status().isBadRequest());
 
         // bajar el cupo por debajo de los anotados no se puede; subirlo hace subir la espera
-        pedir(dealers, patch("/api/tienda/fechas/" + fecha).content("{\"inicio\":\"%s\",\"cupo\":2}".formatted(MANANA)))
+        pedir(dealers, patch("/api/tienda/eventos/" + evento).content("{\"inicio\":\"%s\",\"cupo\":2}".formatted(MANANA)))
                 .andExpect(status().isOk());
-        long otro = inscripcionDe(dealers, fecha, "Otro Más");
-        pedir(dealers, put("/api/tienda/fechas/" + fecha + "/inscripciones/" + otro + "/presente").content("{\"presente\":true}"))
+        long otro = inscripcionDe(dealers, evento, "Otro Más");
+        pedir(dealers, put("/api/tienda/eventos/" + evento + "/inscripciones/" + otro + "/presente").content("{\"presente\":true}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value(containsString("lista de espera")));
-        pedir(dealers, patch("/api/tienda/fechas/" + fecha).content("{\"inicio\":\"%s\",\"cupo\":3}".formatted(MANANA)))
+        pedir(dealers, patch("/api/tienda/eventos/" + evento).content("{\"inicio\":\"%s\",\"cupo\":3}".formatted(MANANA)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.cupo").value(3));
-        lista(dealers, fecha).andExpect(jsonPath("$.anotados", hasSize(3))).andExpect(jsonPath("$.espera", hasSize(0)));
-        pedir(dealers, patch("/api/tienda/fechas/" + fecha).content("{\"inicio\":\"%s\",\"cupo\":2}".formatted(MANANA)))
+        lista(dealers, evento).andExpect(jsonPath("$.anotados", hasSize(3))).andExpect(jsonPath("$.espera", hasSize(0)));
+        pedir(dealers, patch("/api/tienda/eventos/" + evento).content("{\"inicio\":\"%s\",\"cupo\":2}".formatted(MANANA)))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value(containsString("Ya hay 3 anotados")));
 
         // la tienda saca a alguien
-        long nico = inscripcionDe(dealers, fecha, "Nico Nuevo");
-        pedir(dealers, delete("/api/tienda/fechas/" + fecha + "/inscripciones/" + nico)).andExpect(status().isOk())
+        long nico = inscripcionDe(dealers, evento, "Nico Nuevo");
+        pedir(dealers, delete("/api/tienda/eventos/" + evento + "/inscripciones/" + nico)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.anotados", hasSize(2)));
-        pedir(antigua, delete("/api/tienda/fechas/" + fecha + "/inscripciones/" + otro)).andExpect(status().isForbidden());
+        pedir(antigua, delete("/api/tienda/eventos/" + evento + "/inscripciones/" + otro)).andExpect(status().isForbidden());
     }
 
     @Test
     void presentesYEmpezarCierranLaInscripcion() throws Exception {
-        long fecha = crearFecha(dealers, 4);
+        long evento = crearEvento(dealers, 4);
         String ana = jugador("ana"), beto = jugador("beto");
-        anotarme(ana, fecha);
-        anotarme(beto, fecha);
-        pedir(dealers, post("/api/tienda/fechas/" + fecha + "/inscripciones").content("{\"nombre\":\"No Vino\"}"));
+        anotarme(ana, evento);
+        anotarme(beto, evento);
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content("{\"nombre\":\"No Vino\"}"));
 
-        pedir(dealers, post("/api/tienda/fechas/" + fecha + "/empezar")).andExpect(status().isBadRequest())
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/empezar")).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("al menos 2 presentes")));
-        pedir(dealers, post("/api/tienda/fechas/" + fecha + "/presentes")).andExpect(jsonPath("$.presentes").value(3));
-        long noVino = inscripcionDe(dealers, fecha, "No Vino");
-        pedir(dealers, put("/api/tienda/fechas/" + fecha + "/inscripciones/" + noVino + "/presente").content("{\"presente\":false}"))
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/presentes")).andExpect(jsonPath("$.presentes").value(3));
+        long noVino = inscripcionDe(dealers, evento, "No Vino");
+        pedir(dealers, put("/api/tienda/eventos/" + evento + "/inscripciones/" + noVino + "/presente").content("{\"presente\":false}"))
                 .andExpect(jsonPath("$.presentes").value(2));
 
-        pedir(dealers, post("/api/tienda/fechas/" + fecha + "/empezar")).andExpect(status().isOk())
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/empezar")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("EN_CURSO"));
-        lista(dealers, fecha).andExpect(jsonPath("$.abierta").value(false));
-        anotarme(jugador("caro"), fecha).andExpect(status().isBadRequest())
+        lista(dealers, evento).andExpect(jsonPath("$.abierta").value(false));
+        anotarme(jugador("caro"), evento).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("ya empezó")));
-        pedir(ana, delete("/api/fechas/" + fecha + "/inscripcion")).andExpect(status().isBadRequest());
-        pedir(dealers, post("/api/tienda/fechas/" + fecha + "/presentes")).andExpect(status().isBadRequest());
-        pedir(dealers, post("/api/tienda/fechas/" + fecha + "/empezar")).andExpect(status().isBadRequest());
+        pedir(ana, delete("/api/eventos/" + evento + "/inscripcion")).andExpect(status().isBadRequest());
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/presentes")).andExpect(status().isBadRequest());
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/empezar")).andExpect(status().isBadRequest());
     }
 
     @Test
     void permisos() throws Exception {
-        long fecha = crearFecha(dealers, 4);
+        long evento = crearEvento(dealers, 4);
         String ana = jugador("ana");
-        mvc.perform(post("/api/fechas/" + fecha + "/inscripcion")).andExpect(status().isUnauthorized());
-        pedir(dealers, post("/api/fechas/" + fecha + "/inscripcion")).andExpect(status().isForbidden());
-        pedir(ana, get("/api/tienda/fechas/" + fecha + "/inscripciones")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/eventos/" + evento + "/inscripcion")).andExpect(status().isUnauthorized());
+        pedir(dealers, post("/api/eventos/" + evento + "/inscripcion")).andExpect(status().isForbidden());
+        pedir(ana, get("/api/tienda/eventos/" + evento + "/inscripciones")).andExpect(status().isForbidden());
         anotarme(ana, 999_999).andExpect(status().isNotFound());
 
-        // una fecha no jugada no tiene inscripción
-        long noJugada = carga.fecha(carga.tienda(ReglaEnum.CITADEL), 1, EstadoFecha.NO_JUGADA).guardar();
+        // un evento no jugado no tiene inscripción
+        long noJugada = carga.evento(carga.tienda(ReglaEnum.CITADEL), 1, EstadoEvento.NO_JUGADA).guardar();
         anotarme(ana, noJugada).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("En esta fecha no hay inscripción."));
+                .andExpect(jsonPath("$.detail").value("En este evento no hay inscripción."));
     }
 
     @Test
     void dosQueSeAnotanALaVezEnElUltimoLugarNoQuedanLosDosAdentro() throws Exception {
-        long fecha = crearFecha(dealers, 2);
-        anotarme(jugador("ana"), fecha);
+        long evento = crearEvento(dealers, 2);
+        anotarme(jugador("ana"), evento);
         List<String> tokens = new ArrayList<>();
         for (int i = 0; i < 6; i++) {
             tokens.add(jugador("jug" + i));
         }
         try (var hilos = Executors.newFixedThreadPool(tokens.size())) {
             List<Callable<Integer>> tareas = tokens.stream().<Callable<Integer>>map(t ->
-                    () -> anotarme(t, fecha).andReturn().getResponse().getStatus()).toList();
+                    () -> anotarme(t, evento).andReturn().getResponse().getStatus()).toList();
             for (Future<Integer> f : hilos.invokeAll(tareas)) {
                 assertThat(f.get()).isEqualTo(201);
             }
         }
-        assertThat(jdbc.queryForObject("select count(*) from inscripcion where fecha_id = ? and not en_espera", Long.class, fecha))
+        assertThat(jdbc.queryForObject("select count(*) from inscripcion where evento_id = ? and not en_espera", Long.class, evento))
                 .isEqualTo(2);
-        assertThat(jdbc.queryForObject("select count(*) from inscripcion where fecha_id = ? and en_espera", Long.class, fecha))
+        assertThat(jdbc.queryForObject("select count(*) from inscripcion where evento_id = ? and en_espera", Long.class, evento))
                 .isEqualTo(5);
     }
 
     @Test
-    void borrarLaFechaBorraLaListaYLosJugadoresQueSoloEstabanAhi() throws Exception {
-        long fecha = crearFecha(dealers, 4);
-        pedir(dealers, post("/api/tienda/fechas/" + fecha + "/inscripciones").content("{\"nombre\":\"Solo Acá\"}"));
+    void borrarElEventoBorraLaListaYLosJugadoresQueSoloEstabanAhi() throws Exception {
+        long evento = crearEvento(dealers, 4);
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content("{\"nombre\":\"Solo Acá\"}"));
         String ana = jugador("ana");
-        anotarme(ana, fecha);
-        pedir(dealers, delete("/api/tienda/fechas/" + fecha)).andExpect(status().isNoContent());
+        anotarme(ana, evento);
+        pedir(dealers, delete("/api/tienda/eventos/" + evento)).andExpect(status().isNoContent());
         assertThat(jdbc.queryForObject("select count(*) from inscripcion", Long.class)).isZero();
         assertThat(jdbc.queryForList("select nombre from jugador", String.class)).containsExactly("ana Pérez");
     }

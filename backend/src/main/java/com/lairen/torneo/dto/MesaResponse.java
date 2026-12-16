@@ -4,7 +4,7 @@ import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.Partido;
 
 /**
- * La mesa del jugador en la fecha en curso ("Mi mesa").
+ * La mesa del jugador en el evento en curso ("Mi mesa").
  *
  * @param rival        null si tiene bye
  * @param ganadorId    con el resultado reportado (null = empate)
@@ -13,7 +13,7 @@ import com.lairen.torneo.entity.Partido;
  * @param puedeDrop    true si ya tiene resultado y puede dejar el torneo
  * @param drop         true si ya dejó el torneo
  */
-public record MesaResponse(long fechaId, String tienda, int ronda, String etiqueta, Integer mesa, long partidoId,
+public record MesaResponse(long eventoId, String tienda, int ronda, String etiqueta, Integer mesa, long partidoId,
                            Lado yo, Lado rival, boolean rivalConCuenta, boolean enJuego, Long ganadorId,
                            Integer gamesGanador, Integer gamesPerdedor, String reportadoPor, Integer turnoAdicional,
                            RelojResponse reloj, boolean corte, boolean puedeDrop, boolean drop) {

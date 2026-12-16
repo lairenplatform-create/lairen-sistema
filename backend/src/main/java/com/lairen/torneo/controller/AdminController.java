@@ -1,7 +1,7 @@
 package com.lairen.torneo.controller;
 
 import com.lairen.torneo.config.OpenApiConfig;
-import com.lairen.torneo.dto.FechaResponse;
+import com.lairen.torneo.dto.EventoResponse;
 import com.lairen.torneo.dto.InvitacionResponse;
 import com.lairen.torneo.dto.InvitarRequest;
 import com.lairen.torneo.dto.JugadorResponse;
@@ -16,7 +16,7 @@ import com.lairen.torneo.dto.PremiosRequest;
 import com.lairen.torneo.dto.publico.PremioResponse;
 import com.lairen.torneo.service.EquipoService;
 import com.lairen.torneo.service.PremioService;
-import com.lairen.torneo.service.FechaService;
+import com.lairen.torneo.service.EventoService;
 import com.lairen.torneo.service.JugadorService;
 import com.lairen.torneo.service.SemanaService;
 import com.lairen.torneo.service.UsuarioService;
@@ -48,7 +48,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminController {
 
     private final SemanaService semanas;
-    private final FechaService fechas;
+    private final EventoService eventos;
     private final JugadorService jugadores;
     private final UsuarioService usuarios;
     private final EquipoService equipos;
@@ -57,43 +57,43 @@ public class AdminController {
     // ----------------------------------------------------------------- semanas
 
     @Operation(summary = "Crear una semana", description = "400 si ya existe. "
-            + "(Al cargar una fecha, la semana también se crea sola si no existe.)")
+            + "(Al cargar un evento, la semana también se crea sola si no existe.)")
     @PostMapping("/semanas")
     public ResponseEntity<SemanaResponse> crearSemana(@Valid @RequestBody SemanaRequest pedido) {
         SemanaResponse semana = semanas.crear(pedido.numero());
         return ResponseEntity.created(URI.create("/api/admin/semanas/" + semana.numero())).body(semana);
     }
 
-    @Operation(summary = "Borrar una semana vacía", description = "400 si tiene fechas (primero hay que borrarlas).")
+    @Operation(summary = "Borrar una semana vacía", description = "400 si tiene eventos (primero hay que borrarlos).")
     @DeleteMapping("/semanas/{numero}")
     public ResponseEntity<Void> borrarSemana(@PathVariable int numero) {
         semanas.borrar(numero);
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "Marcar que una tienda no hizo su fecha esa semana (RF-09)",
-            description = "La fecha vale 0 para todos en la tabla general. La semana se crea si no existe.")
+    @Operation(summary = "Marcar que una tienda no hizo su evento esa semana (RF-09)",
+            description = "El evento vale 0 para todos en la tabla general. La semana se crea si no existe.")
     @PostMapping("/semanas/{numero}/no-jugada")
-    public ResponseEntity<FechaResponse> noJugada(@Parameter(description = "Número de semana") @PathVariable int numero,
+    public ResponseEntity<EventoResponse> noJugada(@Parameter(description = "Número de semana") @PathVariable int numero,
                                                   @Valid @RequestBody NoJugadaRequest pedido,
                                                   @AuthenticationPrincipal Jwt admin) {
-        long id = fechas.marcarNoJugada(pedido.tiendaId(), numero, usuarioId(admin));
+        long id = eventos.marcarNoJugada(pedido.tiendaId(), numero, usuarioId(admin));
         return creada(id);
     }
 
-    // ------------------------------------------------------------------ fechas
+    // ------------------------------------------------------------------ eventos
 
-    @Operation(summary = "Cargar los premios de una fecha",
+    @Operation(summary = "Cargar los premios de un evento",
             description = "Uno por puesto, en texto libre. Reemplaza los que había; una lista vacía los borra.")
-    @PostMapping("/fechas/{id}/premios")
+    @PostMapping("/eventos/{id}/premios")
     public List<PremioResponse> premios(@PathVariable long id, @Valid @RequestBody PremiosRequest pedido) {
         return premios.guardar(id, pedido.premios());
     }
 
-    @Operation(summary = "Borrar una fecha con sus resultados y partidos (RF-07)")
-    @DeleteMapping("/fechas/{id}")
-    public ResponseEntity<Void> borrarFecha(@PathVariable long id) {
-        fechas.borrar(id);
+    @Operation(summary = "Borrar un evento con sus resultados y partidos (RF-07)")
+    @DeleteMapping("/eventos/{id}")
+    public ResponseEntity<Void> borrarEvento(@PathVariable long id) {
+        eventos.borrar(id);
         return ResponseEntity.noContent().build();
     }
 
@@ -171,7 +171,7 @@ public class AdminController {
         return usuarios.desactivar(id);
     }
 
-    @Operation(summary = "Borrar una cuenta de equipo", description = "Las fechas que cargó quedan.")
+    @Operation(summary = "Borrar una cuenta de equipo", description = "Los eventos que cargó quedan.")
     @DeleteMapping("/usuarios/{id}")
     public ResponseEntity<Void> borrarUsuario(@PathVariable long id) {
         usuarios.borrar(id);
@@ -180,11 +180,11 @@ public class AdminController {
 
     // ----------------------------------------------------------------- helpers
 
-    private ResponseEntity<FechaResponse> creada(long id) {
-        return ResponseEntity.created(URI.create("/api/fechas/" + id)).body(fechas.resumen(id));
+    private ResponseEntity<EventoResponse> creada(long id) {
+        return ResponseEntity.created(URI.create("/api/eventos/" + id)).body(eventos.resumen(id));
     }
 
-    /** Id del admin logueado, del claim "uid" del token (para guardar quién cargó cada fecha). */
+    /** Id del admin logueado, del claim "uid" del token (para guardar quién cargó cada evento). */
     private static Long usuarioId(Jwt admin) {
         Object uid = admin == null ? null : admin.getClaim("uid");
         return uid instanceof Number n ? n.longValue() : null;

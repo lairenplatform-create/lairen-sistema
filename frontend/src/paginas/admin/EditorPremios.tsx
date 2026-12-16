@@ -1,9 +1,9 @@
-// Popup para cargar los premios de una fecha, uno por puesto y en texto libre (cada tienda da lo suyo:
-// crédito, sobres...). Lo usan el admin y cada tienda desde su lista de fechas.
+// Popup para cargar los premios de un evento, uno por puesto y en texto libre (cada tienda da lo suyo:
+// crédito, sobres...). Lo usan el admin y cada tienda desde su lista de eventos.
 
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { claves, useFecha, useGuardarPremios } from '../../api/consultas'
+import { claves, useEvento, useGuardarPremios } from '../../api/consultas'
 import { api } from '../../api/endpoints'
 import type { Premio } from '../../api/tipos'
 import { Cargando, MensajeError } from '../../ui/Estados'
@@ -14,21 +14,21 @@ import type { Resultado } from './piezas'
 const MAXIMO_PUESTOS = 32
 const PUESTOS_POR_DEFECTO = 4
 
-interface FechaConPremios {
+interface EventoConPremios {
   id: number
   tienda: string
   semana: number
 }
 
-export function EditorPremios({ fecha, anteriorId, deTienda, cerrar, avisar }: {
-  fecha: FechaConPremios
-  /** La fecha anterior de la misma tienda, para copiar sus premios (null si no hay). */
+export function EditorPremios({ evento, anteriorId, deTienda, cerrar, avisar }: {
+  evento: EventoConPremios
+  /** El evento anterior de la misma tienda, para copiar sus premios (null si no hay). */
   anteriorId: number | null
   deTienda: boolean
   cerrar: () => void
   avisar: (r: Resultado) => void
 }) {
-  const detalle = useFecha(fecha.id)
+  const detalle = useEvento(evento.id)
   const boton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     boton.current?.focus()
@@ -39,12 +39,12 @@ export function EditorPremios({ fecha, anteriorId, deTienda, cerrar, avisar }: {
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 px-margin" onMouseDown={cerrar}>
-      <div role="dialog" aria-modal="true" aria-label="Premios de la fecha" onMouseDown={(e) => e.stopPropagation()}
+      <div role="dialog" aria-modal="true" aria-label="Premios del evento" onMouseDown={(e) => e.stopPropagation()}
         className="w-full max-w-lg max-h-[85vh] bg-[#181820] border border-[#3f3f46] shadow-[0_8px_24px_rgba(0,0,0,0.6)] flex flex-col">
         <header className="flex items-center justify-between gap-space-sm p-space-md border-b border-[#3f3f46]">
           <h2 className="flex items-center gap-2 font-headline-sm text-headline-sm text-on-surface">
             <Icono nombre="redeem" className="text-secondary" />
-            Premios <span className="text-outline font-body-md text-body-md">{fecha.tienda}, semana {fecha.semana}</span>
+            Premios <span className="text-outline font-body-md text-body-md">{evento.tienda}, semana {evento.semana}</span>
           </h2>
           <button ref={boton} type="button" onClick={cerrar} aria-label="Cerrar" className="p-1 text-on-surface-variant hover:text-on-surface">
             <Icono nombre="close" />
@@ -55,7 +55,7 @@ export function EditorPremios({ fecha, anteriorId, deTienda, cerrar, avisar }: {
         ) : detalle.isError || !detalle.data ? (
           <div className="p-space-md"><MensajeError error={detalle.error} reintentar={() => void detalle.refetch()} /></div>
         ) : (
-          <Formulario fecha={fecha} iniciales={detalle.data.premios} anteriorId={anteriorId} deTienda={deTienda}
+          <Formulario evento={evento} iniciales={detalle.data.premios} anteriorId={anteriorId} deTienda={deTienda}
             cerrar={cerrar} avisar={avisar} />
         )}
       </div>
@@ -68,8 +68,8 @@ type Fila = { posicion: number; descripcion: string }
 const vacias = (): Fila[] =>
   Array.from({ length: PUESTOS_POR_DEFECTO }, (_, i) => ({ posicion: i + 1, descripcion: '' }))
 
-function Formulario({ fecha, iniciales, anteriorId, deTienda, cerrar, avisar }: {
-  fecha: FechaConPremios
+function Formulario({ evento, iniciales, anteriorId, deTienda, cerrar, avisar }: {
+  evento: EventoConPremios
   iniciales: Premio[]
   anteriorId: number | null
   deTienda: boolean
@@ -91,11 +91,11 @@ function Formulario({ fecha, iniciales, anteriorId, deTienda, cerrar, avisar }: 
     setCopiando(true)
     setAviso(null)
     try {
-      const anterior = await qc.fetchQuery({ queryKey: claves.fecha(anteriorId), queryFn: ({ signal }) => api.fecha(anteriorId, { signal }) })
+      const anterior = await qc.fetchQuery({ queryKey: claves.evento(anteriorId), queryFn: ({ signal }) => api.evento(anteriorId, { signal }) })
       if (anterior.premios.length) setFilas(anterior.premios.map((p) => ({ ...p })))
-      else setAviso('La fecha anterior no tenía premios cargados.')
+      else setAviso('El evento anterior no tenía premios cargados.')
     } catch {
-      setAviso('No se pudieron traer los premios de la fecha anterior.')
+      setAviso('No se pudieron traer los premios del evento anterior.')
     } finally {
       setCopiando(false)
     }
@@ -103,12 +103,12 @@ function Formulario({ fecha, iniciales, anteriorId, deTienda, cerrar, avisar }: 
 
   const enviar = () => {
     const premios = filas.filter((f) => f.descripcion.trim()).map((f) => ({ posicion: f.posicion, descripcion: f.descripcion.trim() }))
-    guardar.mutate({ id: fecha.id, premios }, {
+    guardar.mutate({ id: evento.id, premios }, {
       onSuccess: (guardados) => {
         cerrar()
         avisar({ tipo: 'ok', texto: guardados.length
-          ? <>Premios guardados: <strong>{fecha.tienda}, semana {fecha.semana}</strong> ({guardados.length} puesto{guardados.length === 1 ? '' : 's'}).</>
-          : <>Se borraron los premios de <strong>{fecha.tienda}, semana {fecha.semana}</strong>.</> })
+          ? <>Premios guardados: <strong>{evento.tienda}, semana {evento.semana}</strong> ({guardados.length} puesto{guardados.length === 1 ? '' : 's'}).</>
+          : <>Se borraron los premios de <strong>{evento.tienda}, semana {evento.semana}</strong>.</> })
       },
       onError: (error) => {
         cerrar()
@@ -126,7 +126,7 @@ function Formulario({ fecha, iniciales, anteriorId, deTienda, cerrar, avisar }: 
         {anteriorId !== null && (
           <button type="button" onClick={() => void copiarAnterior()} disabled={copiando}
             className="self-start flex items-center gap-1.5 px-3 py-1.5 bg-surface-container hover:bg-surface-container-high font-label-sm text-label-sm uppercase tracking-wider text-secondary disabled:opacity-50">
-            <Icono nombre="content_copy" className="text-[16px]" /> {copiando ? 'Copiando…' : 'Copiar de la fecha anterior'}
+            <Icono nombre="content_copy" className="text-[16px]" /> {copiando ? 'Copiando…' : 'Copiar del evento anterior'}
           </button>
         )}
         {aviso && <p role="status" className="font-body-sm text-body-sm text-outline">{aviso}</p>}

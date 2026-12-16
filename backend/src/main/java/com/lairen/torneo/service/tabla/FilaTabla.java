@@ -6,19 +6,19 @@ import java.util.List;
 /**
  * Una fila de una tabla ya calculada.
  *
- * @param fechasJugadas    fechas en las que el jugador aparece en el standing
- * @param promedioOponente promedio del dato de oponente sobre las fechas que cuentan (null si no hay)
- * @param fechas           detalle por fecha, para el perfil (en la general, las descartadas se muestran tachadas)
+ * @param eventosJugados    eventos en las que el jugador aparece en el standing
+ * @param promedioOponente promedio del dato de oponente sobre los eventos que cuentan (null si no hay)
+ * @param eventos           detalle por evento, para el perfil (en la general, las descartadas se muestran tachadas)
  */
-public record FilaTabla(int posicion, long jugadorId, String nombre, int fechasJugadas, int total,
-                        BigDecimal promedioOponente, List<FechaDeJugador> fechas) {
+public record FilaTabla(int posicion, long jugadorId, String nombre, int eventosJugados, int total,
+                        BigDecimal promedioOponente, List<EventoDeJugador> eventos) {
 
     /**
-     * @param puntos   puntos de la fecha, o null si fue ausencia
-     * @param posicion puesto en esa fecha, o null si fue ausencia
+     * @param puntos   puntos del evento, o null si fue ausencia
+     * @param posicion puesto en ese evento, o null si fue ausencia
      * @param valor    lo que cuenta para la tabla (0 si fue ausencia)
      */
-    public record FechaDeJugador(long fechaId, Integer puntos, Integer posicion, int valor, boolean descartada) {
+    public record EventoDeJugador(long eventoId, Integer puntos, Integer posicion, int valor, boolean descartada) {
 
         public boolean ausente() {
             return puntos == null;

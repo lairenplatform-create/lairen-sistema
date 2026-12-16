@@ -23,7 +23,7 @@ public class TokenRevocadoRepository {
         }
     }
 
-    /** Los vencidos ya los rechaza Spring por la fecha: no hace falta seguir guardándolos. */
+    /** Los vencidos ya los rechaza Spring por el evento: no hace falta seguir guardándolos. */
     public int borrarVencidos(Instant ahora) {
         return em.createQuery("delete from TokenRevocado t where t.expiraEn < :ahora")
                 .setParameter("ahora", ahora)

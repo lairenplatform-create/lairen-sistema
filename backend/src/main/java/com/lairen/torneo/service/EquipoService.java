@@ -41,7 +41,7 @@ public class EquipoService {
     private final UsuarioRepository usuarios;
     private final TiendaRepository tiendas;
     private final CorreosCuenta correos;
-    private final ApplicationEventPublisher eventos;
+    private final ApplicationEventPublisher publicador;
 
     // ------------------------------------------------------------------ el equipo, desde el panel
 
@@ -152,7 +152,7 @@ public class EquipoService {
                     + "si te equivocaste de rol, cancelala y mandá otra.");
         }
         InvitacionTienda invitacion = invitaciones.guardar(new InvitacionTienda(tienda, invitado, rol, invitador));
-        eventos.publishEvent(new MailPendiente(correos.invitacionEquipo(invitacion)));
+        publicador.publishEvent(new MailPendiente(correos.invitacionEquipo(invitacion)));
         log.info("{} invitado al equipo de {} como {}", invitado.getUsername(), tienda.getNombre(), rol.nombre());
         return InvitacionResponse.de(invitacion);
     }

@@ -1,6 +1,6 @@
 package com.lairen.torneo.dto.publico;
 
-import com.lairen.torneo.entity.EstadoFecha;
+import com.lairen.torneo.entity.EstadoEvento;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -9,14 +9,14 @@ import java.util.List;
  * Perfil de un jugador. Si se pidió una cuenta unida a otra, es el perfil del principal (ver id).
  *
  * @param id               id del jugador principal (puede no coincidir con el pedido)
- * @param posicionGeneral  null si todavía no jugó ninguna fecha
- * @param fechasJugadas    fechas en las que aparece en el standing
- * @param fechasDisputadas fechas que se jugaron en el torneo (terminadas o en curso)
+ * @param posicionGeneral  null si todavía no jugó ningún evento
+ * @param eventosJugados    eventos en las que aparece en el standing
+ * @param eventosDisputados eventos que se jugaron en el torneo (terminados o en curso)
  */
 public record PerfilResponse(long id, String nombre, Integer posicionGeneral, int totalGeneral,
-                             BigDecimal promedioOponente, int fechasJugadas, int fechasDisputadas,
+                             BigDecimal promedioOponente, int eventosJugados, int eventosDisputados,
                              Balance record, Double porcentajeVictorias, List<PorTienda> porTienda,
-                             List<FechaJugada> historial) {
+                             List<EventoJugado> historial) {
 
     /**
      * @param puntosBrutos  suma de los puntos que hizo en esa tienda
@@ -29,12 +29,12 @@ public record PerfilResponse(long id, String nombre, Integer posicionGeneral, in
     }
 
     /**
-     * Una fecha que jugó.
+     * Un evento que jugó.
      *
      * @param descartadaGeneral true si es la que se descarta de su semana en la tabla general
      */
-    public record FechaJugada(long fechaId, int semana, long tiendaId, String tienda, LocalDate dia,
-                              EstadoFecha estado, int posicion, int puntos, Balance record,
+    public record EventoJugado(long eventoId, int semana, long tiendaId, String tienda, LocalDate dia,
+                              EstadoEvento estado, int posicion, int puntos, Balance record,
                               boolean descartadaGeneral) {
     }
 }

@@ -1,19 +1,19 @@
 // Tabla de tienda, con el color y el logo de cada tienda. En lugar del "Ecosistema" y el "Duelo estelar" (el back no tiene esos datos) va el
-// historial de fechas de la tienda. Sin puntos brutos, récord ni estatus: las tablas no los traen.
+// historial de eventos de la tienda. Sin puntos brutos, récord ni estatus: las tablas no los traen.
 // Sin pestañas: para cambiar de tienda se usa el menú "Tiendas" del header o de la barra inferior.
 
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { ApiError } from '../api/cliente'
-import { useFechas, useTablaTienda, useTienda, useTiendas } from '../api/consultas'
-import type { Fecha, FilaTabla, Tabla, Tienda } from '../api/tipos'
+import { useEventos, useTablaTienda, useTienda, useTiendas } from '../api/consultas'
+import type { Evento, FilaTabla, Tabla, Tienda } from '../api/tipos'
 import { InfoTienda } from '../componentes/InfoTienda'
 import { SobreLaTienda } from '../componentes/SobreLaTienda'
 import { useIdParam, useTitulo } from '../layout/useTitulo'
 import { REGLA_TIENDA } from '../torneo/reglas'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
 import { diaCorto, inicial, momentoArgentina, porcentaje, romano } from '../ui/formato'
-import { EstadoFecha } from '../ui/EstadoFecha'
+import { EstadoEvento } from '../ui/EstadoEvento'
 import { Icono } from '../ui/Icono'
 import { LogoTienda } from '../ui/LogoTienda'
 import { heraldica, type Heraldica } from '../ui/tiendas'
@@ -24,7 +24,7 @@ export function TablaTienda() {
   const { data: tiendas, isPending: cargandoTiendas } = useTiendas()
   const tienda = tiendas?.find((t) => t.id === tiendaId)
   const tabla = useTablaTienda(tienda?.id)
-  const { data: fechas } = useFechas(tienda ? { tienda: tienda.id } : {})
+  const { data: eventos } = useEventos(tienda ? { tienda: tienda.id } : {})
   const { data: pagina } = useTienda(tiendaId)
   useTitulo(tienda ? `Tabla de ${tienda.nombre}` : 'Tabla de tienda')
 
@@ -32,7 +32,7 @@ export function TablaTienda() {
   if (!tienda || (tabla.error instanceof ApiError && tabla.error.status === 404)) return <NoEncontrada />
 
   const h = heraldica(tienda.regla)
-  const deLaTienda = fechas?.filter((f) => f.tiendaId === tienda.id)
+  const deLaTienda = eventos?.filter((f) => f.tiendaId === tienda.id)
 
   return (
     <div className="flex flex-col w-full">
@@ -50,7 +50,7 @@ export function TablaTienda() {
           </span>
         </div>
 
-        <Encabezado tienda={tienda} h={h} tabla={tabla.data} fechas={deLaTienda} />
+        <Encabezado tienda={tienda} h={h} tabla={tabla.data} eventos={deLaTienda} />
         <InfoTienda tienda={tienda} h={h} />
         {pagina && <SobreLaTienda tienda={pagina} />}
       </section>
@@ -62,18 +62,18 @@ export function TablaTienda() {
           <MensajeError error={tabla.error} reintentar={() => void tabla.refetch()} />
         ) : tabla.data.filas.length === 0 ? (
           <Vacio titulo="Todavía no hay resultados">
-            Cuando termine la primera fecha de {tienda.nombre}, su tabla aparece acá.
+            Cuando termine el primer evento de {tienda.nombre}, su tabla aparece acá.
           </Vacio>
         ) : (
           <TablaDeTienda tabla={tabla.data} h={h}
-            fechasTerminadas={deLaTienda?.filter((f) => f.estado === 'TERMINADA').length} />
+            eventosTerminados={deLaTienda?.filter((f) => f.estado === 'TERMINADA').length} />
         )}
       </section>
 
       {deLaTienda && deLaTienda.length > 0 && (
         <section className="w-full bg-surface-container-lowest py-space-xl">
           <div className="contenedor">
-            <FechasDeTienda tienda={tienda} fechas={deLaTienda} h={h} />
+            <EventosDeTienda tienda={tienda} eventos={deLaTienda} h={h} />
           </div>
         </section>
       )}
@@ -81,17 +81,17 @@ export function TablaTienda() {
   )
 }
 
-function Encabezado({ tienda, h, tabla, fechas }: {
+function Encabezado({ tienda, h, tabla, eventos }: {
   tienda: Tienda
   h: Heraldica
   tabla: Tabla | undefined
-  fechas: Fecha[] | undefined
+  eventos: Evento[] | undefined
 }) {
-  const terminadas = fechas?.filter((f) => f.estado === 'TERMINADA').length
-  const programadas = fechas?.filter((f) => f.estado !== 'NO_JUGADA').length
-  const enCurso = fechas?.find((f) => f.estado === 'EN_CURSO')
-  // la próxima es la PROXIMA más cercana (vienen de la más reciente a la más vieja)
-  const proxima = fechas?.filter((f) => f.estado === 'PROXIMA').at(-1)
+  const terminadas = eventos?.filter((f) => f.estado === 'TERMINADA').length
+  const programadas = eventos?.filter((f) => f.estado !== 'NO_JUGADA').length
+  const enCurso = eventos?.find((f) => f.estado === 'EN_CURSO')
+  // el próximo es el PROXIMA más cercano (vienen del más reciente al más viejo)
+  const proxima = eventos?.filter((f) => f.estado === 'PROXIMA').at(-1)
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-md">
@@ -109,7 +109,7 @@ function Encabezado({ tienda, h, tabla, fechas }: {
           </ul>
           {tabla?.provisoria && (
             <span className="self-start mt-1 px-2 py-0.5 bg-surface-container-lowest font-label-sm text-label-sm uppercase tracking-widest text-primary">
-              Provisoria: hay una fecha en curso
+              Provisoria: hay un evento en curso
             </span>
           )}
         </div>
@@ -119,7 +119,7 @@ function Encabezado({ tienda, h, tabla, fechas }: {
       <div className="lg:col-span-6 grid grid-cols-3 gap-space-xs md:gap-space-md">
         <div className="bg-surface-container-low p-3 md:p-space-md flex flex-col justify-between gap-2">
           <span className="font-label-sm text-label-sm uppercase text-outline flex items-center justify-between">
-            Fechas <Icono nombre="event_available" className="hidden md:inline text-[18px]" />
+            Eventos <Icono nombre="event_available" className="hidden md:inline text-[18px]" />
           </span>
           <span className="datos">
             <span className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface">{terminadas ?? '—'}</span>
@@ -140,19 +140,19 @@ function Encabezado({ tienda, h, tabla, fechas }: {
         </div>
         <div className="bg-surface-container-low p-3 md:p-space-md flex flex-col justify-between gap-2">
           <span className="font-label-sm text-label-sm uppercase text-outline flex items-center justify-between">
-            Próxima <Icono nombre="schedule" className={`hidden md:inline text-[18px] ${h.texto}`} />
+            Próximo <Icono nombre="schedule" className={`hidden md:inline text-[18px] ${h.texto}`} />
           </span>
           {enCurso ? (
             <Link to="/en-vivo" className="flex flex-col gap-1 text-primary-container">
               <span className="flex items-center gap-1.5 font-title-md text-title-md">
                 <span className="w-2 h-2 rounded-full bg-primary-container animate-pulse" /> En vivo
               </span>
-              <span className="font-label-sm text-label-sm uppercase">Ver fecha ›</span>
+              <span className="font-label-sm text-label-sm uppercase">Ver evento ›</span>
             </Link>
           ) : proxima?.inicio ? (
             <Proxima inicio={proxima.inicio} h={h} />
           ) : (
-            <span className="font-body-sm text-body-sm text-outline">Sin fecha programada</span>
+            <span className="font-body-sm text-body-sm text-outline">Sin evento programado</span>
           )}
         </div>
       </div>
@@ -165,7 +165,7 @@ function Proxima({ inicio, h }: { inicio: string; h: Heraldica }) {
   return (
     <span className="flex flex-col">
       <span className={`font-headline-sm text-headline-sm ${h.texto}`}>{m.dia}</span>
-      <span className="font-title-md text-title-md text-on-surface datos">{m.fecha} · {m.hora} hs</span>
+      <span className="font-title-md text-title-md text-on-surface datos">{m.evento} · {m.hora} hs</span>
     </span>
   )
 }
@@ -173,7 +173,7 @@ function Proxima({ inicio, h }: { inicio: string; h: Heraldica }) {
 /** "Ana Pérez" y "ana perez" coinciden. */
 const normalizar = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-function TablaDeTienda({ tabla, h, fechasTerminadas }: { tabla: Tabla; h: Heraldica; fechasTerminadas: number | undefined }) {
+function TablaDeTienda({ tabla, h, eventosTerminados }: { tabla: Tabla; h: Heraldica; eventosTerminados: number | undefined }) {
   const [filtro, setFiltro] = useState('')
   const filas = filtro.trim()
     ? tabla.filas.filter((f) => normalizar(f.jugador.nombre).includes(normalizar(filtro.trim())))
@@ -204,14 +204,14 @@ function TablaDeTienda({ tabla, h, fechasTerminadas }: { tabla: Tabla; h: Herald
                 <tr className="text-outline font-label-sm text-label-sm uppercase tracking-widest">
                   <th scope="col" className="py-4 px-4 w-20 text-center">Pos</th>
                   <th scope="col" className="py-4 px-4">Jugador</th>
-                  <th scope="col" className="py-4 px-4 text-center">Fechas</th>
+                  <th scope="col" className="py-4 px-4 text-center">Eventos</th>
                   <th scope="col" className={`py-4 px-4 text-right ${h.fondoSuave} ${h.texto}`}>Puntos</th>
                   <th scope="col" className="py-4 px-4 text-right">OMW%</th>
                   <th scope="col" className="py-4 px-4 w-12"><span className="sr-only">Perfil</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-container-low">
-                {filas.map((f) => <FilaDesktop key={f.jugador.id} fila={f} h={h} total={fechasTerminadas} />)}
+                {filas.map((f) => <FilaDesktop key={f.jugador.id} fila={f} h={h} total={eventosTerminados} />)}
               </tbody>
             </table>
           </div>
@@ -228,7 +228,7 @@ function TablaDeTienda({ tabla, h, fechasTerminadas }: { tabla: Tabla; h: Herald
                   <div className="flex flex-col min-w-0">
                     <span className="font-title-md text-title-md text-on-surface truncate">{f.jugador.nombre}</span>
                     <span className="font-body-sm text-body-sm text-outline">
-                      {f.fechasJugadas}{fechasTerminadas ? ` / ${fechasTerminadas}` : ''} fechas · OMW {porcentaje(f.promedioOponente)}
+                      {f.eventosJugados}{eventosTerminados ? ` / ${eventosTerminados}` : ''} eventos · OMW {porcentaje(f.promedioOponente)}
                     </span>
                   </div>
                 </div>
@@ -244,7 +244,7 @@ function TablaDeTienda({ tabla, h, fechasTerminadas }: { tabla: Tabla; h: Herald
 
       <p className="flex items-start gap-2 font-body-sm text-body-sm text-outline">
         <Icono nombre="info" className="text-[14px] mt-0.5" />
-        Solo cuentan las fechas terminadas de la tienda. Desempate: promedio de oponente › cara a cara › mejor puesto.
+        Solo cuentan los eventos terminados de la tienda. Desempate: promedio de oponente › cara a cara › mejor puesto.
       </p>
     </div>
   )
@@ -272,7 +272,7 @@ function FilaDesktop({ fila, h, total }: { fila: FilaTabla; h: Heraldica; total:
       </td>
       <td className="py-4 px-4 text-center">
         <span className="px-2 py-0.5 bg-surface-container font-label-md text-label-md text-on-surface datos">
-          {fila.fechasJugadas}{total ? ` / ${total}` : ''}
+          {fila.eventosJugados}{total ? ` / ${total}` : ''}
         </span>
       </td>
       <td className={`py-4 px-4 text-right font-title-md text-title-md font-bold datos ${h.fondoSuave} ${podio ? h.texto : 'text-on-surface'}`}>
@@ -286,20 +286,20 @@ function FilaDesktop({ fila, h, total }: { fila: FilaTabla; h: Heraldica; total:
   )
 }
 
-function FechasDeTienda({ tienda, fechas, h }: { tienda: Tienda; fechas: Fecha[]; h: Heraldica }) {
+function EventosDeTienda({ tienda, eventos, h }: { tienda: Tienda; eventos: Evento[]; h: Heraldica }) {
   return (
     <div className="flex flex-col gap-space-md">
       <div>
         <span className={`font-label-sm text-label-sm uppercase tracking-widest ${h.texto}`}>Calendario</span>
-        <h2 className="font-headline-md text-headline-md text-on-surface">Fechas en {tienda.nombre}</h2>
+        <h2 className="font-headline-md text-headline-md text-on-surface">Eventos en {tienda.nombre}</h2>
       </div>
       <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-xs md:gap-3">
-        {fechas.map((f) => {
+        {eventos.map((f) => {
           const contenido = (
             <>
               <div className="flex items-center justify-between">
                 <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Semana {f.semana}</span>
-                <EstadoFecha estado={f.estado} />
+                <EstadoEvento estado={f.estado} />
               </div>
               <span className="font-title-md text-title-md text-on-surface capitalize">{diaCorto(f.dia) || 'Sin día'}</span>
             </>
@@ -310,7 +310,7 @@ function FechasDeTienda({ tienda, fechas, h }: { tienda: Tienda; fechas: Fecha[]
               {f.estado === 'NO_JUGADA' ? (
                 <div className={clase}>{contenido}</div>
               ) : (
-                <Link to={f.estado === 'EN_CURSO' ? '/en-vivo' : `/fechas/${f.id}`} className={`${clase} hover:bg-surface-container transition-colors`}>
+                <Link to={f.estado === 'EN_CURSO' ? '/en-vivo' : `/eventos/${f.id}`} className={`${clase} hover:bg-surface-container transition-colors`}>
                   {contenido}
                 </Link>
               )}

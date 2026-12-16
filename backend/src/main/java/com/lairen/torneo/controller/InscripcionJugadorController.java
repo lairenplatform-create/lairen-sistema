@@ -19,8 +19,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** S5: anotarse a una fecha con la cuenta de jugador, y la lista pública de anotados. */
-@Tag(name = "Inscripción a fechas")
+/** S5: anotarse a un evento con la cuenta de jugador, y la lista pública de anotados. */
+@Tag(name = "Inscripción a eventos")
 @RestController
 @RequiredArgsConstructor
 public class InscripcionJugadorController {
@@ -28,27 +28,27 @@ public class InscripcionJugadorController {
     private final InscripcionService inscripcion;
 
     @Operation(summary = "Quién va", description = "Anotados y lista de espera en orden (público).")
-    @GetMapping("/api/fechas/{id}/inscriptos")
+    @GetMapping("/api/eventos/{id}/inscriptos")
     public InscriptosResponse inscriptos(@PathVariable long id) {
         return inscripcion.inscriptos(id);
     }
 
     @Operation(summary = "Anotarme", description = "Con la cuenta de jugador. Si el cupo está lleno, queda en espera.")
     @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
-    @PostMapping("/api/fechas/{id}/inscripcion")
+    @PostMapping("/api/eventos/{id}/inscripcion")
     public ResponseEntity<MiInscripcionResponse> anotarme(@PathVariable long id, @AuthenticationPrincipal Jwt usuario) {
         return ResponseEntity.status(201).body(inscripcion.anotarme(TokenService.usuarioId(usuario), id));
     }
 
     @Operation(summary = "Bajarme", description = "Si tenía lugar, sube el primero de la espera.")
     @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
-    @DeleteMapping("/api/fechas/{id}/inscripcion")
+    @DeleteMapping("/api/eventos/{id}/inscripcion")
     public ResponseEntity<Void> bajarme(@PathVariable long id, @AuthenticationPrincipal Jwt usuario) {
         inscripcion.bajarme(TokenService.usuarioId(usuario), id);
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "Mis fechas", description = "Las fechas que vienen a las que estoy anotado.")
+    @Operation(summary = "Mis eventos", description = "Los eventos que vienen a los que estoy anotado.")
     @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
     @GetMapping("/api/cuenta/inscripciones")
     public List<MiInscripcionResponse> mias(@AuthenticationPrincipal Jwt usuario) {

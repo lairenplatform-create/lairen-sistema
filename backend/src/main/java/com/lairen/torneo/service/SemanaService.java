@@ -2,14 +2,14 @@ package com.lairen.torneo.service;
 
 import com.lairen.torneo.dto.SemanaResponse;
 import com.lairen.torneo.entity.Semana;
-import com.lairen.torneo.repository.FechaRepository;
+import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.SemanaRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Alta y baja de semanas. (Al cargar una fecha, la semana también se crea sola si no existe.) */
+/** Alta y baja de semanas. (Al cargar un evento, la semana también se crea sola si no existe.) */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class SemanaService {
 
     private final SemanaRepository semanas;
-    private final FechaRepository fechas;
+    private final EventoRepository eventos;
 
     public SemanaResponse crear(int numero) {
         if (semanas.buscarPorNumero(numero).isPresent()) {
@@ -32,8 +32,8 @@ public class SemanaService {
     public void borrar(int numero) {
         Semana semana = semanas.buscarPorNumero(numero)
                 .orElseThrow(() -> new NoEncontradoException("No existe la semana " + numero));
-        if (!fechas.listarPorSemana(semana.getId()).isEmpty()) {
-            throw new DatoInvalidoException("La semana " + numero + " tiene fechas: primero hay que borrarlas");
+        if (!eventos.listarPorSemana(semana.getId()).isEmpty()) {
+            throw new DatoInvalidoException("La semana " + numero + " tiene eventos: primero hay que borrarlos");
         }
         semanas.borrar(semana);
         log.info("Semana {} borrada", numero);

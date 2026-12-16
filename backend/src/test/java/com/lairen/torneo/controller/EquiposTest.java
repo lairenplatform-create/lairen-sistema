@@ -37,18 +37,18 @@ class EquiposTest extends PruebaDeIntegracion {
         carga.sumarAlEquipo(usuarioId, tienda, RolTienda.valueOf(rol));
     }
 
-    long crearFecha(String token) throws Exception {
-        Number id = JsonPath.read(pedir(token, post("/api/tienda/fechas")
+    long crearEvento(String token) throws Exception {
+        Number id = JsonPath.read(pedir(token, post("/api/tienda/eventos")
                         .content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":8}".formatted(MANANA)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
         return id.longValue();
     }
 
     @Test
-    void losJuecesDelEquipoEntranTodosYSoloTocanLasFechasDeSuTienda() throws Exception {
+    void losJuecesDelEquipoEntranTodosYSoloTocanLosEventosDeSuTienda() throws Exception {
         crearSemana(1);
         String dueno = crearTienda("dealers", dealers);
-        long fecha = crearFecha(dueno);
+        long evento = crearEvento(dueno);
         cuentaDeEquipo("JUEZ", "juez-uno", dealers);
         cuentaDeEquipo("JUEZ", "juez-dos", dealers);
         cuentaDeEquipo("JUEZ", "juez-antigua", antigua);
@@ -57,10 +57,10 @@ class EquiposTest extends PruebaDeIntegracion {
         for (String juez : new String[] {"juez-uno", "juez-dos"}) {
             login(juez, CLAVE_TIENDA).andExpect(status().isOk())
                     .andExpect(jsonPath("$.modos.tiendas[0].rol").value("JUEZ"));
-            pedir(token(juez, CLAVE_TIENDA), get("/api/tienda/fechas/" + fecha + "/inscripciones"))
+            pedir(token(juez, CLAVE_TIENDA), get("/api/tienda/eventos/" + evento + "/inscripciones"))
                     .andExpect(status().isOk());
         }
-        pedir(token("juez-antigua", CLAVE_TIENDA), get("/api/tienda/fechas/" + fecha + "/inscripciones"))
+        pedir(token("juez-antigua", CLAVE_TIENDA), get("/api/tienda/eventos/" + evento + "/inscripciones"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.detail").value(containsString("no estás en su equipo")));
     }

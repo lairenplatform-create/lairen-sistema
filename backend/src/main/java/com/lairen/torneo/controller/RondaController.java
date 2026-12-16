@@ -24,11 +24,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** S6: rondas de una fecha en curso (suizo, top cut, drops y terminar). Tienda o su juez activo. */
+/** S6: rondas de un evento en curso (suizo, top cut, drops y terminar). Tienda o su juez activo. */
 @Tag(name = "Panel de tienda: rondas")
 @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
 @RestController
-@RequestMapping("/api/tienda/fechas/{id}")
+@RequestMapping("/api/tienda/eventos/{id}")
 @RequiredArgsConstructor
 public class RondaController {
 
@@ -98,7 +98,7 @@ public class RondaController {
         return rondas.drop(TokenService.usuarioId(usuario), id, inscripcionId, pedido.drop());
     }
 
-    @Operation(summary = "Terminar la fecha", description = "Queda terminada y definitiva; suma en las tablas.")
+    @Operation(summary = "Terminar el evento", description = "Queda terminado y definitivo; suma en las tablas.")
     @PostMapping("/terminar")
     public RondasResponse terminar(@PathVariable long id, @AuthenticationPrincipal Jwt usuario) {
         return rondas.terminar(TokenService.usuarioId(usuario), id);

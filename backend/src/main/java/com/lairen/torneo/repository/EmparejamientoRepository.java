@@ -11,19 +11,19 @@ public class EmparejamientoRepository extends RepositorioBase<Emparejamiento> {
         super(Emparejamiento.class);
     }
 
-    /** El borrador de la fecha, por mesa (el bye al final), con los jugadores. */
-    public List<Emparejamiento> listarDeFecha(Long fechaId) {
+    /** El borrador del evento, por mesa (el bye al final), con los jugadores. */
+    public List<Emparejamiento> listarDeEvento(Long eventoId) {
         return em.createQuery("""
                         from Emparejamiento e join fetch e.jugadorA left join fetch e.jugadorB
-                        where e.fecha.id = :fecha
+                        where e.evento.id = :evento
                         order by e.mesa nulls last, e.id""", Emparejamiento.class)
-                .setParameter("fecha", fechaId)
+                .setParameter("evento", eventoId)
                 .getResultList();
     }
 
-    public int borrarDeFecha(Long fechaId) {
-        return em.createQuery("delete from Emparejamiento e where e.fecha.id = :fecha")
-                .setParameter("fecha", fechaId)
+    public int borrarDeEvento(Long eventoId) {
+        return em.createQuery("delete from Emparejamiento e where e.evento.id = :evento")
+                .setParameter("evento", eventoId)
                 .executeUpdate();
     }
 }

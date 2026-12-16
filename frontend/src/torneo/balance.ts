@@ -1,7 +1,7 @@
-// Balance por tienda (pantalla de inicio): se arma con las tablas de cada tienda y el listado de fechas.
+// Balance por tienda (pantalla de inicio): se arma con las tablas de cada tienda y el listado de eventos.
 
 import { useQueries } from '@tanstack/react-query'
-import { claves, useFechas } from '../api/consultas'
+import { claves, useEventos } from '../api/consultas'
 import { api } from '../api/endpoints'
 import type { Tienda } from '../api/tipos'
 
@@ -9,7 +9,7 @@ export interface BalanceTienda {
   tienda: Tienda
   puntos: number
   jugadores: number
-  fechas: number
+  eventos: number
 }
 
 /** Balance de cada tienda, ordenado de mayor a menor. undefined mientras carga. */
@@ -20,8 +20,8 @@ export function useBalanceTiendas(tiendas: Tienda[]): BalanceTienda[] | undefine
       queryFn: ({ signal }: { signal: AbortSignal }) => api.tablaTienda(t.id, { signal }),
     })),
   })
-  const { data: fechas } = useFechas()
-  if (!fechas || tablas.some((t) => !t.data)) return undefined
+  const { data: eventos } = useEventos()
+  if (!eventos || tablas.some((t) => !t.data)) return undefined
 
   return tiendas
     .map((tienda, i) => {
@@ -30,7 +30,7 @@ export function useBalanceTiendas(tiendas: Tienda[]): BalanceTienda[] | undefine
         tienda,
         puntos: filas.reduce((suma, f) => suma + f.total, 0),
         jugadores: filas.length,
-        fechas: fechas.filter((f) => f.tiendaId === tienda.id && (f.estado === 'TERMINADA' || f.estado === 'EN_CURSO')).length,
+        eventos: eventos.filter((f) => f.tiendaId === tienda.id && (f.estado === 'TERMINADA' || f.estado === 'EN_CURSO')).length,
       }
     })
     .sort((a, b) => b.puntos - a.puntos)

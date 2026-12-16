@@ -28,7 +28,7 @@ import org.springframework.test.web.servlet.ResultActions;
 class MesaTest extends PruebaDeIntegracion {
 
     String dealers, ana, beto, caro;
-    long fecha;
+    long evento;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -36,17 +36,17 @@ class MesaTest extends PruebaDeIntegracion {
         crearSemana(1);
 
         // Ana, Beto y Caro con cuenta; Dani la anota la tienda
-        Number id = JsonPath.read(pedir(dealers, post("/api/tienda/fechas")
+        Number id = JsonPath.read(pedir(dealers, post("/api/tienda/eventos")
                         .content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":16,\"topCut\":null}".formatted(MANANA)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
-        fecha = id.longValue();
+        evento = id.longValue();
         ana = jugador("jugana");
         beto = jugador("jugbeto");
         caro = jugador("jugcaro");
         for (String j : List.of(ana, beto, caro)) {
-            pedir(j, post("/api/fechas/" + fecha + "/inscripcion")).andExpect(status().isCreated());
+            pedir(j, post("/api/eventos/" + evento + "/inscripcion")).andExpect(status().isCreated());
         }
-        pedir(dealers, post("/api/tienda/fechas/" + fecha + "/inscripciones").content("{\"nombre\":\"Dani\"}"))
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content("{\"nombre\":\"Dani\"}"))
                 .andExpect(status().isOk());
         juez("/presentes").andExpect(status().isOk());
         juez("/empezar").andExpect(status().isOk());
@@ -57,7 +57,7 @@ class MesaTest extends PruebaDeIntegracion {
     // ------------------------------------------------------------------ ayudas
 
     ResultActions juez(String ruta) throws Exception {
-        return pedir(dealers, post("/api/tienda/fechas/" + fecha + ruta));
+        return pedir(dealers, post("/api/tienda/eventos/" + evento + ruta));
     }
 
     ResultActions mesa(String jugador) throws Exception {
@@ -95,7 +95,7 @@ class MesaTest extends PruebaDeIntegracion {
         cambio(ana, "vidas", rival, -17).andExpect(jsonPath("$.yo.games").value(1))
                 .andExpect(jsonPath("$.yo.vidas").value(20)).andExpect(jsonPath("$.rival.vidas").value(20));
         // el público lo ve en vivo, sin cuenta
-        pedir(null, get("/api/fechas/" + fecha + "/vivo")).andExpect(status().isOk())
+        pedir(null, get("/api/eventos/" + evento + "/vivo")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.ronda").value(1))
                 .andExpect(jsonPath("$.mesas", hasSize(2)))
                 .andExpect(jsonPath("$.mesas[?(@.a.jugadorId == %s || @.b.jugadorId == %s)].enJuego".formatted(yo, yo)).value(true));
@@ -116,7 +116,7 @@ class MesaTest extends PruebaDeIntegracion {
         cambio(ana, "vidas", yo, -1).andExpect(status().isBadRequest());
 
         // el standing ya lo cuenta
-        pedir(dealers, get("/api/tienda/fechas/" + fecha + "/rondas"))
+        pedir(dealers, get("/api/tienda/eventos/" + evento + "/rondas"))
                 .andExpect(jsonPath("$.jugadores[0].jugadorId").value(yo.longValue()))
                 .andExpect(jsonPath("$.jugadores[0].puntos").value(3))
                 .andExpect(jsonPath("$.rondas[0].mesas[?(@.reportadoPor == 'jugana Pérez')].gamesA", hasSize(1)));
@@ -127,15 +127,15 @@ class MesaTest extends PruebaDeIntegracion {
         reportar(ana, 2, 1).andExpect(status().isOk());
         Number partido = leer(mesa(ana), "$.partidoId");
         Number yo = leer(mesa(ana), "$.yo.jugadorId");
-        String resultado = "/api/tienda/fechas/" + fecha + "/partidos/" + partido + "/resultado";
+        String resultado = "/api/tienda/eventos/" + evento + "/partidos/" + partido + "/resultado";
 
         pedir(dealers, put(resultado).content("{\"gamesA\":2,\"gamesB\":2}")).andExpect(status().isBadRequest());
         pedir(dealers, put(resultado).content("{\"gamesA\":1,\"gamesB\":1}")).andExpect(status().isOk()); // empate
         mesa(ana).andExpect(jsonPath("$.ganadorId").doesNotExist())
                 .andExpect(jsonPath("$.gamesGanador").value(1))
                 .andExpect(jsonPath("$.reportadoPor").value("el juez"));
-        assertThat(jdbc.queryForObject("select puntos from resultado_fecha where fecha_id = ? and jugador_id = ?",
-                Integer.class, fecha, yo)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select puntos from resultado_evento where evento_id = ? and jugador_id = ?",
+                Integer.class, evento, yo)).isEqualTo(1);
 
         pedir(dealers, delete(resultado)).andExpect(status().isOk());
         mesa(ana).andExpect(jsonPath("$.enJuego").value(true)).andExpect(jsonPath("$.reportadoPor").doesNotExist());
@@ -168,7 +168,7 @@ class MesaTest extends PruebaDeIntegracion {
 
     @Test
     void elJuezLargaElTiempoDespuesDePublicarYSeCuentanLosTurnos() throws Exception {
-        pedir(null, get("/api/fechas/" + fecha + "/vivo")).andExpect(jsonPath("$.reloj").doesNotExist());
+        pedir(null, get("/api/eventos/" + evento + "/vivo")).andExpect(jsonPath("$.reloj").doesNotExist());
         Instant antes = Instant.now().minusSeconds(1);
         String inicio = leer(juez("/rondas/reloj").andExpect(status().isOk())
                 .andExpect(jsonPath("$.reloj.ronda").value(1)), "$.reloj.inicio");
@@ -176,7 +176,7 @@ class MesaTest extends PruebaDeIntegracion {
         juez("/rondas/reloj").andExpect(status().isBadRequest());
 
         String fin = leer(mesa(ana).andExpect(jsonPath("$.reloj.ronda").value(1)), "$.reloj.finPartida");
-        String adicional = leer(pedir(null, get("/api/fechas/" + fecha + "/vivo")), "$.reloj.finAdicional");
+        String adicional = leer(pedir(null, get("/api/eventos/" + evento + "/vivo")), "$.reloj.finAdicional");
         assertThat(Duration.between(Instant.parse(inicio), Instant.parse(fin))).isEqualTo(Duration.ofMinutes(35));
         assertThat(Duration.between(Instant.parse(fin), Instant.parse(adicional))).isEqualTo(Duration.ofMinutes(10));
 
@@ -186,17 +186,17 @@ class MesaTest extends PruebaDeIntegracion {
 
     @Test
     void permisos() throws Exception {
-        String otro = jugador("jugotro"); // no juega esta fecha
+        String otro = jugador("jugotro"); // no juega este evento
         mesa(otro).andExpect(status().isNoContent());
         cambio(otro, "vidas", 1, -1).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("No estás jugando ninguna fecha."));
+                .andExpect(jsonPath("$.detail").value("No estás jugando ningún evento."));
         pedir(dealers, get("/api/cuenta/mesa")).andExpect(status().isForbidden());
         pedir(null, get("/api/cuenta/mesa")).andExpect(status().isUnauthorized());
-        pedir(null, get("/api/fechas/999999/vivo")).andExpect(status().isNotFound());
+        pedir(null, get("/api/eventos/999999/vivo")).andExpect(status().isNotFound());
         pedir(ana, post("/api/cuenta/mesa/reporte").content("{\"gamesMios\":3,\"gamesRival\":0}")).andExpect(status().isBadRequest());
 
-        // terminada la fecha, ya no hay mesa
-        jdbc.update("update fecha set estado = 'TERMINADA' where id = ?", fecha);
+        // terminada el evento, ya no hay mesa
+        jdbc.update("update evento set estado = 'TERMINADA' where id = ?", evento);
         mesa(ana).andExpect(status().isNoContent());
         assertThat(Map.of()).isEmpty();
     }

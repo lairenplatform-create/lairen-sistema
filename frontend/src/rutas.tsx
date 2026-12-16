@@ -2,8 +2,8 @@ import { Navigate, type RouteObject } from 'react-router'
 import { InicioPanel, RutaProtegida, SoloDelTorneo, SoloRol, SoloSiPuede } from './layout/LayoutAdmin'
 import { LayoutPublico } from './layout/LayoutPublico'
 import {
-  AdminFechas, AdminJugadores, AdminSemanas, AdminTiendas, AdminUsuarios, TiendaEquipo, TiendaEstadisticas, TiendaFechas, TiendaPagina, TiendaSemanas,
-  ListaFecha, TiendaRondas,
+  AdminEventos, AdminJugadores, AdminSemanas, AdminTiendas, AdminUsuarios, TiendaEquipo, TiendaEstadisticas, TiendaEventos, TiendaPagina, TiendaSemanas,
+  ListaEvento, TiendaRondas,
 } from './paginas/admin/secciones'
 import { Login } from './paginas/admin/Login'
 import { CompletarGoogle } from './paginas/cuenta/CompletarGoogle'
@@ -18,8 +18,8 @@ import { Registro } from './paginas/cuenta/Registro'
 import { ErrorDeRuta, NoEncontrada } from './paginas/Errores'
 import { Inicio } from './paginas/Inicio'
 import { EnVivo } from './paginas/EnVivo'
-import { DetalleFecha } from './paginas/DetalleFecha'
-import { Fechas } from './paginas/Fechas'
+import { DetalleEvento } from './paginas/DetalleEvento'
+import { Eventos } from './paginas/Eventos'
 import { Perfil } from './paginas/Perfil'
 import { Buscar } from './paginas/Buscar'
 import { CaraACara } from './paginas/CaraACara'
@@ -30,7 +30,7 @@ import { PaginaTienda } from './paginas/PaginaTienda'
  *   1 Inicio (general + pestañas)  /                    5 Perfil        /jugadores/:id
  *   2 Tabla de tienda              /tiendas/:tiendaId   6 Cara a cara   /jugadores/:id/vs/:rivalId
  *   3 En vivo                      /en-vivo             7 Panel admin   /admin/*
- *     Fechas (listado y detalle)   /fechas, /fechas/:id
+ *     Eventos (listado y detalle)   /eventos, /eventos/:id
  *   4 Buscador                     /buscar?q=
  *     Cuenta de jugador            /entrar, /registro, /registro/google, /cuenta, /cuenta/confirmar, /cuenta/olvide, /cuenta/nueva-clave
  */
@@ -43,8 +43,8 @@ export const rutas: RouteObject[] = [
       { path: 'tiendas/registrar', element: <RegistrarTienda /> },
       { path: 'tiendas/:tiendaId', element: <PaginaTienda /> },
       { path: 'en-vivo', element: <EnVivo /> },
-      { path: 'fechas', element: <Fechas /> },
-      { path: 'fechas/:fechaId', element: <DetalleFecha /> },
+      { path: 'eventos', element: <Eventos /> },
+      { path: 'eventos/:eventoId', element: <DetalleEvento /> },
       { path: 'buscar', element: <Buscar /> },
       { path: 'jugadores/:jugadorId', element: <Perfil /> },
       { path: 'jugadores/:jugadorId/vs/:rivalId', element: <CaraACara /> },
@@ -69,7 +69,7 @@ export const rutas: RouteObject[] = [
       {
         element: <SoloRol roles={['ADMIN']} />,
         children: [
-          { path: 'fechas', element: <AdminFechas /> },
+          { path: 'eventos', element: <AdminEventos /> },
           { path: 'semanas', element: <AdminSemanas /> },
           { path: 'jugadores', element: <AdminJugadores /> },
           { path: 'usuarios', element: <AdminUsuarios /> },
@@ -80,14 +80,14 @@ export const rutas: RouteObject[] = [
         path: 'tienda',
         element: <SoloRol roles={['TIENDA', 'JUEZ']} />,
         children: [
-          { index: true, element: <Navigate to="fechas" replace /> },
+          { index: true, element: <Navigate to="eventos" replace /> },
           {
             element: <SoloDelTorneo />,
             children: [
-              { path: 'fechas', element: <TiendaFechas /> },
-              { path: 'fechas/:fechaId', element: <ListaFecha /> },
-              { path: 'fechas/:fechaId/rondas', element: <TiendaRondas /> },
-              { path: 'semanas', element: <SoloSiPuede tarea="FECHAS"><TiendaSemanas /></SoloSiPuede> },
+              { path: 'eventos', element: <TiendaEventos /> },
+              { path: 'eventos/:eventoId', element: <ListaEvento /> },
+              { path: 'eventos/:eventoId/rondas', element: <TiendaRondas /> },
+              { path: 'semanas', element: <SoloSiPuede tarea="EVENTOS"><TiendaSemanas /></SoloSiPuede> },
               { path: 'estadisticas', element: <TiendaEstadisticas /> },
             ],
           },

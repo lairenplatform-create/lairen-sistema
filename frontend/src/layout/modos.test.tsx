@@ -28,19 +28,19 @@ describe('una cuenta con varios modos', () => {
 
     await userEvent.selectOptions(selector, 'Tienda: Antigua')
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/fechas'))
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Fechas de Antigua')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/eventos'))
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Eventos de Antigua')
   })
 
   it('en modo tienda o juez, cada pedido dice de qué tienda', async () => {
     entrarConTodos()
     elegirModo({ rol: 'JUEZ', tienda: { id: 3, nombre: 'Card Citadel' } })
     const tiendas: (string | null)[] = []
-    servidor.use(http.get(url('/api/tienda/fechas'), ({ request }) => {
+    servidor.use(http.get(url('/api/tienda/eventos'), ({ request }) => {
       tiendas.push(request.headers.get('X-Tienda'))
       return HttpResponse.json([])
     }))
-    renderizarEn('/admin/tienda/fechas')
+    renderizarEn('/admin/tienda/eventos')
     await waitFor(() => expect(tiendas).toContain('3'))
     expect(screen.getAllByText('Panel de juez').length).toBeGreaterThan(0)
   })
@@ -62,7 +62,7 @@ describe('una cuenta con varios modos', () => {
 
   it('con un solo modo no muestra el selector', async () => {
     entrarComo('TIENDA')
-    renderizarEn('/admin/tienda/fechas')
+    renderizarEn('/admin/tienda/eventos')
     expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Modo' })).not.toBeInTheDocument()
   })

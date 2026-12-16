@@ -6,20 +6,20 @@ import com.lairen.torneo.dto.publico.JugadorBusquedaResponse;
 import com.lairen.torneo.dto.publico.JugadorRef;
 import com.lairen.torneo.dto.publico.PartidoJugadorResponse;
 import com.lairen.torneo.dto.publico.PerfilResponse;
-import com.lairen.torneo.dto.publico.PerfilResponse.FechaJugada;
+import com.lairen.torneo.dto.publico.PerfilResponse.EventoJugado;
 import com.lairen.torneo.dto.publico.PerfilResponse.PorTienda;
 import com.lairen.torneo.dto.publico.ResultadoPartido;
-import com.lairen.torneo.entity.EstadoFecha;
-import com.lairen.torneo.entity.Fecha;
+import com.lairen.torneo.entity.EstadoEvento;
+import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.Partido;
 import com.lairen.torneo.entity.Tienda;
-import com.lairen.torneo.repository.FechaRepository;
+import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.PartidoRepository;
 import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.service.tabla.FilaTabla;
-import com.lairen.torneo.service.tabla.FilaTabla.FechaDeJugador;
+import com.lairen.torneo.service.tabla.FilaTabla.EventoDeJugador;
 import com.lairen.torneo.service.tabla.FilaTablaGeneral;
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -52,7 +52,7 @@ public class JugadorConsultaService {
 
     private final TablaService tablas;
     private final TiendaRepository tiendas;
-    private final FechaRepository fechas;
+    private final EventoRepository eventos;
     private final JugadorRepository jugadores;
     private final PartidoRepository partidos;
 
@@ -99,55 +99,55 @@ public class JugadorConsultaService {
         Jugador jugador = unidos.principalDe(jugadorId);
         Set<Long> cuentas = unidos.cuentasDe(jugador);
         FilaTablaGeneral general = porJugador(tablas.tablaGeneral().filas()).get(jugador.getId());
-        Map<Long, Fecha> fechaPorId = fechas.listarTodasEnOrden().stream()
-                .collect(Collectors.toMap(Fecha::getId, Function.identity()));
+        Map<Long, Evento> eventoPorId = eventos.listarTodasEnOrden().stream()
+                .collect(Collectors.toMap(Evento::getId, Function.identity()));
 
         List<Partido> suyos = partidos.listarDeJugadores(cuentas);
         Balance total = Balance.VACIO;
         for (Partido p : suyos) {
             total = total.sumar(VistaPartidos.resultadoPara(p, cuentas));
         }
-        List<FechaJugada> historial = historial(general, fechaPorId, balancesPorFecha(suyos, cuentas));
+        List<EventoJugado> historial = historial(general, eventoPorId, balancesPorEvento(suyos, cuentas));
 
         return new PerfilResponse(jugador.getId(), jugador.getNombre(),
                 general == null ? null : general.posicion(),
                 general == null ? 0 : general.total(),
                 general == null ? null : general.promedioOponente(),
-                general == null ? 0 : general.fechasJugadas(), disputadas(fechaPorId.values()),
+                general == null ? 0 : general.eventosJugados(), disputadas(eventoPorId.values()),
                 total, total.porcentajeVictorias(), porTienda(jugador, historial), historial);
     }
 
-    /** Fechas que se jugaron en el torneo: terminadas o en curso. */
-    private static int disputadas(Iterable<Fecha> todas) {
+    /** Eventos que se jugaron en el torneo: terminados o en curso. */
+    private static int disputadas(Iterable<Evento> todas) {
         int n = 0;
-        for (Fecha f : todas) {
-            if (f.getEstado() == EstadoFecha.TERMINADA || f.getEstado() == EstadoFecha.EN_CURSO) {
+        for (Evento f : todas) {
+            if (f.getEstado() == EstadoEvento.TERMINADA || f.getEstado() == EstadoEvento.EN_CURSO) {
                 n++;
             }
         }
         return n;
     }
 
-    private static Map<Long, Balance> balancesPorFecha(List<Partido> suyos, Set<Long> cuentas) {
-        Map<Long, Balance> porFecha = new HashMap<>();
-        suyos.forEach(p -> VistaPartidos.sumar(porFecha, p.getFecha().getId(), VistaPartidos.resultadoPara(p, cuentas)));
-        return porFecha;
+    private static Map<Long, Balance> balancesPorEvento(List<Partido> suyos, Set<Long> cuentas) {
+        Map<Long, Balance> porEvento = new HashMap<>();
+        suyos.forEach(p -> VistaPartidos.sumar(porEvento, p.getEvento().getId(), VistaPartidos.resultadoPara(p, cuentas)));
+        return porEvento;
     }
 
-    /** Las fechas que jugó (sin las ausencias), de la más reciente a la más vieja. */
-    private static List<FechaJugada> historial(FilaTablaGeneral general, Map<Long, Fecha> fechaPorId,
-                                               Map<Long, Balance> balancePorFecha) {
+    /** Los eventos que jugó (sin las ausencias), de la más reciente a la más vieja. */
+    private static List<EventoJugado> historial(FilaTablaGeneral general, Map<Long, Evento> eventoPorId,
+                                               Map<Long, Balance> balancePorEvento) {
         if (general == null) {
             return List.of();
         }
-        List<FechaJugada> historial = new ArrayList<>();
+        List<EventoJugado> historial = new ArrayList<>();
         for (FilaTablaGeneral.SemanaDeJugador semana : general.semanas()) {
-            for (FechaDeJugador fd : semana.fechas()) {
+            for (EventoDeJugador fd : semana.eventos()) {
                 if (!fd.ausente()) {
-                    Fecha f = fechaPorId.get(fd.fechaId());
-                    historial.add(new FechaJugada(f.getId(), f.getSemana().getNumero(), f.getTienda().getId(),
+                    Evento f = eventoPorId.get(fd.eventoId());
+                    historial.add(new EventoJugado(f.getId(), f.getSemana().getNumero(), f.getTienda().getId(),
                             f.getTienda().getNombre(), f.getDia(), f.getEstado(), fd.posicion(), fd.puntos(),
-                            balancePorFecha.getOrDefault(f.getId(), Balance.VACIO), fd.descartada()));
+                            balancePorEvento.getOrDefault(f.getId(), Balance.VACIO), fd.descartada()));
                 }
             }
         }
@@ -156,9 +156,9 @@ public class JugadorConsultaService {
     }
 
     /** Puntos brutos en cada tienda, qué parte del total son, y su puesto en la tabla de esa tienda. */
-    private List<PorTienda> porTienda(Jugador jugador, List<FechaJugada> historial) {
+    private List<PorTienda> porTienda(Jugador jugador, List<EventoJugado> historial) {
         Map<Long, Integer> brutos = historial.stream()
-                .collect(Collectors.groupingBy(FechaJugada::tiendaId, Collectors.summingInt(FechaJugada::puntos)));
+                .collect(Collectors.groupingBy(EventoJugado::tiendaId, Collectors.summingInt(EventoJugado::puntos)));
         int totalBrutos = brutos.values().stream().mapToInt(Integer::intValue).sum();
         return tiendas.listarDelTorneo().stream()
                 .map(t -> {
@@ -180,13 +180,13 @@ public class JugadorConsultaService {
 
     // ---------------------------------------------------- partidos y cara a cara
 
-    /** Enfrentamientos del jugador (de todas sus cuentas), filtrables por tienda y/o por fecha. */
-    public List<PartidoJugadorResponse> partidos(long jugadorId, Long tiendaId, Long fechaId) {
+    /** Enfrentamientos del jugador (de todas sus cuentas), filtrables por tienda y/o por evento. */
+    public List<PartidoJugadorResponse> partidos(long jugadorId, Long tiendaId, Long eventoId) {
         Unidos unidos = Unidos.de(jugadores.listarTodos());
         Set<Long> cuentas = unidos.cuentasDe(unidos.principalDe(jugadorId));
         return partidos.listarDeJugadores(cuentas).stream()
-                .filter(p -> tiendaId == null || p.getFecha().getTienda().getId().equals(tiendaId))
-                .filter(p -> fechaId == null || p.getFecha().getId().equals(fechaId))
+                .filter(p -> tiendaId == null || p.getEvento().getTienda().getId().equals(tiendaId))
+                .filter(p -> eventoId == null || p.getEvento().getId().equals(eventoId))
                 .map(p -> VistaPartidos.desde(p, cuentas, unidos))
                 .toList();
     }

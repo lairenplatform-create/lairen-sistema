@@ -2,7 +2,7 @@ package com.lairen.torneo.service.tabla;
 
 import com.lairen.torneo.service.tabla.Desempate.Candidato;
 import com.lairen.torneo.service.tabla.Desempate.Posicionado;
-import com.lairen.torneo.service.tabla.FilaTabla.FechaDeJugador;
+import com.lairen.torneo.service.tabla.FilaTabla.EventoDeJugador;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -25,34 +25,34 @@ final class ArmadoTabla {
     private ArmadoTabla() {
     }
 
-    /** El resultado de cada jugador en cada fecha: fechaId → (jugadorId → resultado). */
-    static Map<Long, Map<Long, ResultadoEnFecha>> standings(List<FechaParaTabla> fechas) {
-        Map<Long, Map<Long, ResultadoEnFecha>> standings = new HashMap<>();
-        for (FechaParaTabla fecha : fechas) {
-            Map<Long, ResultadoEnFecha> standing = new HashMap<>();
-            fecha.resultados().forEach(r -> standing.put(r.jugadorId(), r));
-            standings.put(fecha.fechaId(), standing);
+    /** El resultado de cada jugador en cada evento: eventoId → (jugadorId → resultado). */
+    static Map<Long, Map<Long, ResultadoEnEvento>> standings(List<EventoParaTabla> eventos) {
+        Map<Long, Map<Long, ResultadoEnEvento>> standings = new HashMap<>();
+        for (EventoParaTabla evento : eventos) {
+            Map<Long, ResultadoEnEvento> standing = new HashMap<>();
+            evento.resultados().forEach(r -> standing.put(r.jugadorId(), r));
+            standings.put(evento.eventoId(), standing);
         }
         return standings;
     }
 
-    /** Todos los que jugaron al menos una de las fechas, en el orden en que aparecen. */
-    static Set<Long> jugadores(List<FechaParaTabla> fechas) {
+    /** Todos los que jugaron al menos una de los eventos, en el orden en que aparecen. */
+    static Set<Long> jugadores(List<EventoParaTabla> eventos) {
         Set<Long> jugadores = new LinkedHashSet<>();
-        fechas.forEach(f -> f.resultados().forEach(r -> jugadores.add(r.jugadorId())));
+        eventos.forEach(f -> f.resultados().forEach(r -> jugadores.add(r.jugadorId())));
         return jugadores;
     }
 
-    /** El detalle de una fecha para el jugador; r es null si faltó. */
-    static FechaDeJugador fechaDeJugador(long fechaId, ResultadoEnFecha r, boolean descartada) {
+    /** El detalle de un evento para el jugador; r es null si faltó. */
+    static EventoDeJugador eventoDeJugador(long eventoId, ResultadoEnEvento r, boolean descartada) {
         return r == null
-                ? new FechaDeJugador(fechaId, null, null, 0, descartada)
-                : new FechaDeJugador(fechaId, r.puntos(), r.posicion(), r.puntos(), descartada);
+                ? new EventoDeJugador(eventoId, null, null, 0, descartada)
+                : new EventoDeJugador(eventoId, r.puntos(), r.posicion(), r.puntos(), descartada);
     }
 
-    /** Fechas en las que el jugador aparece en el standing. */
-    static int jugadas(List<FechaDeJugador> fechas) {
-        return (int) fechas.stream().filter(f -> !f.ausente()).count();
+    /** Eventos en las que el jugador aparece en el standing. */
+    static int jugadas(List<EventoDeJugador> eventos) {
+        return (int) eventos.stream().filter(f -> !f.ausente()).count();
     }
 
     /** Ordena con los desempates y arma cada fila con su posición. */
@@ -65,15 +65,15 @@ final class ArmadoTabla {
         return tabla;
     }
 
-    /** Lo que suma un jugador en las fechas que cuentan: total, puestos y datos de oponente. */
+    /** Lo que suma un jugador en los eventos que cuentan: total, puestos y datos de oponente. */
     static final class LoQueCuenta {
 
         private int total;
         private final List<Integer> posiciones = new ArrayList<>();
         private final List<BigDecimal> datosOponente = new ArrayList<>();
 
-        /** Suma una fecha que cuenta; r es null si faltó (vale 0). */
-        void sumar(ResultadoEnFecha r) {
+        /** Suma un evento que cuenta; r es null si faltó (vale 0). */
+        void sumar(ResultadoEnEvento r) {
             if (r == null) {
                 return;
             }

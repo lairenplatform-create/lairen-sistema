@@ -3,7 +3,7 @@
 
 import { Fragment, useState, type FormEvent } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
-import { useFechasEnCurso } from '../api/consultas'
+import { useEventosEnCurso } from '../api/consultas'
 import { useSesion } from '../api/useSesion'
 import { INICIO_PANEL } from './panel'
 import { Icono } from '../ui/Icono'
@@ -121,9 +121,9 @@ function BuscadorHeader() {
   )
 }
 
-/** Punto naranja de "en vivo": late solo si hay una fecha en curso. */
+/** Punto naranja de "en vivo": late solo si hay un evento en curso. */
 export function PuntoEnVivo({ className = 'w-2 h-2' }: { className?: string }) {
-  const { data } = useFechasEnCurso()
+  const { data } = useEventosEnCurso()
   const hayEnVivo = (data?.length ?? 0) > 0
   return (
     <span

@@ -23,7 +23,7 @@ public class TiendaRepository extends RepositorioBase<Tienda> {
         return em.createQuery("from Tienda t where t.enTorneo = true order by t.id", Tienda.class).getResultList();
     }
 
-    /** Cuántas juegan el torneo: una semana cierra cuando todas tienen su fecha definitiva. */
+    /** Cuántas juegan el torneo: una semana cierra cuando todas tienen su evento definitivo. */
     public long contarDelTorneo() {
         return em.createQuery("select count(t) from Tienda t where t.enTorneo = true", Long.class).getSingleResult();
     }

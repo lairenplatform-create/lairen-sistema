@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Un jugador anotado en una fecha (V13). Si el cupo estaba lleno queda en espera; el orden es el de
+ * Un jugador anotado en un evento (V13). Si el cupo estaba lleno queda en espera; el orden es el de
  * anotación. Antes de empezar, la tienda marca quién vino (presente): los ausentes no juegan.
  */
 @Entity
@@ -22,8 +22,8 @@ import lombok.Setter;
 public class Inscripcion extends EntidadBase {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "fecha_id")
-    private Fecha fecha;
+    @JoinColumn(name = "evento_id")
+    private Evento evento;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "jugador_id")
@@ -52,8 +52,8 @@ public class Inscripcion extends EntidadBase {
     @Column(name = "creada_en", nullable = false, updatable = false)
     private Instant creadaEn = Instant.now();
 
-    public Inscripcion(Fecha fecha, Jugador jugador, Usuario usuario, Usuario agregadaPor, boolean enEspera) {
-        this.fecha = fecha;
+    public Inscripcion(Evento evento, Jugador jugador, Usuario usuario, Usuario agregadaPor, boolean enEspera) {
+        this.evento = evento;
         this.jugador = jugador;
         this.usuario = usuario;
         this.agregadaPor = agregadaPor;

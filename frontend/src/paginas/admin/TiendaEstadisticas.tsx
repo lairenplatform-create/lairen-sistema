@@ -1,5 +1,5 @@
-// Panel de una tienda → Estadísticas: asistencia por fecha (con los que vinieron por primera vez),
-// promedios y los jugadores que más fechas jugaron en la tienda.
+// Panel de una tienda → Estadísticas: asistencia por evento (con los que vinieron por primera vez),
+// promedios y los jugadores que más eventos jugaron en la tienda.
 
 import { Link } from 'react-router'
 import { useEstadisticasMiTienda } from '../../api/consultas'
@@ -19,13 +19,13 @@ export function TiendaEstadisticas() {
   return (
     <div className="flex flex-col gap-space-lg max-w-5xl">
       <CabeceraAdmin titulo="Estadísticas"
-        descripcion="Cuántos jugadores vienen a tus fechas. Se cuentan personas: si alguien jugó con dos cuentas que el admin unió, cuenta una vez." />
+        descripcion="Cuántos jugadores vienen a tus eventos. Se cuentan personas: si alguien jugó con dos cuentas que el admin unió, cuenta una vez." />
       {consulta.isPending ? (
         <Cargando texto="Calculando…" />
       ) : consulta.isError || !consulta.data ? (
         <MensajeError error={consulta.error} reintentar={() => void consulta.refetch()} />
-      ) : consulta.data.fechasJugadas === 0 ? (
-        <Vacio titulo="Todavía no hay fechas jugadas">Cuando termine la primera fecha de tu tienda, las estadísticas aparecen acá.</Vacio>
+      ) : consulta.data.eventosJugados === 0 ? (
+        <Vacio titulo="Todavía no hay eventos jugados">Cuando termine el primer evento de tu tienda, las estadísticas aparecen acá.</Vacio>
       ) : (
         <Contenido e={consulta.data} />
       )}
@@ -37,20 +37,20 @@ function Contenido({ e }: { e: EstadisticasTienda }) {
   return (
     <>
       <section aria-label="Resumen" className="grid grid-cols-2 lg:grid-cols-4 gap-space-sm md:gap-space-md">
-        <Metrica icono="event_available" titulo="Fechas jugadas" valor={e.fechasJugadas}
-          pie={e.fechasNoJugadas ? `${e.fechasNoJugadas} no jugada${e.fechasNoJugadas === 1 ? '' : 's'}` : 'Ninguna sin jugar'} />
+        <Metrica icono="event_available" titulo="Eventos jugados" valor={e.eventosJugados}
+          pie={e.eventosNoJugados ? `${e.eventosNoJugados} no jugado${e.eventosNoJugados === 1 ? '' : 's'}` : 'Ninguno sin jugar'} />
         <Metrica icono="groups" titulo="Jugadores distintos" valor={e.jugadoresDistintos} pie="Vinieron al menos una vez" />
-        <Metrica icono="avg_pace" titulo="Promedio por fecha" valor={e.asistenciaPromedio.toLocaleString('es-AR')} pie="Jugadores" />
-        <Metrica icono="trending_up" titulo="Récord" valor={e.asistenciaMaxima} pie="Jugadores en una fecha" />
+        <Metrica icono="avg_pace" titulo="Promedio por evento" valor={e.asistenciaPromedio.toLocaleString('es-AR')} pie="Jugadores" />
+        <Metrica icono="trending_up" titulo="Récord" valor={e.asistenciaMaxima} pie="Jugadores en un evento" />
       </section>
 
-      <Tarjeta titulo="Asistencia por fecha" icono="bar_chart" subtitulo="De la más vieja a la más nueva">
+      <Tarjeta titulo="Asistencia por evento" icono="bar_chart" subtitulo="Del más viejo al más nuevo">
         <ol aria-label="Asistencia" className="flex flex-col gap-2">
           {e.asistencia.map((a) => {
             const ancho = (n: number) => `${e.asistenciaMaxima ? (n * 100) / e.asistenciaMaxima : 0}%`
             return (
-              <li key={a.fechaId} className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-space-sm">
-                <Link to={`/fechas/${a.fechaId}`} className="font-body-sm text-body-sm text-on-surface-variant hover:text-primary hover:underline">
+              <li key={a.eventoId} className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-space-sm">
+                <Link to={`/eventos/${a.eventoId}`} className="font-body-sm text-body-sm text-on-surface-variant hover:text-primary hover:underline">
                   Sem. {a.semana}<span className="block text-outline">{diaCorto(a.dia)}</span>
                 </Link>
                 <span className="h-6 bg-surface-container flex" aria-hidden="true">
@@ -70,7 +70,7 @@ function Contenido({ e }: { e: EstadisticasTienda }) {
         </p>
       </Tarjeta>
 
-      <Tarjeta titulo="Los que más vienen" icono="military_tech" subtitulo="Fechas jugadas en la tienda">
+      <Tarjeta titulo="Los que más vienen" icono="military_tech" subtitulo="Eventos jugados en la tienda">
         <ol aria-label="Habituales" className="flex flex-col divide-y divide-surface-container">
           {e.habituales.map((h, n) => (
             <li key={h.jugador.id} className="flex items-center gap-3 py-2">
@@ -81,8 +81,8 @@ function Contenido({ e }: { e: EstadisticasTienda }) {
               <Link to={`/jugadores/${h.jugador.id}`} className="flex-1 min-w-0 truncate font-body-md text-body-md text-on-surface hover:text-primary hover:underline">
                 {h.jugador.nombre}
               </Link>
-              <span className="font-title-md text-title-md text-on-surface">{h.fechas}</span>
-              <span className="w-24 font-body-sm text-body-sm text-outline">de {e.fechasJugadas} fecha{e.fechasJugadas === 1 ? '' : 's'}</span>
+              <span className="font-title-md text-title-md text-on-surface">{h.eventos}</span>
+              <span className="w-24 font-body-sm text-body-sm text-outline">de {e.eventosJugados} evento{e.eventosJugados === 1 ? '' : 's'}</span>
             </li>
           ))}
         </ol>

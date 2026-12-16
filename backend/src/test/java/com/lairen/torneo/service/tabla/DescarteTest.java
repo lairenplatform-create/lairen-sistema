@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 class DescarteTest {
 
     @Test
-    void siempreCuentaAlMenosUnaFecha() {
+    void siempreCuentaAlMenosUnEvento() {
         assertThat(Descarte.cantidadEfectiva(1, 0)).isZero();
         assertThat(Descarte.cantidadEfectiva(1, 1)).isZero();
         assertThat(Descarte.cantidadEfectiva(1, 3)).isEqualTo(1);

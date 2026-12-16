@@ -1,14 +1,14 @@
-// Back simulado de las rondas (S6 y S7) para cualquier fecha en curso: 5 jugadores, 2 rondas suizas,
+// Back simulado de las rondas (S6 y S7) para cualquier evento en curso: 5 jugadores, 2 rondas suizas,
 // sin top. Las mesas publicadas quedan en juego hasta que el juez carga el resultado (en la app real
 // también lo reportan los jugadores). Los tests lo vuelven a cero con reiniciarRondas().
 
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
-import type { FechaAdmin, JugadorRef, MesaRonda, Reloj, RondaPanel, Rondas } from '../api/tipos'
-import { FECHAS } from './datos'
+import type { EventoAdmin, JugadorRef, MesaRonda, Reloj, RondaPanel, Rondas } from '../api/tipos'
+import { EVENTOS } from './datos'
 
 const url = (ruta: string) => API_URL + ruta
-const EN_CURSO = FECHAS.find((f) => f.estado === 'EN_CURSO')!
+const EN_CURSO = EVENTOS.find((f) => f.estado === 'EN_CURSO')!
 const JUGADORES_RONDA: JugadorRef[] = ['Ana', 'Beto', 'Caro', 'Dani', 'Eze'].map((nombre, i) => ({ id: 601 + i, nombre }))
 
 interface Estado {
@@ -35,7 +35,7 @@ const empatadas = (id: number) => jugadas(id).filter((m) => m.ganadorId === null
 const puntos = (id: number) => ganadas(id) * 3 + empatadas(id)
 
 function respuesta(): Rondas {
-  const fecha: FechaAdmin = {
+  const evento: EventoAdmin = {
     id: EN_CURSO.id, tiendaId: EN_CURSO.tiendaId, tienda: EN_CURSO.tienda, semana: EN_CURSO.semana, dia: EN_CURSO.dia,
     inicio: EN_CURSO.inicio, estado: estado.terminada ? 'TERMINADA' : 'EN_CURSO', definitiva: estado.terminada,
     cargadaPor: 'antigua', cupo: 16, topCut: null, rondasSuizas: estado.rondasSuizas, corte: null,
@@ -52,7 +52,7 @@ function respuesta(): Rondas {
     }
   })
   return {
-    fecha, siguiente, etiquetaSiguiente: siguiente === 'GENERAR' ? `Ronda ${estado.rondas.length + 1}` : null, aviso: null,
+    evento, siguiente, etiquetaSiguiente: siguiente === 'GENERAR' ? `Ronda ${estado.rondas.length + 1}` : null, aviso: null,
     rondasSuizasJugadas: estado.rondas.length, rondas: estado.rondas,
     borrador: estado.borrador && { ...estado.borrador, repetidas: [] }, jugadores,
     reloj: estado.reloj && { ...estado.reloj, ahora: new Date().toISOString() },
@@ -77,7 +77,7 @@ function cambiarMesa(partidoId: number, cambio: (m: MesaRonda) => MesaRonda) {
 
 export function handlersRondas(espera = 0) {
   const esperar = () => (espera > 0 ? delay(espera) : undefined)
-  const base = '/api/tienda/fechas/:id'
+  const base = '/api/tienda/eventos/:id'
   return [
     http.get(url(`${base}/rondas`), async () => {
       await esperar()

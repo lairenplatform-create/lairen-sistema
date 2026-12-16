@@ -11,8 +11,8 @@ import { SelectorModo } from './SelectorModo'
 import { Icono } from '../ui/Icono'
 
 const SECCIONES_ADMIN = [
-  { ruta: '/admin/fechas', etiqueta: 'Fechas', icono: 'event_available', ayuda: 'Premios y borrado' },
-  { ruta: '/admin/semanas', etiqueta: 'Semanas', icono: 'date_range', ayuda: 'Semanas y fechas no jugadas' },
+  { ruta: '/admin/eventos', etiqueta: 'Eventos', icono: 'event_available', ayuda: 'Premios y borrado' },
+  { ruta: '/admin/semanas', etiqueta: 'Semanas', icono: 'date_range', ayuda: 'Semanas y eventos no jugados' },
   { ruta: '/admin/jugadores', etiqueta: 'Jugadores', icono: 'group', ayuda: 'Unir y separar cuentas' },
   { ruta: '/admin/usuarios', etiqueta: 'Equipos', icono: 'manage_accounts', ayuda: 'Quién maneja cada tienda' },
   { ruta: '/admin/tiendas', etiqueta: 'Tiendas', icono: 'storefront', ayuda: 'Pedidos de tiendas nuevas' },
@@ -23,8 +23,8 @@ const SECCIONES_ADMIN = [
  * las tiendas que lo juegan (B3).
  */
 const SECCIONES_TIENDA: { ruta: string; etiqueta: string; icono: string; ayuda: string; tarea: Tarea; torneo?: true }[] = [
-  { ruta: '/admin/tienda/fechas', etiqueta: 'Fechas', icono: 'event_available', ayuda: 'Lista, rondas y premios', tarea: 'EL_DIA', torneo: true },
-  { ruta: '/admin/tienda/semanas', etiqueta: 'Semanas', icono: 'date_range', ayuda: 'Pendientes y no jugadas', tarea: 'FECHAS', torneo: true },
+  { ruta: '/admin/tienda/eventos', etiqueta: 'Eventos', icono: 'event_available', ayuda: 'Lista, rondas y premios', tarea: 'EL_DIA', torneo: true },
+  { ruta: '/admin/tienda/semanas', etiqueta: 'Semanas', icono: 'date_range', ayuda: 'Pendientes y no jugados', tarea: 'EVENTOS', torneo: true },
   { ruta: '/admin/tienda/estadisticas', etiqueta: 'Estadísticas', icono: 'monitoring', ayuda: 'Asistencia y jugadores', tarea: 'EL_DIA', torneo: true },
   { ruta: '/admin/tienda/pagina', etiqueta: 'Mi página', icono: 'storefront', ayuda: 'Lo que ven los jugadores', tarea: 'PAGINA' },
   { ruta: '/admin/tienda/equipo', etiqueta: 'Equipo', icono: 'groups', ayuda: 'Quiénes manejan la tienda', tarea: 'EL_DIA' },
@@ -46,9 +46,9 @@ export function SoloRol({ roles }: { roles: Rol[] }) {
   return <Outlet />
 }
 
-/** Una sección que su rol no puede usar (por ejemplo, un juez en Semanas): vuelve a las fechas. */
+/** Una sección que su rol no puede usar (por ejemplo, un juez en Semanas): vuelve a los eventos. */
 export function SoloSiPuede({ tarea, children }: { tarea: Tarea; children: ReactNode }) {
-  return usePuede(tarea) ? children : <Navigate to="/admin/tienda/fechas" replace />
+  return usePuede(tarea) ? children : <Navigate to="/admin/tienda/eventos" replace />
 }
 
 /** Las secciones del torneo Entretienda: una tienda que no lo juega va a su equipo. */
@@ -68,11 +68,11 @@ function LayoutAdmin() {
   // en mobile, con el selector de modo el header es más alto
   const variosModos = useModos().length > 1
   const deTienda = sesion?.rol === 'TIENDA' || sesion?.rol === 'JUEZ'
-  const puedeFechas = usePuede('FECHAS')
+  const puedeEventos = usePuede('EVENTOS')
   const puedePagina = usePuede('PAGINA')
   const enTorneo = useTiendaEnTorneo()
   const SECCIONES = deTienda
-    ? SECCIONES_TIENDA.filter((s) => (s.tarea !== 'FECHAS' || puedeFechas) && (s.tarea !== 'PAGINA' || puedePagina) && (!s.torneo || enTorneo))
+    ? SECCIONES_TIENDA.filter((s) => (s.tarea !== 'EVENTOS' || puedeEventos) && (s.tarea !== 'PAGINA' || puedePagina) && (!s.torneo || enTorneo))
     : SECCIONES_ADMIN
   const titulo = deTienda ? sesion?.tienda?.nombre ?? 'Tienda' : 'Panel Admin'
   const subtitulo = sesion?.rol === 'JUEZ' ? 'Panel de juez' : deTienda ? 'Panel de tienda' : 'Control oficial'

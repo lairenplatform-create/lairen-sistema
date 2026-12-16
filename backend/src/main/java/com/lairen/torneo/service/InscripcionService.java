@@ -1,18 +1,18 @@
 package com.lairen.torneo.service;
 
 import com.lairen.torneo.dto.AgregarJugadorRequest;
-import com.lairen.torneo.dto.CrearFechaRequest;
-import com.lairen.torneo.dto.EditarFechaRequest;
-import com.lairen.torneo.dto.FechaResponse;
+import com.lairen.torneo.dto.CrearEventoRequest;
+import com.lairen.torneo.dto.EditarEventoRequest;
+import com.lairen.torneo.dto.EventoResponse;
 import com.lairen.torneo.dto.InscripcionTiendaResponse;
 import com.lairen.torneo.dto.InscripcionesTiendaResponse;
 import com.lairen.torneo.dto.MiInscripcionResponse;
 import com.lairen.torneo.dto.SemanaTiendaResponse;
-import com.lairen.torneo.dto.publico.FechaPublicaResponse;
+import com.lairen.torneo.dto.publico.EventoPublicaResponse;
 import com.lairen.torneo.dto.publico.InscriptosResponse;
 import com.lairen.torneo.dto.publico.JugadorRef;
-import com.lairen.torneo.entity.EstadoFecha;
-import com.lairen.torneo.entity.Fecha;
+import com.lairen.torneo.entity.EstadoEvento;
+import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Inscripcion;
 import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.Semana;
@@ -21,7 +21,7 @@ import com.lairen.torneo.entity.Tienda;
 import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.mail.CorreosCuenta;
 import com.lairen.torneo.mail.MailPendiente;
-import com.lairen.torneo.repository.FechaRepository;
+import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.InscripcionRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.SemanaRepository;
@@ -43,12 +43,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * S5: la tienda crea su fecha (semana del admin, día y hora, cupo) y la gente se anota. Si el cupo
+ * S5: la tienda crea su evento (semana del admin, día y hora, cupo) y la gente se anota. Si el cupo
  * está lleno queda en espera; cuando se libera un lugar sube el primero de la espera y le llega un
- * mail. Hasta que la tienda empieza la fecha se puede anotar, bajar y marcar presentes; al empezar,
+ * mail. Hasta que la tienda empieza el evento se puede anotar, bajar y marcar presentes; al empezar,
  * los que no están presentes no juegan.
  *
- * Toda operación que cambia la lista bloquea la fila de la fecha: dos personas que se anotan a la
+ * Toda operación que cambia la lista bloquea la fila del evento: dos personas que se anotan a la
  * vez en el último lugar no pueden quedar las dos adentro.
  */
 @Slf4j
@@ -57,26 +57,26 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class InscripcionService {
 
-    /** Las fechas se cargan en hora de Argentina. */
+    /** Los eventos se cargan en hora de Argentina. */
     public static final ZoneId ZONA = ZoneId.of("America/Argentina/Buenos_Aires");
 
-    private final FechaRepository fechas;
+    private final EventoRepository eventos;
     private final SemanaRepository semanas;
     private final InscripcionRepository inscripciones;
     private final JugadorRepository jugadores;
     private final UsuarioRepository usuarios;
     private final PanelTiendaService panel;
     private final CorreosCuenta correos;
-    private final ApplicationEventPublisher eventos;
+    private final ApplicationEventPublisher publicador;
 
-    // ------------------------------------------------------------------ tienda: la fecha
+    // ------------------------------------------------------------------ tienda: el evento
 
-    /** Las semanas que creó el admin y, para cada una, la fecha de la tienda (si ya tiene). */
+    /** Las semanas que creó el admin y, para cada una, el evento de la tienda (si ya tiene). */
     @Transactional(readOnly = true)
     public List<SemanaTiendaResponse> semanas(Long usuarioId, Long tiendaId) {
-        Tienda tienda = panel.delTorneo(usuarioId, tiendaId, Tarea.FECHAS);
-        Map<Integer, Long> propias = fechas.listarDeTienda(tienda.getId()).stream()
-                .collect(Collectors.toMap(f -> f.getSemana().getNumero(), Fecha::getId, (a, b) -> a));
+        Tienda tienda = panel.delTorneo(usuarioId, tiendaId, Tarea.EVENTOS);
+        Map<Integer, Long> propias = eventos.listarDeTienda(tienda.getId()).stream()
+                .collect(Collectors.toMap(f -> f.getSemana().getNumero(), Evento::getId, (a, b) -> a));
         return semanas.listarTodos().stream()
                 .sorted(Comparator.comparing(Semana::getNumero))
                 .map(s -> new SemanaTiendaResponse(s.getNumero(), propias.get(s.getNumero())))
@@ -84,66 +84,66 @@ public class InscripcionService {
     }
 
     /** @param tiendaId la tienda en la que trabaja (header X-Tienda); null si está en un solo equipo */
-    public FechaResponse crear(Long usuarioId, Long tiendaId, CrearFechaRequest pedido) {
-        Tienda tienda = panel.delTorneo(usuarioId, tiendaId, Tarea.FECHAS);
+    public EventoResponse crear(Long usuarioId, Long tiendaId, CrearEventoRequest pedido) {
+        Tienda tienda = panel.delTorneo(usuarioId, tiendaId, Tarea.EVENTOS);
         Semana semana = semanas.buscarPorNumero(pedido.semana()).orElseThrow(() -> new DatoInvalidoException(
                 "La semana " + pedido.semana() + " todavía no existe. Pedile al admin que la cree."));
-        if (fechas.listarPorSemana(semana.getId()).stream().anyMatch(f -> f.getTienda().equals(tienda))) {
-            throw new DatoInvalidoException("Ya tenés una fecha en la semana " + semana.getNumero() + ".");
+        if (eventos.listarPorSemana(semana.getId()).stream().anyMatch(f -> f.getTienda().equals(tienda))) {
+            throw new DatoInvalidoException("Ya tenés un evento en la semana " + semana.getNumero() + ".");
         }
-        Fecha fecha = new Fecha(tienda, semana, EstadoFecha.PROXIMA, usuarios.referencia(usuarioId));
-        programar(fecha, pedido.inicio(), pedido.cupo());
-        fecha.setTopCut(pedido.topCut());
-        fechas.guardar(fecha);
-        log.info("{} creó su fecha de la semana {} ({} lugares, top {})", tienda.getNombre(), semana.getNumero(),
+        Evento evento = new Evento(tienda, semana, EstadoEvento.PROXIMA, usuarios.referencia(usuarioId));
+        programar(evento, pedido.inicio(), pedido.cupo());
+        evento.setTopCut(pedido.topCut());
+        eventos.guardar(evento);
+        log.info("{} creó su evento de la semana {} ({} lugares, top {})", tienda.getNombre(), semana.getNumero(),
                 pedido.cupo(), pedido.topCut());
-        return FechaResponse.paraTienda(fecha);
+        return EventoResponse.paraTienda(evento);
     }
 
     /** Cambiar día, hora o cupo antes de empezar. Si sube el cupo, sube gente de la espera. */
-    public FechaResponse editar(Long usuarioId, long fechaId, EditarFechaRequest pedido) {
-        Fecha fecha = abiertaDeLaTienda(usuarioId, fechaId, Tarea.FECHAS);
-        long anotados = inscripciones.contarAnotados(fechaId);
+    public EventoResponse editar(Long usuarioId, long eventoId, EditarEventoRequest pedido) {
+        Evento evento = abiertaDeLaTienda(usuarioId, eventoId, Tarea.EVENTOS);
+        long anotados = inscripciones.contarAnotados(eventoId);
         if (pedido.cupo() < anotados) {
             throw new DatoInvalidoException("Ya hay " + anotados + " anotados: el cupo no puede ser menor. "
                     + "Si hace falta, sacá a alguien de la lista primero.");
         }
-        programar(fecha, pedido.inicio(), pedido.cupo());
-        fecha.setTopCut(pedido.topCut());
-        completarConEspera(fecha);
-        return FechaResponse.paraTienda(fecha);
+        programar(evento, pedido.inicio(), pedido.cupo());
+        evento.setTopCut(pedido.topCut());
+        completarConEspera(evento);
+        return EventoResponse.paraTienda(evento);
     }
 
-    private static void programar(Fecha fecha, LocalDateTime inicio, int cupo) {
+    private static void programar(Evento evento, LocalDateTime inicio, int cupo) {
         Instant cuando = inicio.atZone(ZONA).toInstant();
         if (cuando.isBefore(Instant.now().minusSeconds(3600))) {
-            throw new DatoInvalidoException("La fecha tiene que ser de hoy en adelante.");
+            throw new DatoInvalidoException("El evento tiene que ser de hoy en adelante.");
         }
-        fecha.setInicio(cuando);
-        fecha.setDia(inicio.toLocalDate());
-        fecha.setCupo(cupo);
+        evento.setInicio(cuando);
+        evento.setDia(inicio.toLocalDate());
+        evento.setCupo(cupo);
     }
 
     /** Cierra la inscripción: desde acá juegan solo los presentes (S6 arma las rondas). */
-    public FechaResponse empezar(Long usuarioId, long fechaId) {
-        Fecha fecha = abiertaDeLaTienda(usuarioId, fechaId, Tarea.EL_DIA);
-        long presentes = inscripciones.listarDeFecha(fechaId).stream().filter(Inscripcion::isPresente).count();
+    public EventoResponse empezar(Long usuarioId, long eventoId) {
+        Evento evento = abiertaDeLaTienda(usuarioId, eventoId, Tarea.EL_DIA);
+        long presentes = inscripciones.listarDeEvento(eventoId).stream().filter(Inscripcion::isPresente).count();
         if (presentes < 2) {
             throw new DatoInvalidoException("Marcá quiénes vinieron: hacen falta al menos 2 presentes para empezar.");
         }
-        fecha.setEstado(EstadoFecha.EN_CURSO);
-        fecha.setRondasSuizas(com.lairen.torneo.suizo.Emparejador.rondasPropuestas((int) presentes));
-        log.info("{} empezó su fecha de la semana {} con {} presentes", fecha.getTienda().getNombre(),
-                fecha.getSemana().getNumero(), presentes);
-        return FechaResponse.paraTienda(fecha);
+        evento.setEstado(EstadoEvento.EN_CURSO);
+        evento.setRondasSuizas(com.lairen.torneo.suizo.Emparejador.rondasPropuestas((int) presentes));
+        log.info("{} empezó su evento de la semana {} con {} presentes", evento.getTienda().getNombre(),
+                evento.getSemana().getNumero(), presentes);
+        return EventoResponse.paraTienda(evento);
     }
 
     // ------------------------------------------------------------------ tienda: la lista
 
     @Transactional(readOnly = true)
-    public InscripcionesTiendaResponse lista(Long usuarioId, long fechaId) {
-        Fecha fecha = panel.propia(usuarioId, fechaId, Tarea.EL_DIA);
-        List<Inscripcion> todas = inscripciones.listarDeFecha(fechaId);
+    public InscripcionesTiendaResponse lista(Long usuarioId, long eventoId) {
+        Evento evento = panel.propio(usuarioId, eventoId, Tarea.EL_DIA);
+        List<Inscripcion> todas = inscripciones.listarDeEvento(eventoId);
         List<InscripcionTiendaResponse> anotados = new ArrayList<>();
         List<InscripcionTiendaResponse> espera = new ArrayList<>();
         for (Inscripcion i : todas) {
@@ -154,13 +154,13 @@ public class InscripcionService {
             }
         }
         int presentes = (int) todas.stream().filter(Inscripcion::isPresente).count();
-        return new InscripcionesTiendaResponse(FechaResponse.paraTienda(fecha), fecha.inscripcionAbierta(),
+        return new InscripcionesTiendaResponse(EventoResponse.paraTienda(evento), evento.inscripcionAbierta(),
                 presentes, anotados, espera);
     }
 
     /** La tienda o el juez anota a alguien que ya jugó (jugadorId) o a alguien nuevo (nombre). */
-    public InscripcionesTiendaResponse agregar(Long usuarioId, long fechaId, AgregarJugadorRequest pedido) {
-        Fecha fecha = abiertaDeLaTienda(usuarioId, fechaId, Tarea.EL_DIA);
+    public InscripcionesTiendaResponse agregar(Long usuarioId, long eventoId, AgregarJugadorRequest pedido) {
+        Evento evento = abiertaDeLaTienda(usuarioId, eventoId, Tarea.EL_DIA);
         Jugador jugador;
         if (pedido.jugadorId() != null) {
             jugador = jugadores.buscarPorId(pedido.jugadorId())
@@ -173,137 +173,137 @@ public class InscripcionService {
             }
             jugador = jugadores.guardar(new Jugador(nombre));
         }
-        if (inscripciones.buscar(fechaId, jugador.getId()).isPresent()) {
+        if (inscripciones.buscar(eventoId, jugador.getId()).isPresent()) {
             throw new DatoInvalidoException(jugador.getNombre() + " ya está en la lista.");
         }
-        inscripciones.guardar(new Inscripcion(fecha, jugador, null, usuarios.referencia(usuarioId), lleno(fecha)));
-        return lista(usuarioId, fechaId);
+        inscripciones.guardar(new Inscripcion(evento, jugador, null, usuarios.referencia(usuarioId), lleno(evento)));
+        return lista(usuarioId, eventoId);
     }
 
     /** Saca a alguien de la lista; si tenía lugar, sube el primero de la espera. */
-    public InscripcionesTiendaResponse sacar(Long usuarioId, long fechaId, long inscripcionId) {
-        Fecha fecha = abiertaDeLaTienda(usuarioId, fechaId, Tarea.EL_DIA);
-        Inscripcion inscripcion = deLaFecha(fecha, inscripcionId);
-        quitar(fecha, inscripcion);
-        return lista(usuarioId, fechaId);
+    public InscripcionesTiendaResponse sacar(Long usuarioId, long eventoId, long inscripcionId) {
+        Evento evento = abiertaDeLaTienda(usuarioId, eventoId, Tarea.EL_DIA);
+        Inscripcion inscripcion = delEvento(evento, inscripcionId);
+        quitar(evento, inscripcion);
+        return lista(usuarioId, eventoId);
     }
 
-    public InscripcionesTiendaResponse presente(Long usuarioId, long fechaId, long inscripcionId, boolean presente) {
-        Fecha fecha = abiertaDeLaTienda(usuarioId, fechaId, Tarea.EL_DIA);
-        Inscripcion inscripcion = deLaFecha(fecha, inscripcionId);
+    public InscripcionesTiendaResponse presente(Long usuarioId, long eventoId, long inscripcionId, boolean presente) {
+        Evento evento = abiertaDeLaTienda(usuarioId, eventoId, Tarea.EL_DIA);
+        Inscripcion inscripcion = delEvento(evento, inscripcionId);
         if (inscripcion.isEnEspera() && presente) {
             throw new DatoInvalidoException(inscripcion.getJugador().getNombre()
                     + " está en la lista de espera. Subí el cupo o sacá a alguien para que tenga lugar.");
         }
         inscripcion.setPresente(presente);
-        return lista(usuarioId, fechaId);
+        return lista(usuarioId, eventoId);
     }
 
     /** "Todos presentes": marca a todos los que tienen lugar. */
-    public InscripcionesTiendaResponse todosPresentes(Long usuarioId, long fechaId) {
-        abiertaDeLaTienda(usuarioId, fechaId, Tarea.EL_DIA);
-        inscripciones.listarDeFecha(fechaId).stream().filter(i -> !i.isEnEspera()).forEach(i -> i.setPresente(true));
-        return lista(usuarioId, fechaId);
+    public InscripcionesTiendaResponse todosPresentes(Long usuarioId, long eventoId) {
+        abiertaDeLaTienda(usuarioId, eventoId, Tarea.EL_DIA);
+        inscripciones.listarDeEvento(eventoId).stream().filter(i -> !i.isEnEspera()).forEach(i -> i.setPresente(true));
+        return lista(usuarioId, eventoId);
     }
 
     // ------------------------------------------------------------------ jugador
 
     /** El jugador se anota con su cuenta. Devuelve su lugar en la espera (null si entró). */
-    public MiInscripcionResponse anotarme(Long usuarioId, long fechaId) {
+    public MiInscripcionResponse anotarme(Long usuarioId, long eventoId) {
         Usuario usuario = cuenta(usuarioId);
-        Fecha fecha = abierta(fechaId);
+        Evento evento = abierto(eventoId);
         Jugador jugador = usuario.getJugador().principal();
-        if (inscripciones.buscar(fechaId, jugador.getId()).isPresent()) {
-            throw new DatoInvalidoException("Ya estás anotado en esta fecha.");
+        if (inscripciones.buscar(eventoId, jugador.getId()).isPresent()) {
+            throw new DatoInvalidoException("Ya estás anotado en este evento.");
         }
-        Inscripcion nueva = inscripciones.guardar(new Inscripcion(fecha, jugador, usuario, null, lleno(fecha)));
-        return new MiInscripcionResponse(FechaPublicaResponse.de(fecha), lugarEnEspera(nueva));
+        Inscripcion nueva = inscripciones.guardar(new Inscripcion(evento, jugador, usuario, null, lleno(evento)));
+        return new MiInscripcionResponse(EventoPublicaResponse.de(evento), lugarEnEspera(nueva));
     }
 
     /** El jugador se baja; si tenía lugar, sube el primero de la espera. */
-    public void bajarme(Long usuarioId, long fechaId) {
+    public void bajarme(Long usuarioId, long eventoId) {
         Usuario usuario = cuenta(usuarioId);
-        Fecha fecha = abierta(fechaId);
-        Inscripcion inscripcion = inscripciones.buscar(fechaId, usuario.getJugador().principal().getId())
-                .orElseThrow(() -> new DatoInvalidoException("No estás anotado en esta fecha."));
-        quitar(fecha, inscripcion);
+        Evento evento = abierto(eventoId);
+        Inscripcion inscripcion = inscripciones.buscar(eventoId, usuario.getJugador().principal().getId())
+                .orElseThrow(() -> new DatoInvalidoException("No estás anotado en este evento."));
+        quitar(evento, inscripcion);
     }
 
     @Transactional(readOnly = true)
     public List<MiInscripcionResponse> misInscripciones(Long usuarioId) {
         Usuario usuario = cuenta(usuarioId);
         return inscripciones.listarVigentesDeJugador(usuario.getJugador().principal().getId()).stream()
-                .map(i -> new MiInscripcionResponse(FechaPublicaResponse.de(i.getFecha()), lugarEnEspera(i)))
+                .map(i -> new MiInscripcionResponse(EventoPublicaResponse.de(i.getEvento()), lugarEnEspera(i)))
                 .toList();
     }
 
     // ------------------------------------------------------------------ público
 
     @Transactional(readOnly = true)
-    public InscriptosResponse inscriptos(long fechaId) {
-        Fecha fecha = fechas.buscarPorId(fechaId)
-                .orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));
-        List<Inscripcion> todas = inscripciones.listarDeFecha(fechaId);
+    public InscriptosResponse inscriptos(long eventoId) {
+        Evento evento = eventos.buscarPorId(eventoId)
+                .orElseThrow(() -> new NoEncontradoException("No existe el evento " + eventoId));
+        List<Inscripcion> todas = inscripciones.listarDeEvento(eventoId);
         Function<Inscripcion, JugadorRef> ref = i -> {
             Jugador j = i.getJugador().principal();
             return new JugadorRef(j.getId(), j.getNombre());
         };
-        return new InscriptosResponse(fecha.getCupo(), fecha.inscripcionAbierta(),
+        return new InscriptosResponse(evento.getCupo(), evento.inscripcionAbierta(),
                 todas.stream().filter(i -> !i.isEnEspera()).map(ref).toList(),
                 todas.stream().filter(Inscripcion::isEnEspera).map(ref).toList());
     }
 
     // ------------------------------------------------------------------ interno
 
-    /** La fecha bloqueada, si es de la tienda del usuario, su rol puede esa tarea y todavía se puede anotar. */
-    private Fecha abiertaDeLaTienda(Long usuarioId, long fechaId, Tarea tarea) {
-        return abierta(panel.propiaBloqueada(usuarioId, fechaId, tarea));
+    /** El evento bloqueado, si es de la tienda del usuario, su rol puede esa tarea y todavía se puede anotar. */
+    private Evento abiertaDeLaTienda(Long usuarioId, long eventoId, Tarea tarea) {
+        return abierto(panel.propioBloqueado(usuarioId, eventoId, tarea));
     }
 
-    /** La fecha bloqueada, si todavía se puede anotar. */
-    private Fecha abierta(long fechaId) {
-        return abierta(fechas.bloquear(fechaId)
-                .orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId)));
+    /** El evento bloqueado, si todavía se puede anotar. */
+    private Evento abierto(long eventoId) {
+        return abierto(eventos.bloquear(eventoId)
+                .orElseThrow(() -> new NoEncontradoException("No existe el evento " + eventoId)));
     }
 
-    private static Fecha abierta(Fecha fecha) {
-        if (fecha.getEstado() == EstadoFecha.NO_JUGADA || fecha.getCupo() == null) {
-            throw new DatoInvalidoException("En esta fecha no hay inscripción.");
+    private static Evento abierto(Evento evento) {
+        if (evento.getEstado() == EstadoEvento.NO_JUGADA || evento.getCupo() == null) {
+            throw new DatoInvalidoException("En este evento no hay inscripción.");
         }
-        if (!fecha.inscripcionAbierta()) {
-            throw new DatoInvalidoException("La fecha ya empezó: la lista la maneja la tienda.");
+        if (!evento.inscripcionAbierta()) {
+            throw new DatoInvalidoException("El evento ya empezó: la lista la maneja la tienda.");
         }
-        return fecha;
+        return evento;
     }
 
-    private boolean lleno(Fecha fecha) {
-        return inscripciones.contarAnotados(fecha.getId()) >= fecha.getCupo();
+    private boolean lleno(Evento evento) {
+        return inscripciones.contarAnotados(evento.getId()) >= evento.getCupo();
     }
 
-    private void quitar(Fecha fecha, Inscripcion inscripcion) {
+    private void quitar(Evento evento, Inscripcion inscripcion) {
         boolean teniaLugar = !inscripcion.isEnEspera();
         inscripciones.borrar(inscripcion);
         inscripciones.flush();
         if (teniaLugar) {
-            completarConEspera(fecha);
+            completarConEspera(evento);
         }
     }
 
     /** Mientras haya lugar, sube el primero de la espera y le avisa por mail (si tiene cuenta). */
-    private void completarConEspera(Fecha fecha) {
-        while (!lleno(fecha)) {
-            Optional<Inscripcion> siguiente = inscripciones.primeroEnEspera(fecha.getId());
+    private void completarConEspera(Evento evento) {
+        while (!lleno(evento)) {
+            Optional<Inscripcion> siguiente = inscripciones.primeroEnEspera(evento.getId());
             if (siguiente.isEmpty()) {
                 return;
             }
             Inscripcion sube = siguiente.get();
             sube.setEnEspera(false);
             inscripciones.flush();
-            log.info("{} subió de la lista de espera (fecha {})", sube.getJugador().getNombre(), fecha.getId());
+            log.info("{} subió de la lista de espera (evento {})", sube.getJugador().getNombre(), evento.getId());
             Usuario cuenta = sube.getUsuario() != null ? sube.getUsuario()
                     : usuarios.buscarPorJugador(sube.getJugador().getId()).orElse(null);
             if (cuenta != null && cuenta.getEmail() != null) {
-                eventos.publishEvent(new MailPendiente(correos.lugarLiberado(cuenta, fecha)));
+                publicador.publishEvent(new MailPendiente(correos.lugarLiberado(cuenta, evento)));
             }
         }
     }
@@ -312,15 +312,15 @@ public class InscripcionService {
         if (!inscripcion.isEnEspera()) {
             return null;
         }
-        List<Inscripcion> espera = inscripciones.listarDeFecha(inscripcion.getFecha().getId()).stream()
+        List<Inscripcion> espera = inscripciones.listarDeEvento(inscripcion.getEvento().getId()).stream()
                 .filter(Inscripcion::isEnEspera).toList();
         return espera.indexOf(inscripcion) + 1;
     }
 
-    private Inscripcion deLaFecha(Fecha fecha, long inscripcionId) {
+    private Inscripcion delEvento(Evento evento, long inscripcionId) {
         return inscripciones.buscarPorId(inscripcionId)
-                .filter(i -> i.getFecha().getId().equals(fecha.getId()))
-                .orElseThrow(() -> new NoEncontradoException("Esa persona no está en la lista de esta fecha."));
+                .filter(i -> i.getEvento().getId().equals(evento.getId()))
+                .orElseThrow(() -> new NoEncontradoException("Esa persona no está en la lista de este evento."));
     }
 
     private Usuario cuenta(Long usuarioId) {

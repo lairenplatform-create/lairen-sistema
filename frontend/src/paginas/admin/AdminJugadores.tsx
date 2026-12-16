@@ -20,7 +20,7 @@ export function AdminJugadores() {
   return (
     <div className="flex flex-col gap-space-lg max-w-6xl">
       <CabeceraAdmin titulo="Jugadores"
-        descripcion="Si alguien jugó con dos registros distintos (por ejemplo, uno cargado sin cuenta y después su cuenta), uní los registros: todas sus fechas y partidos pasan a contarse como el principal. No se borra nada y se puede separar." />
+        descripcion="Si alguien jugó con dos registros distintos (por ejemplo, uno cargado sin cuenta y después su cuenta), uní los registros: todos sus eventos y partidos pasan a contarse como el principal. No se borra nada y se puede separar." />
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
       <Unir avisar={setResultado} />
       <Unidos avisar={setResultado} />
@@ -80,19 +80,19 @@ function Unir({ avisar }: { avisar: (r: Resultado) => void }) {
   )
 }
 
-/** Las fechas de cada uno lado a lado, para ver que son la misma persona; marca las que jugaron los dos (B5). */
+/** Los eventos de cada uno lado a lado, para ver que son la misma persona; marca las que jugaron los dos (B5). */
 function LoQueJugaron({ unos, otros }: { unos: JugadorBusqueda; otros: JugadorBusqueda }) {
   const a = usePerfil(unos.id)
   const b = usePerfil(otros.id)
   if (a.isPending || b.isPending) return <Cargando texto="Buscando lo que jugó cada uno…" />
-  const enComun = new Set((a.data?.historial ?? []).map((f) => f.fechaId)
-    .filter((id) => b.data?.historial.some((f) => f.fechaId === id)))
+  const enComun = new Set((a.data?.historial ?? []).map((f) => f.eventoId)
+    .filter((id) => b.data?.historial.some((f) => f.eventoId === id)))
 
   return (
     <div className="flex flex-col gap-space-sm">
       {enComun.size > 0 && (
         <p role="alert" className="font-body-md text-body-md text-error">
-          Jugaron los dos la misma fecha: no pueden ser la misma persona.
+          Jugaron los dos el mismo evento: no pueden ser la misma persona.
         </p>
       )}
       <div className="grid grid-cols-2 gap-space-sm">
@@ -100,11 +100,11 @@ function LoQueJugaron({ unos, otros }: { unos: JugadorBusqueda; otros: JugadorBu
           <section key={j.id} aria-label={`Lo que jugó ${j.nombre}`} className="bg-surface-container-lowest p-space-sm min-w-0">
             <h3 className="font-label-sm text-label-sm uppercase tracking-widest text-outline truncate">{j.nombre}</h3>
             {!p?.historial.length ? (
-              <p className="font-body-sm text-body-sm text-outline">Todavía no jugó ninguna fecha.</p>
+              <p className="font-body-sm text-body-sm text-outline">Todavía no jugó ningún evento.</p>
             ) : (
               <ul className="flex flex-col font-body-sm text-body-sm max-h-48 overflow-y-auto">
                 {p.historial.map((f) => (
-                  <li key={f.fechaId} className={enComun.has(f.fechaId) ? 'text-error' : 'text-on-surface-variant'}>
+                  <li key={f.eventoId} className={enComun.has(f.eventoId) ? 'text-error' : 'text-on-surface-variant'}>
                     Sem {f.semana} · {f.tienda}{f.dia ? ` · ${diaCorto(f.dia)}` : ''} · {f.posicion}°
                   </li>
                 ))}

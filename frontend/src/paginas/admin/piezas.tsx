@@ -131,7 +131,7 @@ export function Campo({ etiqueta, children, ayuda }: { etiqueta: string; childre
 }
 
 
-/** Botón principal del panel (dorado, como "Validar y cargar fecha" de Stitch). */
+/** Botón principal del panel (dorado, como "Validar y cargar evento" de Stitch). */
 export function BotonPrincipal({ children, ocupado, icono, ...props }: {
   children: ReactNode
   ocupado?: boolean

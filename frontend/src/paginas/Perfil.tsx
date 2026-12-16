@@ -6,12 +6,12 @@ import { useState, type ReactNode } from 'react'
 import { Link, Navigate } from 'react-router'
 import { ApiError } from '../api/cliente'
 import { usePartidos, usePerfil, useTiendas } from '../api/consultas'
-import type { FechaJugada, PartidoJugador, Perfil as DatosPerfil, ResultadoPartido, Tienda } from '../api/tipos'
+import type { EventoJugado, PartidoJugador, Perfil as DatosPerfil, ResultadoPartido, Tienda } from '../api/tipos'
 import { useIdParam, useTitulo } from '../layout/useTitulo'
-import { nombreRonda, textoRecord } from '../torneo/fecha'
+import { nombreRonda, textoRecord } from '../torneo/evento'
 import { rivalidadesDe, type Rivalidad } from '../torneo/rivales'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
-import { EstadoFecha } from '../ui/EstadoFecha'
+import { EstadoEvento } from '../ui/EstadoEvento'
 import { inicial, porcentaje } from '../ui/formato'
 import { IconoBiberon } from '../ui/IconoBiberon'
 import { Icono } from '../ui/Icono'
@@ -105,14 +105,14 @@ function Cabecera({ perfil, tiendas }: { perfil: DatosPerfil; tiendas: Tienda[] 
 // ------------------------------------------------------------------ métricas
 
 function Metricas({ perfil }: { perfil: DatosPerfil }) {
-  const asistencia = perfil.fechasDisputadas ? Math.round((perfil.fechasJugadas * 100) / perfil.fechasDisputadas) : 0
+  const asistencia = perfil.eventosDisputados ? Math.round((perfil.eventosJugados * 100) / perfil.eventosDisputados) : 0
   const r = perfil.record
   return (
     <div className="grid grid-cols-3 gap-space-xs md:gap-space-md">
       <Metrica riel="border-secondary" titulo="Promedio de oponente" tituloCorto="OMW%" icono="analytics"
-        valor={porcentaje(perfil.promedioOponente)} pie="En las fechas que cuentan" />
-      <Metrica riel="border-primary-container" titulo="Fechas jugadas" tituloCorto="Fechas" icono="event_available"
-        valor={<>{perfil.fechasJugadas}<span className="font-title-md text-title-md text-outline"> /{perfil.fechasDisputadas}</span></>}
+        valor={porcentaje(perfil.promedioOponente)} pie="En los eventos que cuentan" />
+      <Metrica riel="border-primary-container" titulo="Eventos jugados" tituloCorto="Eventos" icono="event_available"
+        valor={<>{perfil.eventosJugados}<span className="font-title-md text-title-md text-outline"> /{perfil.eventosDisputados}</span></>}
         pie={`${asistencia}% de asistencia`} />
       <Metrica riel="border-antigua" titulo="% de victorias" tituloCorto="Victorias" icono="trophy"
         valor={perfil.porcentajeVictorias === null ? '—' : `${perfil.porcentajeVictorias}%`}
@@ -239,7 +239,7 @@ function PuntosPorTienda({ perfil, tiendas }: { perfil: DatosPerfil; tiendas: Ti
       </ul>
       <p className="font-body-sm text-body-sm text-outline flex items-start gap-2">
         <Icono nombre="info" className="text-[14px] mt-0.5" />
-        Las barras usan los puntos de cada fecha sin descartes. La posición es la de la tabla de cada tienda, con su regla.
+        Las barras usan los puntos de cada evento sin descartes. La posición es la de la tabla de cada tienda, con su regla.
       </p>
     </section>
   )
@@ -247,31 +247,31 @@ function PuntosPorTienda({ perfil, tiendas }: { perfil: DatosPerfil; tiendas: Ti
 
 // ---------------------------------------------------------------- historial
 
-function Historial({ historial, tiendas }: { historial: FechaJugada[]; tiendas: Tienda[] }) {
+function Historial({ historial, tiendas }: { historial: EventoJugado[]; tiendas: Tienda[] }) {
   const brutos = historial.reduce((s, h) => s + h.puntos, 0)
   const descartados = historial.filter((h) => h.descartadaGeneral).reduce((s, h) => s + h.puntos, 0)
 
   return (
-    <section aria-label="Historial de fechas" className="bg-surface-container-low p-space-md flex flex-col gap-space-md">
+    <section aria-label="Historial de eventos" className="bg-surface-container-low p-space-md flex flex-col gap-space-md">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Registro de fechas</span>
-          <h2 className="font-headline-sm text-headline-sm text-on-surface">Historial de fechas</h2>
+          <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Registro de eventos</span>
+          <h2 className="font-headline-sm text-headline-sm text-on-surface">Historial de eventos</h2>
         </div>
         <span className="px-2 py-1 bg-surface-container font-label-sm text-label-sm uppercase tracking-widest text-secondary">
-          {historial.length} {historial.length === 1 ? 'fecha jugada' : 'fechas jugadas'}
+          {historial.length} {historial.length === 1 ? 'evento jugado' : 'eventos jugados'}
         </span>
       </div>
 
       {historial.length === 0 ? (
-        <Vacio titulo="Todavía no jugó ninguna fecha" />
+        <Vacio titulo="Todavía no jugó ningún evento" />
       ) : (
         <ul className="flex flex-col">
           {historial.map((h) => {
             const t = tiendas.find((x) => x.id === h.tiendaId)
             return (
-              <li key={h.fechaId}>
-                <Link to={`/fechas/${h.fechaId}`}
+              <li key={h.eventoId}>
+                <Link to={`/eventos/${h.eventoId}`}
                   className={`grid grid-cols-[1fr_auto] md:grid-cols-[7rem_1fr_6rem_5rem_7rem] items-center gap-x-space-sm gap-y-0.5 px-2 py-2.5 border-b border-surface-container hover:bg-surface-container transition-colors ${
                     h.descartadaGeneral ? 'opacity-60' : ''
                   }`}>
@@ -279,7 +279,7 @@ function Historial({ historial, tiendas }: { historial: FechaJugada[]; tiendas: 
                   <span className={`md:order-last justify-self-end font-label-sm text-label-sm uppercase tracking-widest px-2 py-0.5 ${
                     h.estado === 'EN_CURSO' ? '' : h.descartadaGeneral ? 'bg-surface-container text-outline' : 'text-antigua-claro'
                   }`}>
-                    {h.estado === 'EN_CURSO' ? <EstadoFecha estado="EN_CURSO" /> : h.descartadaGeneral ? 'Descartada' : 'Válida'}
+                    {h.estado === 'EN_CURSO' ? <EstadoEvento estado="EN_CURSO" /> : h.descartadaGeneral ? 'Descartado' : 'Válido'}
                   </span>
                   <span className={`flex items-center gap-1.5 font-body-md text-body-md text-on-surface-variant ${h.descartadaGeneral ? 'line-through' : ''}`}>
                     <span className={`w-2 h-2 rounded-full ${heraldica(t?.regla).punto}`} /> {h.tienda}
@@ -319,12 +319,12 @@ const VISIBLES = 10
 
 function Enfrentamientos({ perfil, tiendas }: { perfil: DatosPerfil; tiendas: Tienda[] }) {
   const [tienda, setTienda] = useState<string | undefined>()
-  const [fecha, setFecha] = useState<string | undefined>()
+  const [evento, setEvento] = useState<string | undefined>()
   const [resultado, setResultado] = useState<string | undefined>()
   const [todos, setTodos] = useState(false)
-  const partidos = usePartidos(perfil.id, { tienda: tienda ? Number(tienda) : undefined, fecha: fecha ? Number(fecha) : undefined })
-  const fechasFiltrables = perfil.historial.filter((h) => !tienda || h.tiendaId === Number(tienda))
-  // El back filtra por tienda y fecha; el resultado se filtra acá
+  const partidos = usePartidos(perfil.id, { tienda: tienda ? Number(tienda) : undefined, evento: evento ? Number(evento) : undefined })
+  const eventosFiltrables = perfil.historial.filter((h) => !tienda || h.tiendaId === Number(tienda))
+  // El back filtra por tienda y evento; el resultado se filtra acá
   const lista = (partidos.data ?? []).filter((p) => !resultado || p.resultado === resultado)
   const visibles = todos ? lista : lista.slice(0, VISIBLES)
 
@@ -337,13 +337,13 @@ function Enfrentamientos({ perfil, tiendas }: { perfil: DatosPerfil; tiendas: Ti
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-space-xs md:w-[40rem]">
           <Selector etiqueta="Tienda" valor={tienda}
-            elegir={(v) => { setTienda(v); setFecha(undefined) }}
+            elegir={(v) => { setTienda(v); setEvento(undefined) }}
             opciones={[{ valor: undefined, texto: 'Todas' }, ...tiendas.map((t) => ({
               valor: String(t.id), texto: t.nombre, icono: <LogoTienda regla={t.regla} className="h-5 w-5" />,
             }))]} />
-          <Selector etiqueta="Fecha" valor={fecha} elegir={setFecha}
-            opciones={[{ valor: undefined, texto: 'Todas' }, ...fechasFiltrables.map((h) => ({
-              valor: String(h.fechaId), texto: `Semana ${h.semana} · ${h.tienda}`,
+          <Selector etiqueta="Evento" valor={evento} elegir={setEvento}
+            opciones={[{ valor: undefined, texto: 'Todos' }, ...eventosFiltrables.map((h) => ({
+              valor: String(h.eventoId), texto: `Semana ${h.semana} · ${h.tienda}`,
             }))]} />
           <div className="col-span-2 md:col-span-1">
             <Selector etiqueta="Resultado" valor={resultado} elegir={setResultado}
@@ -364,7 +364,7 @@ function Enfrentamientos({ perfil, tiendas }: { perfil: DatosPerfil; tiendas: Ti
         <>
           <ul className="grid grid-cols-1 md:grid-cols-2 gap-space-xs md:gap-space-sm">
             {visibles.map((p) => (
-              <li key={`${p.fechaId}-${p.ronda}`}>
+              <li key={`${p.eventoId}-${p.ronda}`}>
                 <TarjetaPartido partido={p} jugadorId={perfil.id} tienda={tiendas.find((t) => t.id === p.tiendaId)} />
               </li>
             ))}
@@ -399,7 +399,7 @@ function TarjetaPartido({ partido: p, jugadorId, tienda }: { partido: PartidoJug
           ) : (
             <span className="font-title-md text-title-md text-outline">Bye</span>
           )}
-          <Link to={`/fechas/${p.fechaId}`} className="font-label-sm text-label-sm uppercase tracking-widest text-outline hover:text-on-surface truncate">
+          <Link to={`/eventos/${p.eventoId}`} className="font-label-sm text-label-sm uppercase tracking-widest text-outline hover:text-on-surface truncate">
             Semana {p.semana} · {p.tienda} · {nombreRonda(p.etiquetaRonda)}{p.mesa ? ` · Mesa ${p.mesa}` : ''}
           </Link>
         </div>

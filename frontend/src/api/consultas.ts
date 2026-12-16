@@ -5,7 +5,7 @@ import { ApiError } from './cliente'
 import { api } from './endpoints'
 import { actualizarModos, guardarSesion } from './sesion'
 import type {
-  AgregarJugador, DatosFecha, DatosTiendaNueva, FiltrosFechas, FiltrosPartidos, NuevaCuenta, NuevaInvitacion, Premio, RolTienda,
+  AgregarJugador, DatosEvento, DatosTiendaNueva, FiltrosEventos, FiltrosPartidos, NuevaCuenta, NuevaInvitacion, Premio, RolTienda,
 } from './tipos'
 
 /** Cada cuánto se refresca lo que está en vivo. */
@@ -34,9 +34,9 @@ export const claves = {
   tablas: ['tablas'] as const,
   tablaGeneral: ['tablas', 'general'] as const,
   tablaTienda: (id: number) => ['tablas', 'tienda', id] as const,
-  fechas: ['fechas'] as const,
-  listaFechas: (f: FiltrosFechas) => ['fechas', 'lista', f] as const,
-  fecha: (id: number) => ['fechas', 'detalle', id] as const,
+  eventos: ['eventos'] as const,
+  listaEventos: (f: FiltrosEventos) => ['eventos', 'lista', f] as const,
+  evento: (id: number) => ['eventos', 'detalle', id] as const,
   jugadores: ['jugadores'] as const,
   busqueda: (texto: string) => ['jugadores', 'buscar', texto] as const,
   perfil: (id: number) => ['jugadores', 'perfil', id] as const,
@@ -54,14 +54,14 @@ export const claves = {
   tienda: (id: number) => ['tiendas', 'una', id] as const,
   miPagina: ['tienda', 'pagina'] as const,
   miCuenta: ['miCuenta'] as const,
-  miTiendaFechas: ['mi-tienda', 'fechas'] as const,
+  miTiendaEventos: ['mi-tienda', 'eventos'] as const,
   miTiendaSemanas: ['mi-tienda', 'semanas'] as const,
-  listaFecha: (id: number) => ['mi-tienda', 'lista', id] as const,
-  inscriptos: (id: number) => ['fechas', 'inscriptos', id] as const,
+  listaEvento: (id: number) => ['mi-tienda', 'lista', id] as const,
+  inscriptos: (id: number) => ['eventos', 'inscriptos', id] as const,
   misInscripciones: ['miCuenta', 'inscripciones'] as const,
   rondas: (id: number) => ['mi-tienda', 'rondas', id] as const,
   miMesa: ['miCuenta', 'mesa'] as const,
-  vivo: (id: number) => ['fechas', 'vivo', id] as const,
+  vivo: (id: number) => ['eventos', 'vivo', id] as const,
   miTiendaEstadisticas: ['mi-tienda', 'estadisticas'] as const,
 }
 
@@ -91,27 +91,27 @@ export function useTablaTienda(tiendaId: number | undefined) {
   })
 }
 
-export function useFechas(filtros: FiltrosFechas = {}, { enVivo = false } = {}) {
+export function useEventos(filtros: FiltrosEventos = {}, { enVivo = false } = {}) {
   return useQuery({
-    queryKey: claves.listaFechas(filtros),
-    queryFn: ({ signal }) => api.fechas(filtros, { signal }),
+    queryKey: claves.listaEventos(filtros),
+    queryFn: ({ signal }) => api.eventos(filtros, { signal }),
     refetchInterval: enVivo ? REFRESCO_EN_VIVO_MS : false,
     placeholderData: keepPreviousData,
   })
 }
 
-/** Fechas que se están jugando ahora (para el banner y la pestaña "En vivo"). */
-export function useFechasEnCurso() {
-  return useFechas({ estado: 'EN_CURSO' }, { enVivo: true })
+/** Eventos que se están jugando ahora (para el banner y la pestaña "En vivo"). */
+export function useEventosEnCurso() {
+  return useEventos({ estado: 'EN_CURSO' }, { enVivo: true })
 }
 
-/** Detalle de una fecha. Si está en curso se refresca sola (o siempre, con enVivo). */
-export function useFecha(id: number | undefined, { enVivo = false } = {}) {
+/** Detalle de un evento. Si está en curso se refresca sola (o siempre, con enVivo). */
+export function useEvento(id: number | undefined, { enVivo = false } = {}) {
   return useQuery({
-    queryKey: claves.fecha(id ?? 0),
-    queryFn: ({ signal }) => api.fecha(id!, { signal }),
+    queryKey: claves.evento(id ?? 0),
+    queryFn: ({ signal }) => api.evento(id!, { signal }),
     enabled: id !== undefined,
-    refetchInterval: (q) => (enVivo || q.state.data?.fecha.estado === 'EN_CURSO' ? REFRESCO_EN_VIVO_MS : false),
+    refetchInterval: (q) => (enVivo || q.state.data?.evento.estado === 'EN_CURSO' ? REFRESCO_EN_VIVO_MS : false),
   })
 }
 
@@ -157,15 +157,15 @@ export function useLogin() {
   })
 }
 
-/** Después de cualquier cambio de admin, todo lo derivado (tablas, fechas, perfiles) puede cambiar. */
+/** Después de cualquier cambio de admin, todo lo derivado (tablas, eventos, perfiles) puede cambiar. */
 function useInvalidarTodo() {
   const qc = useQueryClient()
   return () => qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'tiendas' })
 }
 
-export function useBorrarFecha() {
+export function useBorrarEvento() {
   const invalidar = useInvalidarTodo()
-  return useMutation({ mutationFn: (id: number) => api.borrarFecha(id), onSuccess: invalidar })
+  return useMutation({ mutationFn: (id: number) => api.borrarEvento(id), onSuccess: invalidar })
 }
 
 export function useCrearSemana() {
@@ -304,26 +304,26 @@ export function useRechazarInvitacion() {
 
 // ------------------------------------------------------- panel de tienda
 
-export function useFechasDeMiTienda({ enabled = true } = {}) {
-  return useQuery({ queryKey: claves.miTiendaFechas, queryFn: ({ signal }) => api.fechasDeMiTienda({ signal }), enabled })
+export function useEventosDeMiTienda({ enabled = true } = {}) {
+  return useQuery({ queryKey: claves.miTiendaEventos, queryFn: ({ signal }) => api.eventosDeMiTienda({ signal }), enabled })
 }
 
 export function useEstadisticasMiTienda() {
   return useQuery({ queryKey: claves.miTiendaEstadisticas, queryFn: ({ signal }) => api.estadisticasMiTienda({ signal }) })
 }
 
-export function useBorrarFechaMiTienda() {
+export function useBorrarEventoMiTienda() {
   const invalidar = useInvalidarTodo()
-  return useMutation({ mutationFn: (id: number) => api.borrarFechaMiTienda(id), onSuccess: invalidar })
+  return useMutation({ mutationFn: (id: number) => api.borrarEventoMiTienda(id), onSuccess: invalidar })
 }
 
-/** Guarda los premios de una fecha (por el panel del admin o el de la tienda, según quién esté logueado). */
+/** Guarda los premios de un evento (por el panel del admin o el de la tienda, según quién esté logueado). */
 export function useGuardarPremios(deTienda: boolean) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ id, premios }: { id: number; premios: Premio[] }) =>
       deTienda ? api.guardarPremiosMiTienda(id, premios) : api.guardarPremios(id, premios),
-    onSuccess: (_, { id }) => qc.invalidateQueries({ queryKey: claves.fecha(id) }),
+    onSuccess: (_, { id }) => qc.invalidateQueries({ queryKey: claves.evento(id) }),
   })
 }
 
@@ -405,39 +405,39 @@ export function useSemanasMiTienda() {
   return useQuery({ queryKey: claves.miTiendaSemanas, queryFn: ({ signal }) => api.semanasMiTienda({ signal }) })
 }
 
-export function useCrearFechaMiTienda() {
+export function useCrearEventoMiTienda() {
   const invalidar = useInvalidarTodo()
   return useMutation({
-    mutationFn: ({ semana, datos }: { semana: number; datos: DatosFecha }) => api.crearFechaMiTienda(semana, datos),
+    mutationFn: ({ semana, datos }: { semana: number; datos: DatosEvento }) => api.crearEventoMiTienda(semana, datos),
     onSuccess: invalidar,
   })
 }
 
-export function useListaFecha(id: number | undefined) {
+export function useListaEvento(id: number | undefined) {
   return useQuery({
-    queryKey: claves.listaFecha(id ?? 0),
-    queryFn: ({ signal }) => api.listaFecha(id!, { signal }),
+    queryKey: claves.listaEvento(id ?? 0),
+    queryFn: ({ signal }) => api.listaEvento(id!, { signal }),
     enabled: id !== undefined,
     refetchInterval: 30_000, // la gente se anota mientras la tienda mira
   })
 }
 
-/** Cambios en la lista de una fecha: la respuesta ya es la lista nueva. */
+/** Cambios en la lista de un evento: la respuesta ya es la lista nueva. */
 function useCambioLista<V>(id: number, cambio: (variables: V) => Promise<unknown>) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: cambio,
     onSuccess: (lista) => {
-      if (lista && typeof lista === 'object' && 'anotados' in lista) qc.setQueryData(claves.listaFecha(id), lista)
-      void qc.invalidateQueries({ queryKey: claves.listaFecha(id) })
-      void qc.invalidateQueries({ queryKey: claves.fechas })
-      void qc.invalidateQueries({ queryKey: claves.miTiendaFechas })
+      if (lista && typeof lista === 'object' && 'anotados' in lista) qc.setQueryData(claves.listaEvento(id), lista)
+      void qc.invalidateQueries({ queryKey: claves.listaEvento(id) })
+      void qc.invalidateQueries({ queryKey: claves.eventos })
+      void qc.invalidateQueries({ queryKey: claves.miTiendaEventos })
     },
   })
 }
 
-export const useEditarFechaMiTienda = (id: number) => useCambioLista(id, (datos: DatosFecha) => api.editarFechaMiTienda(id, datos))
-export const useEmpezarFecha = (id: number) => useCambioLista(id, () => api.empezarFecha(id))
+export const useEditarEventoMiTienda = (id: number) => useCambioLista(id, (datos: DatosEvento) => api.editarEventoMiTienda(id, datos))
+export const useEmpezarEvento = (id: number) => useCambioLista(id, () => api.empezarEvento(id))
 export const useAgregarALista = (id: number) => useCambioLista(id, (quien: AgregarJugador) => api.agregarALista(id, quien))
 export const useSacarDeLista = (id: number) => useCambioLista(id, (inscripcionId: number) => api.sacarDeLista(id, inscripcionId))
 export const useMarcarPresente = (id: number) =>
@@ -449,7 +449,7 @@ export function useMisInscripciones({ enabled = true } = {}) {
   return useQuery({ queryKey: claves.misInscripciones, queryFn: ({ signal }) => api.misInscripciones({ signal }), enabled })
 }
 
-/** Anotarme o bajarme de una fecha con mi cuenta. */
+/** Anotarme o bajarme de un evento con mi cuenta. */
 export function useAnotarme(id: number) {
   const qc = useQueryClient()
   const refrescar = () => {
@@ -480,8 +480,8 @@ function useCambioRondas<V>(id: number, cambio: (variables: V) => Promise<import
     mutationFn: cambio,
     onSuccess: (rondas) => {
       qc.setQueryData(claves.rondas(id), rondas)
-      void qc.invalidateQueries({ queryKey: claves.fechas })
-      void qc.invalidateQueries({ queryKey: claves.miTiendaFechas })
+      void qc.invalidateQueries({ queryKey: claves.eventos })
+      void qc.invalidateQueries({ queryKey: claves.miTiendaEventos })
       void qc.invalidateQueries({ queryKey: claves.tablas })
     },
   })
@@ -495,7 +495,7 @@ export const usePublicarRonda = (id: number) => useCambioRondas(id, () => api.pu
 export const useCantidadRondas = (id: number) => useCambioRondas(id, (rondas: number) => api.cantidadRondas(id, rondas))
 export const useDrop = (id: number) =>
   useCambioRondas(id, ({ inscripcionId, drop }: { inscripcionId: number; drop: boolean }) => api.drop(id, inscripcionId, drop))
-export const useTerminarFecha = (id: number) => useCambioRondas(id, () => api.terminarFecha(id))
+export const useTerminarEvento = (id: number) => useCambioRondas(id, () => api.terminarEvento(id))
 export const useLargarReloj = (id: number) => useCambioRondas(id, () => api.largarReloj(id))
 /** El juez carga (games) o borra (null) el resultado de una mesa. */
 export const useResultadoJuez = (id: number) =>
@@ -507,7 +507,7 @@ export const useResultadoJuez = (id: number) =>
 /** Cada cuánto se sincronizan las vidas (el rival y el público las ven casi al toque). */
 const REFRESCO_VIDAS_MS = 3_000
 
-/** Mi mesa en la fecha en curso; null si no estoy jugando. */
+/** Mi mesa en el evento en curso; null si no estoy jugando. */
 export function useMiMesa({ enabled = true, enVivo = true } = {}) {
   return useQuery({
     queryKey: claves.miMesa,
@@ -533,7 +533,7 @@ export const useTurno = () => useCambioMesa((cambio: number) => api.turno(cambio
 export const useReportar = () => useCambioMesa(({ mios, rival }: { mios: number; rival: number }) => api.reportar(mios, rival))
 export const useDejarTorneo = () => useCambioMesa(() => api.dejarTorneo())
 
-/** Vidas y reloj de la ronda en juego de una fecha (página pública). */
+/** Vidas y reloj de la ronda en juego de un evento (página pública). */
 export function useVivo(id: number | undefined, { enabled = true } = {}) {
   return useQuery({
     queryKey: claves.vivo(id ?? 0),

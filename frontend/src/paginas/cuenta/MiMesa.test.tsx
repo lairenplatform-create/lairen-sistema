@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { cambiarMesa, relojDeHace, sinMesa } from '../../mocks/mesa'
 import { renderizarEn } from '../../test/renderizar'
-import { FECHA_EN_CURSO } from '../../test/servidor'
+import { EVENTO_EN_CURSO } from '../../test/servidor'
 import { entrarComo } from '../../test/sesiones'
 
 const expira = () => new Date(Date.now() + 3_600_000).toISOString()
@@ -74,7 +74,7 @@ describe('Mi mesa', () => {
     sinMesa()
     comoJugador()
     renderizarEn('/mesa')
-    expect(await screen.findByText(/No estás jugando ninguna fecha ahora/)).toBeInTheDocument()
+    expect(await screen.findByText(/No estás jugando ningún evento ahora/)).toBeInTheDocument()
   })
 
   it('con bye avisa que ya ganó', async () => {
@@ -94,9 +94,9 @@ describe('Mi mesa', () => {
   })
 })
 
-describe('Vidas en vivo en la página de la fecha', () => {
+describe('Vidas en vivo en la página del evento', () => {
   it('muestra las vidas de cada mesa en juego', async () => {
-    renderizarEn(`/fechas/${FECHA_EN_CURSO.id}`)
+    renderizarEn(`/eventos/${EVENTO_EN_CURSO.id}`)
     const vivo = await screen.findByRole('region', { name: 'Vidas en vivo' })
     expect(vivo).toHaveTextContent('Ronda 1')
     expect(within(vivo).getByLabelText('Caro Vivo: 7 vidas')).toBeInTheDocument()

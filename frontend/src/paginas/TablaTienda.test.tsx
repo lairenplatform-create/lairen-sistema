@@ -11,12 +11,12 @@ describe('Tabla de tienda', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Tabla de Antigua' })).toBeInTheDocument()
     expect(document.querySelector('img[src="/tiendas/antigua.png"]')).not.toBeNull()
     const filas = within(await screen.findByRole('table')).getAllByRole('row').slice(1)
-    expect(screen.getByText('Provisoria: hay una fecha en curso')).toBeInTheDocument()
+    expect(screen.getByText('Provisoria: hay un evento en curso')).toBeInTheDocument()
     expect(filas).toHaveLength(7)
     expect(filas[0]).toHaveTextContent('I') // posiciones en romanos
     expect(filas[0]).toHaveTextContent('Rodrigo Alarcón')
     expect(filas[0]).toHaveTextContent('12')
-    expect(filas[0]).toHaveTextContent('1 / 1') // fechas jugadas / terminadas de la tienda
+    expect(filas[0]).toHaveTextContent('1 / 1') // eventos jugados / terminados de la tienda
   })
 
   it('cada tienda usa su propio logo y su color', async () => {
@@ -26,16 +26,16 @@ describe('Tabla de tienda', () => {
     expect(screen.getByText('Sede oficial').className).toContain('text-citadel-claro')
   })
 
-  it('muestra la próxima fecha en hora argentina', async () => {
+  it('muestra el próximo evento en hora argentina', async () => {
     renderizarEn('/tiendas/3')
     // 2026-12-04 22:00 UTC (también dice "Viernes" la info de la tienda: se busca junto a la hora)
     const hora = await screen.findByText(/19:00 hs/)
     expect(hora.parentElement).toHaveTextContent('Viernes')
   })
 
-  it('con una fecha en curso muestra "En vivo" en lugar de la próxima', async () => {
+  it('con un evento en curso muestra "En vivo" en lugar del próximo', async () => {
     renderizarEn('/tiendas/2')
-    const proxima = (await screen.findByText('Próxima')).closest('div')!
+    const proxima = (await screen.findByText('Próximo')).closest('div')!
     expect(await within(proxima).findByText('En vivo')).toBeInTheDocument()
   })
 
@@ -64,15 +64,15 @@ describe('Tabla de tienda', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Tabla de Magic Dealers' })).toBeInTheDocument()
   })
 
-  it('el calendario lista las fechas de la tienda', async () => {
+  it('el calendario lista los eventos de la tienda', async () => {
     renderizarEn('/tiendas/2')
-    const calendario = (await screen.findByRole('heading', { name: 'Fechas en Antigua' })).parentElement!.parentElement!
+    const calendario = (await screen.findByRole('heading', { name: 'Eventos en Antigua' })).parentElement!.parentElement!
     const items = within(calendario).getAllByRole('listitem')
     expect(items).toHaveLength(3)
     expect(items[0]).toHaveTextContent('Semana 4')
     expect(items[0]).toHaveTextContent('En vivo')
     expect(within(items[0]).getByRole('link')).toHaveAttribute('href', '/en-vivo')
-    expect(within(items[1]).getByRole('link')).toHaveAttribute('href', '/fechas/7')
+    expect(within(items[1]).getByRole('link')).toHaveAttribute('href', '/eventos/7')
     expect(items[2]).toHaveTextContent('No se jugó')
     expect(within(items[2]).queryByRole('link')).not.toBeInTheDocument()
   })

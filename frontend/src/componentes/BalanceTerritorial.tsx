@@ -1,5 +1,5 @@
 // Balance territorial por tienda.
-// Se arma con las tablas de cada tienda: puntos repartidos en su tabla, jugadores que pasaron y fechas jugadas.
+// Se arma con las tablas de cada tienda: puntos repartidos en su tabla, jugadores que pasaron y eventos jugados.
 
 import { Link } from 'react-router'
 import type { BalanceTienda } from '../torneo/balance'
@@ -47,7 +47,7 @@ export function BalanceTerritorial({ balance }: { balance: BalanceTienda[] }) {
               </div>
               <div className="flex justify-between font-body-sm text-body-sm text-outline">
                 <span>{b.jugadores} jugadores</span>
-                <span>{b.fechas} {b.fechas === 1 ? 'fecha jugada' : 'fechas jugadas'}</span>
+                <span>{b.eventos} {b.eventos === 1 ? 'evento jugado' : 'eventos jugados'}</span>
               </div>
             </Link>
           )

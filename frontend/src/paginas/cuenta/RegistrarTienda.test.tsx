@@ -155,10 +155,10 @@ describe('Admin · Tiendas', () => {
 })
 
 describe('Una tienda fuera del torneo', () => {
-  it('ve su página y su equipo: sin fechas, semanas ni estadísticas', async () => {
+  it('ve su página y su equipo: sin eventos, semanas ni estadísticas', async () => {
     guardarSesion({ token: 'token-de-dragon', expiraEn: new Date(Date.now() + 3_600_000).toISOString(), usuario: 'dragon',
       nombre: null, modos: { jugador: false, admin: false, tiendas: [{ ...TIENDA_NUEVA_DEL_MOCK, rol: 'DUENO', enTorneo: false }] } })
-    const { router } = renderizarEn('/admin/tienda/fechas')
+    const { router } = renderizarEn('/admin/tienda/eventos')
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/equipo'))
     expect(await screen.findByText(/Dragon Shop no juega el torneo Entretienda/)).toBeInTheDocument()
     const nav = screen.getAllByRole('navigation', { name: 'Tienda' })[0]

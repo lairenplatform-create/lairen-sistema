@@ -1,7 +1,7 @@
 package com.lairen.torneo.dto.publico;
 
 /**
- * Un partido de una fecha, para la vista de la fecha (en vivo o terminada).
+ * Un partido de un evento, para la vista del evento (en vivo o terminado).
  *
  * @param mesa          número de mesa (null en un bye)
  * @param jugadorB      null si fue bye

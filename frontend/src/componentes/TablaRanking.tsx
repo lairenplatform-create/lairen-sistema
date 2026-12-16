@@ -54,7 +54,7 @@ export function TablaRanking({ titulo, filas, actualizada, refrescando, refresca
             <tr className="bg-surface-container text-outline font-label-sm text-label-sm uppercase tracking-widest">
               <th scope="col" className="py-3 px-4 w-16 text-center">Pos</th>
               <th scope="col" className="py-3 px-4">Jugador</th>
-              <th scope="col" className="py-3 px-4 text-center">Fechas</th>
+              <th scope="col" className="py-3 px-4 text-center">Eventos</th>
               <th scope="col" className="py-3 px-4 text-right">Pts totales</th>
               <th scope="col" className="py-3 px-4 text-right">OMW%</th>
               <th scope="col" className="py-3 px-4 w-12"><span className="sr-only">Perfil</span></th>
@@ -81,7 +81,7 @@ export function TablaRanking({ titulo, filas, actualizada, refrescando, refresca
                     </Link>
                   </div>
                 </td>
-                <td className="py-3.5 px-4 text-center font-body-md text-body-md text-on-surface-variant">{fila.fechasJugadas}</td>
+                <td className="py-3.5 px-4 text-center font-body-md text-body-md text-on-surface-variant">{fila.eventosJugados}</td>
                 <td className="py-3.5 px-4 text-right">
                   <span className={`font-title-md text-title-md font-semibold ${fila.posicion === 1 ? 'text-secondary' : 'text-on-surface'}`}>{fila.total}</span>
                 </td>
@@ -112,7 +112,7 @@ export function TablaRanking({ titulo, filas, actualizada, refrescando, refresca
               <div className="flex flex-col min-w-0">
                 <span className="font-body-lg text-body-lg text-on-surface font-semibold truncate">{fila.jugador.nombre}</span>
                 <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">
-                  {fila.fechasJugadas} {fila.fechasJugadas === 1 ? 'fecha' : 'fechas'}
+                  {fila.eventosJugados} {fila.eventosJugados === 1 ? 'evento' : 'eventos'}
                 </span>
               </div>
             </div>
@@ -127,7 +127,7 @@ export function TablaRanking({ titulo, filas, actualizada, refrescando, refresca
       <div className="p-space-md flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm bg-surface-container-lowest">
         <span className="flex items-start gap-2 font-body-sm text-body-sm text-outline">
           <Icono nombre="info" className="text-[14px] mt-0.5" />
-          Desempate: promedio de oponente › cara a cara › mejor puesto en una fecha.
+          Desempate: promedio de oponente › cara a cara › mejor puesto en un evento.
         </span>
         {sobran && (
           <button type="button" onClick={() => setCompleta((c) => !c)}

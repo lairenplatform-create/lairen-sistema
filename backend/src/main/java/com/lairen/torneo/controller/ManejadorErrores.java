@@ -82,7 +82,7 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
                 .body(problema(HttpStatus.TOO_MANY_REQUESTS, "Demasiados intentos", e.getMessage()));
     }
 
-    /** Dos pedidos chocaron (por ejemplo, la misma fecha cargada dos veces al mismo tiempo). */
+    /** Dos pedidos chocaron (por ejemplo, el mismo evento cargado dos veces al mismo tiempo). */
     @ExceptionHandler(DataIntegrityViolationException.class)
     ProblemDetail conflicto(DataIntegrityViolationException e) {
         log.warn("Conflicto de datos: {}", e.getMostSpecificCause().getMessage());

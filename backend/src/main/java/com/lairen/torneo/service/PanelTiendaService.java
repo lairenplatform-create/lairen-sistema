@@ -1,14 +1,14 @@
 package com.lairen.torneo.service;
 
-import com.lairen.torneo.dto.FechaResponse;
+import com.lairen.torneo.dto.EventoResponse;
 import com.lairen.torneo.dto.PremiosRequest.Premio;
 import com.lairen.torneo.dto.publico.PremioResponse;
 import com.lairen.torneo.dto.publico.TiendaResponse;
-import com.lairen.torneo.entity.Fecha;
+import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.MiembroTienda;
 import com.lairen.torneo.entity.Tarea;
 import com.lairen.torneo.entity.Tienda;
-import com.lairen.torneo.repository.FechaRepository;
+import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.repository.MiembroTiendaRepository;
 import java.util.List;
@@ -19,14 +19,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Lo que puede hacer el equipo de una tienda (dueños, organizadores y jueces): lo mismo que el admin con
- * las fechas, pero solo con las de su tienda. Además, una vez que la semana cierra (las tres tiendas con
- * su fecha definitiva), ya no puede borrar su fecha: eso queda para el admin.
+ * los eventos, pero solo con las de su tienda. Además, una vez que la semana cierra (las tres tiendas con
+ * su evento definitivo), ya no puede borrar su evento: eso queda para el admin.
  *
- * Una persona puede estar en varios equipos (B1). En los pedidos de una fecha manda la tienda de la fecha;
+ * Una persona puede estar en varios equipos (B1). En los pedidos de un evento manda la tienda del evento;
  * en los demás, la que eligió en el front (header X-Tienda), o la única si está en un solo equipo.
  * El equipo sale siempre de la base (no del token): sacar a alguien corta sus permisos en el momento.
  *
- * Cada pedido dice qué tarea es (B2): el día de la fecha lo lleva todo el equipo; las fechas, el dueño y los
+ * Cada pedido dice qué tarea es (B2): el día del evento lo lleva todo el equipo; los eventos, el dueño y los
  * organizadores; el equipo, solo el dueño.
  */
 @Service
@@ -37,9 +37,9 @@ public class PanelTiendaService {
     public static final String HEADER_TIENDA = "X-Tienda";
 
     private final MiembroTiendaRepository miembros;
-    private final FechaRepository fechas;
+    private final EventoRepository eventos;
     private final TiendaRepository tiendas;
-    private final FechaService fechaService;
+    private final EventoService eventoService;
     private final PremioService premioService;
 
     /**
@@ -74,57 +74,57 @@ public class PanelTiendaService {
     }
 
     @Transactional(readOnly = true)
-    public List<FechaResponse> fechas(Long usuarioId, Long tiendaId) {
-        return fechas.listarDeTienda(tiendaDe(usuarioId, tiendaId, Tarea.EL_DIA).getId()).stream()
-                .map(FechaResponse::paraTienda).toList();
+    public List<EventoResponse> eventos(Long usuarioId, Long tiendaId) {
+        return eventos.listarDeTienda(tiendaDe(usuarioId, tiendaId, Tarea.EL_DIA).getId()).stream()
+                .map(EventoResponse::paraTienda).toList();
     }
 
-    public void borrar(Long usuarioId, long fechaId) {
-        Fecha fecha = propia(usuarioId, fechaId, Tarea.FECHAS);
-        if (semanaCerrada(fecha)) {
-            throw new SinPermisoException("La semana " + fecha.getSemana().getNumero()
-                    + " ya cerró: para borrar esta fecha hablá con el admin");
+    public void borrar(Long usuarioId, long eventoId) {
+        Evento evento = propio(usuarioId, eventoId, Tarea.EVENTOS);
+        if (semanaCerrada(evento)) {
+            throw new SinPermisoException("La semana " + evento.getSemana().getNumero()
+                    + " ya cerró: para borrar este evento hablá con el admin");
         }
-        fechaService.borrar(fechaId);
+        eventoService.borrar(eventoId);
     }
 
     /** Los premios se pueden cargar o corregir siempre, aun con la semana cerrada: no cambian ninguna tabla. */
-    public List<PremioResponse> guardarPremios(Long usuarioId, long fechaId, List<Premio> premios) {
-        propia(usuarioId, fechaId, Tarea.FECHAS);
-        return premioService.guardar(fechaId, premios);
+    public List<PremioResponse> guardarPremios(Long usuarioId, long eventoId, List<Premio> premios) {
+        propio(usuarioId, eventoId, Tarea.EVENTOS);
+        return premioService.guardar(eventoId, premios);
     }
 
-    /** @return id de la fecha no jugada */
+    /** @return id del evento no jugado */
     public long marcarNoJugada(Long usuarioId, Long tiendaId, int semana) {
-        return fechaService.marcarNoJugada(delTorneo(usuarioId, tiendaId, Tarea.FECHAS).getId(), semana, usuarioId);
+        return eventoService.marcarNoJugada(delTorneo(usuarioId, tiendaId, Tarea.EVENTOS).getId(), semana, usuarioId);
     }
 
-    /** Su tienda, si juega el torneo Entretienda: las fechas y las semanas son del torneo (B3). */
+    /** Su tienda, si juega el torneo Entretienda: los eventos y las semanas son del torneo (B3). */
     public Tienda delTorneo(Long usuarioId, Long tiendaId, Tarea tarea) {
-        return FechaService.delTorneo(tiendaDe(usuarioId, tiendaId, tarea));
+        return EventoService.delTorneo(tiendaDe(usuarioId, tiendaId, tarea));
     }
 
-    /** La fecha, si es de una tienda en cuyo equipo está y su rol puede esa tarea (con tienda, semana y quién la cargó). */
-    public Fecha propia(Long usuarioId, long fechaId, Tarea tarea) {
-        return deSuTienda(usuarioId, fechas.buscarConDetalle(fechaId), fechaId, tarea);
+    /** El evento, si es de una tienda en cuyo equipo está y su rol puede esa tarea (con tienda, semana y quién la cargó). */
+    public Evento propio(Long usuarioId, long eventoId, Tarea tarea) {
+        return deSuTienda(usuarioId, eventos.buscarConDetalle(eventoId), eventoId, tarea);
     }
 
     /**
-     * La fecha bloqueada para escribir, si es de una tienda en cuyo equipo está y su rol puede esa tarea. Primero
+     * El evento bloqueado para escribir, si es de una tienda en cuyo equipo está y su rol puede esa tarea. Primero
      * bloquea, así el estado que se mira después es el último.
      */
-    public Fecha propiaBloqueada(Long usuarioId, long fechaId, Tarea tarea) {
-        return deSuTienda(usuarioId, fechas.bloquear(fechaId), fechaId, tarea);
+    public Evento propioBloqueado(Long usuarioId, long eventoId, Tarea tarea) {
+        return deSuTienda(usuarioId, eventos.bloquear(eventoId), eventoId, tarea);
     }
 
-    private Fecha deSuTienda(Long usuarioId, Optional<Fecha> buscada, long fechaId, Tarea tarea) {
-        Fecha fecha = buscada.orElseThrow(() -> new NoEncontradoException("No existe la fecha " + fechaId));
+    private Evento deSuTienda(Long usuarioId, Optional<Evento> buscada, long eventoId, Tarea tarea) {
+        Evento evento = buscada.orElseThrow(() -> new NoEncontradoException("No existe el evento " + eventoId));
         MiembroTienda miembro = (usuarioId == null ? Optional.<MiembroTienda>empty()
-                : miembros.buscar(usuarioId, fecha.getTienda().getId()))
+                : miembros.buscar(usuarioId, evento.getTienda().getId()))
                 .orElseThrow(() -> new SinPermisoException(
-                        "Esa fecha es de " + fecha.getTienda().getNombre() + " y no estás en su equipo"));
+                        "Ese evento es de " + evento.getTienda().getNombre() + " y no estás en su equipo"));
         controlar(miembro, tarea);
-        return fecha;
+        return evento;
     }
 
     /** Que su rol pueda hacer la tarea. */
@@ -136,17 +136,17 @@ public class PanelTiendaService {
             String tienda = miembro.getTienda().getNombre();
             throw new SinPermisoException(switch (tarea) {
                 case EQUIPO -> "El equipo de " + tienda + " lo arma su dueño.";
-                case FECHAS -> "Las fechas de " + tienda + " las manejan su dueño y los organizadores.";
-                case EL_DIA -> "No podés llevar las fechas de " + tienda + ".";
+                case EVENTOS -> "Los eventos de " + tienda + " las manejan su dueño y los organizadores.";
+                case EL_DIA -> "No podés llevar los eventos de " + tienda + ".";
                 case PAGINA -> "La página de " + tienda + " la edita su dueño.";
             });
         }
         return miembro;
     }
 
-    /** Igual que en las tablas: una fecha por tienda y todas definitivas. */
-    private boolean semanaCerrada(Fecha fecha) {
-        List<Fecha> deLaSemana = fechas.listarPorSemana(fecha.getSemana().getId());
-        return deLaSemana.size() == tiendas.contarDelTorneo() && deLaSemana.stream().allMatch(Fecha::isDefinitiva);
+    /** Igual que en las tablas: un evento por tienda y todas definitivas. */
+    private boolean semanaCerrada(Evento evento) {
+        List<Evento> deLaSemana = eventos.listarPorSemana(evento.getSemana().getId());
+        return deLaSemana.size() == tiendas.contarDelTorneo() && deLaSemana.stream().allMatch(Evento::isDefinitiva);
     }
 }

@@ -1,4 +1,4 @@
-// Selector de top cut de una fecha: sin top, top 4, 8, 16 o 32.
+// Selector de top cut de un evento: sin top, top 4, 8, 16 o 32.
 
 import { claseCampo } from './estilos'
 import { Campo } from './piezas'

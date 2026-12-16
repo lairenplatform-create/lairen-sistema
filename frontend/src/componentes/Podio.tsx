@@ -1,5 +1,5 @@
 // Podio de los 3 primeros, con las medallas de DESIGN.md (Rank Shields: oro, plata y bronce): franja, insignia
-// y puntos en el metal de cada puesto. En lugar del mazo y el récord (el back no los tiene) van las fechas jugadas.
+// y puntos en el metal de cada puesto. En lugar del mazo y el récord (el back no los tiene) van los eventos jugados.
 
 import { Link } from 'react-router'
 import type { FilaTabla } from '../api/tipos'
@@ -184,8 +184,8 @@ function TarjetaDesktop({ fila, destacada, provisoria, orden }: {
           <span className="font-title-md text-title-md text-on-surface">{porcentaje(fila.promedioOponente)}</span>
         </div>
         <div className="text-right">
-          <span className="font-label-sm text-label-sm uppercase text-outline block">Fechas</span>
-          <span className="font-title-md text-title-md text-on-surface">{fila.fechasJugadas}</span>
+          <span className="font-label-sm text-label-sm uppercase text-outline block">Eventos</span>
+          <span className="font-title-md text-title-md text-on-surface">{fila.eventosJugados}</span>
         </div>
       </div>
     </Link>

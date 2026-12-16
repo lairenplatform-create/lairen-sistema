@@ -3,7 +3,7 @@ package com.lairen.torneo.dto.publico;
 import java.util.List;
 
 /**
- * Quién va a una fecha (página pública con el botón "Anotarme").
+ * Quién va a un evento (página pública con el botón "Anotarme").
  *
  * @param abierta true mientras se puede anotar o bajar
  * @param espera  la lista de espera en orden (el primero sube cuando se libera un lugar)

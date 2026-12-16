@@ -3,23 +3,23 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { DETALLE_EN_CURSO } from '../mocks/datos'
-import { textoRecord } from '../torneo/fecha'
+import { textoRecord } from '../torneo/evento'
 import { renderizarEn } from '../test/renderizar'
-import { FECHAS, servidor, url } from '../test/servidor'
+import { EVENTOS, servidor, url } from '../test/servidor'
 
 const ultimaRonda = DETALLE_EN_CURSO.rondas.at(-1)!
 const conMesa = ultimaRonda.partidos.filter((p) => p.mesa !== null)
 const enJuego = conMesa.filter((p) => p.resultado === 'EN_JUEGO')
 
 describe('En vivo', () => {
-  it('muestra la fecha en curso con su ronda y las mesas en juego', async () => {
+  it('muestra el evento en curso con su ronda y las mesas en juego', async () => {
     renderizarEn('/en-vivo')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Fecha en curso' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Evento en curso' })).toBeInTheDocument()
     expect(await screen.findByText(`${enJuego.length} / ${conMesa.length}`)).toBeInTheDocument()
     expect(screen.getAllByText(/Ronda 3/).length).toBeGreaterThan(0)
   })
 
-  it('muestra el standing de la fecha con puntos, récord y la mesa de la ronda actual', async () => {
+  it('muestra el standing del evento con puntos, récord y la mesa de la ronda actual', async () => {
     renderizarEn('/en-vivo')
     const standing = await screen.findByRole('region', { name: 'Standing' })
     const filas = within(await within(standing).findByRole('table')).getAllByRole('row').slice(1)
@@ -80,14 +80,14 @@ describe('En vivo', () => {
     expect(screen.queryByText('Card Citadel')).not.toBeInTheDocument()
   })
 
-  it('sin fecha en curso avisa, dice cuál es la próxima y tiene el botón "Ver fechas"', async () => {
-    servidor.use(http.get(url('/api/fechas'), ({ request }) => {
+  it('sin evento en curso avisa, dice cuál es la próxima y tiene el botón "Ver eventos"', async () => {
+    servidor.use(http.get(url('/api/eventos'), ({ request }) => {
       const estado = new URL(request.url).searchParams.get('estado')
-      return HttpResponse.json(estado === 'EN_CURSO' ? [] : FECHAS.filter((f) => !estado || f.estado === estado))
+      return HttpResponse.json(estado === 'EN_CURSO' ? [] : EVENTOS.filter((f) => !estado || f.estado === estado))
     }))
     renderizarEn('/en-vivo')
-    expect(await screen.findByText('No hay ninguna fecha en curso')).toBeInTheDocument()
-    expect(await screen.findByText(/La próxima es la de Card Citadel/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Ver fechas/ })).toHaveAttribute('href', '/fechas')
+    expect(await screen.findByText('No hay ningún evento en curso')).toBeInTheDocument()
+    expect(await screen.findByText(/El próximo es el de Card Citadel/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Ver eventos/ })).toHaveAttribute('href', '/eventos')
   })
 })

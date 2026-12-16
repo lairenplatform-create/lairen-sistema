@@ -1,16 +1,16 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { FECHA_PROXIMA } from '../mocks/inscripcion'
+import { EVENTO_PROXIMA } from '../mocks/inscripcion'
 import { renderizarEn } from '../test/renderizar'
 import { entrarComo } from '../test/sesiones'
 
 const expira = () => new Date(Date.now() + 3_600_000).toISOString()
 const comoJugador = () => entrarComo('JUGADOR', { token: 't', expiraEn: expira(), usuario: 'juanp', nombre: 'Juan Pérez' })
 const comoTienda = () => entrarComo('TIENDA', { token: 't', expiraEn: expira() })
-const RUTA = `/fechas/${FECHA_PROXIMA.id}`
+const RUTA = `/eventos/${EVENTO_PROXIMA.id}`
 
-describe('Anotarse a una fecha (página pública)', () => {
+describe('Anotarse a un evento (página pública)', () => {
   it('sin sesión muestra quién va y manda a entrar', async () => {
     const { router } = renderizarEn(RUTA)
     const seccion = await screen.findByRole('region', { name: 'Inscripción' })
@@ -36,7 +36,7 @@ describe('Anotarse a una fecha (página pública)', () => {
 
   it('con el cupo lleno queda en espera con su número', async () => {
     comoTienda()
-    const panel = renderizarEn(`/admin/tienda/fechas/${FECHA_PROXIMA.id}`)
+    const panel = renderizarEn(`/admin/tienda/eventos/${EVENTO_PROXIMA.id}`)
     await userEvent.type(await screen.findByPlaceholderText('Buscar por nombre'), 'Pepe Nuevo')
     await userEvent.click(await screen.findByRole('button', { name: /como nuevo/ }))
     await screen.findByText('Anotados (2/2)')
@@ -52,21 +52,21 @@ describe('Anotarse a una fecha (página pública)', () => {
   })
 })
 
-describe('La lista de la fecha en el panel de la tienda', () => {
-  it('crea una fecha nueva y va a su lista', async () => {
+describe('La lista del evento en el panel de la tienda', () => {
+  it('crea un evento nuevo y va a su lista', async () => {
     comoTienda()
-    const { router } = renderizarEn('/admin/tienda/fechas')
-    const tarjeta = await screen.findByRole('region', { name: 'Nueva fecha' })
-    expect(await within(tarjeta).findByLabelText('Semana')).toHaveValue('5') // la semana 4 ya tiene fecha
+    const { router } = renderizarEn('/admin/tienda/eventos')
+    const tarjeta = await screen.findByRole('region', { name: 'Nuevo evento' })
+    expect(await within(tarjeta).findByLabelText('Semana')).toHaveValue('5') // la semana 4 ya tiene evento
     await userEvent.type(within(tarjeta).getByLabelText(/Día y hora/), '2026-12-20T19:00')
     await userEvent.type(within(tarjeta).getByLabelText(/Cupo/), '16')
-    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Crear fecha' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/fechas/97'))
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Crear evento' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/eventos/97'))
   })
 
-  it('anota a alguien, marca presentes y empieza la fecha', async () => {
+  it('anota a alguien, marca presentes y empieza el evento', async () => {
     comoTienda()
-    renderizarEn(`/admin/tienda/fechas/${FECHA_PROXIMA.id}`)
+    renderizarEn(`/admin/tienda/eventos/${EVENTO_PROXIMA.id}`)
     expect(await screen.findByRole('textbox', { name: 'Link para anotarse' })).toHaveValue(`${window.location.origin}${RUTA}`)
 
     // buscar a uno que ya jugó o anotar uno nuevo
@@ -76,28 +76,28 @@ describe('La lista de la fecha en el panel de la tienda', () => {
     await waitFor(() => expect(within(anotados).getAllByRole('listitem')).toHaveLength(2))
     expect(anotados).toHaveTextContent('Lo anotó la tienda')
 
-    const empezar = screen.getByRole('button', { name: 'Empezar fecha' })
+    const empezar = screen.getByRole('button', { name: 'Empezar evento' })
     expect(empezar).toBeDisabled()
     await userEvent.click(screen.getByRole('button', { name: 'Todos presentes' }))
     await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Lucas Nuevo presente' })).toBeChecked())
     await userEvent.click(screen.getByRole('checkbox', { name: 'Ana Gómez presente' }))
     await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Ana Gómez presente' })).not.toBeChecked())
-    expect(screen.getByRole('button', { name: 'Empezar fecha' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Empezar evento' })).toBeDisabled()
     await userEvent.click(screen.getByRole('checkbox', { name: 'Ana Gómez presente' }))
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Empezar fecha' })).toBeEnabled())
-    await userEvent.click(screen.getByRole('button', { name: 'Empezar fecha' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Empezar evento' })).toBeEnabled())
+    await userEvent.click(screen.getByRole('button', { name: 'Empezar evento' }))
     const dialogo = await screen.findByRole('alertdialog')
     expect(dialogo).toHaveTextContent('Juegan los 2 presentes')
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Empezar' }))
-    expect(await screen.findByText(/La fecha empezó. Se cerró la inscripción./)).toBeInTheDocument()
+    expect(await screen.findByText(/El evento empezó. Se cerró la inscripción./)).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: 'Link para anotarse' })).not.toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'Ana Gómez presente' })).toBeDisabled()
   })
 
   it('no deja bajar el cupo por debajo de los anotados', async () => {
     comoTienda()
-    renderizarEn(`/admin/tienda/fechas/${FECHA_PROXIMA.id}`)
+    renderizarEn(`/admin/tienda/eventos/${EVENTO_PROXIMA.id}`)
     await userEvent.type(await screen.findByPlaceholderText('Buscar por nombre'), 'Lucas Nuevo')
     await userEvent.click(await screen.findByRole('button', { name: /como nuevo/ }))
     await screen.findByText('Anotados (2/2)')
@@ -115,7 +115,7 @@ describe('La lista de la fecha en el panel de la tienda', () => {
 })
 
 describe('Mi cuenta', () => {
-  it('muestra mis próximas fechas', async () => {
+  it('muestra mis próximos eventos', async () => {
     comoJugador()
     const { qc } = renderizarEn(RUTA)
     await userEvent.click(await screen.findByRole('button', { name: 'Anotarme' }))
@@ -123,7 +123,7 @@ describe('Mi cuenta', () => {
     qc.clear()
     document.body.innerHTML = ''
     renderizarEn('/cuenta')
-    const mias = await screen.findByRole('region', { name: 'Mis fechas' })
-    expect(mias).toHaveTextContent(FECHA_PROXIMA.tienda)
+    const mias = await screen.findByRole('region', { name: 'Mis eventos' })
+    expect(mias).toHaveTextContent(EVENTO_PROXIMA.tienda)
   })
 })

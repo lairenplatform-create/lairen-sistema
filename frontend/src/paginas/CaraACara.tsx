@@ -10,7 +10,7 @@ import { ApiError } from '../api/cliente'
 import { useCaraACara, usePerfil, useTiendas } from '../api/consultas'
 import type { CaraACara as Datos, LadoCaraACara, Perfil, PartidoJugador, Tienda } from '../api/tipos'
 import { useIdParam, useTitulo } from '../layout/useTitulo'
-import { nombreRonda } from '../torneo/fecha'
+import { nombreRonda } from '../torneo/evento'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
 import { inicial, porcentaje } from '../ui/formato'
 import { Icono } from '../ui/Icono'
@@ -110,7 +110,7 @@ function Contenido({ datos }: { datos: Datos }) {
               pie={(p) => (p.posicionGeneral ? `Puesto ${p.posicionGeneral}` : 'Sin puesto')} />
             <Comparacion titulo="Promedio de oponente" icono="analytics" jugador={perfilJ} rival={perfilR}
               valor={(p) => p.promedioOponente ?? 0} texto={(p) => porcentaje(p.promedioOponente)}
-              pie={(p) => `${p.fechasJugadas} fechas jugadas`} />
+              pie={(p) => `${p.eventosJugados} eventos jugados`} />
           </div>
         </div>
       </section>
@@ -126,7 +126,7 @@ function Contenido({ datos }: { datos: Datos }) {
         ) : (
           <ul className="flex flex-col gap-space-xs">
             {partidos.map((p) => (
-              <li key={`${p.fechaId}-${p.ronda}`}>
+              <li key={`${p.eventoId}-${p.ronda}`}>
                 <FilaPartido partido={p} jugador={jugador} rival={rival} tienda={tiendas.find((t) => t.id === p.tiendaId)} />
               </li>
             ))}
@@ -238,7 +238,7 @@ function FilaPartido({ partido: p, jugador, rival, tienda }: {
   const color = ganador === jugador ? ORO : PLATA
 
   return (
-    <Link to={`/fechas/${p.fechaId}`}
+    <Link to={`/eventos/${p.eventoId}`}
       className="grid grid-cols-[1fr_auto] md:grid-cols-[10rem_1fr_auto] items-center gap-x-space-md gap-y-1 bg-surface-container-low hover:bg-surface-container p-space-md transition-colors">
       <span className="flex flex-col">
         <span className={`font-label-sm text-label-sm uppercase tracking-widest ${enJuego ? 'text-primary-container' : 'text-outline'}`}>

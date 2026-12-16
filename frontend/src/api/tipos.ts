@@ -1,8 +1,8 @@
 // Tipos de la API del back. Espejan los DTO de Java (backend/src/main/java/com/lairen/torneo/dto).
-// Fechas: LocalDate llega como "2026-11-20" y Instant como ISO ("2026-11-20T23:00:00Z").
+// Eventos: LocalDate llega como "2026-11-20" y Instant como ISO ("2026-11-20T23:00:00Z").
 // BigDecimal llega como número.
 
-export type EstadoFecha = 'PROXIMA' | 'EN_CURSO' | 'TERMINADA' | 'NO_JUGADA'
+export type EstadoEvento = 'PROXIMA' | 'EN_CURSO' | 'TERMINADA' | 'NO_JUGADA'
 export type Regla = 'DEALERS' | 'ANTIGUA' | 'CITADEL'
 export type ResultadoPartido = 'VICTORIA' | 'DERROTA' | 'EMPATE' | 'BYE' | 'EN_JUEGO'
 
@@ -40,7 +40,7 @@ export interface FilaTabla {
   /** Los empatados comparten posición (1, 2, 2, 4). */
   posicion: number
   jugador: JugadorRef
-  fechasJugadas: number
+  eventosJugados: number
   total: number
   /** Desempate; null si no tiene ningún dato. */
   promedioOponente: number | null
@@ -51,24 +51,24 @@ export interface Tabla {
   tiendaId: number | null
   tienda: string | null
   regla: Regla | null
-  /** true si puede cambiar (fecha en curso o semana abierta). */
+  /** true si puede cambiar (evento en curso o semana abierta). */
   provisoria: boolean
   filas: FilaTabla[]
 }
 
-// ---------------------------------------------------------------- fechas
+// ---------------------------------------------------------------- eventos
 
-export interface Fecha {
+export interface Evento {
   id: number
   tiendaId: number
   tienda: string
   semana: number
   dia: Dia | null
   inicio: Instante | null
-  estado: EstadoFecha
+  estado: EstadoEvento
   /** true mientras los resultados pueden cambiar. */
   provisoria: boolean
-  /** Lugares para anotarse (null en las viejas y las no jugadas). */
+  /** Lugares para anotarse (null en los viejos y los no jugados). */
   cupo: number | null
   /** Top cut que eligió la tienda (4, 8, 16 o 32); null = sin top. */
   topCut: number | null
@@ -76,10 +76,10 @@ export interface Fecha {
   rondasSuizas: number | null
 }
 
-export interface FiltrosFechas {
+export interface FiltrosEventos {
   tienda?: number
   semana?: number
-  estado?: EstadoFecha
+  estado?: EstadoEvento
 }
 
 export interface FilaStanding {
@@ -110,8 +110,8 @@ export interface Ronda {
   partidos: Partido[]
 }
 
-export interface FechaDetalle {
-  fecha: Fecha
+export interface EventoDetalle {
+  evento: Evento
   rondaActual: number | null
   standing: FilaStanding[]
   rondas: Ronda[]
@@ -144,13 +144,13 @@ interface PorTienda {
   posicionTabla: number | null
 }
 
-export interface FechaJugada {
-  fechaId: number
+export interface EventoJugado {
+  eventoId: number
   semana: number
   tiendaId: number
   tienda: string
   dia: Dia | null
-  estado: EstadoFecha
+  estado: EstadoEvento
   posicion: number
   puntos: number
   record: Balance
@@ -164,16 +164,16 @@ export interface Perfil {
   posicionGeneral: number | null
   totalGeneral: number
   promedioOponente: number | null
-  fechasJugadas: number
-  fechasDisputadas: number
+  eventosJugados: number
+  eventosDisputados: number
   record: Balance
   porcentajeVictorias: number | null
   porTienda: PorTienda[]
-  historial: FechaJugada[]
+  historial: EventoJugado[]
 }
 
 export interface PartidoJugador {
-  fechaId: number
+  eventoId: number
   semana: number
   tiendaId: number
   tienda: string
@@ -189,7 +189,7 @@ export interface PartidoJugador {
 
 export interface FiltrosPartidos {
   tienda?: number
-  fecha?: number
+  evento?: number
 }
 
 export interface LadoCaraACara {
@@ -387,15 +387,15 @@ export interface NuevaInvitacion {
 
 /** Estadísticas de una tienda (cuenta personas: las cuentas unidas van como su principal). */
 export interface EstadisticasTienda {
-  fechasJugadas: number
-  fechasNoJugadas: number
+  eventosJugados: number
+  eventosNoJugados: number
   jugadoresDistintos: number
   asistenciaPromedio: number
   asistenciaMaxima: number
-  /** De la fecha más vieja a la más nueva. */
-  asistencia: { fechaId: number; semana: number; dia: Dia | null; jugadores: number; nuevos: number }[]
-  /** Los que más fechas jugaron en la tienda (hasta 10). */
-  habituales: { jugador: JugadorRef; fechas: number }[]
+  /** Del evento más viejo al más nuevo. */
+  asistencia: { eventoId: number; semana: number; dia: Dia | null; jugadores: number; nuevos: number }[]
+  /** Los que más eventos jugaron en la tienda (hasta 10). */
+  habituales: { jugador: JugadorRef; eventos: number }[]
 }
 
 export interface Semana {
@@ -403,15 +403,15 @@ export interface Semana {
   numero: number
 }
 
-/** Fecha como la devuelven los endpoints de admin. */
-export interface FechaAdmin {
+/** Evento como la devuelven los endpoints de admin. */
+export interface EventoAdmin {
   id: number
   tiendaId: number
   tienda: string
   semana: number
   dia: Dia | null
   inicio: Instante | null
-  estado: EstadoFecha
+  estado: EstadoEvento
   definitiva: boolean
   cargadaPor: string | null
   cupo: number | null
@@ -489,14 +489,14 @@ export interface RespuestaGoogle {
 
 // ------------------------------------------------------------ inscripción (S5)
 
-/** Una semana del torneo vista desde la tienda: su fecha, si ya tiene. */
+/** Una semana del torneo vista desde la tienda: su evento, si ya tiene. */
 export interface SemanaTienda {
   numero: number
-  fechaId: number | null
+  eventoId: number | null
 }
 
-/** Fecha nueva o cambios: inicio en hora de Argentina, "2026-12-20T19:00". */
-export interface DatosFecha {
+/** Evento nuevo o cambios: inicio en hora de Argentina, "2026-12-20T19:00". */
+export interface DatosEvento {
   inicio: string
   cupo: number
   /** null = sin top */
@@ -516,8 +516,8 @@ export interface InscripcionTienda {
 }
 
 export interface InscripcionesTienda {
-  fecha: FechaAdmin
-  /** Se puede anotar, bajar y marcar presentes (la fecha no empezó). */
+  evento: EventoAdmin
+  /** Se puede anotar, bajar y marcar presentes (el evento no empezó). */
   abierta: boolean
   presentes: number
   anotados: InscripcionTienda[]
@@ -527,7 +527,7 @@ export interface InscripcionesTienda {
 /** La tienda anota a alguien que ya jugó (jugadorId) o a alguien nuevo (nombre). */
 export type AgregarJugador = { jugadorId: number } | { nombre: string }
 
-/** Quién va a una fecha (público). */
+/** Quién va a un evento (público). */
 export interface Inscriptos {
   cupo: number | null
   abierta: boolean
@@ -535,16 +535,16 @@ export interface Inscriptos {
   espera: JugadorRef[]
 }
 
-/** Una fecha a la que estoy anotado. */
+/** Un evento a la que estoy anotado. */
 export interface MiInscripcion {
-  fecha: Fecha
+  evento: Evento
   /** Mi lugar en la espera; null si tengo lugar. */
   lugarEspera: number | null
 }
 
 // ------------------------------------------------------------ rondas (S6)
 
-/** Qué toca en la fecha. */
+/** Qué toca en el evento. */
 type SiguientePaso = 'GENERAR' | 'BORRADOR' | 'ESPERANDO_RESULTADOS' | 'TERMINAR' | 'TERMINADA'
 
 /** Una mesa: b null = bye; ganadorId null y enJuego false = empate. */
@@ -581,9 +581,9 @@ export interface LadoMesa {
   games: number
 }
 
-/** "Mi mesa" del jugador en la fecha en curso. */
+/** "Mi mesa" del jugador en el evento en curso. */
 export interface MiMesa {
-  fechaId: number
+  eventoId: number
   tienda: string
   ronda: number
   etiqueta: string
@@ -619,7 +619,7 @@ export interface MesaVivo {
 
 /** La ronda en juego con vidas y reloj (se pregunta cada 3 segundos). */
 export interface Vivo {
-  fechaId: number
+  eventoId: number
   ronda: number | null
   etiqueta: string | null
   reloj: Reloj | null
@@ -647,7 +647,7 @@ interface JugadorRonda {
 }
 
 export interface Rondas {
-  fecha: FechaAdmin
+  evento: EventoAdmin
   siguiente: SiguientePaso
   /** "Ronda 2", "Semifinal"... cuando siguiente es GENERAR. */
   etiquetaSiguiente: string | null

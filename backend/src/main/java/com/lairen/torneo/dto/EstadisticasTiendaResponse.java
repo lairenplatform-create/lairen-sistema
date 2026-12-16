@@ -7,22 +7,22 @@ import java.util.List;
 /**
  * Estadísticas de una tienda. Cuenta personas, no cuentas: las cuentas unidas van como su principal.
  *
- * @param fechasJugadas      fechas con resultados (terminadas o en curso)
- * @param fechasNoJugadas    semanas en que la tienda no hizo su fecha
- * @param jugadoresDistintos cuántas personas jugaron al menos una fecha en la tienda
- * @param asistenciaPromedio jugadores por fecha, con un decimal (0 si todavía no hay fechas)
- * @param asistenciaMaxima   la fecha con más jugadores (0 si todavía no hay fechas)
- * @param asistencia         cada fecha jugada, de la más vieja a la más nueva
- * @param habituales         los que más fechas jugaron en la tienda (hasta 10)
+ * @param eventosJugados      eventos con resultados (terminados o en curso)
+ * @param eventosNoJugados    semanas en que la tienda no hizo su evento
+ * @param jugadoresDistintos cuántas personas jugaron al menos un evento en la tienda
+ * @param asistenciaPromedio jugadores por evento, con un decimal (0 si todavía no hay eventos)
+ * @param asistenciaMaxima   el evento con más jugadores (0 si todavía no hay eventos)
+ * @param asistencia         cada evento jugado, del más viejo al más nuevo
+ * @param habituales         los que más eventos jugaron en la tienda (hasta 10)
  */
-public record EstadisticasTiendaResponse(int fechasJugadas, int fechasNoJugadas, int jugadoresDistintos,
+public record EstadisticasTiendaResponse(int eventosJugados, int eventosNoJugados, int jugadoresDistintos,
                                          double asistenciaPromedio, int asistenciaMaxima,
-                                         List<AsistenciaFecha> asistencia, List<Habitual> habituales) {
+                                         List<AsistenciaEvento> asistencia, List<Habitual> habituales) {
 
-    /** @param nuevos los que jugaron en la tienda por primera vez en esa fecha */
-    public record AsistenciaFecha(long fechaId, int semana, LocalDate dia, int jugadores, int nuevos) {
+    /** @param nuevos los que jugaron en la tienda por primera vez en ese evento */
+    public record AsistenciaEvento(long eventoId, int semana, LocalDate dia, int jugadores, int nuevos) {
     }
 
-    public record Habitual(JugadorRef jugador, int fechas) {
+    public record Habitual(JugadorRef jugador, int eventos) {
     }
 }

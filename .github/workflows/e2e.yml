@@ -1,6 +1,6 @@
 name: E2E
 
-# Prueba de punta a punta (S8): back real + base vacía + front + Chrome, una fecha entera.
+# Prueba de punta a punta (S8): back real + base vacía + front + Chrome, un evento entero.
 on:
   push:
     branches: [main]
@@ -8,7 +8,7 @@ on:
 
 jobs:
   e2e:
-    name: Una fecha completa
+    name: Un evento completo
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

@@ -1,21 +1,21 @@
 package com.lairen.torneo.service;
 
-import com.lairen.torneo.entity.EstadoFecha;
-import com.lairen.torneo.entity.Fecha;
+import com.lairen.torneo.entity.EstadoEvento;
+import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.Partido;
-import com.lairen.torneo.entity.ResultadoFecha;
+import com.lairen.torneo.entity.ResultadoEvento;
 import com.lairen.torneo.entity.Tienda;
-import com.lairen.torneo.repository.FechaRepository;
+import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.PartidoRepository;
-import com.lairen.torneo.repository.ResultadoFechaRepository;
+import com.lairen.torneo.repository.ResultadoEventoRepository;
 import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.service.tabla.CalculadoraTablaGeneral;
 import com.lairen.torneo.service.tabla.CalculadoraTablaTienda;
-import com.lairen.torneo.service.tabla.FechaParaTabla;
+import com.lairen.torneo.service.tabla.EventoParaTabla;
 import com.lairen.torneo.service.tabla.PartidoParaTabla;
-import com.lairen.torneo.service.tabla.ResultadoEnFecha;
+import com.lairen.torneo.service.tabla.ResultadoEnEvento;
 import com.lairen.torneo.service.tabla.SemanaParaTabla;
 import com.lairen.torneo.service.tabla.TablaGeneral;
 import com.lairen.torneo.service.tabla.TablaTienda;
@@ -36,7 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Arma las tablas a partir de lo guardado en la base. Las tablas no se guardan: se calculan en
  * cada consulta, así una re-sincronización o un borrado se reflejan solos.
  *
- * Qué fechas entran:
+ * Qué eventos entran:
  * - General: terminadas, en curso (con resultados provisorios) y no jugadas (0 para todos).
  * - Tienda: solo las terminadas de esa tienda; una no jugada no cuenta.
  *
@@ -47,31 +47,31 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class TablaService {
 
-    private static final Set<EstadoFecha> ENTRAN_EN_GENERAL =
-            Set.of(EstadoFecha.TERMINADA, EstadoFecha.EN_CURSO, EstadoFecha.NO_JUGADA);
+    private static final Set<EstadoEvento> ENTRAN_EN_GENERAL =
+            Set.of(EstadoEvento.TERMINADA, EstadoEvento.EN_CURSO, EstadoEvento.NO_JUGADA);
 
     private final TiendaRepository tiendas;
-    private final FechaRepository fechas;
+    private final EventoRepository eventos;
     private final JugadorRepository jugadores;
-    private final ResultadoFechaRepository resultados;
+    private final ResultadoEventoRepository resultados;
     private final PartidoRepository partidos;
 
     public TablaGeneral tablaGeneral() {
         long cantidadTiendas = tiendas.contarDelTorneo();
-        List<Fecha> incluidas = fechas.listarTodasEnOrden().stream()
+        List<Evento> incluidas = eventos.listarTodasEnOrden().stream()
                 .filter(f -> ENTRAN_EN_GENERAL.contains(f.getEstado()))
                 .toList();
         Datos datos = cargar(incluidas);
 
         // agrupar por semana, respetando el orden
-        Map<Integer, List<Fecha>> porSemana = new LinkedHashMap<>();
+        Map<Integer, List<Evento>> porSemana = new LinkedHashMap<>();
         incluidas.forEach(f -> porSemana.computeIfAbsent(f.getSemana().getNumero(), n -> new ArrayList<>()).add(f));
 
         List<SemanaParaTabla> semanas = new ArrayList<>();
         boolean provisoria = false;
-        for (Map.Entry<Integer, List<Fecha>> semana : porSemana.entrySet()) {
-            List<Fecha> suyas = semana.getValue();
-            boolean cerrada = suyas.size() == cantidadTiendas && suyas.stream().allMatch(Fecha::isDefinitiva);
+        for (Map.Entry<Integer, List<Evento>> semana : porSemana.entrySet()) {
+            List<Evento> suyas = semana.getValue();
+            boolean cerrada = suyas.size() == cantidadTiendas && suyas.stream().allMatch(Evento::isDefinitiva);
             provisoria |= !cerrada;
             semanas.add(new SemanaParaTabla(semana.getKey(), cerrada,
                     suyas.stream().map(f -> datos.paraTabla(f.getId())).toList()));
@@ -85,11 +85,11 @@ public class TablaService {
         Tienda tienda = tiendas.buscarPorId(tiendaId)
                 .orElseThrow(() -> new NoEncontradoException("No existe la tienda " + tiendaId));
 
-        List<Fecha> deLaTienda = fechas.listarTodasEnOrden().stream()
+        List<Evento> deLaTienda = eventos.listarTodasEnOrden().stream()
                 .filter(f -> f.getTienda().getId() == tiendaId)
                 .toList();
-        List<Fecha> terminadas = deLaTienda.stream().filter(f -> f.getEstado() == EstadoFecha.TERMINADA).toList();
-        boolean provisoria = deLaTienda.stream().anyMatch(f -> f.getEstado() == EstadoFecha.EN_CURSO);
+        List<Evento> terminadas = deLaTienda.stream().filter(f -> f.getEstado() == EstadoEvento.TERMINADA).toList();
+        boolean provisoria = deLaTienda.stream().anyMatch(f -> f.getEstado() == EstadoEvento.EN_CURSO);
         Datos datos = cargar(terminadas);
 
         return new TablaTienda(tienda.getId(), tienda.getNombre(), tienda.getRegla(), provisoria,
@@ -99,16 +99,16 @@ public class TablaService {
     }
 
     /** Lo necesario para calcular una tabla, con los merges ya resueltos. */
-    private record Datos(Map<Long, List<ResultadoEnFecha>> porFecha, List<PartidoParaTabla> partidos,
+    private record Datos(Map<Long, List<ResultadoEnEvento>> porEvento, List<PartidoParaTabla> partidos,
                          Map<Long, String> nombres) {
 
-        FechaParaTabla paraTabla(long fechaId) {
-            return new FechaParaTabla(fechaId, porFecha.getOrDefault(fechaId, List.of()));
+        EventoParaTabla paraTabla(long eventoId) {
+            return new EventoParaTabla(eventoId, porEvento.getOrDefault(eventoId, List.of()));
         }
     }
 
-    private Datos cargar(List<Fecha> incluidas) {
-        List<Long> fechaIds = incluidas.stream().map(Fecha::getId).toList();
+    private Datos cargar(List<Evento> incluidas) {
+        List<Long> eventoIds = incluidas.stream().map(Evento::getId).toList();
         List<Jugador> todos = jugadores.listarTodos();
         Map<Long, Long> destino = destinos(todos);
 
@@ -119,22 +119,22 @@ public class TablaService {
             }
         }
 
-        // si dos registros unidos jugaron la misma fecha, queda el mejor puesto
-        BinaryOperator<ResultadoEnFecha> mejorPuesto =
+        // si dos registros unidos jugaron el mismo evento, queda el mejor puesto
+        BinaryOperator<ResultadoEnEvento> mejorPuesto =
                 (a, b) -> a.posicion() <= b.posicion() ? a : b;
-        Map<Long, List<ResultadoEnFecha>> porFecha = resultados.listarPorFechas(fechaIds).stream()
-                .collect(Collectors.groupingBy(r -> r.getFecha().getId(), Collectors.collectingAndThen(
+        Map<Long, List<ResultadoEnEvento>> porEvento = resultados.listarPorEventos(eventoIds).stream()
+                .collect(Collectors.groupingBy(r -> r.getEvento().getId(), Collectors.collectingAndThen(
                         Collectors.toMap(r -> destino.get(r.getJugador().getId()),
                                 r -> aCalculo(r, destino), mejorPuesto),
                         m -> m.values().stream()
-                                .sorted(Comparator.comparingInt(ResultadoEnFecha::posicion))
+                                .sorted(Comparator.comparingInt(ResultadoEnEvento::posicion))
                                 .toList())));
 
-        List<PartidoParaTabla> partidosParaTabla = partidos.listarPorFechas(fechaIds).stream()
+        List<PartidoParaTabla> partidosParaTabla = partidos.listarPorEventos(eventoIds).stream()
                 .map(p -> aCalculo(p, destino))
                 .toList();
 
-        return new Datos(porFecha, partidosParaTabla, nombres);
+        return new Datos(porEvento, partidosParaTabla, nombres);
     }
 
     /** Para cada jugador, el id del jugador que lo representa (él mismo, o el destino de su merge). */
@@ -143,8 +143,8 @@ public class TablaService {
                 .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().getId()));
     }
 
-    private static ResultadoEnFecha aCalculo(ResultadoFecha r, Map<Long, Long> destino) {
-        return new ResultadoEnFecha(destino.get(r.getJugador().getId()), r.getPosicion(), r.getPuntos(),
+    private static ResultadoEnEvento aCalculo(ResultadoEvento r, Map<Long, Long> destino) {
+        return new ResultadoEnEvento(destino.get(r.getJugador().getId()), r.getPosicion(), r.getPuntos(),
                 r.getDatoOponente());
     }
 

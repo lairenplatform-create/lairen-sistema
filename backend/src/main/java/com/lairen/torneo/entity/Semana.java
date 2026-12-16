@@ -7,7 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Grupo de 3 fechas, una por tienda. */
+/** Grupo de 3 eventos, una por tienda. */
 @Entity
 @Getter
 @Setter

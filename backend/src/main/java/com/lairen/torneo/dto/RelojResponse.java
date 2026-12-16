@@ -1,6 +1,6 @@
 package com.lairen.torneo.dto;
 
-import com.lairen.torneo.entity.Fecha;
+import com.lairen.torneo.entity.Evento;
 import java.time.Duration;
 import java.time.Instant;
 
@@ -17,11 +17,11 @@ public record RelojResponse(int ronda, Instant inicio, Instant finPartida, Insta
     public static final int TURNOS_ADICIONALES = 6;
 
     /** El reloj de esa ronda, si el juez ya lo largó; null si no. */
-    public static RelojResponse de(Fecha fecha, Integer ronda) {
-        if (ronda == null || fecha.getRelojInicio() == null || !ronda.equals(fecha.getRelojRonda())) {
+    public static RelojResponse de(Evento evento, Integer ronda) {
+        if (ronda == null || evento.getRelojInicio() == null || !ronda.equals(evento.getRelojRonda())) {
             return null;
         }
-        Instant inicio = fecha.getRelojInicio();
+        Instant inicio = evento.getRelojInicio();
         Instant fin = inicio.plus(PARTIDA);
         return new RelojResponse(ronda, inicio, fin, fin.plus(ADICIONAL), Instant.now());
     }

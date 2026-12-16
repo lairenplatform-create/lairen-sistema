@@ -15,6 +15,6 @@ interface Seccion {
 export const SECCIONES: Seccion[] = [
   { ruta: '/', etiqueta: 'Inicio', icono: 'fort' },
   { ruta: '/en-vivo', etiqueta: 'En vivo', icono: 'local_fire_department', enVivo: true },
-  { ruta: '/fechas', etiqueta: 'Fechas', icono: 'event_available' },
+  { ruta: '/eventos', etiqueta: 'Eventos', icono: 'event_available' },
   { ruta: '/buscar', etiqueta: 'Buscar', icono: 'search', soloMobile: true },
 ]

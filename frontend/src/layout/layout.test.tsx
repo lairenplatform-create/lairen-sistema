@@ -3,14 +3,14 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { renderizarEn } from '../test/renderizar'
-import { FECHA_EN_CURSO, servidor, url } from '../test/servidor'
+import { EVENTO_EN_CURSO, servidor, url } from '../test/servidor'
 import { entrarComo } from '../test/sesiones'
 
 describe('layout público', () => {
   it('muestra la navegación y el acceso al panel, sin atribución a TopDeck', async () => {
     renderizarEn('/')
     const [desktop, mobile] = screen.getAllByRole('navigation', { name: 'Principal' })
-    for (const seccion of ['Inicio', 'En vivo', 'Fechas']) {
+    for (const seccion of ['Inicio', 'En vivo', 'Eventos']) {
       expect(within(desktop).getByRole('link', { name: new RegExp(seccion, 'i') })).toBeInTheDocument()
     }
     // "Buscar" solo en la barra inferior: en desktop está el campo "Buscar jugador..."
@@ -31,7 +31,7 @@ describe('layout público', () => {
     const menu = screen.getByRole('navigation', { name: 'Tablas por tienda' })
     const antigua = await within(menu).findByRole('link', { name: /Antigua/ })
     expect(antigua).toHaveAttribute('href', '/tiendas/2')
-    await waitFor(() => expect(antigua).toHaveTextContent('En vivo')) // la fecha en curso de los datos es de Antigua
+    await waitFor(() => expect(antigua).toHaveTextContent('En vivo')) // el evento en curso de los datos es de Antigua
     expect(within(menu).getByRole('link', { name: /Magic Dealers/ })).not.toHaveTextContent('En vivo')
     expect(within(menu).getByRole('link', { name: /Card Citadel/ })).toHaveAttribute('href', '/tiendas/3')
 
@@ -60,7 +60,7 @@ describe('layout público', () => {
     const barra = screen.getAllByRole('navigation', { name: 'Principal' }).at(-1)!
     // la etiqueta de cada ítem (sin el nombre del ícono)
     const items = [...barra.querySelectorAll('a, button')].map((el) => el.querySelector('.uppercase')?.textContent)
-    expect(items).toEqual(['Inicio', 'Tiendas', 'En vivo', 'Fechas', 'Buscar'])
+    expect(items).toEqual(['Inicio', 'Tiendas', 'En vivo', 'Eventos', 'Buscar'])
 
     await userEvent.click(within(barra).getByRole('button', { name: /tiendas/i }))
     const menu = screen.getByRole('navigation', { name: 'Tablas por tienda' })
@@ -80,8 +80,8 @@ describe('layout público', () => {
     expect(router.state.location.search).toBe('?q=ana')
   })
 
-  it('el punto de "en vivo" late solo si hay una fecha en curso', async () => {
-    servidor.use(http.get(url('/api/fechas'), () => HttpResponse.json([FECHA_EN_CURSO])))
+  it('el punto de "en vivo" late solo si hay un evento en curso', async () => {
+    servidor.use(http.get(url('/api/eventos'), () => HttpResponse.json([EVENTO_EN_CURSO])))
     renderizarEn('/')
     await waitFor(() => expect(document.querySelector('.animate-pulse.bg-primary-container')).not.toBeNull())
   })
@@ -101,7 +101,7 @@ describe('layout público', () => {
 
 describe('panel admin', () => {
   it('sin sesión manda al login', () => {
-    const { router } = renderizarEn('/admin/fechas')
+    const { router } = renderizarEn('/admin/eventos')
     expect(router.state.location.pathname).toBe('/admin/login')
     expect(screen.getByRole('heading', { name: 'Panel Admin' })).toBeInTheDocument()
   })
@@ -133,7 +133,7 @@ describe('panel admin', () => {
   it('con sesión entra al panel y "Salir" la cierra', async () => {
     entrarComo('ADMIN', { token: 't', expiraEn: new Date(Date.now() + 3_600_000).toISOString() })
     const { router } = renderizarEn('/admin')
-    expect(router.state.location.pathname).toBe('/admin/fechas')
+    expect(router.state.location.pathname).toBe('/admin/eventos')
     await userEvent.click(screen.getByRole('button', { name: /salir/i }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/login'))
   })

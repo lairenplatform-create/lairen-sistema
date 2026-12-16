@@ -11,7 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.lairen.torneo.CargaDePrueba;
 import com.lairen.torneo.TestcontainersConfiguration;
-import com.lairen.torneo.entity.EstadoFecha;
+import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.ReglaEnum;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -63,24 +63,24 @@ class AdminControllerTest {
         return mvc.perform(delete(url).header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
     }
 
-    /** Una fecha terminada de Dealers en la semana 1, con dos jugadores. */
-    long fechaTerminada() {
+    /** Un evento terminado de Dealers en la semana 1, con dos jugadores. */
+    long eventoTerminado() {
         long mateo = carga.jugador("Mateo");
         long carlos = carga.jugador("Carlos");
-        return carga.fecha(dealers, 1, EstadoFecha.TERMINADA)
+        return carga.evento(dealers, 1, EstadoEvento.TERMINADA)
                 .resultado(mateo, 1, 3).resultado(carlos, 2, 0)
                 .ganada(1, 1, mateo, carlos, 2, 0)
                 .guardar();
     }
 
-    // ------------------------------------------------------------------ fechas
+    // ------------------------------------------------------------------ eventos
 
     @Test
-    void borrarUnaFechaDa204YDespues404() throws Exception {
-        long id = fechaTerminada();
+    void borrarUnEventoDa204YDespues404() throws Exception {
+        long id = eventoTerminado();
 
-        deleteAdmin("/api/admin/fechas/" + id).andExpect(status().isNoContent());
-        deleteAdmin("/api/admin/fechas/" + id)
+        deleteAdmin("/api/admin/eventos/" + id).andExpect(status().isNoContent());
+        deleteAdmin("/api/admin/eventos/" + id)
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.title").value("No encontrado"));
     }
@@ -118,13 +118,13 @@ class AdminControllerTest {
         postAdmin("/api/admin/semanas", "{\"numero\":22}").andExpect(status().isCreated());
         deleteAdmin("/api/admin/semanas/22").andExpect(status().isNoContent());
 
-        fechaTerminada(); // semana 1 con una fecha
+        eventoTerminado(); // semana 1 con un evento
         deleteAdmin("/api/admin/semanas/1").andExpect(status().isBadRequest());
         deleteAdmin("/api/admin/semanas/99").andExpect(status().isNotFound());
     }
 
     @Test
-    void marcarNoJugadaDa201ConLaFechaYQuienLaCargo() throws Exception {
+    void marcarNoJugadaDa201ConElEventoYQuienLaCargo() throws Exception {
         postAdmin("/api/admin/semanas/2/no-jugada", "{\"tiendaId\":" + dealers + "}")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.estado").value("NO_JUGADA"))
@@ -159,16 +159,16 @@ class AdminControllerTest {
     }
 
     @Test
-    void noUneADosQueJugaronLaMismaFecha() throws Exception {
+    void noUneADosQueJugaronElMismoEvento() throws Exception {
         long nico = carga.jugador("Nico"), nicoViejo = carga.jugador("Nico P."), otro = carga.jugador("Nicolás");
         long antigua = carga.tienda(ReglaEnum.ANTIGUA);
-        carga.fecha(antigua, 1, EstadoFecha.TERMINADA).resultado(nico, 1, 9).resultado(otro, 2, 6).guardar();
-        carga.fecha(antigua, 2, EstadoFecha.TERMINADA).resultado(nicoViejo, 3, 3).guardar();
+        carga.evento(antigua, 1, EstadoEvento.TERMINADA).resultado(nico, 1, 9).resultado(otro, 2, 6).guardar();
+        carga.evento(antigua, 2, EstadoEvento.TERMINADA).resultado(nicoViejo, 3, 3).guardar();
 
         postAdmin("/api/admin/jugadores/merge", "{\"origenId\":" + otro + ",\"destinoId\":" + nico + "}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(
-                        "Nicolás y Nico jugaron los dos la fecha de Antigua de la semana 1: no pueden ser la misma persona."));
+                        "Nicolás y Nico jugaron los dos el evento de Antigua de la semana 1: no pueden ser la misma persona."));
         postAdmin("/api/admin/jugadores/merge", "{\"origenId\":" + nicoViejo + ",\"destinoId\":" + nico + "}")
                 .andExpect(status().isOk());
         // ya unido, Nicolás tampoco entra por Nico P.: cuenta todo lo que jugó el grupo

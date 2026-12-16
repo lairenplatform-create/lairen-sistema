@@ -3,10 +3,10 @@
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
 import type {
-  Cuenta, EstadisticasTienda, EstadoFecha, Fecha, FechaAdmin, JugadorUnido, LoginRespuesta, Modos, NuevaCuenta,
+  Cuenta, EstadisticasTienda, EstadoEvento, Evento, EventoAdmin, JugadorUnido, LoginRespuesta, Modos, NuevaCuenta,
   Premio, SesionRespuesta, UsuarioPanel,
 } from '../api/tipos'
-import { detalleDeFecha, FECHAS, NOMBRES, TABLA_GENERAL, TABLAS_TIENDA, TIENDAS } from './datos'
+import { detalleDeEvento, EVENTOS, NOMBRES, TABLA_GENERAL, TABLAS_TIENDA, TIENDAS } from './datos'
 import { buscarJugadores, caraACara, existeJugador, partidosDe, perfilDe } from './jugadores'
 import { handlersEquipo } from './equipo'
 import { handlersPedidos } from './pedidos'
@@ -36,17 +36,17 @@ export function crearHandlers(espera = 0) {
       const tabla = TABLAS_TIENDA[Number(params.id)]
       return tabla ? HttpResponse.json(tabla) : noEncontrado(`No existe la tienda ${params.id}`)
     }),
-    http.get(url('/api/fechas'), async ({ request }) => {
+    http.get(url('/api/eventos'), async ({ request }) => {
       await esperar()
       const q = new URL(request.url).searchParams
-      const tienda = q.get('tienda'), semana = q.get('semana'), estado = q.get('estado') as EstadoFecha | null
-      return HttpResponse.json(FECHAS.filter((f) =>
+      const tienda = q.get('tienda'), semana = q.get('semana'), estado = q.get('estado') as EstadoEvento | null
+      return HttpResponse.json(EVENTOS.filter((f) =>
         (!tienda || f.tiendaId === Number(tienda)) && (!semana || f.semana === Number(semana)) && (!estado || f.estado === estado)))
     }),
-    http.get(url('/api/fechas/:id'), async ({ params }) => {
+    http.get(url('/api/eventos/:id'), async ({ params }) => {
       await esperar()
-      const detalle = detalleDeFecha(Number(params.id))
-      return detalle ? HttpResponse.json(detalle) : noEncontrado(`No existe la fecha ${params.id}`)
+      const detalle = detalleDeEvento(Number(params.id))
+      return detalle ? HttpResponse.json(detalle) : noEncontrado(`No existe el evento ${params.id}`)
     }),
     http.get(url('/api/jugadores'), async ({ request }) => {
       await esperar()
@@ -64,7 +64,7 @@ export function crearHandlers(espera = 0) {
       const q = new URL(request.url).searchParams
       return HttpResponse.json(partidosDe(id, {
         tienda: q.get('tienda') ? Number(q.get('tienda')) : undefined,
-        fecha: q.get('fecha') ? Number(q.get('fecha')) : undefined,
+        evento: q.get('evento') ? Number(q.get('evento')) : undefined,
       }))
     }),
     http.get(url('/api/jugadores/:id/vs/:rivalId'), async ({ params }) => {
@@ -97,7 +97,7 @@ const sinToken = (request: Request) =>
     ? HttpResponse.json({ title: 'No autorizado', status: 401, detail: 'Falta el token de admin o es inválido o está vencido.' }, { status: 401 })
     : null
 
-function fechaAdmin(f: Fecha): FechaAdmin {
+function eventoAdmin(f: Evento): EventoAdmin {
   return {
     id: f.id, tiendaId: f.tiendaId, tienda: f.tienda, semana: f.semana, dia: f.dia, inicio: f.inicio,
     estado: f.estado, definitiva: !f.provisoria, cargadaPor: 'admin', cupo: f.cupo, topCut: f.topCut, rondasSuizas: f.rondasSuizas, corte: null,
@@ -158,26 +158,26 @@ const sesionDeJugador = (): LoginRespuesta =>
   sesionDelMock(CUENTA_DE_EJEMPLO.username, CUENTA_DE_EJEMPLO.nombre, 'token-de-jugador')
 
 export const ESTADISTICAS_DE_EJEMPLO: EstadisticasTienda = {
-  fechasJugadas: 3,
-  fechasNoJugadas: 1,
+  eventosJugados: 3,
+  eventosNoJugados: 1,
   jugadoresDistintos: 9,
   asistenciaPromedio: 6.3,
   asistenciaMaxima: 8,
   asistencia: [
-    { fechaId: 7, semana: 3, dia: '2026-11-17', jugadores: 5, nuevos: 5 },
-    { fechaId: 10, semana: 4, dia: '2026-11-24', jugadores: 8, nuevos: 3 },
-    { fechaId: 12, semana: 5, dia: '2026-12-01', jugadores: 6, nuevos: 1 },
+    { eventoId: 7, semana: 3, dia: '2026-11-17', jugadores: 5, nuevos: 5 },
+    { eventoId: 10, semana: 4, dia: '2026-11-24', jugadores: 8, nuevos: 3 },
+    { eventoId: 12, semana: 5, dia: '2026-12-01', jugadores: 6, nuevos: 1 },
   ],
   habituales: [
-    { jugador: { id: 1, nombre: NOMBRES[0] }, fechas: 3 },
-    { jugador: { id: 2, nombre: NOMBRES[1] }, fechas: 3 },
-    { jugador: { id: 3, nombre: NOMBRES[2] }, fechas: 2 },
+    { jugador: { id: 1, nombre: NOMBRES[0] }, eventos: 3 },
+    { jugador: { id: 2, nombre: NOMBRES[1] }, eventos: 3 },
+    { jugador: { id: 3, nombre: NOMBRES[2] }, eventos: 2 },
   ],
 }
 
 /** Como el back: valida y devuelve los premios ordenados (sin guardarlos: el mock no tiene estado). */
-function guardarPremiosMock(f: Fecha, premios: Premio[]) {
-  if (f.estado === 'NO_JUGADA') return invalido('Una fecha no jugada no tiene premios')
+function guardarPremiosMock(f: Evento, premios: Premio[]) {
+  if (f.estado === 'NO_JUGADA') return invalido('Un evento no jugado no tiene premios')
   const repetido = premios.find((p, i) => premios.findIndex((q) => q.posicion === p.posicion) !== i)
   if (repetido) return invalido(`El puesto ${repetido.posicion} está repetido`)
   return HttpResponse.json([...premios]
@@ -188,20 +188,20 @@ function guardarPremiosMock(f: Fecha, premios: Premio[]) {
 function handlersTienda(esperar: () => Promise<void> | undefined) {
   const prohibido = (detail: string) =>
     HttpResponse.json({ title: 'Sin permiso', status: 403, detail }, { status: 403 })
-  const propias = () => FECHAS.filter((f) => f.tiendaId === TIENDA_DEL_MOCK.id)
+  const propias = () => EVENTOS.filter((f) => f.tiendaId === TIENDA_DEL_MOCK.id)
   return [
-    http.get(url('/api/tienda/fechas'), async ({ request }) => {
+    http.get(url('/api/tienda/eventos'), async ({ request }) => {
       await esperar()
-      return sinToken(request) ?? HttpResponse.json(propias().map(fechaAdmin))
+      return sinToken(request) ?? HttpResponse.json(propias().map(eventoAdmin))
     }),
-    http.delete(url('/api/tienda/fechas/:id'), async ({ params, request }) => {
+    http.delete(url('/api/tienda/eventos/:id'), async ({ params, request }) => {
       await esperar()
       const falta = sinToken(request)
       if (falta) return falta
-      const f = FECHAS.find((x) => x.id === Number(params.id))
-      if (!f) return noEncontrado(`No existe la fecha ${params.id}`)
-      if (f.tiendaId !== TIENDA_DEL_MOCK.id) return prohibido(`Esa fecha es de ${f.tienda}, no de tu tienda`)
-      if (f.semana < 3) return prohibido(`La semana ${f.semana} ya cerró: para borrar esta fecha hablá con el admin`)
+      const f = EVENTOS.find((x) => x.id === Number(params.id))
+      if (!f) return noEncontrado(`No existe el evento ${params.id}`)
+      if (f.tiendaId !== TIENDA_DEL_MOCK.id) return prohibido(`Ese evento es de ${f.tienda}, no de tu tienda`)
+      if (f.semana < 3) return prohibido(`La semana ${f.semana} ya cerró: para borrar este evento hablá con el admin`)
       return new HttpResponse(null, { status: 204 })
     }),
     http.post(url('/api/tienda/semanas/:numero/no-jugada'), async ({ params, request }) => {
@@ -209,19 +209,19 @@ function handlersTienda(esperar: () => Promise<void> | undefined) {
       const falta = sinToken(request)
       if (falta) return falta
       const semana = Number(params.numero)
-      if (propias().some((f) => f.semana === semana)) return invalido(`La semana ${semana} ya tiene una fecha de ${TIENDA_DEL_MOCK.nombre}`)
-      return HttpResponse.json(fechaAdmin({
+      if (propias().some((f) => f.semana === semana)) return invalido(`La semana ${semana} ya tiene un evento de ${TIENDA_DEL_MOCK.nombre}`)
+      return HttpResponse.json(eventoAdmin({
         id: 96, tiendaId: TIENDA_DEL_MOCK.id, tienda: TIENDA_DEL_MOCK.nombre, semana, dia: null, inicio: null,
         estado: 'NO_JUGADA', provisoria: false, cupo: null, topCut: null, rondasSuizas: null,
       }), { status: 201 })
     }),
-    http.post(url('/api/tienda/fechas/:id/premios'), async ({ params, request }) => {
+    http.post(url('/api/tienda/eventos/:id/premios'), async ({ params, request }) => {
       await esperar()
       const falta = sinToken(request)
       if (falta) return falta
-      const f = FECHAS.find((x) => x.id === Number(params.id))
-      if (!f) return noEncontrado(`No existe la fecha ${params.id}`)
-      if (f.tiendaId !== TIENDA_DEL_MOCK.id) return prohibido(`Esa fecha es de ${f.tienda}, no de tu tienda`)
+      const f = EVENTOS.find((x) => x.id === Number(params.id))
+      if (!f) return noEncontrado(`No existe el evento ${params.id}`)
+      if (f.tiendaId !== TIENDA_DEL_MOCK.id) return prohibido(`Ese evento es de ${f.tienda}, no de tu tienda`)
       return guardarPremiosMock(f, ((await request.json()) as { premios: Premio[] }).premios)
     }),
     http.get(url('/api/tienda/estadisticas'), async ({ request }) => {
@@ -260,20 +260,20 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       return sesion ? HttpResponse.json(sesion) : noEncontrado('Sesión desconocida en el mock')
     }),
     ...handlersCuenta(esperar),
-    http.delete(url('/api/admin/fechas/:id'), async ({ params, request }) => {
+    http.delete(url('/api/admin/eventos/:id'), async ({ params, request }) => {
       await esperar()
       const falta = sinToken(request)
       if (falta) return falta
-      return FECHAS.some((x) => x.id === Number(params.id))
+      return EVENTOS.some((x) => x.id === Number(params.id))
         ? new HttpResponse(null, { status: 204 })
-        : noEncontrado(`No existe la fecha ${params.id}`)
+        : noEncontrado(`No existe el evento ${params.id}`)
     }),
-    http.post(url('/api/admin/fechas/:id/premios'), async ({ params, request }) => {
+    http.post(url('/api/admin/eventos/:id/premios'), async ({ params, request }) => {
       await esperar()
       const falta = sinToken(request)
       if (falta) return falta
-      const f = FECHAS.find((x) => x.id === Number(params.id))
-      if (!f) return noEncontrado(`No existe la fecha ${params.id}`)
+      const f = EVENTOS.find((x) => x.id === Number(params.id))
+      if (!f) return noEncontrado(`No existe el evento ${params.id}`)
       return guardarPremiosMock(f, ((await request.json()) as { premios: Premio[] }).premios)
     }),
     http.post(url('/api/admin/semanas'), async ({ request }) => {
@@ -281,7 +281,7 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       const falta = sinToken(request)
       if (falta) return falta
       const { numero } = (await request.json()) as { numero: number }
-      if (FECHAS.some((f) => f.semana === numero)) return invalido(`La semana ${numero} ya existe`)
+      if (EVENTOS.some((f) => f.semana === numero)) return invalido(`La semana ${numero} ya existe`)
       return HttpResponse.json({ id: 50 + numero, numero }, { status: 201 })
     }),
     http.delete(url('/api/admin/semanas/:numero'), async ({ params, request }) => {
@@ -289,7 +289,7 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       const falta = sinToken(request)
       if (falta) return falta
       const numero = Number(params.numero)
-      if (FECHAS.some((f) => f.semana === numero)) return invalido(`La semana ${numero} tiene fechas: primero hay que borrarlas`)
+      if (EVENTOS.some((f) => f.semana === numero)) return invalido(`La semana ${numero} tiene eventos: primero hay que borrarlas`)
       return numero > 20 ? noEncontrado(`No existe la semana ${numero}`) : new HttpResponse(null, { status: 204 })
     }),
     http.post(url('/api/admin/semanas/:numero/no-jugada'), async ({ params, request }) => {
@@ -299,10 +299,10 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       const semana = Number(params.numero)
       const { tiendaId } = (await request.json()) as { tiendaId: number }
       const tienda = TIENDAS.find((t) => t.id === tiendaId)!
-      if (FECHAS.some((f) => f.semana === semana && f.tiendaId === tiendaId)) {
-        return invalido(`La semana ${semana} ya tiene una fecha de ${tienda.nombre}`)
+      if (EVENTOS.some((f) => f.semana === semana && f.tiendaId === tiendaId)) {
+        return invalido(`La semana ${semana} ya tiene un evento de ${tienda.nombre}`)
       }
-      return HttpResponse.json(fechaAdmin({
+      return HttpResponse.json(eventoAdmin({
         id: 98, tiendaId, tienda: tienda.nombre, semana, dia: null, inicio: null,
         estado: 'NO_JUGADA', provisoria: false, cupo: null, topCut: null, rondasSuizas: null,
       }), { status: 201 })

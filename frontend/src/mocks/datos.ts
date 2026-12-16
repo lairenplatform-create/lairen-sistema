@@ -1,7 +1,7 @@
 // Datos de ejemplo para desarrollar sin el back (npm run dev:mock) y para los tests.
 // Inventados: no son jugadores reales.
 
-import type { Balance, Fecha, FechaDetalle, FilaStanding, FilaTabla, JugadorRef, Partido, Premio, Ronda, Tabla, Tienda } from '../api/tipos'
+import type { Balance, Evento, EventoDetalle, FilaStanding, FilaTabla, JugadorRef, Partido, Premio, Ronda, Tabla, Tienda } from '../api/tipos'
 
 export const TIENDAS: Tienda[] = [
   { id: 1, nombre: 'Magic Dealers', regla: 'DEALERS', diaJuego: 'Lunes',
@@ -20,14 +20,14 @@ export const NOMBRES = [
 
 /** Arma filas con posiciones compartidas cuando empatan en total y promedio (1, 2, 2, 4). */
 function filas(datos: [number, number, number | null][]): FilaTabla[] {
-  return datos.map(([total, fechas, omw], i) => {
+  return datos.map(([total, eventos, omw], i) => {
     const anterior = datos[i - 1]
     let posicion = i + 1
     if (anterior && anterior[0] === total && anterior[2] === omw) {
       // misma posición que el anterior
       posicion = datos.findIndex(([t, , o]) => t === total && o === omw) + 1
     }
-    return { posicion, jugador: { id: i + 1, nombre: NOMBRES[i] }, fechasJugadas: fechas, total, promedioOponente: omw }
+    return { posicion, jugador: { id: i + 1, nombre: NOMBRES[i] }, eventosJugados: eventos, total, promedioOponente: omw }
   })
 }
 
@@ -55,7 +55,7 @@ export const TABLAS_TIENDA: Record<number, Tabla> = {
   },
 }
 
-function fecha(id: number, tiendaId: number, semana: number, dia: string, estado: Fecha['estado']): Fecha {
+function evento(id: number, tiendaId: number, semana: number, dia: string, estado: Evento['estado']): Evento {
   const tienda = TIENDAS.find((t) => t.id === tiendaId)!
   return {
     id, tiendaId,
@@ -68,21 +68,21 @@ function fecha(id: number, tiendaId: number, semana: number, dia: string, estado
 }
 
 /** De la más reciente a la más vieja, como las devuelve el back. */
-export const FECHAS: Fecha[] = [
-  fecha(11, 3, 4, '2026-12-04', 'PROXIMA'),
-  fecha(10, 2, 4, '2026-11-24', 'EN_CURSO'),
-  fecha(9, 1, 4, '2026-11-23', 'TERMINADA'),
-  fecha(8, 3, 3, '2026-11-20', 'TERMINADA'),
-  fecha(7, 2, 3, '2026-11-17', 'TERMINADA'),
-  fecha(6, 1, 3, '2026-11-16', 'TERMINADA'),
-  fecha(5, 3, 2, '2026-11-13', 'TERMINADA'),
-  fecha(4, 2, 2, '2026-11-10', 'NO_JUGADA'),
-  fecha(3, 1, 2, '2026-11-09', 'TERMINADA'),
-  fecha(2, 3, 1, '2026-11-06', 'TERMINADA'),
-  fecha(1, 1, 1, '2026-11-02', 'TERMINADA'),
+export const EVENTOS: Evento[] = [
+  evento(11, 3, 4, '2026-12-04', 'PROXIMA'),
+  evento(10, 2, 4, '2026-11-24', 'EN_CURSO'),
+  evento(9, 1, 4, '2026-11-23', 'TERMINADA'),
+  evento(8, 3, 3, '2026-11-20', 'TERMINADA'),
+  evento(7, 2, 3, '2026-11-17', 'TERMINADA'),
+  evento(6, 1, 3, '2026-11-16', 'TERMINADA'),
+  evento(5, 3, 2, '2026-11-13', 'TERMINADA'),
+  evento(4, 2, 2, '2026-11-10', 'NO_JUGADA'),
+  evento(3, 1, 2, '2026-11-09', 'TERMINADA'),
+  evento(2, 3, 1, '2026-11-06', 'TERMINADA'),
+  evento(1, 1, 1, '2026-11-02', 'TERMINADA'),
 ]
 
-// ------------------------------------------------------------ detalle de fechas
+// ------------------------------------------------------------ detalle de eventos
 
 const ref = (i: number): JugadorRef => ({ id: i, nombre: NOMBRES[i - 1] })
 
@@ -98,11 +98,11 @@ function aleatorio(semilla: number) {
 }
 
 /**
- * Arma el detalle de una fecha como el que devuelve el back: rondas suizas a un partido (1 contra 1),
+ * Arma el detalle de un evento como el que devuelve el back: rondas suizas a un partido (1 contra 1),
  * bye si son impares, y el standing con puntos (3 por victoria o bye, 1 por empate) y récord.
  * @param enCurso la última ronda queda con mesas en juego
  */
-function generarDetalle(f: Fecha, cantidad: number, rondas: number, enCurso: boolean): FechaDetalle {
+function generarDetalle(f: Evento, cantidad: number, rondas: number, enCurso: boolean): EventoDetalle {
   const azar = aleatorio(f.id * 7919)
   const ids = Array.from({ length: cantidad }, (_, i) => i + 1)
   const puntos = new Map(ids.map((id) => [id, 0]))
@@ -153,7 +153,7 @@ function generarDetalle(f: Fecha, cantidad: number, rondas: number, enCurso: boo
     .sort((a, b) => puntos.get(b)! - puntos.get(a)! || omw.get(b)! - omw.get(a)!)
     .map((id, i) => ({ posicion: i + 1, jugador: ref(id), puntos: puntos.get(id)!, datoOponente: omw.get(id)!, record: record.get(id)! }))
 
-  return { fecha: f, rondaActual: rondas, standing, rondas: listaRondas, premios: premiosDe(f) }
+  return { evento: f, rondaActual: rondas, standing, rondas: listaRondas, premios: premiosDe(f) }
 }
 
 /** Premios de ejemplo: Dealers da crédito y Citadel sobres; Antigua no cargó. */
@@ -172,15 +172,15 @@ export const PREMIOS_POR_TIENDA: Record<number, Premio[]> = {
   ],
 }
 
-const premiosDe = (f: Fecha): Premio[] => (f.estado === 'NO_JUGADA' ? [] : PREMIOS_POR_TIENDA[f.tiendaId] ?? [])
+const premiosDe = (f: Evento): Premio[] => (f.estado === 'NO_JUGADA' ? [] : PREMIOS_POR_TIENDA[f.tiendaId] ?? [])
 
-/** Detalle de cualquier fecha de los datos de ejemplo (undefined si no existe). */
-export function detalleDeFecha(id: number): FechaDetalle | undefined {
-  const f = FECHAS.find((x) => x.id === id)
+/** Detalle de cualquier evento de los datos de ejemplo (undefined si no existe). */
+export function detalleDeEvento(id: number): EventoDetalle | undefined {
+  const f = EVENTOS.find((x) => x.id === id)
   if (!f) return undefined
-  if (f.estado === 'NO_JUGADA' || f.estado === 'PROXIMA') return { fecha: f, rondaActual: null, standing: [], rondas: [], premios: premiosDe(f) }
+  if (f.estado === 'NO_JUGADA' || f.estado === 'PROXIMA') return { evento: f, rondaActual: null, standing: [], rondas: [], premios: premiosDe(f) }
   if (f.estado === 'EN_CURSO') return generarDetalle(f, 15, 3, true)
   return generarDetalle(f, 12 + (f.id % 4), 4, false)
 }
 
-export const DETALLE_EN_CURSO: FechaDetalle = detalleDeFecha(FECHAS.find((f) => f.estado === 'EN_CURSO')!.id)!
+export const DETALLE_EN_CURSO: EventoDetalle = detalleDeEvento(EVENTOS.find((f) => f.estado === 'EN_CURSO')!.id)!

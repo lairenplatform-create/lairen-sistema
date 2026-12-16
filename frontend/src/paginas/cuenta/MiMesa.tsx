@@ -1,4 +1,4 @@
-// "Mi mesa" (/mesa): la mesa del jugador en la fecha en curso. Los dos jugadores mueven el mismo
+// "Mi mesa" (/mesa): la mesa del jugador en el evento en curso. Los dos jugadores mueven el mismo
 // contador de vidas desde sus celulares (se sincroniza cada 3 segundos); cuando alguien llega a 0, el
 // game es para el rival y las vidas vuelven a 20. Con dos games aparece "Reportar resultado" ya
 // cargado; también se puede reportar a mano. Vale el primero que reporta: si hay un error, lo corrige
@@ -9,15 +9,15 @@ import { Link, Navigate } from 'react-router'
 import { useDejarTorneo, useGames, useMiMesa, useReportar, useTurno, useVidas } from '../../api/consultas'
 import type { LadoMesa, MiMesa as Mesa } from '../../api/tipos'
 import { useSesion } from '../../api/useSesion'
-import { RelojRonda } from '../../componentes/fecha/RelojRonda'
-import { useReloj } from '../../componentes/fecha/reloj'
+import { RelojRonda } from '../../componentes/evento/RelojRonda'
+import { useReloj } from '../../componentes/evento/reloj'
 import { INICIO_PANEL } from '../../layout/panel'
 import { useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError } from '../../ui/Estados'
 import { Icono } from '../../ui/Icono'
 import { Confirmar } from '../admin/piezas'
 import { AvisoOk, BotonCuenta, ErrorFormulario, PantallaCuenta } from './piezas'
-import { nombreRonda } from '../../torneo/fecha'
+import { nombreRonda } from '../../torneo/evento'
 
 export function MiMesa() {
   useTitulo('Mi mesa')
@@ -37,7 +37,7 @@ function Contenido() {
     return (
       <PantallaCuenta titulo="Mi mesa">
         <p className="font-body-md text-body-md text-on-surface-variant">
-          No estás jugando ninguna fecha ahora. Cuando el juez publique la ronda, tu mesa aparece acá.
+          No estás jugando ningún evento ahora. Cuando el juez publique la ronda, tu mesa aparece acá.
         </p>
         <Link to="/cuenta" className="font-body-md text-body-md text-secondary hover:underline">Volver a mi cuenta</Link>
       </PantallaCuenta>
@@ -49,7 +49,7 @@ function Contenido() {
 function Tablero({ mesa }: { mesa: Mesa }) {
   const titulo = `${nombreRonda(mesa.etiqueta)}${mesa.mesa ? ` · Mesa ${mesa.mesa}` : ''}`
   return (
-    <PantallaCuenta titulo={titulo} bajada={<Link to={`/fechas/${mesa.fechaId}`} className="text-secondary hover:underline">{mesa.tienda}</Link>}>
+    <PantallaCuenta titulo={titulo} bajada={<Link to={`/eventos/${mesa.eventoId}`} className="text-secondary hover:underline">{mesa.tienda}</Link>}>
       <RelojRonda reloj={mesa.reloj} />
       {!mesa.rival ? (
         <AvisoOk>Esta ronda tenés bye: la ganás 2-0. Esperá la ronda que sigue.</AvisoOk>

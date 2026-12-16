@@ -108,7 +108,7 @@ function ListaUsuarios({ avisar }: { avisar: Avisar }) {
         <Confirmar titulo="¿Borrar este usuario?" textoConfirmar="Borrar usuario" peligro ocupado={borrar.isPending}
           confirmar={confirmarBorrado} cancelar={() => setABorrar(null)}>
           <p><strong className="text-on-surface">{quien(aBorrar)}</strong> ({aBorrar.tienda}) deja de poder entrar al panel en el momento.</p>
-          <p>Las fechas que cargó quedan como están. Si solo querés que no entre por un tiempo, desactivalo.</p>
+          <p>Los eventos que cargó quedan como están. Si solo querés que no entre por un tiempo, desactivalo.</p>
         </Confirmar>
       )}
       {cambiando && <CambiarClave usuario={cambiando} cerrar={() => setCambiando(null)} avisar={avisar} />}

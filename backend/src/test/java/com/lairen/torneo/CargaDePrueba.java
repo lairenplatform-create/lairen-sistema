@@ -1,20 +1,20 @@
 package com.lairen.torneo;
 
-import com.lairen.torneo.entity.EstadoFecha;
-import com.lairen.torneo.entity.Fecha;
+import com.lairen.torneo.entity.EstadoEvento;
+import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.MiembroTienda;
 import com.lairen.torneo.entity.Partido;
 import com.lairen.torneo.entity.ReglaEnum;
-import com.lairen.torneo.entity.ResultadoFecha;
+import com.lairen.torneo.entity.ResultadoEvento;
 import com.lairen.torneo.entity.RolTienda;
 import com.lairen.torneo.entity.Semana;
 import com.lairen.torneo.entity.Usuario;
-import com.lairen.torneo.repository.FechaRepository;
+import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.MiembroTiendaRepository;
 import com.lairen.torneo.repository.PartidoRepository;
-import com.lairen.torneo.repository.ResultadoFechaRepository;
+import com.lairen.torneo.repository.ResultadoEventoRepository;
 import com.lairen.torneo.repository.SemanaRepository;
 import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
@@ -31,11 +31,11 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Carga datos de prueba directo en la base: fechas con su standing y sus partidos (lo que en S7 va a
- * producir el cierre de una fecha). Se usa con @Import(CargaDePrueba.class).
+ * Carga datos de prueba directo en la base: eventos con su standing y sus partidos (lo que en S7 va a
+ * producir el cierre de un evento). Se usa con @Import(CargaDePrueba.class).
  *
  * <pre>
- * long id = carga.fecha(dealers, 1, EstadoFecha.TERMINADA)
+ * long id = carga.evento(dealers, 1, EstadoEvento.TERMINADA)
  *         .resultado(mateo, 1, 6).resultado(carlos, 2, 0)
  *         .ganada(1, 1, mateo, carlos, 2, 1)
  *         .guardar();
@@ -53,22 +53,22 @@ public class CargaDePrueba {
     private final JdbcTemplate jdbc;
     private final TiendaRepository tiendas;
     private final SemanaRepository semanas;
-    private final FechaRepository fechas;
+    private final EventoRepository eventos;
     private final JugadorRepository jugadores;
-    private final ResultadoFechaRepository resultados;
+    private final ResultadoEventoRepository resultados;
     private final PartidoRepository partidos;
     private final UsuarioRepository usuarios;
     private final MiembroTiendaRepository miembros;
 
     public CargaDePrueba(PlatformTransactionManager tm, JdbcTemplate jdbc, TiendaRepository tiendas,
-                         SemanaRepository semanas, FechaRepository fechas, JugadorRepository jugadores,
-                         ResultadoFechaRepository resultados, PartidoRepository partidos,
+                         SemanaRepository semanas, EventoRepository eventos, JugadorRepository jugadores,
+                         ResultadoEventoRepository resultados, PartidoRepository partidos,
                          UsuarioRepository usuarios, MiembroTiendaRepository miembros) {
         this.tx = new TransactionTemplate(tm);
         this.jdbc = jdbc;
         this.tiendas = tiendas;
         this.semanas = semanas;
-        this.fechas = fechas;
+        this.eventos = eventos;
         this.jugadores = jugadores;
         this.resultados = resultados;
         this.partidos = partidos;
@@ -134,12 +134,12 @@ public class CargaDePrueba {
         return tx.execute(s -> usuarios.buscarPorUsername(username).orElseThrow().getId());
     }
 
-    /** Borra fechas, semanas, jugadores y sus cuentas (quedan las tiendas y las cuentas sin email), y deja al admin. */
+    /** Borra eventos, semanas, jugadores y sus cuentas (quedan las tiendas y las cuentas sin email), y deja al admin. */
     public void limpiar() {
         jdbc.update("delete from partido");
-        jdbc.update("delete from resultado_fecha");
-        jdbc.update("delete from premio_fecha");
-        jdbc.update("delete from fecha");
+        jdbc.update("delete from resultado_evento");
+        jdbc.update("delete from premio_evento");
+        jdbc.update("delete from evento");
         jdbc.update("delete from semana");
         jdbc.update("delete from miembro_tienda m using usuario u where m.usuario_id = u.id and u.email is not null");
         jdbc.update("delete from usuario where email is not null"); // cuentas de jugador (S3)
@@ -155,67 +155,67 @@ public class CargaDePrueba {
         return tx.execute(s -> jugadores.guardar(new Jugador(nombre)).getId());
     }
 
-    /** Una fecha nueva de esa tienda y semana (la semana se crea si no existe). */
-    public FechaDePrueba fecha(long tiendaId, int semana, EstadoFecha estado) {
-        return new FechaDePrueba(tiendaId, semana, estado);
+    /** Un evento nuevo de esa tienda y semana (la semana se crea si no existe). */
+    public EventoDePrueba evento(long tiendaId, int semana, EstadoEvento estado) {
+        return new EventoDePrueba(tiendaId, semana, estado);
     }
 
-    public class FechaDePrueba {
+    public class EventoDePrueba {
 
         private final long tiendaId;
         private final int numeroSemana;
-        private final EstadoFecha estado;
-        private final List<Consumer<Fecha>> pasos = new ArrayList<>();
+        private final EstadoEvento estado;
+        private final List<Consumer<Evento>> pasos = new ArrayList<>();
         private String cargadaPor;
 
-        private FechaDePrueba(long tiendaId, int numeroSemana, EstadoFecha estado) {
+        private EventoDePrueba(long tiendaId, int numeroSemana, EstadoEvento estado) {
             this.tiendaId = tiendaId;
             this.numeroSemana = numeroSemana;
             this.estado = estado;
         }
 
         /** Usuario que la cargó (por username). */
-        public FechaDePrueba cargadaPor(String username) {
+        public EventoDePrueba cargadaPor(String username) {
             this.cargadaPor = username;
             return this;
         }
 
         private boolean provisorio() {
-            return estado != EstadoFecha.TERMINADA;
+            return estado != EstadoEvento.TERMINADA;
         }
 
-        public FechaDePrueba resultado(long jugadorId, int posicion, int puntos) {
+        public EventoDePrueba resultado(long jugadorId, int posicion, int puntos) {
             return resultado(jugadorId, posicion, puntos, DATO_OPONENTE);
         }
 
-        public FechaDePrueba resultado(long jugadorId, int posicion, int puntos, BigDecimal datoOponente) {
-            pasos.add(f -> resultados.guardar(new ResultadoFecha(f, jugadores.referencia(jugadorId), posicion, puntos,
+        public EventoDePrueba resultado(long jugadorId, int posicion, int puntos, BigDecimal datoOponente) {
+            pasos.add(f -> resultados.guardar(new ResultadoEvento(f, jugadores.referencia(jugadorId), posicion, puntos,
                     datoOponente, provisorio())));
             return this;
         }
 
         /** Partido terminado con ganador (games opcionales). */
-        public FechaDePrueba ganada(int ronda, Integer mesa, long ganador, long perdedor,
+        public EventoDePrueba ganada(int ronda, Integer mesa, long ganador, long perdedor,
                                     Integer gamesGanador, Integer gamesPerdedor) {
             return partido(ronda, String.valueOf(ronda), mesa, ganador, perdedor, ganador, gamesGanador,
                     gamesPerdedor, false);
         }
 
-        public FechaDePrueba empate(int ronda, Integer mesa, long a, long b) {
+        public EventoDePrueba empate(int ronda, Integer mesa, long a, long b) {
             return partido(ronda, String.valueOf(ronda), mesa, a, b, null, null, null, false);
         }
 
-        public FechaDePrueba enJuego(int ronda, Integer mesa, long a, long b) {
+        public EventoDePrueba enJuego(int ronda, Integer mesa, long a, long b) {
             return partido(ronda, String.valueOf(ronda), mesa, a, b, null, null, null, true);
         }
 
         /** Bye: cuenta como victoria del jugador que lo tuvo. */
-        public FechaDePrueba bye(int ronda, long jugadorId) {
+        public EventoDePrueba bye(int ronda, long jugadorId) {
             return partido(ronda, String.valueOf(ronda), null, jugadorId, null, jugadorId, null, null, false);
         }
 
         /** Partido con etiqueta propia (por ejemplo, la final de un top cut). */
-        public FechaDePrueba partido(int ronda, String etiqueta, Integer mesa, long a, Long b, Long ganador,
+        public EventoDePrueba partido(int ronda, String etiqueta, Integer mesa, long a, Long b, Long ganador,
                                      Integer gamesGanador, Integer gamesPerdedor, boolean enJuego) {
             pasos.add(f -> {
                 Partido p = new Partido(f, ronda, etiqueta, jugadores.referencia(a),
@@ -230,19 +230,19 @@ public class CargaDePrueba {
             return this;
         }
 
-        /** @return id de la fecha */
+        /** @return id del evento */
         public long guardar() {
             return tx.execute(s -> {
                 Semana semana = semanas.buscarPorNumero(numeroSemana)
                         .orElseGet(() -> semanas.guardar(new Semana(numeroSemana)));
-                Fecha fecha = new Fecha(tiendas.referencia(tiendaId), semana, estado,
+                Evento evento = new Evento(tiendas.referencia(tiendaId), semana, estado,
                         cargadaPor == null ? null : usuarios.buscarPorUsername(cargadaPor).orElseThrow());
-                fecha.setInicio(INICIO);
-                fecha.setDia(DIA);
-                fecha.setDefinitiva(estado == EstadoFecha.TERMINADA || estado == EstadoFecha.NO_JUGADA);
-                fechas.guardar(fecha);
-                pasos.forEach(paso -> paso.accept(fecha));
-                return fecha.getId();
+                evento.setInicio(INICIO);
+                evento.setDia(DIA);
+                evento.setDefinitiva(estado == EstadoEvento.TERMINADA || estado == EstadoEvento.NO_JUGADA);
+                eventos.guardar(evento);
+                pasos.forEach(paso -> paso.accept(evento));
+                return evento.getId();
             });
         }
     }

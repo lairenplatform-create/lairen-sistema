@@ -50,7 +50,7 @@ function Datos({ bienvenida, claveCambiada }: { bienvenida: boolean; claveCambia
       )}
       <IrAMiMesa />
       <MiTienda />
-      <MisFechas />
+      <MisEventos />
       {cuenta.data?.jugadorId && (
         <Link to={`/jugadores/${cuenta.data.jugadorId}`} className="flex items-center gap-2 font-body-md text-body-md text-secondary hover:underline">
           <Icono nombre="person" className="text-[20px]" /> Ver mi perfil y mis resultados
@@ -115,7 +115,7 @@ function CambiarClave() {
   )
 }
 
-/** Si estoy jugando una fecha, el acceso a mi mesa (vidas y reportar). */
+/** Si estoy jugando un evento, el acceso a mi mesa (vidas y reportar). */
 function IrAMiMesa() {
   const mesa = useMiMesa({ enVivo: false })
   if (!mesa.data) return null
@@ -126,7 +126,7 @@ function IrAMiMesa() {
   )
 }
 
-/** Las fechas que vienen a las que estoy anotado. */
+/** Los eventos que vienen a las que estoy anotado. */
 /** El pedido de su tienda (B3), o el link para registrar una. */
 function MiTienda() {
   const pedido = useMiPedidoTienda()
@@ -143,20 +143,20 @@ function MiTienda() {
   )
 }
 
-function MisFechas() {
+function MisEventos() {
   const mias = useMisInscripciones()
   if (!mias.data?.length) return null
   return (
-    <section aria-label="Mis fechas" className="flex flex-col gap-space-xs">
-      <h2 className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Mis próximas fechas</h2>
+    <section aria-label="Mis eventos" className="flex flex-col gap-space-xs">
+      <h2 className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Mis próximos eventos</h2>
       <ul className="flex flex-col gap-1">
-        {mias.data.map(({ fecha, lugarEspera }) => {
-          const m = fecha.inicio ? momentoArgentina(fecha.inicio) : null
+        {mias.data.map(({ evento, lugarEspera }) => {
+          const m = evento.inicio ? momentoArgentina(evento.inicio) : null
           return (
-            <li key={fecha.id}>
-              <Link to={`/fechas/${fecha.id}`} className="flex flex-wrap items-center gap-x-2 font-body-md text-body-md text-on-surface hover:underline">
+            <li key={evento.id}>
+              <Link to={`/eventos/${evento.id}`} className="flex flex-wrap items-center gap-x-2 font-body-md text-body-md text-on-surface hover:underline">
                 <Icono nombre={lugarEspera ? 'hourglass_top' : 'event_available'} className="text-[18px] text-secondary" />
-                {fecha.tienda} · {m ? `${m.dia} ${m.fecha} ${m.hora} hs` : `semana ${fecha.semana}`}
+                {evento.tienda} · {m ? `${m.dia} ${m.evento} ${m.hora} hs` : `semana ${evento.semana}`}
                 {lugarEspera && <span className="text-outline">(en espera, #{lugarEspera})</span>}
               </Link>
             </li>

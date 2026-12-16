@@ -236,7 +236,7 @@ class CuentaTest {
     void unJugadorSoloEntraASuCuenta() throws Exception {
         String sesion = cuentaConfirmada("juanp", "juan@mail.com");
 
-        pedir(sesion, get("/api/tienda/fechas")).andExpect(status().isForbidden());
+        pedir(sesion, get("/api/tienda/eventos")).andExpect(status().isForbidden());
         pedir(sesion, get("/api/admin/usuarios")).andExpect(status().isForbidden());
         mvc.perform(get("/api/cuenta")).andExpect(status().isUnauthorized());
     }
