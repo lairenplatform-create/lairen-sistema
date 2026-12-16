@@ -24,7 +24,7 @@ export function NuevoEvento({ admin = false }: { admin?: boolean }) {
   const [inicio, setInicio] = useState('')
   const [cupo, setCupo] = useState('')
   const [topCut, setTopCut] = useState<number | null>(null)
-  const [juego, setJuego] = useState<ComoSeJuega>({ mejorDeSuizo: 1, mejorDeTop: 1, formato: '', pideLista: false, listaHasta: null }) // a 1: regla de Lairen
+  const [juego, setJuego] = useState<ComoSeJuega>({ mejorDeSuizo: 1, mejorDeTop: 1, formato: '', pideLista: false, listaHasta: null, verMazo: false }) // a 1: regla de Lairen
   const navegar = useNavigate()
   const crear = { FECHA_LIGA: useCrearEventoMiTienda(), TORNEO: useCrearTorneo(), especial: useCrearEspecial() }
   const enCurso = tipo === 'FECHA_LIGA' ? crear.FECHA_LIGA : tipo === 'TORNEO' ? crear.TORNEO : crear.especial

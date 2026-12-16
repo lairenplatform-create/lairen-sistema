@@ -75,6 +75,20 @@ describe('Mi mesa', () => {
     expect(within(form).getByRole('button', { name: 'Gané 1-0' })).toBeEnabled()
   })
 
+  it('B9: primero los 5 minutos de ver el mazo rival', async () => {
+    cambiarMesa({ reloj: relojDeHace(1, { mazo: true }) })
+    comoJugador()
+    renderizarEn('/mesa')
+    expect(await screen.findByRole('timer', { name: /Ver mazo rival y sidear: quedan [34]:/ })).toBeInTheDocument()
+  })
+
+  it('B9: en el top el reloj cuenta para arriba', async () => {
+    cambiarMesa({ reloj: relojDeHace(50, { top: true }) })
+    comoJugador()
+    renderizarEn('/mesa')
+    expect(await screen.findByRole('timer', { name: /Top · sin límite: van 50:/ })).toBeInTheDocument()
+  })
+
   it('en el tiempo adicional cuenta los turnos', async () => {
     cambiarMesa({ reloj: relojDeHace(37) })
     comoJugador()

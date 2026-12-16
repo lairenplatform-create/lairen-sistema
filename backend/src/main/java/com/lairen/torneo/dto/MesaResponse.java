@@ -13,7 +13,7 @@ import com.lairen.torneo.entity.Partido;
  * @param puedeDrop    true si ya tiene resultado y puede dejar el torneo
  * @param drop         true si ya dejó el torneo
  * @param paraGanar    games que gana el match: 1 si se juega a 1, 2 al mejor de 3 (B7)
- * @param listaRival   la deck list del rival si el evento la pide (B8), o null
+ * @param listaRival   la deck list del rival durante los 5 minutos de ver el mazo (B9), o null
  */
 public record MesaResponse(long eventoId, String tienda, int ronda, String etiqueta, Integer mesa, long partidoId,
                            Lado yo, Lado rival, boolean rivalConCuenta, boolean enJuego, Long ganadorId,

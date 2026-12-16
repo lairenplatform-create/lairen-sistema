@@ -31,9 +31,10 @@ class DeckListTest extends PruebaDeIntegracion {
     void elJuezYElRivalVenLaListaYLosSubtiposSalenAlTerminar() throws Exception {
         String dealers = crearTienda("dealers", carga.tienda(ReglaEnum.DEALERS));
         Number id = JsonPath.read(pedir(dealers, post("/api/tienda/torneos").content(
-                        "{\"inicio\":\"%s\",\"cupo\":16,\"pideLista\":true}".formatted(MANANA)))
+                        "{\"inicio\":\"%s\",\"cupo\":16,\"pideLista\":true,\"verMazo\":true}".formatted(MANANA)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.pideLista").value(true))
+                .andExpect(jsonPath("$.verMazo").value(true))
                 .andReturn().getResponse().getContentAsString(), "$.id");
         long evento = id.longValue();
         String ana = jugador("jugana");
@@ -65,8 +66,14 @@ class DeckListTest extends PruebaDeIntegracion {
         pedir(dealers, post(juez + "/empezar")).andExpect(status().isOk());
         pedir(dealers, post(juez + "/rondas/generar")).andExpect(status().isOk());
         pedir(dealers, post(juez + "/rondas/publicar")).andExpect(status().isOk());
-        // con la ronda publicada, cada uno ve la lista del rival
-        pedir(ana, get("/api/cuenta/mesa")).andExpect(jsonPath("$.listaRival").value("Subtipos: DRAGON\nReino: (total: 45)"));
+        // B9: la lista del rival se ve solo en los 5 minutos de ver el mazo, que arrancan con el reloj
+        pedir(ana, get("/api/cuenta/mesa")).andExpect(jsonPath("$.listaRival").doesNotExist());
+        pedir(dealers, post(juez + "/rondas/reloj")).andExpect(status().isOk());
+        pedir(ana, get("/api/cuenta/mesa")).andExpect(jsonPath("$.listaRival").value("Subtipos: DRAGON\nReino: (total: 45)"))
+                .andExpect(jsonPath("$.reloj.finMazo").exists());
+        jdbc.update("update evento set reloj_inicio = now() - interval '6 minutes' where id = ?", evento);
+        pedir(ana, get("/api/cuenta/mesa")).andExpect(jsonPath("$.listaRival").doesNotExist())
+                .andExpect(jsonPath("$.reloj.finPartida").exists());
         pedir(ana, post("/api/cuenta/mesa/reporte").content("{\"gamesMios\":1,\"gamesRival\":0}")).andExpect(status().isOk());
         pedir(null, get("/api/eventos/" + evento)).andExpect(jsonPath("$.standing[0].subtipos").doesNotExist());
 

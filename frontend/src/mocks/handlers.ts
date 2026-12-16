@@ -99,7 +99,7 @@ const sinToken = (request: Request) =>
 
 function eventoAdmin(f: Evento): EventoAdmin {
   return {
-    id: f.id, tiendaId: f.tiendaId, tienda: f.tienda, semana: f.semana, tipo: f.tipo, nombre: f.nombre, mejorDeSuizo: f.mejorDeSuizo, mejorDeTop: f.mejorDeTop, formato: f.formato, pideLista: f.pideLista, listaHasta: f.listaHasta, dia: f.dia, inicio: f.inicio,
+    id: f.id, tiendaId: f.tiendaId, tienda: f.tienda, semana: f.semana, tipo: f.tipo, nombre: f.nombre, mejorDeSuizo: f.mejorDeSuizo, mejorDeTop: f.mejorDeTop, formato: f.formato, pideLista: f.pideLista, listaHasta: f.listaHasta, verMazo: f.verMazo, dia: f.dia, inicio: f.inicio,
     estado: f.estado, definitiva: !f.provisoria, cargadaPor: 'admin', cupo: f.cupo, topCut: f.topCut, rondasSuizas: f.rondasSuizas, corte: null,
   }
 }
@@ -211,7 +211,7 @@ function handlersTienda(esperar: () => Promise<void> | undefined) {
       const semana = Number(params.numero)
       if (propias().some((f) => f.semana === semana)) return invalido(`La semana ${semana} ya tiene un evento de ${TIENDA_DEL_MOCK.nombre}`)
       return HttpResponse.json(eventoAdmin({
-        id: 96, tiendaId: TIENDA_DEL_MOCK.id, tienda: TIENDA_DEL_MOCK.nombre, semana, tipo: 'FECHA_LIGA', nombre: null, mejorDeSuizo: 3, mejorDeTop: 3, formato: null, pideLista: false, listaHasta: null, dia: null, inicio: null,
+        id: 96, tiendaId: TIENDA_DEL_MOCK.id, tienda: TIENDA_DEL_MOCK.nombre, semana, tipo: 'FECHA_LIGA', nombre: null, mejorDeSuizo: 3, mejorDeTop: 3, formato: null, pideLista: false, listaHasta: null, verMazo: false, dia: null, inicio: null,
         estado: 'NO_JUGADA', provisoria: false, cupo: null, topCut: null, rondasSuizas: null,
       }), { status: 201 })
     }),
@@ -303,7 +303,7 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
         return invalido(`La semana ${semana} ya tiene un evento de ${tienda.nombre}`)
       }
       return HttpResponse.json(eventoAdmin({
-        id: 98, tiendaId, tienda: tienda.nombre, semana, tipo: 'FECHA_LIGA', nombre: null, mejorDeSuizo: 3, mejorDeTop: 3, formato: null, pideLista: false, listaHasta: null, dia: null, inicio: null,
+        id: 98, tiendaId, tienda: tienda.nombre, semana, tipo: 'FECHA_LIGA', nombre: null, mejorDeSuizo: 3, mejorDeTop: 3, formato: null, pideLista: false, listaHasta: null, verMazo: false, dia: null, inicio: null,
         estado: 'NO_JUGADA', provisoria: false, cupo: null, topCut: null, rondasSuizas: null,
       }), { status: 201 })
     }),

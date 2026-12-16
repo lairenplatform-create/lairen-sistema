@@ -122,8 +122,8 @@ function EditarEvento({ id, datos, avisar }: { id: number; datos: InscripcionesT
   const [inicio, setInicio] = useState(datos.evento.inicio ? entradaArgentina(datos.evento.inicio) : '')
   const [cupo, setCupo] = useState(String(datos.evento.cupo ?? ''))
   const [topCut, setTopCut] = useState<number | null>(datos.evento.topCut)
-  const { mejorDeSuizo, mejorDeTop, formato, pideLista, listaHasta } = datos.evento
-  const [juego, setJuego] = useState({ mejorDeSuizo, mejorDeTop, formato: formato ?? '', pideLista,
+  const { mejorDeSuizo, mejorDeTop, formato, pideLista, listaHasta, verMazo } = datos.evento
+  const [juego, setJuego] = useState({ mejorDeSuizo, mejorDeTop, formato: formato ?? '', pideLista, verMazo,
     listaHasta: listaHasta ? entradaArgentina(listaHasta) : null })
   const enviar = (e: FormEvent) => {
     e.preventDefault()

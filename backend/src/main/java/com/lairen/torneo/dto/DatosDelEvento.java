@@ -26,4 +26,7 @@ public interface DatosDelEvento {
 
     /** Hasta cuándo se carga la lista, hora de Argentina; null = hasta que empieza. */
     LocalDateTime listaHasta();
+
+    /** B9: 5 minutos para ver el mazo del rival antes de cada ronda; null = no. */
+    Boolean verMazo();
 }

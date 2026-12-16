@@ -36,7 +36,7 @@ const puntos = (id: number) => ganadas(id) * 3 + empatadas(id)
 
 function respuesta(): Rondas {
   const evento: EventoAdmin = {
-    id: EN_CURSO.id, tiendaId: EN_CURSO.tiendaId, tienda: EN_CURSO.tienda, semana: EN_CURSO.semana, tipo: EN_CURSO.tipo, nombre: EN_CURSO.nombre, mejorDeSuizo: EN_CURSO.mejorDeSuizo, mejorDeTop: EN_CURSO.mejorDeTop, formato: EN_CURSO.formato, pideLista: EN_CURSO.pideLista, listaHasta: EN_CURSO.listaHasta, dia: EN_CURSO.dia,
+    id: EN_CURSO.id, tiendaId: EN_CURSO.tiendaId, tienda: EN_CURSO.tienda, semana: EN_CURSO.semana, tipo: EN_CURSO.tipo, nombre: EN_CURSO.nombre, mejorDeSuizo: EN_CURSO.mejorDeSuizo, mejorDeTop: EN_CURSO.mejorDeTop, formato: EN_CURSO.formato, pideLista: EN_CURSO.pideLista, listaHasta: EN_CURSO.listaHasta, verMazo: EN_CURSO.verMazo, dia: EN_CURSO.dia,
     inicio: EN_CURSO.inicio, estado: estado.terminada ? 'TERMINADA' : 'EN_CURSO', definitiva: estado.terminada,
     cargadaPor: 'antigua', cupo: 16, topCut: null, rondasSuizas: estado.rondasSuizas, corte: null,
   }
@@ -128,7 +128,7 @@ export function handlersRondas(espera = 0) {
       if (estado.reloj?.ronda === ronda) return invalido('El tiempo de esta ronda ya está corriendo.')
       const inicio = Date.now()
       const iso = (ms: number) => new Date(inicio + ms).toISOString()
-      estado.reloj = { ronda, inicio: iso(0), finPartida: iso(35 * 60_000), finAdicional: iso(45 * 60_000), ahora: iso(0) }
+      estado.reloj = { ronda, inicio: iso(0), finPartida: iso(35 * 60_000), finAdicional: iso(45 * 60_000), ahora: iso(0), finMazo: null }
       return HttpResponse.json(respuesta())
     }),
     http.put(url(`${base}/partidos/:partido/resultado`), async ({ params, request }) => {

@@ -81,6 +81,8 @@ export interface Evento {
   /** B8: pide deck list; se carga hasta listaHasta (null = hasta que empieza). */
   pideLista: boolean
   listaHasta: Instante | null
+  /** B9: 5 minutos para ver el mazo del rival antes de cada ronda. */
+  verMazo: boolean
   dia: Dia | null
   inicio: Instante | null
   estado: EstadoEvento
@@ -443,6 +445,8 @@ export interface EventoAdmin {
   /** B8: pide deck list; se carga hasta listaHasta (null = hasta que empieza). */
   pideLista: boolean
   listaHasta: Instante | null
+  /** B9: 5 minutos para ver el mazo del rival antes de cada ronda. */
+  verMazo: boolean
   dia: Dia | null
   inicio: Instante | null
   estado: EstadoEvento
@@ -541,6 +545,7 @@ export interface DatosEvento {
   pideLista: boolean
   /** Hora de Argentina, "2026-12-19T23:59"; null = hasta que empieza. */
   listaHasta: string | null
+  verMazo: boolean
 }
 
 /** Un especial que arma el admin en una tienda (B6). Sin nombre: "Regional de la tienda". */
@@ -618,8 +623,11 @@ export interface MesaRonda {
 export interface Reloj {
   ronda: number
   inicio: string
-  finPartida: string
-  finAdicional: string
+  /** null en el top: sin tiempo límite, el reloj cuenta para arriba. */
+  finPartida: string | null
+  finAdicional: string | null
+  /** B9: fin de los 5 minutos para ver el mazo del rival; null si el evento no los tiene. */
+  finMazo: string | null
   /** Hora del servidor, para corregir si el reloj del celular está corrido. */
   ahora: string
 }

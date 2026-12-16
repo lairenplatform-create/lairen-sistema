@@ -203,12 +203,13 @@ public class MesaService {
                 p.getGanador() == null ? null : p.getGanador().getId(), p.getGamesGanador(), p.getGamesPerdedor(),
                 p.quienReporto(), p.getTurnoAdicional(),
                 RelojResponse.de(evento, p.getRonda()), p.esCorte(), !p.isEnJuego() && !drop && evento.getEstado() == EstadoEvento.EN_CURSO,
-                drop, p.gamesParaGanar(), listaDe(evento, rival));
+                drop, p.gamesParaGanar(), listaDe(evento, p.getRonda(), rival));
     }
 
-    /** La deck list del rival: la ve recién cuando se publica la ronda en que se cruzan (B8). */
-    private String listaDe(Evento evento, Jugador rival) {
-        if (!evento.isPideLista() || rival == null) {
+    /** La deck list del rival: la ve solo durante los 5 minutos de ver el mazo, si el evento los tiene (B8, B9). */
+    private String listaDe(Evento evento, int ronda, Jugador rival) {
+        RelojResponse reloj = RelojResponse.de(evento, ronda);
+        if (rival == null || reloj == null || !reloj.viendoMazo()) {
             return null;
         }
         return inscripciones.buscar(evento.getId(), rival.getId()).map(Inscripcion::getDeckList).orElse(null);

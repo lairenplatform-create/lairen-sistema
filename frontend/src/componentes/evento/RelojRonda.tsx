@@ -1,5 +1,6 @@
 // El reloj de la ronda: 35 minutos de partida y después el tiempo adicional (10 minutos o 6 turnos,
-// lo que llegue primero). Usa la hora del servidor para que no importe si el celular está corrido.
+// lo que llegue primero). B9: antes, si el evento los tiene, 5 minutos para ver el mazo rival; en el top
+// no hay límite y cuenta para arriba. Usa la hora del servidor para que no importe si el celular está corrido.
 
 import type { Reloj } from '../../api/tipos'
 import { Icono } from '../../ui/Icono'
@@ -16,10 +17,12 @@ export function RelojRonda({ reloj, compacto = false }: { reloj: Reloj | null; c
     )
   }
   const { fase, quedan } = estado
-  const texto = fase === 'partida' ? 'Tiempo de partida' : fase === 'adicional' ? 'Tiempo adicional · o 6 turnos' : 'Tiempo cumplido'
+  const texto = { mazo: 'Ver mazo rival y sidear', partida: 'Tiempo de partida', adicional: 'Tiempo adicional · o 6 turnos',
+    cumplido: 'Tiempo cumplido', libre: 'Top · sin límite' }[fase]
+  const cuenta = fase === 'cumplido' ? '' : fase === 'libre' ? `: van ${mmss(quedan)}` : `: quedan ${mmss(quedan)}`
   return (
-    <div role="timer" aria-label={`${texto}${fase === 'cumplido' ? '' : `: quedan ${mmss(quedan)}`}`}
-      className={`flex items-center gap-space-sm ${fase === 'partida' ? 'text-on-surface' : 'text-secondary'}`}>
+    <div role="timer" aria-label={`${texto}${cuenta}`}
+      className={`flex items-center gap-space-sm ${fase === 'partida' || fase === 'libre' ? 'text-on-surface' : 'text-secondary'}`}>
       <Icono nombre={fase === 'cumplido' ? 'alarm' : 'timer'} className={compacto ? 'text-[20px]' : 'text-[28px]'} />
       {fase !== 'cumplido' && (
         <span className={`tabular-nums font-headline-sm ${compacto ? 'text-title-md' : 'text-headline-md'}`}>{mmss(quedan)}</span>

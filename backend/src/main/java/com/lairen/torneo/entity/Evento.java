@@ -95,6 +95,10 @@ public class Evento extends EntidadBase {
     @Column(name = "lista_hasta")
     private Instant listaHasta;
 
+    /** B9: antes de cada ronda, 5 minutos para ver el mazo del rival y sidear (solo si pide lista). */
+    @Column(name = "ver_mazo", nullable = false)
+    private boolean verMazo;
+
     /** Se puede cargar o cambiar la deck list: antes de empezar y antes del plazo. */
     public boolean listaAbierta(Instant ahora) {
         return inscripcionAbierta() && (listaHasta == null || ahora.isBefore(listaHasta));

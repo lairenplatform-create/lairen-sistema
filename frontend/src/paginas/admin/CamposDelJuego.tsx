@@ -5,7 +5,7 @@ import type { DatosEvento, MejorDe } from '../../api/tipos'
 import { claseCampo } from './estilos'
 import { Campo } from './piezas'
 
-export type ComoSeJuega = Pick<DatosEvento, 'mejorDeSuizo' | 'mejorDeTop' | 'formato' | 'pideLista' | 'listaHasta'>
+export type ComoSeJuega = Pick<DatosEvento, 'mejorDeSuizo' | 'mejorDeTop' | 'formato' | 'pideLista' | 'listaHasta' | 'verMazo'>
 
 export function CamposDelJuego({ valor, cambiar, conTop }: { valor: ComoSeJuega; cambiar: (v: ComoSeJuega) => void; conTop: boolean }) {
   const partidas = (etiqueta: string, campo: 'mejorDeSuizo' | 'mejorDeTop') => (
@@ -30,10 +30,18 @@ export function CamposDelJuego({ valor, cambiar, conTop }: { valor: ComoSeJuega;
         </label>
       </Campo>
       {valor.pideLista && (
-        <Campo etiqueta="Lista hasta" ayuda="Vacío: hasta que empieza">
-          <input type="datetime-local" value={valor.listaHasta ?? ''} onChange={(e) => cambiar({ ...valor, listaHasta: e.target.value || null })}
-            className={claseCampo()} />
-        </Campo>
+        <>
+          <Campo etiqueta="Lista hasta" ayuda="Vacío: hasta que empieza">
+            <input type="datetime-local" value={valor.listaHasta ?? ''} onChange={(e) => cambiar({ ...valor, listaHasta: e.target.value || null })}
+              className={claseCampo()} />
+          </Campo>
+          <Campo etiqueta="Ver mazo rival" ayuda="Antes de cada ronda; solo ahí el rival ve la lista">
+            <label className="flex items-center gap-2 font-body-md text-body-md text-on-surface py-2">
+              <input type="checkbox" checked={valor.verMazo} onChange={(e) => cambiar({ ...valor, verMazo: e.target.checked })} />
+              5 minutos
+            </label>
+          </Campo>
+        </>
       )}
     </>
   )

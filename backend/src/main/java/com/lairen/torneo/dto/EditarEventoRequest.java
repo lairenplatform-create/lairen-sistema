@@ -13,5 +13,5 @@ public record EditarEventoRequest(@NotNull LocalDateTime inicio,
                                  @TopCut Integer topCut,
                                 @Min(1) @Max(3) Integer mejorDeSuizo, @Min(1) @Max(3) Integer mejorDeTop,
                                 @Size(max = 40, message = "como mucho 40 letras") String formato,
-                                Boolean pideLista, LocalDateTime listaHasta) implements DatosDelEvento {
+                                Boolean pideLista, LocalDateTime listaHasta, Boolean verMazo) implements DatosDelEvento {
 }

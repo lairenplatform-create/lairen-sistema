@@ -164,6 +164,7 @@ public class InscripcionService {
             throw new DatoInvalidoException("Las listas se cargan antes de que empiece el evento.");
         }
         evento.setListaHasta(hasta);
+        evento.setVerMazo(evento.isPideLista() && Boolean.TRUE.equals(pedido.verMazo()));
     }
 
     /** A 1 salvo que el evento diga otra cosa (regla de Lairen); solo 1 o 3. */

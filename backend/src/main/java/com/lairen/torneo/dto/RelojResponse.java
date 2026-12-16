@@ -6,12 +6,18 @@ import java.time.Instant;
 
 /**
  * El reloj de la ronda: 35 minutos de partida y después tiempo adicional de 10 minutos o 6 turnos (lo
- * que llegue primero). Lo larga el juez después de publicar la ronda.
+ * que llegue primero). Lo larga el juez después de publicar la ronda. B9: si el evento lo elige, antes
+ * van 5 minutos para ver el mazo del rival y sidear; en el top no hay límite y el reloj cuenta para arriba.
  *
- * @param ahora la hora del servidor, para que el celular corrija si su reloj está corrido
+ * @param finPartida   null en el top: sin tiempo límite
+ * @param finAdicional null en el top
+ * @param ahora        la hora del servidor, para que el celular corrija si su reloj está corrido
+ * @param finMazo      cuándo terminan los 5 minutos de ver el mazo rival; null si el evento no los tiene
  */
-public record RelojResponse(int ronda, Instant inicio, Instant finPartida, Instant finAdicional, Instant ahora) {
+public record RelojResponse(int ronda, Instant inicio, Instant finPartida, Instant finAdicional, Instant ahora,
+                            Instant finMazo) {
 
+    public static final Duration VER_MAZO = Duration.ofMinutes(5);
     public static final Duration PARTIDA = Duration.ofMinutes(35);
     public static final Duration ADICIONAL = Duration.ofMinutes(10);
     public static final int TURNOS_ADICIONALES = 6;
@@ -22,7 +28,14 @@ public record RelojResponse(int ronda, Instant inicio, Instant finPartida, Insta
             return null;
         }
         Instant inicio = evento.getRelojInicio();
-        Instant fin = inicio.plus(PARTIDA);
-        return new RelojResponse(ronda, inicio, fin, fin.plus(ADICIONAL), Instant.now());
+        Instant finMazo = evento.isVerMazo() ? inicio.plus(VER_MAZO) : null;
+        boolean corte = evento.getRondasSuizas() != null && ronda > evento.getRondasSuizas();
+        Instant fin = corte ? null : (finMazo == null ? inicio : finMazo).plus(PARTIDA);
+        return new RelojResponse(ronda, inicio, fin, fin == null ? null : fin.plus(ADICIONAL), Instant.now(), finMazo);
+    }
+
+    /** true durante los 5 minutos de ver el mazo del rival. */
+    public boolean viendoMazo() {
+        return finMazo != null && ahora.isBefore(finMazo);
     }
 }

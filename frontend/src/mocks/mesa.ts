@@ -14,10 +14,13 @@ const RIVAL_MESA = { jugadorId: 702, nombre: 'Beto Rival' }
 let mesa: MiMesa | null
 
 /** Un reloj largado hace `minutos` (para probar el tiempo adicional). */
-export function relojDeHace(minutos: number): Reloj {
+/** @param mazo con los 5 minutos de ver el mazo rival (B9); @param top sin límite, cuenta para arriba */
+export function relojDeHace(minutos: number, { mazo = false, top = false } = {}): Reloj {
   const inicio = Date.now() - minutos * 60_000
   const iso = (ms: number) => new Date(inicio + ms).toISOString()
-  return { ronda: 1, inicio: iso(0), finPartida: iso(35 * 60_000), finAdicional: iso(45 * 60_000), ahora: new Date().toISOString() }
+  const juego = mazo ? 5 * 60_000 : 0
+  return { ronda: 1, inicio: iso(0), finMazo: mazo ? iso(juego) : null, finPartida: top ? null : iso(juego + 35 * 60_000),
+    finAdicional: top ? null : iso(juego + 45 * 60_000), ahora: new Date().toISOString() }
 }
 
 export function reiniciarMesa() {
