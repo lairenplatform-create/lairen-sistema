@@ -7,7 +7,7 @@ import { Icono } from '../ui/Icono'
 import { linkGoogleMaps, linkWaze } from '../ui/mapas'
 import type { Heraldica } from '../ui/tiendas'
 
-export function InfoTienda({ tienda, h }: { tienda: Tienda; h: Heraldica }) {
+export function InfoTienda({ tienda, h }: { tienda: Pick<Tienda, 'diaJuego' | 'direccion'>; h: Heraldica }) {
   if (!tienda.diaJuego && !tienda.direccion) return null
 
   return (

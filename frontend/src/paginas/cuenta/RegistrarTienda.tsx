@@ -12,9 +12,8 @@ import { Icono } from '../../ui/Icono'
 import { claseCampo } from '../admin/estilos'
 import { AvisoOk, BotonCuenta, CampoTexto, ErrorFormulario } from './piezas'
 import { erroresDe } from './validar'
+import { DIAS, PROVINCIAS } from '../../ui/tiendas'
 
-const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
-const PROVINCIAS = ['CABA', 'Buenos Aires', 'Córdoba', 'Santa Fe', 'Mendoza', 'Otra provincia', 'Uruguay']
 const TELEFONO = /^\+?[0-9 ()-]{6,30}$/
 const INSTAGRAM = /^@?[A-Za-z0-9._]{1,30}$/
 

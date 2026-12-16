@@ -2,7 +2,7 @@ import { Navigate, type RouteObject } from 'react-router'
 import { InicioPanel, RutaProtegida, SoloDelTorneo, SoloRol, SoloSiPuede } from './layout/LayoutAdmin'
 import { LayoutPublico } from './layout/LayoutPublico'
 import {
-  AdminFechas, AdminJugadores, AdminSemanas, AdminTiendas, AdminUsuarios, TiendaEquipo, TiendaEstadisticas, TiendaFechas, TiendaSemanas,
+  AdminFechas, AdminJugadores, AdminSemanas, AdminTiendas, AdminUsuarios, TiendaEquipo, TiendaEstadisticas, TiendaFechas, TiendaPagina, TiendaSemanas,
   ListaFecha, TiendaRondas,
 } from './paginas/admin/secciones'
 import { Login } from './paginas/admin/Login'
@@ -23,7 +23,7 @@ import { Fechas } from './paginas/Fechas'
 import { Perfil } from './paginas/Perfil'
 import { Buscar } from './paginas/Buscar'
 import { CaraACara } from './paginas/CaraACara'
-import { TablaTienda } from './paginas/TablaTienda'
+import { PaginaTienda } from './paginas/PaginaTienda'
 
 /**
  * Mapa de pantallas → rutas:
@@ -41,7 +41,7 @@ export const rutas: RouteObject[] = [
     children: [
       { index: true, element: <Inicio /> },
       { path: 'tiendas/registrar', element: <RegistrarTienda /> },
-      { path: 'tiendas/:tiendaId', element: <TablaTienda /> },
+      { path: 'tiendas/:tiendaId', element: <PaginaTienda /> },
       { path: 'en-vivo', element: <EnVivo /> },
       { path: 'fechas', element: <Fechas /> },
       { path: 'fechas/:fechaId', element: <DetalleFecha /> },
@@ -92,6 +92,7 @@ export const rutas: RouteObject[] = [
             ],
           },
           { path: 'equipo', element: <TiendaEquipo /> },
+          { path: 'pagina', element: <SoloSiPuede tarea="PAGINA"><TiendaPagina /></SoloSiPuede> },
         ],
       },
     ],

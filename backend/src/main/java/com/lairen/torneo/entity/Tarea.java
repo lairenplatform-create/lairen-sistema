@@ -7,5 +7,7 @@ public enum Tarea {
     /** Crear, editar y borrar fechas, cargar premios y marcar semanas no jugadas. */
     FECHAS,
     /** Invitar gente, cambiar roles y sacar a alguien del equipo. */
-    EQUIPO
+    EQUIPO,
+    /** Editar la página pública de la tienda (B4). */
+    PAGINA
 }

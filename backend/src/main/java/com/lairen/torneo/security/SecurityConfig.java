@@ -48,7 +48,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/fechas/*/inscripcion").hasRole(TokenService.ROL_JUGADOR)
                         .requestMatchers("/api/admin/**").hasRole(TokenService.ROL_ADMIN)
                         .requestMatchers("/api/tienda/**").hasAnyRole(TokenService.ROL_TIENDA, TokenService.ROL_JUEZ)
-                        .requestMatchers(HttpMethod.GET, "/api/tiendas", "/api/tablas/**", "/api/jugadores",
+                        .requestMatchers(HttpMethod.GET, "/api/tiendas", "/api/tiendas/**", "/api/tablas/**", "/api/jugadores",
                                 "/api/jugadores/**", "/api/fechas", "/api/fechas/**").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()

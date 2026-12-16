@@ -181,6 +181,8 @@ Partido         id, fecha, ronda, etiquetaRonda, mesa, jugadorA, jugadorB (null 
 PremioFecha     id, fecha, posicion, descripcion
 Usuario         id, username, passwordHash, nombre, email (null = sin modo jugador), admin, activo, versionToken
 MiembroTienda   id, usuario, tienda, rol (DUENO | ORGANIZADOR | JUEZ)
+Tienda          (además) presentacion, whatsapp, web, logoVersion, horarios [{dia, desde, hasta}]
+LogoDeTienda    id, tienda, tipo, datos (aparte, para no leerlo con cada tienda)
 PedidoTienda    id, usuario, nombre, diasJuego, direccion, provincia, ciudad, whatsapp, instagram,
                 estado (PENDIENTE | RECHAZADO | APROBADO), motivo, tienda (al aprobarse)
 InvitacionTienda id, tienda, usuario, rol, invitadoPor (nullable), creadoEn  (una por tienda y persona)
@@ -211,6 +213,7 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
   - Todos ven el equipo y cualquiera puede dejarlo. El back controla cada permiso (403 con el motivo); el front esconde lo que el rol no puede hacer.
 - **Invitaciones:** al equipo se entra por invitación. El dueño (o el admin, a cualquier tienda) invita con el mail o el usuario de una cuenta que ya existe y tiene el mail confirmado; si no tiene cuenta, que se registre primero. Le llega un mail con un link a Mi cuenta, donde la acepta o la rechaza; al aceptar, la tienda aparece en su selector de modo. Las invitaciones no vencen: el dueño las cancela si se equivocó.
 - **Tiendas nuevas (B3):** cualquiera con cuenta pide sumar su tienda desde "Registrar mi tienda" (`/tiendas/registrar`, también en el menú Tiendas y en Mi cuenta): nombre, días de juego, dirección, provincia o país, ciudad, WhatsApp (lo ve solo el admin) e Instagram. A los admins con mail les llega un aviso. El admin la aprueba en Admin → Tiendas (se crea la tienda y quien la pidió queda de dueño) o la rechaza con un motivo que le llega por mail; un pedido rechazado se corrige y vuelve a esperar. Cada persona tiene a lo sumo un pedido sin aprobar. El logo lo carga el admin más adelante. El admin también puede pausar una tienda nueva: su equipo pierde el modo tienda (y el panel) hasta que la reactive; no se borra nada. Las 3 del torneo no se pausan.
+- **Página de cada tienda (B4):** `/tiendas/:id` muestra dónde queda, los horarios de cada día, la presentación y el contacto (Instagram, WhatsApp público y web). Las del torneo además muestran su tabla; las nuevas, que todavía no tienen eventos. El menú Tiendas suma "Más tiendas". La edita el dueño en su panel (Mi página); el logo lo sube el admin en Admin → Tiendas (PNG, JPG o WebP de hasta 300 KB, guardado en la base). Fotos del local no hay; seguir tiendas llega con los eventos.
 - **Las tiendas nuevas no juegan el torneo Entretienda.** El torneo sigue siendo de Magic Dealers, Antigua y Card Citadel (`en_torneo`): las semanas, las tablas y `/api/tiendas` miran solo a esas. Una tienda nueva no tiene fechas ni semanas del torneo (400); en su panel ve su equipo. Sus propios torneos y ligas vienen después, y los torneos especiales los arma solo el admin.
 - **Cuentas de equipo viejas:** las que había creado el admin (sin mail) siguen andando y las sigue manejando el admin, pero ya no se crean nuevas. A una cuenta de jugador no la maneja el admin: es de esa persona.
 - **Activar / desactivar:** el admin puede desactivar una cuenta de equipo; no entra hasta que la reactive y no se borra nada.
@@ -273,6 +276,9 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 
 | Método | Ruta | Descripción |
 |---|---|---|
+| GET | `/api/tiendas/todas` | Todas las tiendas que se ven: las del torneo y las nuevas, menos las pausadas |
+| GET | `/api/tiendas/{id}` | La página de una tienda (horarios, presentación, contacto, `logo`); 404 si está pausada |
+| GET | `/api/tiendas/{id}/logo` | El logo (la dirección lleva `?v=` con la versión, así se guarda en caché) |
 | GET | `/api/tiendas` | Las tiendas del torneo Entretienda, con los días en que juegan y su dirección (las nuevas no aparecen) |
 | GET | `/api/tablas/general` | Tabla general con descartes y desempates (incluye la fecha en curso, marcada como provisoria) |
 | GET | `/api/tablas/tiendas/{tiendaId}` | Tabla de una tienda |
@@ -308,6 +314,7 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 | POST | `/api/admin/pedidos-tienda/{id}/aprobar` | Crea la tienda (fuera del torneo) y deja de dueño a quien la pidió; le llega un mail |
 | POST | `/api/admin/pedidos-tienda/{id}/rechazar` | Lo rechaza con un motivo (`{motivo}`), que le llega por mail |
 | GET | `/api/admin/tiendas` | Todas las tiendas, las del torneo y las nuevas (`enTorneo`, `pausada`) |
+| POST | `/api/admin/tiendas/{id}/logo` | Sube el logo (multipart, campo `logo`): PNG, JPG o WebP de hasta 300 KB |
 | POST | `/api/admin/tiendas/{id}/pausar` | Pausa una tienda nueva: su equipo pierde el modo tienda (las del torneo no se pausan: 400) |
 | POST | `/api/admin/tiendas/{id}/reactivar` | La vuelve a activar |
 | GET | `/api/admin/invitaciones` | Las invitaciones pendientes de todas las tiendas |
@@ -390,6 +397,8 @@ Lo mismo que el admin con las fechas, pero solo las de su tienda, y según su ro
 | POST | `/api/tienda/fechas/{id}/premios` | Premios por puesto de una de sus fechas (se pueden cambiar siempre) |
 | POST | `/api/tienda/semanas/{numero}/no-jugada` | Marca su fecha de esa semana como no jugada |
 | GET | `/api/tienda/estadisticas` | Asistencia por fecha, jugadores nuevos y habituales |
+| GET | `/api/tienda/pagina` | Mi página: la de la tienda en la que trabaja (solo el dueño) |
+| PUT | `/api/tienda/pagina` | La guarda (`{presentacion, horarios: [{dia, desde, hasta}], direccion, provincia, ciudad, instagram, whatsapp, web}`); `diaJuego` sigue a los horarios |
 | GET | `/api/tienda/equipo` | Su equipo: cada uno con su rol (`yo` = quien pregunta), su propio rol y las invitaciones pendientes |
 | POST | `/api/tienda/equipo/invitaciones` | Invita (solo el dueño): `{usuario, rol}`, con el mail o el nombre de usuario; 201 y le manda un mail |
 | DELETE | `/api/tienda/equipo/invitaciones/{id}` | Cancela una invitación (solo el dueño) |

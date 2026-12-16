@@ -26,6 +26,7 @@ const SECCIONES_TIENDA: { ruta: string; etiqueta: string; icono: string; ayuda: 
   { ruta: '/admin/tienda/fechas', etiqueta: 'Fechas', icono: 'event_available', ayuda: 'Lista, rondas y premios', tarea: 'EL_DIA', torneo: true },
   { ruta: '/admin/tienda/semanas', etiqueta: 'Semanas', icono: 'date_range', ayuda: 'Pendientes y no jugadas', tarea: 'FECHAS', torneo: true },
   { ruta: '/admin/tienda/estadisticas', etiqueta: 'Estadísticas', icono: 'monitoring', ayuda: 'Asistencia y jugadores', tarea: 'EL_DIA', torneo: true },
+  { ruta: '/admin/tienda/pagina', etiqueta: 'Mi página', icono: 'storefront', ayuda: 'Lo que ven los jugadores', tarea: 'PAGINA' },
   { ruta: '/admin/tienda/equipo', etiqueta: 'Equipo', icono: 'groups', ayuda: 'Quiénes manejan la tienda', tarea: 'EL_DIA' },
 ]
 
@@ -68,9 +69,10 @@ function LayoutAdmin() {
   const variosModos = useModos().length > 1
   const deTienda = sesion?.rol === 'TIENDA' || sesion?.rol === 'JUEZ'
   const puedeFechas = usePuede('FECHAS')
+  const puedePagina = usePuede('PAGINA')
   const enTorneo = useTiendaEnTorneo()
   const SECCIONES = deTienda
-    ? SECCIONES_TIENDA.filter((s) => (s.tarea !== 'FECHAS' || puedeFechas) && (!s.torneo || enTorneo))
+    ? SECCIONES_TIENDA.filter((s) => (s.tarea !== 'FECHAS' || puedeFechas) && (s.tarea !== 'PAGINA' || puedePagina) && (!s.torneo || enTorneo))
     : SECCIONES_ADMIN
   const titulo = deTienda ? sesion?.tienda?.nombre ?? 'Tienda' : 'Panel Admin'
   const subtitulo = sesion?.rol === 'JUEZ' ? 'Panel de juez' : deTienda ? 'Panel de tienda' : 'Control oficial'

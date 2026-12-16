@@ -4,10 +4,10 @@
 import type { RolTienda } from './tipos'
 
 /** El día de la fecha (anotar, presentes, rondas), manejar las fechas, o armar el equipo. */
-export type Tarea = 'EL_DIA' | 'FECHAS' | 'EQUIPO'
+export type Tarea = 'EL_DIA' | 'FECHAS' | 'EQUIPO' | 'PAGINA'
 
 const TAREAS: Record<RolTienda, Tarea[]> = {
-  DUENO: ['EL_DIA', 'FECHAS', 'EQUIPO'],
+  DUENO: ['EL_DIA', 'FECHAS', 'EQUIPO', 'PAGINA'],
   ORGANIZADOR: ['EL_DIA', 'FECHAS'],
   JUEZ: ['EL_DIA'],
 }

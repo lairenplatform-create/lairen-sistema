@@ -283,7 +283,7 @@ export interface MiembroEquipo {
 }
 
 /** Una tienda como la ve el admin: las del torneo y las que se registraron solas (B3). */
-export interface TiendaAdmin extends Omit<Tienda, 'regla'> {
+export interface TiendaDetalle extends Omit<Tienda, 'regla'> {
   /** Solo las del torneo; null en las que se registraron solas. */
   regla: Regla | null
   enTorneo: boolean
@@ -292,6 +292,34 @@ export interface TiendaAdmin extends Omit<Tienda, 'regla'> {
   instagram: string | null
   /** Pausada por el admin: su equipo no tiene el modo tienda. */
   pausada: boolean
+  /** Lo que cuenta la tienda en su página (B4). */
+  presentacion: string | null
+  /** Cada día que juega con su horario, en orden; vacío si no los cargó (queda diaJuego). */
+  horarios: Horario[]
+  /** WhatsApp público, si la tienda lo quiere mostrar. */
+  whatsapp: string | null
+  web: string | null
+  /** Versión del logo subido por el admin; null si no tiene. */
+  logo: number | null
+}
+
+/** Un día en que juega la tienda. Horas "HH:mm:ss" como las manda el back. */
+export interface Horario {
+  dia: string
+  desde: string
+  hasta: string | null
+}
+
+/** Lo que edita el dueño en "Mi página". Horas "HH:mm"; los opcionales pueden ir vacíos. */
+export interface DatosPagina {
+  presentacion: string
+  horarios: { dia: string; desde: string; hasta: string | null }[]
+  direccion: string
+  provincia: string
+  ciudad: string
+  instagram: string
+  whatsapp: string
+  web: string
 }
 
 export type EstadoPedido = 'PENDIENTE' | 'RECHAZADO' | 'APROBADO'

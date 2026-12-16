@@ -50,6 +50,9 @@ export const claves = {
   miPedidoTienda: ['miCuenta', 'tienda'] as const,
   pedidosTienda: ['pedidos-tienda'] as const,
   todasLasTiendas: ['tiendas', 'todas'] as const,
+  tiendasActivas: ['tiendas', 'activas'] as const,
+  tienda: (id: number) => ['tiendas', 'una', id] as const,
+  miPagina: ['tienda', 'pagina'] as const,
   miCuenta: ['miCuenta'] as const,
   miTiendaFechas: ['mi-tienda', 'fechas'] as const,
   miTiendaSemanas: ['mi-tienda', 'semanas'] as const,
@@ -594,6 +597,45 @@ export function usePausarTienda() {
   return useMutation({
     mutationFn: ({ id, pausar }: { id: number; pausar: boolean }) => api.pausarTienda(id, pausar),
     onSuccess: () => qc.invalidateQueries({ queryKey: claves.todasLasTiendas }),
+  })
+}
+
+/** Las tiendas que se ven (las del torneo y las nuevas, menos las pausadas), para el menú. */
+export function useTiendasActivas() {
+  return useQuery({ queryKey: claves.tiendasActivas, queryFn: ({ signal }) => api.tiendasActivas({ signal }) })
+}
+
+/** La página pública de una tienda. */
+export function useTienda(id: number | undefined) {
+  return useQuery({
+    queryKey: claves.tienda(id ?? 0),
+    queryFn: ({ signal }) => api.tienda(id!, { signal }),
+    enabled: id !== undefined,
+  })
+}
+
+/** "Mi página": la de la tienda en la que trabaja (solo el dueño). */
+export function useMiPagina() {
+  return useQuery({ queryKey: claves.miPagina, queryFn: ({ signal }) => api.miPagina({ signal }) })
+}
+
+export function useGuardarPagina() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: api.guardarPagina,
+    onSuccess: (tienda) => {
+      qc.setQueryData(claves.miPagina, tienda)
+      return qc.invalidateQueries({ queryKey: ['tiendas'] })
+    },
+  })
+}
+
+/** El admin sube el logo de una tienda. */
+export function useSubirLogo() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, logo }: { id: number; logo: File }) => api.subirLogo(id, logo),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['tiendas'] }),
   })
 }
 

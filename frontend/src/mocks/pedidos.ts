@@ -1,16 +1,19 @@
 // Back simulado de las tiendas que se registran solas (B3): el pedido de la cuenta de ejemplo (juanp), los que
-// revisa el admin y la lista de todas las tiendas. Guarda estado; los tests lo vuelven a cero con reiniciarPedidos().
+// revisa el admin, la lista de todas las tiendas y sus páginas (B4). Guarda estado; los tests lo vuelven a cero con reiniciarPedidos().
 
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
-import type { DatosTiendaNueva, PedidoTienda, TiendaAdmin } from '../api/tipos'
+import type { DatosPagina, DatosTiendaNueva, PedidoTienda, TiendaDetalle } from '../api/tipos'
 import { TIENDAS } from './datos'
 
 const url = (ruta: string) => API_URL + ruta
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 
-interface Estado { mio: PedidoTienda | null; otros: PedidoTienda[]; nuevas: TiendaAdmin[]; siguiente: number }
+interface Estado { mio: PedidoTienda | null; otros: PedidoTienda[]; torneo: TiendaDetalle[]; nuevas: TiendaDetalle[]; siguiente: number }
 let estado: Estado
+
+/** Una tienda sin nada cargado en su página. */
+const sinPagina = { presentacion: null, horarios: [], whatsapp: null, web: null, logo: null }
 
 const base = { ciudad: null, instagram: null, tiendaId: null, motivo: null, creadoEn: '2026-12-12T10:00:00Z', cambiadoEn: '2026-12-12T10:00:00Z' }
 
@@ -26,17 +29,20 @@ export function reiniciarPedidos() {
         whatsapp: '351 555 0000', estado: 'RECHAZADO', motivo: 'No encontramos el local en esa dirección',
         usuario: 'tomas', quien: 'Tomás Ruiz', email: 'tomas@mail.com' },
     ],
+    torneo: TIENDAS.map((t) => ({ ...t, ...sinPagina, enTorneo: true, provincia: 'CABA', ciudad: null, instagram: null, pausada: false })),
     nuevas: [{ id: 4, nombre: 'Dragon Shop', regla: null, diaJuego: 'Martes, Viernes', direccion: 'Av. Corrientes 1234',
-      enTorneo: false, provincia: 'CABA', ciudad: 'Almagro', instagram: 'dragonshop', pausada: false }],
+      enTorneo: false, provincia: 'CABA', ciudad: 'Almagro', instagram: 'dragonshop', pausada: false, ...sinPagina,
+      presentacion: 'Commander los martes y torneos los viernes.', whatsapp: '+54 9 11 5555-1234',
+      horarios: [{ dia: 'Martes', desde: '19:00:00', hasta: '23:00:00' }, { dia: 'Viernes', desde: '18:30:00', hasta: null }] }],
   }
 }
 reiniciarPedidos()
 
 const invalido = (detail: string) => HttpResponse.json({ title: 'Dato inválido', status: 400, detail }, { status: 400 })
 const noEncontrado = (detail: string) => HttpResponse.json({ title: 'No encontrado', status: 404, detail }, { status: 404 })
-const todas = (): TiendaAdmin[] => [
-  ...TIENDAS.map((t) => ({ ...t, enTorneo: true, provincia: 'CABA', ciudad: null, instagram: null, pausada: false })), ...estado.nuevas,
-].sort((a, b) => a.nombre.localeCompare(b.nombre))
+const todas = (): TiendaDetalle[] => [...estado.torneo, ...estado.nuevas].sort((a, b) => a.nombre.localeCompare(b.nombre))
+const unaTienda = (id: number) => todas().find((t) => t.id === id)
+const vacioANull = (s: string) => s.trim() || null
 
 /** Como el back: días en orden, sin espacios de más, Instagram sin la arroba, y el nombre libre. */
 function limpiar(d: DatosTiendaNueva) {
@@ -106,7 +112,7 @@ export function handlersPedidos(espera: number) {
       } else {
         const id = 100 + estado.nuevas.length
         estado.nuevas.push({ id, nombre: pedido.nombre, regla: null, diaJuego: pedido.diasJuego.join(', '),
-          direccion: pedido.direccion, enTorneo: false, provincia: pedido.provincia, ciudad: pedido.ciudad, instagram: pedido.instagram, pausada: false })
+          direccion: pedido.direccion, enTorneo: false, provincia: pedido.provincia, ciudad: pedido.ciudad, instagram: pedido.instagram, pausada: false, ...sinPagina })
         Object.assign(pedido, { estado: 'APROBADO', tiendaId: id })
       }
       return HttpResponse.json(pedido)
@@ -114,6 +120,38 @@ export function handlersPedidos(espera: number) {
     http.get(url('/api/admin/tiendas'), async () => {
       await esperar()
       return HttpResponse.json(todas())
+    }),
+    http.post(url('/api/admin/tiendas/:id/logo'), async ({ params }) => {
+      await esperar()
+      const tienda = unaTienda(Number(params.id))!
+      tienda.logo = (tienda.logo ?? 0) + 1
+      return HttpResponse.json(tienda)
+    }),
+    http.get(url('/api/tiendas/todas'), async () => {
+      await esperar()
+      return HttpResponse.json(todas().filter((t) => !t.pausada))
+    }),
+    http.get(url('/api/tiendas/:id'), async ({ params }) => {
+      await esperar()
+      const tienda = unaTienda(Number(params.id))
+      return tienda && !tienda.pausada ? HttpResponse.json(tienda) : noEncontrado(`No existe la tienda ${String(params.id)}`)
+    }),
+    http.get(url('/api/tienda/pagina'), async ({ request }) => {
+      await esperar()
+      return HttpResponse.json(unaTienda(Number(request.headers.get('X-Tienda') ?? 1)))
+    }),
+    http.put(url('/api/tienda/pagina'), async ({ request }) => {
+      await esperar()
+      const tienda = unaTienda(Number(request.headers.get('X-Tienda') ?? 1))!
+      const d = (await request.json()) as DatosPagina
+      const horarios = DIAS.flatMap((dia) => d.horarios.filter((h) => h.dia === dia))
+        .map((h) => ({ dia: h.dia, desde: `${h.desde}:00`, hasta: h.hasta ? `${h.hasta}:00` : null }))
+      Object.assign(tienda, {
+        presentacion: vacioANull(d.presentacion), horarios, diaJuego: horarios.map((h) => h.dia).join(', '),
+        direccion: d.direccion.trim(), provincia: d.provincia, ciudad: vacioANull(d.ciudad),
+        instagram: vacioANull(d.instagram.replace(/^@/, '')), whatsapp: vacioANull(d.whatsapp), web: vacioANull(d.web),
+      })
+      return HttpResponse.json(tienda)
     }),
     http.post(url('/api/admin/tiendas/:id/:accion'), async ({ params }) => {
       await esperar()

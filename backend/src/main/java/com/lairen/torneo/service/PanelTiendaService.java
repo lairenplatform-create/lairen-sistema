@@ -138,6 +138,7 @@ public class PanelTiendaService {
                 case EQUIPO -> "El equipo de " + tienda + " lo arma su dueño.";
                 case FECHAS -> "Las fechas de " + tienda + " las manejan su dueño y los organizadores.";
                 case EL_DIA -> "No podés llevar las fechas de " + tienda + ".";
+                case PAGINA -> "La página de " + tienda + " la edita su dueño.";
             });
         }
         return miembro;

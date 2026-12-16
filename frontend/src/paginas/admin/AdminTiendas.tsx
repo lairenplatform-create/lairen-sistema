@@ -2,12 +2,13 @@
 // tiendas. Las que se aprueban quedan fuera del torneo Entretienda: el torneo sigue siendo de las 3 de siempre.
 
 import { useState, type FormEvent } from 'react'
-import { usePausarTienda, usePedidosTienda, useResolverPedidoTienda, useTodasLasTiendas } from '../../api/consultas'
-import type { PedidoTienda, TiendaAdmin } from '../../api/tipos'
+import { usePausarTienda, usePedidosTienda, useSubirLogo, useResolverPedidoTienda, useTodasLasTiendas } from '../../api/consultas'
+import type { PedidoTienda, TiendaDetalle } from '../../api/tipos'
 import { useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
 import { Icono } from '../../ui/Icono'
 import { LogoTienda } from '../../ui/LogoTienda'
+import { urlLogo } from '../../ui/tiendas'
 import { botonChico, claseCampo } from './estilos'
 import { AvisoResultado, CabeceraAdmin, Confirmar, Tarjeta, type Resultado } from './piezas'
 
@@ -157,8 +158,13 @@ function Pedido({ pedido: p, ocupado, aprobar, rechazar }: {
 function Todas({ avisar }: { avisar: Avisar }) {
   const tiendas = useTodasLasTiendas()
   const pausar = usePausarTienda()
-  const [aPausar, setAPausar] = useState<TiendaAdmin | null>(null)
-  const cambiar = (t: TiendaAdmin, pausada: boolean) => pausar.mutate({ id: t.id, pausar: pausada }, {
+  const subirLogo = useSubirLogo()
+  const logo = (t: TiendaDetalle, archivo: File | undefined) => archivo && subirLogo.mutate({ id: t.id, logo: archivo }, {
+    onSuccess: () => avisar({ tipo: 'ok', texto: `Listo el logo de ${t.nombre}.` }),
+    onError: (error) => avisar({ tipo: 'error', error }),
+  })
+  const [aPausar, setAPausar] = useState<TiendaDetalle | null>(null)
+  const cambiar = (t: TiendaDetalle, pausada: boolean) => pausar.mutate({ id: t.id, pausar: pausada }, {
     onSuccess: () => avisar({ tipo: 'ok', texto: pausada
       ? `Pausada ${t.nombre}: su equipo no entra al panel hasta que la reactives.`
       : `Reactivada ${t.nombre}: su equipo ya puede entrar al panel.` }),
@@ -173,13 +179,18 @@ function Todas({ avisar }: { avisar: Avisar }) {
         <ul aria-label="Tiendas" className="flex flex-col divide-y divide-surface-container">
           {tiendas.data.map((t) => (
             <li key={t.id} className="py-space-sm flex items-center gap-space-sm">
-              <LogoTienda regla={t.regla} className="h-7 w-7" />
+              <LogoTienda regla={t.regla} subido={urlLogo(t)} className="h-7 w-7" />
               <span className="flex flex-col min-w-0 flex-1">
                 <span className="font-body-md text-body-md text-on-surface">{t.nombre}</span>
                 <span className="font-body-sm text-body-sm text-outline truncate">
                   {[t.diaJuego && `Juega los ${t.diaJuego}`, t.ciudad ?? t.provincia].filter(Boolean).join(' · ')}
                 </span>
               </span>
+              <label className={`${botonChico} cursor-pointer ${subirLogo.isPending ? 'opacity-50 pointer-events-none' : ''}`}>
+                Logo
+                <input type="file" accept="image/png,image/jpeg,image/webp" aria-label={`Subir el logo de ${t.nombre}`}
+                  className="sr-only" onChange={(e) => { logo(t, e.target.files?.[0]); e.target.value = '' }} />
+              </label>
               {t.enTorneo ? (
                 <span className="px-2 py-0.5 bg-surface-container-high font-label-sm text-label-sm uppercase tracking-wider text-secondary">
                   Torneo

@@ -2,7 +2,15 @@
 // que es fija, y no por el nombre ni el id.
 // Las clases van escritas completas para que Tailwind las detecte.
 
+import { API_URL } from '../api/cliente'
 import type { Regla } from '../api/tipos'
+
+export const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
+export const PROVINCIAS = ['CABA', 'Buenos Aires', 'Córdoba', 'Santa Fe', 'Mendoza', 'Otra provincia', 'Uruguay']
+
+/** La dirección del logo que subió el admin (cambia con cada logo nuevo), o null si no tiene. */
+export const urlLogo = (t: { id: number; logo: number | null }) =>
+  t.logo ? `${API_URL}/api/tiendas/${t.id}/logo?v=${t.logo}` : null
 
 export interface Heraldica {
   /** Logo en public/tiendas (null si no tiene). */

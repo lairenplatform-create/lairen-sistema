@@ -170,7 +170,7 @@ public class PedidoTiendaService {
                 d.instagram() == null ? null : vacioANull(d.instagram().strip().replaceFirst("^@", "")));
     }
 
-    private static String dias(Collection<String> elegidos) {
+    static String dias(Collection<String> elegidos) {
         List<String> limpios = elegidos.stream().map(String::strip).toList();
         limpios.stream().filter(d -> !DIAS.contains(d)).findFirst().ifPresent(d -> {
             throw new DatoInvalidoException("\"" + d + "\" no es un día de la semana.");
@@ -178,7 +178,7 @@ public class PedidoTiendaService {
         return String.join(", ", DIAS.stream().filter(limpios::contains).toList());
     }
 
-    private static String vacioANull(String texto) {
+    static String vacioANull(String texto) {
         return texto == null || texto.isBlank() ? null : texto.strip();
     }
 }

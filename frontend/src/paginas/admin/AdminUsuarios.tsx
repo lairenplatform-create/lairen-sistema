@@ -9,7 +9,7 @@ import {
   useInvitaciones, useInvitarComoAdmin, useTodasLasTiendas, useUsuarios,
 } from '../../api/consultas'
 import { ROLES } from '../../api/permisos'
-import type { InvitacionEquipo, TiendaAdmin, UsuarioPanel } from '../../api/tipos'
+import type { InvitacionEquipo, TiendaDetalle, UsuarioPanel } from '../../api/tipos'
 import { useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
 import { Icono } from '../../ui/Icono'
@@ -117,7 +117,7 @@ function ListaUsuarios({ avisar }: { avisar: Avisar }) {
 }
 
 function GrupoTienda({ tienda, usuarios, invitaciones, cancelar, alternarActivo, cambiarClave, borrar }: {
-  tienda: TiendaAdmin
+  tienda: TiendaDetalle
   usuarios: UsuarioPanel[]
   invitaciones: InvitacionEquipo[]
   cancelar: (i: InvitacionEquipo) => void

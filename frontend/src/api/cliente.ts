@@ -60,7 +60,8 @@ export function consulta(params: object = {}): string {
 
 export async function pedir<T>(ruta: string, { metodo = 'GET', cuerpo, admin = false, signal }: Opciones = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (cuerpo !== undefined) headers['Content-Type'] = 'application/json'
+  const archivo = cuerpo instanceof FormData // el navegador arma el Content-Type con su separador
+  if (cuerpo !== undefined && !archivo) headers['Content-Type'] = 'application/json'
   if (admin) {
     const sesion = leerSesion()
     if (sesion) headers.Authorization = `Bearer ${sesion.token}`
@@ -73,7 +74,7 @@ export async function pedir<T>(ruta: string, { metodo = 'GET', cuerpo, admin = f
     respuesta = await fetch(API_URL + ruta, {
       method: metodo,
       headers,
-      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+      body: cuerpo === undefined ? undefined : archivo ? cuerpo : JSON.stringify(cuerpo),
       signal,
     })
   } catch (e) {
