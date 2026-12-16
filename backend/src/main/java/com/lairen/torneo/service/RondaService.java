@@ -260,8 +260,21 @@ public class RondaService {
         }
         inscripcion.setDropEnRonda(drop ? s.rondasPublicadas : null);
         log.info("Evento {}: {} {}", eventoId, inscripcion.getJugador().getNombre(), drop ? "hizo drop" : "vuelve a jugar");
+        Jugador seVa = inscripcion.getJugador();
+        Partido mesaAbierta = !drop ? null : s.partidos.stream()
+                .filter(p -> p.isEnJuego() && p.esCorte() && !p.esBye()
+                        && (seVa.getId().equals(p.getJugadorA().getId()) || seVa.getId().equals(p.getJugadorB().getId())))
+                .findFirst().orElse(null);
+        if (mesaAbierta != null) { // B10: deja en medio del top, el rival pasa
+            Resultados.ganaElRival(mesaAbierta, seVa, usuarios.referencia(usuarioId));
+            partidos.flush();
+        }
         inscripciones.flush();
-        return respuesta(situacion(evento));
+        SituacionEvento despues = situacion(evento);
+        if (mesaAbierta != null) {
+            recalcular(despues);
+        }
+        return respuesta(despues);
     }
 
     /** Cierra el evento: queda terminada y definitiva, y cuenta en las tablas. */

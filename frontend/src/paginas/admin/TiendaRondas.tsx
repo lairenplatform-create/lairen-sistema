@@ -57,7 +57,8 @@ function Panel({ id, datos }: { id: number; datos: Rondas }) {
       {datos.borrador && <Borrador id={id} borrador={datos.borrador} bye={paraGanar(evento, datos.borrador.ronda)} avisarError={avisarError} />}
       {evento.corte === null && datos.siguiente !== 'TERMINADA' && <CantidadRondas id={id} datos={datos} avisarError={avisarError} />}
       <StandingPanel id={id} datos={datos} avisarError={avisarError} />
-      {datos.rondas.length > 0 && <Publicadas id={id} rondas={datos.rondas} paraGanar={(ronda) => paraGanar(evento, ronda)} avisarError={avisarError} />}
+      {datos.rondas.length > 0 && <Publicadas id={id} rondas={datos.rondas} paraGanar={(ronda) => paraGanar(evento, ronda)}
+        esTop={(ronda) => evento.rondasSuizas !== null && ronda > evento.rondasSuizas} avisarError={avisarError} />}
     </div>
   )
 }
@@ -250,8 +251,8 @@ function StandingPanel({ id, datos, avisarError }: { id: number; datos: Rondas; 
   )
 }
 
-function Publicadas({ id, rondas, paraGanar, avisarError }: {
-  id: number; rondas: RondaPanel[]; paraGanar: (ronda: number) => number; avisarError: (e: unknown) => void
+function Publicadas({ id, rondas, paraGanar, esTop, avisarError }: {
+  id: number; rondas: RondaPanel[]; paraGanar: (ronda: number) => number; esTop: (ronda: number) => boolean; avisarError: (e: unknown) => void
 }) {
   const [corrigiendo, setCorrigiendo] = useState<number | null>(null)
   return (
@@ -276,7 +277,7 @@ function Publicadas({ id, rondas, paraGanar, avisarError }: {
                   )}
                 </span>
                 {m.b && m.partidoId !== null && corrigiendo === m.partidoId && (
-                  <Corregir id={id} mesa={m} paraGanar={paraGanar(r.ronda)} avisarError={avisarError} cerrar={() => setCorrigiendo(null)} />
+                  <Corregir id={id} mesa={m} paraGanar={paraGanar(r.ronda)} top={esTop(r.ronda)} avisarError={avisarError} cerrar={() => setCorrigiendo(null)} />
                 )}
               </li>
             ))}
@@ -298,12 +299,12 @@ function estadoMesa(m: MesaRonda): string {
 /** Resultados posibles al mejor de 3, en games de A y de B. A 1 quedan 1-0, 0-0 y 0-1. */
 const RESULTADOS: [number, number][] = [[2, 0], [2, 1], [1, 0], [1, 1], [0, 0], [0, 1], [1, 2], [0, 2]]
 
-function Corregir({ id, mesa, paraGanar, avisarError, cerrar }: {
-  id: number; mesa: MesaRonda; paraGanar: number; avisarError: (e: unknown) => void; cerrar: () => void
+function Corregir({ id, mesa, paraGanar, top, avisarError, cerrar }: {
+  id: number; mesa: MesaRonda; paraGanar: number; top: boolean; avisarError: (e: unknown) => void; cerrar: () => void
 }) {
   const resultado = useResultadoJuez(id)
   const b = mesa.b!
-  const posibles = RESULTADOS.filter(([x, y]) => Math.max(x, y) <= paraGanar && !(x === y && x >= paraGanar))
+  const posibles = RESULTADOS.filter(([x, y]) => Math.max(x, y) <= paraGanar && !(x === y && (top || x >= paraGanar)))
   const actual = mesa.enJuego ? 0 : Math.max(0, posibles.findIndex(([x, y]) => x === mesa.gamesA && y === mesa.gamesB))
   const [elegido, setElegido] = useState(actual)
   const nombre = ([x, y]: [number, number]) =>
@@ -319,6 +320,9 @@ function Corregir({ id, mesa, paraGanar, avisarError, cerrar }: {
       <button type="submit" className={botonChico} disabled={resultado.isPending}>Guardar</button>
       {!mesa.enJuego && (
         <button type="button" className={botonChico} disabled={resultado.isPending} onClick={() => guardar(null)}>Borrar resultado</button>
+      )}
+      {mesa.enJuego && top && ( // B10: en el top no hay empate, la partida vuelve a 0-0 y 20 vidas
+        <button type="button" className={botonChico} disabled={resultado.isPending} onClick={() => guardar(null)}>Empate: empezar de cero</button>
       )}
       <button type="button" className="font-body-sm text-body-sm text-on-surface-variant hover:underline" onClick={cerrar}>Cancelar</button>
     </form>

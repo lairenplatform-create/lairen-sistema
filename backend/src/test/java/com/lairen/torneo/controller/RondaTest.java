@@ -248,6 +248,36 @@ class RondaTest extends PruebaDeIntegracion {
     }
 
     @Test
+    void enElTopElEmpateEmpiezaDeCeroYSiAlguienDejaPasaElRival() throws Exception {
+        long evento = eventoEmpezado("4", "Ana", "Beto", "Caro", "Dani");
+        pedir(dealers, put("/api/tienda/eventos/" + evento + "/rondas/cantidad").content("{\"rondas\":1}")).andExpect(status().isOk());
+        accion(evento, "/rondas/generar");
+        accion(evento, "/rondas/publicar");
+        resolver(evento);
+        accion(evento, "/rondas/generar");
+        accion(evento, "/rondas/publicar");
+        List<Map<String, Object>> semis = jdbc.queryForList(
+                "select id, jugador_a_id, jugador_b_id from partido where evento_id = ? and en_juego order by mesa", evento);
+
+        // empate: el juez la hace empezar de cero
+        long empate = ((Number) semis.get(0).get("id")).longValue();
+        jdbc.update("update partido set marcador_a = 1, marcador_b = 1, vidas_a = 3, vidas_b = 7 where id = ?", empate);
+        pedir(dealers, delete("/api/tienda/eventos/" + evento + "/partidos/" + empate + "/resultado")).andExpect(status().isOk());
+        assertThat(jdbc.queryForMap("select marcador_a, marcador_b, vidas_a, vidas_b, en_juego from partido where id = ?", empate))
+                .containsEntry("marcador_a", 0).containsEntry("marcador_b", 0)
+                .containsEntry("vidas_a", 20).containsEntry("vidas_b", 20).containsEntry("en_juego", true);
+
+        // el juez marca el drop de uno en medio de la otra semi: gana el rival
+        long otra = ((Number) semis.get(1).get("id")).longValue();
+        Number seVa = (Number) semis.get(1).get("jugador_a_id");
+        Long inscripcion = jdbc.queryForObject("select id from inscripcion where evento_id = ? and jugador_id = ?", Long.class, evento, seVa);
+        pedir(dealers, put("/api/tienda/eventos/" + evento + "/inscripciones/" + inscripcion + "/drop").content("{\"drop\":true}"))
+                .andExpect(status().isOk());
+        assertThat(jdbc.queryForMap("select en_juego, ganador_id from partido where id = ?", otra))
+                .containsEntry("en_juego", false).containsEntry("ganador_id", semis.get(1).get("jugador_b_id"));
+    }
+
+    @Test
     void permisosYEstados() throws Exception {
         long evento = eventoEmpezado("null", "Ana", "Beto");
         pedir(antigua, get("/api/tienda/eventos/" + evento + "/rondas")).andExpect(status().isForbidden());
