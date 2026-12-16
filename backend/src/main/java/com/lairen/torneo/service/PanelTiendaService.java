@@ -12,6 +12,7 @@ import com.lairen.torneo.entity.Tarea;
 import com.lairen.torneo.entity.Tienda;
 import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.repository.EventoRepository;
+import com.lairen.torneo.repository.InscripcionRepository;
 import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
 import com.lairen.torneo.repository.MiembroTiendaRepository;
@@ -46,6 +47,7 @@ public class PanelTiendaService {
     private final EventoService eventoService;
     private final PremioService premioService;
     private final UsuarioRepository usuarios;
+    private final InscripcionRepository inscripciones;
 
     /**
      * La tienda en la que trabaja la persona logueada, si su rol puede hacer esa tarea.
@@ -125,6 +127,12 @@ public class PanelTiendaService {
         }
     }
 
+    /** B14: el que juega un evento no lo puede arbitrar. */
+    private boolean juega(Long usuarioId, long eventoId) {
+        return usuarioId != null && usuarios.buscarPorId(usuarioId).map(Usuario::getJugador)
+                .flatMap(j -> inscripciones.buscar(eventoId, j.getId())).isPresent();
+    }
+
     private boolean puede(Long usuarioId, long eventoId, Tarea tarea) {
         try {
             propio(usuarioId, eventoId, tarea);
@@ -159,6 +167,9 @@ public class PanelTiendaService {
 
     private Evento deSuTienda(Long usuarioId, Optional<Evento> buscada, long eventoId, Tarea tarea) {
         Evento evento = buscada.orElseThrow(() -> new NoEncontradoException("No existe el evento " + eventoId));
+        if (tarea == Tarea.EL_DIA && juega(usuarioId, eventoId)) {
+            throw new SinPermisoException("Jugás este evento: no lo podés arbitrar.");
+        }
         if (evento.getTipo().especial() && esAdmin(usuarioId)) {
             return evento; // los especiales los lleva también el admin (B6)
         }

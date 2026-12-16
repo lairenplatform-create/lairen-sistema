@@ -185,6 +185,25 @@ class InvitacionesTest extends PruebaDeIntegracion {
     }
 
     @Test
+    void elQueJuegaUnEventoNoLoArbitra() throws Exception {
+        crearSemana(1);
+        String juez = delEquipo("rafael", RolTienda.JUEZ);
+        long evento = id(pedir(dueno, post("/api/tienda/eventos")
+                .content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":8}".formatted(MANANA))).andExpect(status().isCreated()));
+        String base = "/api/tienda/eventos/" + evento;
+        pedir(juez, get(base + "/inscripciones")).andExpect(status().isOk());
+
+        pedir(juez, post("/api/eventos/" + evento + "/inscripcion")).andExpect(status().is2xxSuccessful());
+        pedir(juez, get(base + "/inscripciones")).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value(containsString("no lo podés arbitrar")));
+        pedir(juez, post(base + "/inscripciones").content("{\"nombre\":\"Ana Gómez\"}")).andExpect(status().isForbidden());
+
+        // si se baja, vuelve a poder
+        pedir(juez, delete("/api/eventos/" + evento + "/inscripcion")).andExpect(status().is2xxSuccessful());
+        pedir(juez, get(base + "/inscripciones")).andExpect(status().isOk());
+    }
+
+    @Test
     void elJuezSumaPremiosConElEventoEnCursoYSoloSacaLosSuyos() throws Exception {
         crearSemana(1);
         String juez = delEquipo("rafael", RolTienda.JUEZ);
