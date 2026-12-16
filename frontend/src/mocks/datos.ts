@@ -152,7 +152,8 @@ function generarDetalle(f: Evento, cantidad: number, rondas: number, enCurso: bo
   const standing: FilaStanding[] = [...ids]
     .sort((a, b) => puntos.get(b)! - puntos.get(a)! || omw.get(b)! - omw.get(a)!)
     .map((id, i) => ({ posicion: i + 1, jugador: ref(id), puntos: puntos.get(id)!, datoOponente: omw.get(id)!, record: record.get(id)!, subtipos: null,
-      premios: f.estado === 'TERMINADA' ? premiosDe(f).filter((p) => p.desde !== null && p.desde <= i + 1 && i + 1 <= p.hasta!).slice(0, 1).map((p) => p.descripcion) : [] }))
+      premios: f.estado === 'TERMINADA' ? premiosDe(f).filter((p) => p.desde !== null && p.desde <= i + 1 && i + 1 <= p.hasta!).slice(0, 1).map((p) => p.descripcion) : [],
+      descalificado: false }))
 
   return { evento: f, rondaActual: rondas, standing, rondas: listaRondas, premios: premiosDe(f) }
 }

@@ -13,12 +13,14 @@ import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.PremioEvento;
+import com.lairen.torneo.entity.TipoSancion;
 import com.lairen.torneo.entity.Partido;
 import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.InscripcionRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.PartidoRepository;
 import com.lairen.torneo.repository.PremioEventoRepository;
+import com.lairen.torneo.repository.SancionRepository;
 import com.lairen.torneo.repository.ResultadoEventoRepository;
 import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.service.tabla.FilaTabla;
@@ -56,6 +58,7 @@ public class ConsultaService {
     private final ResultadoEventoRepository resultados;
     private final PartidoRepository partidos;
     private final PremioEventoRepository premios;
+    private final SancionRepository sanciones;
     private final InscripcionRepository inscripciones;
 
     // ------------------------------------------------------------------ tablas
@@ -123,13 +126,18 @@ public class ConsultaService {
     /** El standing guardado del evento, con el balance de cada uno y, al terminar, el premio que se lleva. */
     private List<FilaStanding> standing(Evento evento, List<Partido> delEvento, Unidos unidos, List<PremioEvento> premiosDelEvento) {
         boolean terminada = evento.getEstado() == EstadoEvento.TERMINADA;
+        Set<Long> descalificados = sanciones.listarPorEvento(evento.getId()).stream()
+                .filter(x -> x.getTipo() == TipoSancion.DESCALIFICACION).map(x -> x.getInscripcion().getJugador().getId())
+                .collect(Collectors.toSet());
         Map<Long, Balance> balances = balancesPorCuenta(delEvento);
         Map<Long, String> subtipos = subtiposPublicos(evento);
         return resultados.listarPorEvento(evento.getId()).stream()
                 .map(r -> new FilaStanding(r.getPosicion(), unidos.ref(r.getJugador()), r.getPuntos(),
                         r.getDatoOponente(), balances.getOrDefault(r.getJugador().getId(), Balance.VACIO),
                         subtipos.get(r.getJugador().getId()),
-                        terminada ? premiosDe(r.getPosicion(), r.getJugador().getId(), premiosDelEvento) : List.of()))
+                        terminada && !descalificados.contains(r.getJugador().getId()) // B13: el descalificado no se lleva premios
+                                ? premiosDe(r.getPosicion(), r.getJugador().getId(), premiosDelEvento) : List.of(),
+                        descalificados.contains(r.getJugador().getId())))
                 .toList();
     }
 

@@ -11,10 +11,11 @@ import java.util.List;
  *                   publicar), ESPERANDO_RESULTADOS, TERMINAR o TERMINADA
  * @param aviso      algo para mostrarle al juez (corte más chico, empate en el corte...), o null
  * @param jugadores  los que juegan, en el orden del standing
+ * @param sanciones  B13: las del evento, de la primera a la última
  */
 public record RondasResponse(EventoResponse evento, String siguiente, String etiquetaSiguiente, String aviso,
                              int rondasSuizasJugadas, List<Ronda> rondas, Borrador borrador,
-                             List<Jugador> jugadores, RelojResponse reloj) {
+                             List<Jugador> jugadores, RelojResponse reloj, List<SancionResponse> sanciones) {
 
     /**
      * Una mesa: b null = bye; ganadorId null con enJuego false = empate. En el borrador, partidoId y los

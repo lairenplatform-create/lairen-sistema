@@ -1,6 +1,7 @@
 package com.lairen.torneo.dto;
 
 import com.lairen.torneo.entity.Jugador;
+import java.util.List;
 import com.lairen.torneo.entity.Partido;
 
 /**
@@ -14,12 +15,13 @@ import com.lairen.torneo.entity.Partido;
  * @param drop         true si ya dejó el torneo
  * @param paraGanar    games que gana el match: 1 si se juega a 1, 2 al mejor de 3 (B7)
  * @param listaRival   la deck list del rival durante los 5 minutos de ver el mazo (B9), o null
+ * @param sanciones    B13: las que le pusieron en este evento, con el motivo
  */
 public record MesaResponse(long eventoId, String tienda, int ronda, String etiqueta, Integer mesa, long partidoId,
                            Lado yo, Lado rival, boolean rivalConCuenta, boolean enJuego, Long ganadorId,
                            Integer gamesGanador, Integer gamesPerdedor, String reportadoPor, Integer turnoAdicional,
                            RelojResponse reloj, boolean corte, boolean puedeDrop, boolean drop, int paraGanar,
-                           String listaRival) {
+                           String listaRival, List<SancionResponse> sanciones) {
 
     /** Un jugador en la mesa: vidas del game actual y games ganados. */
     public record Lado(long jugadorId, String nombre, int vidas, int games) {

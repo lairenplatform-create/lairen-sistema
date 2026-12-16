@@ -5,7 +5,7 @@ import type {
   CaraACara, JugadorUnido, Evento, EventoAdmin, EventoDetalle, FiltrosEventos, FiltrosPartidos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Semana, Tabla, Tienda,
   Cuenta, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosEspecial, DatosEvento, Inscriptos, InscripcionesTienda,
-  MiInscripcion, MiMesa, SemanaTienda, Rondas, Vivo, NuevaCuenta, NuevaInvitacion, Premio, PremioJuez, PremioTienda, SesionRespuesta, UsuarioPanel,
+  MiInscripcion, MiMesa, SemanaTienda, Rondas, Vivo, NuevaCuenta, NuevaInvitacion, Premio, PremioJuez, PremioTienda, SesionRespuesta, TipoSancion, UsuarioPanel,
   EquipoTienda, InvitacionEquipo, MiembroEquipo, RolTienda, DatosTiendaNueva, PedidoTienda, TiendaDetalle, DatosPagina,
 } from './tipos'
 
@@ -169,6 +169,10 @@ export const api = {
     pedir<Rondas>(`/api/tienda/eventos/${id}/partidos/${partidoId}/resultado`, { metodo: 'PUT', cuerpo: { gamesA, gamesB }, admin: true }),
   borrarResultado: (id: number, partidoId: number) =>
     pedir<Rondas>(`/api/tienda/eventos/${id}/partidos/${partidoId}/resultado`, { metodo: 'DELETE', admin: true }),
+  sancionar: (id: number, sancion: { inscripcionId: number; tipo: TipoSancion; motivo: string }) =>
+    pedir<Rondas>(`/api/tienda/eventos/${id}/sanciones`, { metodo: 'POST', cuerpo: sancion, admin: true }),
+  sacarSancion: (id: number, sancionId: number) =>
+    pedir<Rondas>(`/api/tienda/eventos/${id}/sanciones/${sancionId}`, { metodo: 'DELETE', admin: true }),
 
   // ---- mi mesa (S7)
   /** undefined (204) si no estoy jugando ningún evento. */

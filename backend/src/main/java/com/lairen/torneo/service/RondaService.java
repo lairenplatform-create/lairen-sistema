@@ -3,6 +3,7 @@ package com.lairen.torneo.service;
 import com.lairen.torneo.dto.EventoResponse;
 import com.lairen.torneo.dto.RelojResponse;
 import com.lairen.torneo.dto.RondasResponse;
+import com.lairen.torneo.dto.SancionResponse;
 import com.lairen.torneo.dto.publico.JugadorRef;
 import com.lairen.torneo.entity.Emparejamiento;
 import com.lairen.torneo.entity.EstadoEvento;
@@ -17,6 +18,7 @@ import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.InscripcionRepository;
 import com.lairen.torneo.repository.PartidoRepository;
 import com.lairen.torneo.repository.ResultadoEventoRepository;
+import com.lairen.torneo.repository.SancionRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
 import com.lairen.torneo.suizo.Azar;
 import com.lairen.torneo.suizo.Corte;
@@ -65,6 +67,7 @@ public class RondaService {
     private final PanelTiendaService panel;
     private final Azar azar;
     private final UsuarioRepository usuarios;
+    private final SancionRepository sanciones;
 
     // ------------------------------------------------------------------ consultas
 
@@ -300,6 +303,15 @@ public class RondaService {
 
     // ------------------------------------------------------------------ interno
 
+    /** Después de cambiar mesas desde afuera (sanciones, B13). */
+    RondasResponse recalcularYResponder(Evento evento) {
+        partidos.flush();
+        inscripciones.flush();
+        SituacionEvento s = situacion(evento);
+        recalcular(s);
+        return respuesta(s);
+    }
+
     private void recalcular(SituacionEvento s) {
         resultados.borrarPorEvento(s.evento.getId());
         resultados.flush();
@@ -311,7 +323,7 @@ public class RondaService {
         }
     }
 
-    private Evento enCurso(Long usuarioId, long eventoId) {
+    Evento enCurso(Long usuarioId, long eventoId) {
         Evento evento = panel.propioBloqueado(usuarioId, eventoId, Tarea.EL_DIA);
         if (evento.getEstado() != EstadoEvento.EN_CURSO || evento.getRondasSuizas() == null) {
             throw new DatoInvalidoException(evento.getEstado() == EstadoEvento.TERMINADA
@@ -349,7 +361,8 @@ public class RondaService {
     private RondasResponse respuesta(SituacionEvento s) {
         return new RondasResponse(EventoResponse.paraTienda(s.evento), s.siguiente, s.etiquetaSiguiente, s.aviso,
                 s.swissJugadas, rondas(s), borrador(s), jugadores(s),
-                RelojResponse.de(s.evento, s.partidos.isEmpty() ? null : s.partidos.getLast().getRonda()));
+                RelojResponse.de(s.evento, s.partidos.isEmpty() ? null : s.partidos.getLast().getRonda()),
+                sanciones.listarPorEvento(s.evento.getId()).stream().map(SancionResponse::de).toList());
     }
 
     /** Las rondas publicadas, cada una con sus mesas en orden. */
@@ -402,7 +415,7 @@ public class RondaService {
     }
 
     /** Carga lo que hace falta para decidir qué sigue en el evento. */
-    private SituacionEvento situacion(Evento evento) {
+    SituacionEvento situacion(Evento evento) {
         long id = evento.getId();
         return new SituacionEvento(evento, inscripciones.listarDeEvento(id), partidos.listarPorEvento(id), borradores.listarDeEvento(id));
     }

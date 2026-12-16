@@ -3,11 +3,13 @@ package com.lairen.torneo.controller;
 import com.lairen.torneo.config.OpenApiConfig;
 import com.lairen.torneo.dto.CantidadRondasRequest;
 import com.lairen.torneo.dto.DropRequest;
+import com.lairen.torneo.dto.SancionRequest;
 import com.lairen.torneo.dto.IntercambioRequest;
 import com.lairen.torneo.dto.ResultadoJuezRequest;
 import com.lairen.torneo.dto.RondasResponse;
 import com.lairen.torneo.security.TokenService;
 import com.lairen.torneo.service.RondaService;
+import com.lairen.torneo.service.SancionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -33,6 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class RondaController {
 
     private final RondaService rondas;
+    private final SancionService sanciones;
 
     @Operation(summary = "Rondas, borrador, standing y qué sigue")
     @GetMapping("/rondas")
@@ -96,6 +99,20 @@ public class RondaController {
     public RondasResponse drop(@PathVariable long id, @PathVariable long inscripcionId, @Valid @RequestBody DropRequest pedido,
                                @AuthenticationPrincipal Jwt usuario) {
         return rondas.drop(TokenService.usuarioId(usuario), id, inscripcionId, pedido.drop());
+    }
+
+    @Operation(summary = "Sancionar (B13)",
+            description = "Advertencia, pierde la partida (el rival gana su mesa de la ronda en juego) o descalificación "
+                    + "(además, drop y sin premios). Con motivo.")
+    @PostMapping("/sanciones")
+    public RondasResponse sancionar(@PathVariable long id, @Valid @RequestBody SancionRequest pedido, @AuthenticationPrincipal Jwt usuario) {
+        return sanciones.sancionar(TokenService.usuarioId(usuario), id, pedido);
+    }
+
+    @Operation(summary = "Sacar una sanción (B13)", description = "La mesa vuelve a como estaba, mientras su ronda sea la última.")
+    @DeleteMapping("/sanciones/{sancionId}")
+    public RondasResponse sacarSancion(@PathVariable long id, @PathVariable long sancionId, @AuthenticationPrincipal Jwt usuario) {
+        return sanciones.sacar(TokenService.usuarioId(usuario), id, sancionId);
     }
 
     @Operation(summary = "Terminar el evento", description = "Queda terminado y definitivo; suma en las tablas.")

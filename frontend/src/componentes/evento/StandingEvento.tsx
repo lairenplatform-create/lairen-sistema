@@ -80,6 +80,7 @@ export function StandingEvento({ standing, cruces, enCurso, titulo }: {
                     {f.jugador.nombre}
                   </Link>
                   {f.subtipos && <span className="block font-body-sm text-body-sm text-outline">{f.subtipos}</span>}
+                  {f.descalificado && <span className="block font-label-sm text-label-sm uppercase tracking-widest text-error">Descalificado</span>}
                   {f.premios.map((p) => <PremioDe key={p} texto={p} />)}
                 </td>
                 <td className="py-3 px-4 text-right datos">
@@ -114,6 +115,7 @@ export function StandingEvento({ standing, cruces, enCurso, titulo }: {
                     {textoRecord(f.record)}{f.record.byes > 0 ? ` +${f.record.byes} bye` : ''}
                     {cruce && (cruce.rival ? ` · Mesa ${cruce.mesa} vs ${cruce.rival.nombre}` : ' · Bye')}
                   </span>
+                  {f.descalificado && <span className="block font-label-sm text-label-sm uppercase tracking-widest text-error">Descalificado</span>}
                   {f.premios.map((p) => <PremioDe key={p} texto={p} />)}
                 </div>
               </div>

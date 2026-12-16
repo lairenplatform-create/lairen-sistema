@@ -19,6 +19,7 @@ import { Icono } from '../../ui/Icono'
 import { botonChico, claseCampo } from './estilos'
 import { AvisoResultado, BotonPrincipal, CabeceraAdmin, Confirmar, Tarjeta, type Resultado } from './piezas'
 import { PremiosDelJuez } from './PremiosDelJuez'
+import { SancionesPanel } from './SancionesPanel'
 import { nombreEvento, nombreRonda, paraGanar } from '../../torneo/evento'
 
 export function TiendaRondas() {
@@ -58,6 +59,7 @@ function Panel({ id, datos }: { id: number; datos: Rondas }) {
       {datos.borrador && <Borrador id={id} borrador={datos.borrador} bye={paraGanar(evento, datos.borrador.ronda)} avisarError={avisarError} />}
       {evento.corte === null && datos.siguiente !== 'TERMINADA' && <CantidadRondas id={id} datos={datos} avisarError={avisarError} />}
       <StandingPanel id={id} datos={datos} avisarError={avisarError} />
+      {evento.estado === 'EN_CURSO' && <SancionesPanel id={id} datos={datos} avisarError={avisarError} />}
       {evento.estado === 'EN_CURSO' && <PremiosDelJuez id={id} jugadores={datos.jugadores} avisarError={avisarError} />}
       {datos.rondas.length > 0 && <Publicadas id={id} rondas={datos.rondas} paraGanar={(ronda) => paraGanar(evento, ronda)}
         esTop={(ronda) => evento.rondasSuizas !== null && ronda > evento.rondasSuizas} avisarError={avisarError} />}

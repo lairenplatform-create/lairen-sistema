@@ -53,6 +53,13 @@ function Tablero({ mesa }: { mesa: Mesa }) {
     <PantallaCuenta titulo={titulo} bajada={<Link to={`/eventos/${mesa.eventoId}`} className="text-secondary hover:underline">{mesa.tienda}</Link>}>
       <RelojRonda reloj={mesa.reloj} />
       {mesa.rival && mesa.listaRival && <VerLista titulo={`Lista de ${mesa.rival.nombre}`} lista={mesa.listaRival} />}
+      {mesa.sanciones.length > 0 && (
+        <section aria-label="Mis sanciones" className="flex flex-col gap-1 p-space-sm border-l-[3px] border-error bg-surface-container-lowest">
+          {mesa.sanciones.map((s) => (
+            <p key={s.id} className="font-body-md text-body-md text-on-surface"><strong>{s.texto}</strong> · {s.motivo}</p>
+          ))}
+        </section>
+      )}
       {!mesa.rival ? (
         <AvisoOk>Esta ronda tenés bye: la ganás {mesa.paraGanar}-0. Esperá la ronda que sigue.</AvisoOk>
       ) : mesa.enJuego ? (

@@ -113,6 +113,20 @@ describe('Rondas de un evento en curso', () => {
     await waitFor(() => expect(within(premios).getByRole('textbox', { name: 'Premio' })).toHaveValue(''))
   })
 
+  it('B13: el juez sanciona con motivo y saca la sanción', async () => {
+    comoJuez()
+    renderizarEn(RUTA)
+    const sanciones = await screen.findByRole('region', { name: 'Sanciones' })
+    await userEvent.selectOptions(within(sanciones).getByRole('combobox', { name: 'Jugador' }), 'Ana')
+    await userEvent.selectOptions(within(sanciones).getByRole('combobox', { name: 'Sanción' }), 'Advertencia')
+    await userEvent.type(within(sanciones).getByRole('textbox', { name: 'Motivo' }), 'Lenguaje')
+    await userEvent.click(within(sanciones).getByRole('button', { name: 'Sancionar' }))
+    const lista = await within(sanciones).findByRole('list', { name: 'Sanciones del evento' })
+    expect(lista).toHaveTextContent('Ana · Advertencia · Lenguaje')
+    await userEvent.click(within(lista).getByRole('button', { name: 'Sacar la sanción a Ana: Advertencia' }))
+    await waitFor(() => expect(within(sanciones).queryByRole('list', { name: 'Sanciones del evento' })).not.toBeInTheDocument())
+  })
+
   it('se llega desde la lista de eventos de la tienda', async () => {
     comoJuez()
     const { router } = renderizarEn('/admin/tienda/eventos')

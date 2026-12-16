@@ -2,6 +2,7 @@ package com.lairen.torneo.service;
 
 import com.lairen.torneo.dto.MesaResponse;
 import com.lairen.torneo.dto.RelojResponse;
+import com.lairen.torneo.dto.SancionResponse;
 import com.lairen.torneo.dto.publico.VivoResponse;
 import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.Evento;
@@ -13,6 +14,7 @@ import com.lairen.torneo.repository.EmparejamientoRepository;
 import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.InscripcionRepository;
 import com.lairen.torneo.repository.PartidoRepository;
+import com.lairen.torneo.repository.SancionRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
 import java.util.Comparator;
 import java.util.List;
@@ -41,6 +43,7 @@ public class MesaService {
     private final InscripcionRepository inscripciones;
     private final EmparejamientoRepository borradores;
     private final UsuarioRepository usuarios;
+    private final SancionRepository sanciones;
     private final RondaService rondas;
 
     /** Mi mesa actual (o la última que jugué en el evento en curso); vacío si no estoy jugando ninguna. */
@@ -203,7 +206,9 @@ public class MesaService {
                 p.getGanador() == null ? null : p.getGanador().getId(), p.getGamesGanador(), p.getGamesPerdedor(),
                 p.quienReporto(), p.getTurnoAdicional(),
                 RelojResponse.de(evento, p.getRonda()), p.esCorte(), !p.isEnJuego() && !drop && evento.getEstado() == EstadoEvento.EN_CURSO,
-                drop, p.gamesParaGanar(), listaDe(evento, p.getRonda(), rival));
+                drop, p.gamesParaGanar(), listaDe(evento, p.getRonda(), rival),
+                sanciones.listarPorEvento(evento.getId()).stream()
+                        .filter(x -> x.getInscripcion().getJugador().getId().equals(yo.getId())).map(SancionResponse::de).toList());
     }
 
     /** La deck list del rival: la ve solo durante los 5 minutos de ver el mazo, si el evento los tiene (B8, B9). */

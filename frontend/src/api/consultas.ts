@@ -5,7 +5,7 @@ import { ApiError } from './cliente'
 import { api } from './endpoints'
 import { actualizarModos, guardarSesion } from './sesion'
 import type {
-  AgregarJugador, DatosEvento, DatosTiendaNueva, FiltrosEventos, FiltrosPartidos, NuevaCuenta, NuevaInvitacion, PremioJuez, PremioTienda, RolTienda,
+  AgregarJugador, DatosEvento, DatosTiendaNueva, FiltrosEventos, FiltrosPartidos, NuevaCuenta, NuevaInvitacion, PremioJuez, PremioTienda, RolTienda, TipoSancion,
 } from './tipos'
 
 /** Cada cuánto se refresca lo que está en vivo. */
@@ -522,6 +522,11 @@ export const useLargarReloj = (id: number) => useCambioRondas(id, () => api.larg
 export const useResultadoJuez = (id: number) =>
   useCambioRondas(id, ({ partidoId, games }: { partidoId: number; games: [number, number] | null }) =>
     games ? api.resultadoJuez(id, partidoId, games[0], games[1]) : api.borrarResultado(id, partidoId))
+
+/** B13: el juez sanciona (con motivo) o saca una sanción (sancionId). */
+export const useSancion = (id: number) =>
+  useCambioRondas(id, (p: { inscripcionId: number; tipo: TipoSancion; motivo: string } | { sacar: number }) =>
+    'sacar' in p ? api.sacarSancion(id, p.sacar) : api.sancionar(id, p))
 
 // -------------------------------------------------------------- mi mesa (S7)
 

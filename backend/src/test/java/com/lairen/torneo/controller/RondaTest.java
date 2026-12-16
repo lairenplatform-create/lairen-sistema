@@ -73,6 +73,10 @@ class RondaTest extends PruebaDeIntegracion {
         }
     }
 
+    long dato(ResultActions respuesta, String camino) throws Exception {
+        return ((Number) JsonPath.read(respuesta.andReturn().getResponse().getContentAsString(), camino)).longValue();
+    }
+
     void resolver(long evento) {
         resolver(evento, Map.of());
     }
@@ -275,6 +279,49 @@ class RondaTest extends PruebaDeIntegracion {
                 .andExpect(status().isOk());
         assertThat(jdbc.queryForMap("select en_juego, ganador_id from partido where id = ?", otra))
                 .containsEntry("en_juego", false).containsEntry("ganador_id", semis.get(1).get("jugador_b_id"));
+    }
+
+    @Test
+    void lasSancionesCambianLaMesaYAlSacarlasVuelveAtras() throws Exception {
+        long evento = eventoEmpezado("null", "Ana", "Beto", "Caro", "Dani");
+        accion(evento, "/rondas/generar");
+        accion(evento, "/rondas/publicar");
+        Map<String, Object> mesa = jdbc.queryForMap(
+                "select p.id, p.jugador_a_id a, p.jugador_b_id b from partido p where p.evento_id = ? order by p.mesa limit 1", evento);
+        long partido = ((Number) mesa.get("id")).longValue();
+        Long a = ((Number) mesa.get("a")).longValue();
+        Long b = ((Number) mesa.get("b")).longValue();
+        Long inscA = jdbc.queryForObject("select id from inscripcion where evento_id = ? and jugador_id = ?", Long.class, evento, a);
+        String sancion = "{\"inscripcionId\":%d,\"tipo\":\"%s\",\"motivo\":\"Lenguaje\"}";
+        String base = "/api/tienda/eventos/" + evento + "/sanciones";
+
+        // advertencia: no cambia nada
+        pedir(dealers, post(base).content(sancion.formatted(inscA, "ADVERTENCIA"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.sanciones[0].texto").value("Advertencia"));
+        assertThat(jdbc.queryForObject("select en_juego from partido where id = ?", Boolean.class, partido)).isTrue();
+
+        // pierde la partida con la mesa ya reportada (ganaba A): gana B; al sacarla vuelve a ganar A
+        jdbc.update("update partido set en_juego = false, ganador_id = ?, games_ganador = 1, games_perdedor = 0 where id = ?", a, partido);
+        long pierde = dato(pedir(dealers, post(base).content(sancion.formatted(inscA, "PIERDE_PARTIDA"))).andExpect(status().isOk()), "$.sanciones[1].id");
+        assertThat(jdbc.queryForObject("select ganador_id from partido where id = ?", Long.class, partido)).isEqualTo(b);
+        pedir(dealers, delete(base + "/" + pierde)).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("select ganador_id from partido where id = ?", Long.class, partido)).isEqualTo(a);
+
+        // descalificación: pierde la mesa y hace drop; al sacarla vuelve a jugar
+        long dq = dato(pedir(dealers, post(base).content(sancion.formatted(inscA, "DESCALIFICACION"))).andExpect(status().isOk()), "$.sanciones[1].id");
+        assertThat(jdbc.queryForObject("select drop_en_ronda from inscripcion where id = ?", Integer.class, inscA)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select ganador_id from partido where id = ?", Long.class, partido)).isEqualTo(b);
+        pedir(dealers, post(base).content(sancion.formatted(inscA, "DESCALIFICACION"))).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/eventos/" + evento)).andExpect(jsonPath("$.standing[?(@.jugador.id == %d)].descalificado".formatted(a)).value(true));
+
+        // con la ronda siguiente armada ya no se saca
+        resolver(evento);
+        accion(evento, "/rondas/generar");
+        accion(evento, "/rondas/publicar");
+        pedir(dealers, delete(base + "/" + dq)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("ya no se puede sacar")));
+        pedir(dealers, post(base).content("{\"inscripcionId\":%d,\"tipo\":\"ADVERTENCIA\",\"motivo\":\" \"}".formatted(inscA)))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

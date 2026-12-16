@@ -112,6 +112,8 @@ export interface FilaStanding {
   subtipos: string | null
   /** B11-B12: lo que se llevó, cuando el evento terminó: de la tienda y del juez. */
   premios: string[]
+  /** B13: lo descalificó el juez. */
+  descalificado: boolean
 }
 
 export interface Partido {
@@ -657,6 +659,19 @@ export interface LadoMesa {
 }
 
 /** "Mi mesa" del jugador en el evento en curso. */
+/** B13: una sanción del juez. */
+export type TipoSancion = 'ADVERTENCIA' | 'PIERDE_PARTIDA' | 'DESCALIFICACION'
+export interface Sancion {
+  id: number
+  inscripcionId: number
+  jugador: string
+  tipo: TipoSancion
+  texto: string
+  motivo: string
+  /** La ronda de la mesa que perdió; null en una advertencia. */
+  ronda: number | null
+}
+
 export interface MiMesa {
   eventoId: number
   tienda: string
@@ -683,6 +698,8 @@ export interface MiMesa {
   paraGanar: number
   /** B8: la deck list del rival, si el evento la pide. */
   listaRival: string | null
+  /** B13: las sanciones que me pusieron en este evento. */
+  sanciones: Sancion[]
 }
 
 export interface MesaVivo {
@@ -737,4 +754,6 @@ export interface Rondas {
   jugadores: JugadorRonda[]
   /** El reloj de la última ronda publicada, si el juez ya lo largó. */
   reloj: Reloj | null
+  /** B13: las sanciones del evento. */
+  sanciones: Sancion[]
 }

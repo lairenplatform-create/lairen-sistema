@@ -89,6 +89,13 @@ describe('Mi mesa', () => {
     expect(await screen.findByRole('timer', { name: /Top · sin límite: van 50:/ })).toBeInTheDocument()
   })
 
+  it('B13: el jugador ve su sanción con el motivo', async () => {
+    cambiarMesa({ sanciones: [{ id: 1, inscripcionId: 1, jugador: 'Yo', tipo: 'ADVERTENCIA', texto: 'Advertencia', motivo: 'Lenguaje', ronda: null }] })
+    comoJugador()
+    renderizarEn('/mesa')
+    expect(await screen.findByRole('region', { name: 'Mis sanciones' })).toHaveTextContent('Advertencia · Lenguaje')
+  })
+
   it('en el tiempo adicional cuenta los turnos', async () => {
     cambiarMesa({ reloj: relojDeHace(37) })
     comoJugador()

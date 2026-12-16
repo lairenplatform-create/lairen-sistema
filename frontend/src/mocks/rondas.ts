@@ -4,7 +4,7 @@
 
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
-import type { EventoAdmin, JugadorRef, MesaRonda, Reloj, RondaPanel, Rondas } from '../api/tipos'
+import type { EventoAdmin, JugadorRef, MesaRonda, Reloj, RondaPanel, Rondas, Sancion, TipoSancion } from '../api/tipos'
 import { EVENTOS } from './datos'
 
 const url = (ruta: string) => API_URL + ruta
@@ -19,11 +19,12 @@ interface Estado {
   terminada: boolean
   reloj: Reloj | null
   partidos: number
+  sanciones: Sancion[]
 }
 let estado: Estado
 
 export function reiniciarRondas() {
-  estado = { rondasSuizas: 2, rondas: [], borrador: null, drops: new Map(), terminada: false, reloj: null, partidos: 0 }
+  estado = { rondasSuizas: 2, rondas: [], borrador: null, drops: new Map(), terminada: false, reloj: null, partidos: 0, sanciones: [] }
 }
 reiniciarRondas()
 
@@ -56,6 +57,7 @@ function respuesta(): Rondas {
     rondasSuizasJugadas: estado.rondas.length, rondas: estado.rondas,
     borrador: estado.borrador && { ...estado.borrador, repetidas: [] }, jugadores,
     reloj: estado.reloj && { ...estado.reloj, ahora: new Date().toISOString() },
+    sanciones: estado.sanciones,
   }
 }
 
@@ -159,6 +161,21 @@ export function handlersRondas(espera = 0) {
       const jugador = Number(params.inscripcion) + 600
       if (drop) estado.drops.set(jugador, estado.rondas.length)
       else estado.drops.delete(jugador)
+      return HttpResponse.json(respuesta())
+    }),
+    // B13: el mock anota la sanción y la saca; no cambia las mesas
+    http.post(url(`${base}/sanciones`), async ({ request }) => {
+      await esperar()
+      const p = (await request.json()) as { inscripcionId: number; tipo: TipoSancion; motivo: string }
+      const jugador = JUGADORES_RONDA.find((j) => j.id - 600 === p.inscripcionId)!
+      const texto = { ADVERTENCIA: 'Advertencia', PIERDE_PARTIDA: 'Pierde la partida', DESCALIFICACION: 'Descalificación' }[p.tipo]
+      estado.sanciones.push({ id: estado.sanciones.length + 1, inscripcionId: p.inscripcionId, jugador: jugador.nombre, tipo: p.tipo, texto,
+        motivo: p.motivo, ronda: p.tipo === 'ADVERTENCIA' ? null : estado.rondas.length || null })
+      return HttpResponse.json(respuesta())
+    }),
+    http.delete(url(`${base}/sanciones/:sancion`), async ({ params }) => {
+      await esperar()
+      estado.sanciones = estado.sanciones.filter((s) => s.id !== Number(params.sancion))
       return HttpResponse.json(respuesta())
     }),
     http.post(url(`${base}/terminar`), async () => {

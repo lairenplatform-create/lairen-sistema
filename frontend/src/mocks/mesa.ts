@@ -25,7 +25,7 @@ export function relojDeHace(minutos: number, { mazo = false, top = false } = {})
 
 export function reiniciarMesa() {
   mesa = {
-    eventoId: EN_CURSO.id, tienda: EN_CURSO.tienda, ronda: 1, etiqueta: '1', mesa: 3, partidoId: 501, paraGanar: 2, listaRival: null,
+    eventoId: EN_CURSO.id, tienda: EN_CURSO.tienda, ronda: 1, etiqueta: '1', mesa: 3, partidoId: 501, paraGanar: 2, listaRival: null, sanciones: [],
     yo: { jugadorId: 1, nombre: 'Juan Pérez', vidas: 20, games: 0 }, rival: { ...RIVAL_MESA, vidas: 20, games: 0 },
     rivalConCuenta: true, enJuego: true, ganadorId: null, gamesGanador: null, gamesPerdedor: null, reportadoPor: null,
     turnoAdicional: null, reloj: null, corte: false, puedeDrop: false, drop: false,
