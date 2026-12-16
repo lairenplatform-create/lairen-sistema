@@ -1,6 +1,8 @@
 package com.lairen.torneo.repository;
 
+import com.lairen.torneo.entity.Fecha;
 import com.lairen.torneo.entity.Jugador;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
@@ -17,6 +19,24 @@ public class JugadorRepository extends RepositorioBase<Jugador> {
         return em.createQuery("from Jugador j join fetch j.unidoA where j.unidoA is not null order by lower(j.nombre)",
                         Jugador.class)
                 .getResultList();
+    }
+
+    /**
+     * Una fecha que jugaron (o en la que están anotados) jugadores de los dos grupos, con su tienda y su semana.
+     * Si hay una, no pueden ser la misma persona (B5).
+     */
+    public Optional<Fecha> fechaEnComun(Collection<Long> unos, Collection<Long> otros) {
+        return em.createQuery("""
+                        select f from Fecha f join fetch f.tienda join fetch f.semana
+                        where (exists (select 1 from ResultadoFecha r where r.fecha = f and r.jugador.id in :unos)
+                               or exists (select 1 from Inscripcion i where i.fecha = f and i.jugador.id in :unos))
+                          and (exists (select 1 from ResultadoFecha r where r.fecha = f and r.jugador.id in :otros)
+                               or exists (select 1 from Inscripcion i where i.fecha = f and i.jugador.id in :otros))
+                        order by f.dia""", Fecha.class)
+                .setParameter("unos", unos)
+                .setParameter("otros", otros)
+                .setMaxResults(1)
+                .getResultStream().findFirst();
     }
 
     /** Jugadores que están unidos a este (merge). */

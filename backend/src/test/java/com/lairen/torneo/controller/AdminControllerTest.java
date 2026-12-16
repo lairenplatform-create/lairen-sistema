@@ -159,6 +159,24 @@ class AdminControllerTest {
     }
 
     @Test
+    void noUneADosQueJugaronLaMismaFecha() throws Exception {
+        long nico = carga.jugador("Nico"), nicoViejo = carga.jugador("Nico P."), otro = carga.jugador("Nicolás");
+        long antigua = carga.tienda(ReglaEnum.ANTIGUA);
+        carga.fecha(antigua, 1, EstadoFecha.TERMINADA).resultado(nico, 1, 9).resultado(otro, 2, 6).guardar();
+        carga.fecha(antigua, 2, EstadoFecha.TERMINADA).resultado(nicoViejo, 3, 3).guardar();
+
+        postAdmin("/api/admin/jugadores/merge", "{\"origenId\":" + otro + ",\"destinoId\":" + nico + "}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(
+                        "Nicolás y Nico jugaron los dos la fecha de Antigua de la semana 1: no pueden ser la misma persona."));
+        postAdmin("/api/admin/jugadores/merge", "{\"origenId\":" + nicoViejo + ",\"destinoId\":" + nico + "}")
+                .andExpect(status().isOk());
+        // ya unido, Nicolás tampoco entra por Nico P.: cuenta todo lo que jugó el grupo
+        postAdmin("/api/admin/jugadores/merge", "{\"origenId\":" + otro + ",\"destinoId\":" + nicoViejo + "}")
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void listaLasCuentasUnidasConSuPrincipal() throws Exception {
         long principal = carga.jugador("Xavier");
         long duplicada = carga.jugador("Xavi segunda cuenta");

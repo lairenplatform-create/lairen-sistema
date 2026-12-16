@@ -5,6 +5,7 @@ import com.lairen.torneo.dto.JugadorUnidoResponse;
 import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.repository.JugadorRepository;
 import java.util.List;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,10 @@ public class JugadorService {
         if (principal.equals(origen)) {
             throw new DatoInvalidoException("No se puede unir un jugador consigo mismo");
         }
+        jugadores.fechaEnComun(conSusUnidos(origen), conSusUnidos(principal)).ifPresent(f -> {
+            throw new DatoInvalidoException("%s y %s jugaron los dos la fecha de %s de la semana %d: no pueden ser la misma persona."
+                    .formatted(origen.getNombre(), principal.getNombre(), f.getTienda().getNombre(), f.getSemana().getNumero()));
+        });
 
         origen.setUnidoA(principal);
         for (Jugador unido : jugadores.listarUnidosA(origen.getId())) {
@@ -55,6 +60,12 @@ public class JugadorService {
     @Transactional(readOnly = true)
     public List<JugadorUnidoResponse> unidos() {
         return jugadores.listarUnidos().stream().map(JugadorUnidoResponse::de).toList();
+    }
+
+    /** El jugador y los que ya están unidos a él (unir los deja a todos colgando del principal). */
+    private List<Long> conSusUnidos(Jugador jugador) {
+        return Stream.concat(Stream.of(jugador), jugadores.listarUnidosA(jugador.getId()).stream())
+                .map(Jugador::getId).toList();
     }
 
     private Jugador jugador(long id) {

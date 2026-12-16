@@ -100,6 +100,10 @@ describe('Admin · Jugadores', () => {
     await userEvent.click(boton)
     const dialogo = screen.getByRole('alertdialog', { name: '¿Unir estos jugadores?' })
     expect(dialogo).toHaveTextContent('Sofía Bravo pasa a contarse como Rodrigo Alarcón')
+    // antes de confirmar ve lo que jugó cada uno, y las fechas que jugaron los dos quedan marcadas
+    expect(await within(dialogo).findByRole('region', { name: 'Lo que jugó Sofía Bravo' })).toHaveTextContent(/Sem \d+ · /)
+    expect(within(dialogo).getByRole('region', { name: 'Lo que jugó Rodrigo Alarcón' })).toHaveTextContent(/Sem \d+ · /)
+    expect(within(dialogo).getByRole('alert')).toHaveTextContent('Jugaron los dos la misma fecha')
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Unir' }))
     expect(await screen.findByText(/ahora se cuenta como/)).toHaveTextContent('Sofía Bravo ahora se cuenta como Rodrigo Alarcón')
   })

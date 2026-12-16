@@ -3,11 +3,11 @@
 
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useBuscarJugadores, useJugadoresUnidos, useSepararJugador, useUnirJugadores } from '../../api/consultas'
+import { useBuscarJugadores, useJugadoresUnidos, usePerfil, useSepararJugador, useUnirJugadores } from '../../api/consultas'
 import type { JugadorBusqueda, JugadorUnido } from '../../api/tipos'
 import { useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
-import { inicial } from '../../ui/formato'
+import { diaCorto, inicial } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
 import { useDemorado } from '../../ui/useDemorado'
 import { claseCampo } from './estilos'
@@ -71,11 +71,49 @@ function Unir({ avisar }: { avisar: (r: Resultado) => void }) {
       {confirmando && origen && destino && (
         <Confirmar titulo="¿Unir estos jugadores?" textoConfirmar="Unir" ocupado={unir.isPending}
           confirmar={confirmar} cancelar={() => setConfirmando(false)}>
+          <LoQueJugaron unos={origen} otros={destino} />
           <p><strong className="text-on-surface">{origen.nombre}</strong> pasa a contarse como <strong className="text-on-surface">{destino.nombre}</strong> en todas las tablas, perfiles y cara a cara.</p>
           <p>No se borra nada: si te equivocaste, separalos desde la lista de cuentas unidas.</p>
         </Confirmar>
       )}
     </Tarjeta>
+  )
+}
+
+/** Las fechas de cada uno lado a lado, para ver que son la misma persona; marca las que jugaron los dos (B5). */
+function LoQueJugaron({ unos, otros }: { unos: JugadorBusqueda; otros: JugadorBusqueda }) {
+  const a = usePerfil(unos.id)
+  const b = usePerfil(otros.id)
+  if (a.isPending || b.isPending) return <Cargando texto="Buscando lo que jugó cada uno…" />
+  const enComun = new Set((a.data?.historial ?? []).map((f) => f.fechaId)
+    .filter((id) => b.data?.historial.some((f) => f.fechaId === id)))
+
+  return (
+    <div className="flex flex-col gap-space-sm">
+      {enComun.size > 0 && (
+        <p role="alert" className="font-body-md text-body-md text-error">
+          Jugaron los dos la misma fecha: no pueden ser la misma persona.
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-space-sm">
+        {[{ j: unos, p: a.data }, { j: otros, p: b.data }].map(({ j, p }) => (
+          <section key={j.id} aria-label={`Lo que jugó ${j.nombre}`} className="bg-surface-container-lowest p-space-sm min-w-0">
+            <h3 className="font-label-sm text-label-sm uppercase tracking-widest text-outline truncate">{j.nombre}</h3>
+            {!p?.historial.length ? (
+              <p className="font-body-sm text-body-sm text-outline">Todavía no jugó ninguna fecha.</p>
+            ) : (
+              <ul className="flex flex-col font-body-sm text-body-sm max-h-48 overflow-y-auto">
+                {p.historial.map((f) => (
+                  <li key={f.fechaId} className={enComun.has(f.fechaId) ? 'text-error' : 'text-on-surface-variant'}>
+                    Sem {f.semana} · {f.tienda}{f.dia ? ` · ${diaCorto(f.dia)}` : ''} · {f.posicion}°
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ))}
+      </div>
+    </div>
   )
 }
 
