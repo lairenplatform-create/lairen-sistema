@@ -23,7 +23,7 @@ describe('Página de una tienda', () => {
     expect(screen.getByRole('region', { name: 'La tienda' })).toHaveTextContent('Commander los martes')
     expect(within(screen.getByRole('region', { name: 'Contacto' })).getByRole('link', { name: /@dragonshop/ }))
       .toHaveAttribute('href', 'https://instagram.com/dragonshop')
-    expect(screen.getByText('No tiene eventos cargados por ahora.')).toBeInTheDocument()
+    expect(await screen.findByText('No tiene eventos cargados por ahora.')).toBeInTheDocument()
   })
 
   it('una que no existe da "no encontrada"', async () => {

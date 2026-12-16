@@ -15,8 +15,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Un torneo jugado en una tienda, dentro de una semana.
- * Si la tienda no jugó esa semana, el evento queda en estado NO_JUGADA.
+ * Un evento jugado en una tienda. Las fechas de liga del Torneo Entretienda van dentro de una semana (si la
+ * tienda no jugó esa semana, el evento queda en estado NO_JUGADA); los torneos y los especiales no (B6).
  */
 @Entity
 @Getter
@@ -28,9 +28,17 @@ public class Evento extends EntidadBase {
     @JoinColumn(name = "tienda_id")
     private Tienda tienda;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    /** Solo las fechas de liga tienen semana. */
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "semana_id")
     private Semana semana;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private TipoEvento tipo;
+
+    /** Nombre de los torneos y especiales; null en las fechas de liga (se nombran por su semana). */
+    private String nombre;
 
     private LocalDate dia;
 
@@ -75,11 +83,34 @@ public class Evento extends EntidadBase {
         return estado == EstadoEvento.PROXIMA;
     }
 
+    /** Una fecha de liga del Torneo Entretienda. */
     public Evento(Tienda tienda, Semana semana, EstadoEvento estado, Usuario cargadaPor) {
-        this.tienda = tienda;
+        this(tienda, TipoEvento.FECHA_LIGA, null, estado, cargadaPor);
         this.semana = semana;
+    }
+
+    /** Un torneo o un especial: sin semana, próximo. Sin nombre se llama "Torneo de la tienda". */
+    public Evento(Tienda tienda, TipoEvento tipo, String nombre, Usuario cargadaPor) {
+        this(tienda, tipo, nombre == null || nombre.isBlank() ? tipo.texto() + " de " + tienda.getNombre() : nombre.strip(),
+                EstadoEvento.PROXIMA, cargadaPor);
+    }
+
+    private Evento(Tienda tienda, TipoEvento tipo, String nombre, EstadoEvento estado, Usuario cargadaPor) {
+        this.tienda = tienda;
+        this.tipo = tipo;
+        this.nombre = nombre;
         this.estado = estado;
         this.cargadaPor = cargadaPor;
+    }
+
+    /** Número de semana; null si no es una fecha de liga. */
+    public Integer numeroDeSemana() {
+        return semana == null ? null : semana.getNumero();
+    }
+
+    /** Cómo se lo nombra en un mensaje: su nombre, o "el evento de Antigua de la semana 1". */
+    public String titulo() {
+        return nombre != null ? nombre : "el evento de " + tienda.getNombre() + " de la semana " + semana.getNumero();
     }
 
     /** Evento que la tienda no jugó esa semana (RF-09). */

@@ -1,5 +1,5 @@
 // /tiendas/:id. Las del torneo muestran su tabla (TablaTienda); las nuevas, su página: dónde queda, horarios,
-// presentación y contacto. Sus eventos y ligas llegan más adelante.
+// presentación, contacto y sus próximos torneos. Sus ligas llegan más adelante.
 
 import { ApiError } from '../api/cliente'
 import { useTienda } from '../api/consultas'
@@ -7,7 +7,8 @@ import type { TiendaDetalle } from '../api/tipos'
 import { InfoTienda } from '../componentes/InfoTienda'
 import { SobreLaTienda } from '../componentes/SobreLaTienda'
 import { useIdParam, useTitulo } from '../layout/useTitulo'
-import { Cargando, MensajeError, Vacio } from '../ui/Estados'
+import { Cargando, MensajeError } from '../ui/Estados'
+import { ProximosEventos } from '../componentes/ProximosEventos'
 import { LogoTienda } from '../ui/LogoTienda'
 import { heraldica, urlLogo } from '../ui/tiendas'
 import { NoEncontrada } from './Errores'
@@ -41,10 +42,7 @@ function TiendaNueva({ tienda: t }: { tienda: TiendaDetalle }) {
       </div>
       <InfoTienda tienda={t} h={heraldica(t.regla)} />
       <SobreLaTienda tienda={t} />
-      <section aria-label="Próximos eventos">
-        <h2 className="font-title-md text-title-md text-on-surface mb-space-sm">Próximos eventos</h2>
-        <Vacio titulo="No tiene eventos cargados por ahora." />
-      </section>
+      <ProximosEventos tiendaId={t.id} />
     </section>
   )
 }

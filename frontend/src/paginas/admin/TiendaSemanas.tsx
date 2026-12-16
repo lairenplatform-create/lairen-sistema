@@ -57,7 +57,7 @@ export function TiendaSemanas() {
 function EstadoSemanas({ marcarNoJugada }: { marcarNoJugada: (semana: number) => void }) {
   const todas = useEventos()
   const propias = useEventosDeMiTienda()
-  const semanas = [...new Set((todas.data ?? []).map((f) => f.semana))].sort((a, b) => b - a)
+  const semanas = [...new Set((todas.data ?? []).flatMap((f) => f.semana ?? []))].sort((a, b) => b - a)
 
   return (
     <Tarjeta titulo="Estado de las semanas" icono="date_range" subtitulo="Tu evento en cada semana">

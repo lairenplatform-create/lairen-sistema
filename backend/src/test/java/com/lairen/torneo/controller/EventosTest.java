@@ -1,0 +1,83 @@
+package com.lairen.torneo.controller;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.jayway.jsonpath.JsonPath;
+import com.lairen.torneo.entity.EstadoEvento;
+import com.lairen.torneo.entity.ReglaEnum;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.ResultActions;
+
+/** Tipos de evento (B6): las tiendas crean torneos, el admin los especiales, y nada de eso suma en las tablas. */
+class EventosTest extends PruebaDeIntegracion {
+
+    long id(ResultActions respuesta) throws Exception {
+        return ((Number) JsonPath.read(respuesta.andReturn().getResponse().getContentAsString(), "$.id")).longValue();
+    }
+
+    @Test
+    void unaTiendaNuevaCreaSuTorneoYSeVeEnEventos() throws Exception {
+        String lucia = jugador("lucia");
+        long pedido = id(pedir(lucia, post("/api/cuenta/tienda").content(PedidosTiendaTest.DRAGON)));
+        pedir(admin, post("/api/admin/pedidos-tienda/" + pedido + "/aprobar")).andExpect(status().isOk());
+
+        long torneo = id(pedir(lucia, post("/api/tienda/torneos")
+                        .content("{\"nombre\":\" \",\"inicio\":\"%s\",\"cupo\":16,\"topCut\":4}".formatted(MANANA)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.tipo").value("TORNEO"))
+                .andExpect(jsonPath("$.nombre").value("Torneo de Dragon Shop"))
+                .andExpect(jsonPath("$.semana").doesNotExist()));
+        // una tienda nueva no tiene fechas de liga: esas siguen siendo del torneo Entretienda
+        pedir(lucia, post("/api/tienda/eventos").content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":16}".formatted(MANANA)))
+                .andExpect(status().isBadRequest());
+
+        pedir(null, get("/api/eventos")).andExpect(jsonPath("$[0].id").value(torneo))
+                .andExpect(jsonPath("$[0].tipo").value("TORNEO"));
+        pedir(lucia, post("/api/tienda/eventos/" + torneo + "/inscripciones").content("{\"nombre\":\"Ana\"}"))
+                .andExpect(status().isOk());
+        // un torneo de tienda no lo lleva el admin
+        pedir(admin, post("/api/tienda/eventos/" + torneo + "/inscripciones").content("{\"nombre\":\"Beto\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void elAdminCreaUnEspecialYLoLlevanElYLaTienda() throws Exception {
+        long dealers = carga.tienda(ReglaEnum.DEALERS);
+        String tienda = crearTienda("dealers", dealers);
+        String especial = "{\"tiendaId\":%d,\"tipo\":\"%s\",\"nombre\":\"Regional Buenos Aires\",\"inicio\":\"%s\",\"cupo\":32}";
+
+        long regional = id(pedir(admin, post("/api/admin/eventos").content(especial.formatted(dealers, "REGIONAL", MANANA)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.tipo").value("REGIONAL"))
+                .andExpect(jsonPath("$.nombre").value("Regional Buenos Aires")));
+        pedir(admin, post("/api/admin/eventos").content(especial.formatted(dealers, "TORNEO", MANANA)))
+                .andExpect(status().isBadRequest());
+        pedir(tienda, post("/api/admin/eventos").content(especial.formatted(dealers, "COPA", MANANA)))
+                .andExpect(status().isForbidden());
+
+        pedir(admin, post("/api/tienda/eventos/" + regional + "/inscripciones").content("{\"nombre\":\"Ana\"}"))
+                .andExpect(status().isOk());
+        pedir(tienda, post("/api/tienda/eventos/" + regional + "/inscripciones").content("{\"nombre\":\"Beto\"}"))
+                .andExpect(status().isOk());
+        pedir(tienda, get("/api/tienda/eventos")).andExpect(jsonPath("$[0].id").value(regional));
+    }
+
+    @Test
+    void loQueSeJuegaFueraDeLaLigaVaAlPerfilPeroNoALasTablas() throws Exception {
+        long antigua = carga.tienda(ReglaEnum.ANTIGUA);
+        long mateo = carga.jugador("Mateo");
+        long liga = carga.evento(antigua, 1, EstadoEvento.TERMINADA).resultado(mateo, 1, 9).guardar();
+        long copa = carga.evento(antigua, 2, EstadoEvento.TERMINADA).resultado(mateo, 2, 6).guardar();
+        jdbc.update("update evento set semana_id = null, tipo = 'COPA', nombre = 'Copa Antigua' where id = ?", copa);
+
+        pedir(null, get("/api/tablas/general")).andExpect(jsonPath("$.filas[0].total").value(9));
+        pedir(null, get("/api/jugadores/" + mateo))
+                .andExpect(jsonPath("$.historial.length()").value(2))
+                .andExpect(jsonPath("$.historial[?(@.eventoId == " + copa + ")].nombre").value("Copa Antigua"))
+                .andExpect(jsonPath("$.historial[?(@.eventoId == " + liga + ")].tipo").value("FECHA_LIGA"))
+                .andExpect(jsonPath("$.porTienda[?(@.tiendaId == " + antigua + ")].puntosBrutos").value(9));
+    }
+}

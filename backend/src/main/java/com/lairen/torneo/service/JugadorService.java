@@ -33,8 +33,8 @@ public class JugadorService {
             throw new DatoInvalidoException("No se puede unir un jugador consigo mismo");
         }
         jugadores.eventoEnComun(conSusUnidos(origen), conSusUnidos(principal)).ifPresent(f -> {
-            throw new DatoInvalidoException("%s y %s jugaron los dos el evento de %s de la semana %d: no pueden ser la misma persona."
-                    .formatted(origen.getNombre(), principal.getNombre(), f.getTienda().getNombre(), f.getSemana().getNumero()));
+            throw new DatoInvalidoException("%s y %s jugaron los dos %s: no pueden ser la misma persona."
+                    .formatted(origen.getNombre(), principal.getNombre(), f.titulo()));
         });
 
         origen.setUnidoA(principal);

@@ -36,7 +36,7 @@ const puntos = (id: number) => ganadas(id) * 3 + empatadas(id)
 
 function respuesta(): Rondas {
   const evento: EventoAdmin = {
-    id: EN_CURSO.id, tiendaId: EN_CURSO.tiendaId, tienda: EN_CURSO.tienda, semana: EN_CURSO.semana, dia: EN_CURSO.dia,
+    id: EN_CURSO.id, tiendaId: EN_CURSO.tiendaId, tienda: EN_CURSO.tienda, semana: EN_CURSO.semana, tipo: EN_CURSO.tipo, nombre: EN_CURSO.nombre, dia: EN_CURSO.dia,
     inicio: EN_CURSO.inicio, estado: estado.terminada ? 'TERMINADA' : 'EN_CURSO', definitiva: estado.terminada,
     cargadaPor: 'antigua', cupo: 16, topCut: null, rondasSuizas: estado.rondasSuizas, corte: null,
   }

@@ -67,7 +67,7 @@ export function AdminSemanas() {
 function EstadoSemanas({ marcarNoJugada }: { marcarNoJugada: (n: NoJugada) => void }) {
   const { data: tiendas = [] } = useTiendas()
   const eventos = useEventos()
-  const semanas = [...new Set((eventos.data ?? []).map((f) => f.semana))].sort((a, b) => b - a)
+  const semanas = [...new Set((eventos.data ?? []).flatMap((f) => f.semana ?? []))].sort((a, b) => b - a)
 
   return (
     <Tarjeta titulo="Estado de las semanas" icono="date_range" subtitulo="Un evento por tienda">

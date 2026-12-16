@@ -87,11 +87,14 @@ public class ConsultaService {
 
     /** Eventos, del más reciente al más viejo. Los filtros son opcionales. */
     public List<EventoPublicaResponse> eventos(Long tiendaId, Integer semana, EstadoEvento estado) {
-        List<Evento> todas = new ArrayList<>(eventos.listarTodasEnOrden());
+        List<Evento> todas = new ArrayList<>(eventos.listarDeLaLiga());
         Collections.reverse(todas);
+        if (semana == null) {
+            todas.addAll(0, eventos.listarFueraDeLaLiga());
+        }
         return todas.stream()
                 .filter(f -> tiendaId == null || f.getTienda().getId().equals(tiendaId))
-                .filter(f -> semana == null || f.getSemana().getNumero().equals(semana))
+                .filter(f -> semana == null || semana.equals(f.numeroDeSemana()))
                 .filter(f -> estado == null || f.getEstado() == estado)
                 .map(EventoPublicaResponse::de)
                 .toList();

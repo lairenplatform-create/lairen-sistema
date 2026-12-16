@@ -10,7 +10,7 @@ import { ApiError } from '../api/cliente'
 import { useCaraACara, usePerfil, useTiendas } from '../api/consultas'
 import type { CaraACara as Datos, LadoCaraACara, Perfil, PartidoJugador, Tienda } from '../api/tipos'
 import { useIdParam, useTitulo } from '../layout/useTitulo'
-import { nombreRonda } from '../torneo/evento'
+import { nombreEvento, nombreRonda } from '../torneo/evento'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
 import { inicial, porcentaje } from '../ui/formato'
 import { Icono } from '../ui/Icono'
@@ -244,7 +244,7 @@ function FilaPartido({ partido: p, jugador, rival, tienda }: {
         <span className={`font-label-sm text-label-sm uppercase tracking-widest ${enJuego ? 'text-primary-container' : 'text-outline'}`}>
           {enJuego ? '● En juego' : 'Finalizado'}
         </span>
-        <span className="font-title-md text-title-md text-on-surface">Semana {p.semana}</span>
+        <span className="font-title-md text-title-md text-on-surface">{nombreEvento(p)}</span>
         <span className="font-body-sm text-body-sm text-outline">{nombreRonda(p.etiquetaRonda)}{p.mesa ? ` · Mesa ${p.mesa}` : ''}</span>
       </span>
       <span className="md:order-last justify-self-end">

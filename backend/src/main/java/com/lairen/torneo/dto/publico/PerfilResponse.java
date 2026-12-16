@@ -1,6 +1,7 @@
 package com.lairen.torneo.dto.publico;
 
 import com.lairen.torneo.entity.EstadoEvento;
+import com.lairen.torneo.entity.TipoEvento;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -33,8 +34,8 @@ public record PerfilResponse(long id, String nombre, Integer posicionGeneral, in
      *
      * @param descartadaGeneral true si es la que se descarta de su semana en la tabla general
      */
-    public record EventoJugado(long eventoId, int semana, long tiendaId, String tienda, LocalDate dia,
+    public record EventoJugado(long eventoId, Integer semana, long tiendaId, String tienda, LocalDate dia,
                               EstadoEvento estado, int posicion, int puntos, Balance record,
-                              boolean descartadaGeneral) {
+                              boolean descartadaGeneral, TipoEvento tipo, String nombre) {
     }
 }

@@ -4,7 +4,7 @@ import { consulta, pedir } from './cliente'
 import type {
   CaraACara, JugadorUnido, Evento, EventoAdmin, EventoDetalle, FiltrosEventos, FiltrosPartidos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Semana, Tabla, Tienda,
-  Cuenta, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosEvento, Inscriptos, InscripcionesTienda,
+  Cuenta, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosEspecial, DatosEvento, Inscriptos, InscripcionesTienda,
   MiInscripcion, MiMesa, SemanaTienda, Rondas, Vivo, NuevaCuenta, NuevaInvitacion, Premio, SesionRespuesta, UsuarioPanel,
   EquipoTienda, InvitacionEquipo, MiembroEquipo, RolTienda, DatosTiendaNueva, PedidoTienda, TiendaDetalle, DatosPagina,
 } from './tipos'
@@ -134,6 +134,10 @@ export const api = {
   semanasMiTienda: ({ signal }: Senal = {}) => pedir<SemanaTienda[]>('/api/tienda/semanas', { admin: true, signal }),
   crearEventoMiTienda: (semana: number, datos: DatosEvento) =>
     pedir<EventoAdmin>('/api/tienda/eventos', { metodo: 'POST', cuerpo: { semana, ...datos }, admin: true }),
+  crearTorneo: (datos: DatosEvento & { nombre: string }) =>
+    pedir<EventoAdmin>('/api/tienda/torneos', { metodo: 'POST', cuerpo: datos, admin: true }),
+  crearEspecial: (datos: DatosEspecial) =>
+    pedir<EventoAdmin>('/api/admin/eventos', { metodo: 'POST', cuerpo: datos, admin: true }),
   editarEventoMiTienda: (id: number, datos: DatosEvento) =>
     pedir<EventoAdmin>(`/api/tienda/eventos/${id}`, { metodo: 'PATCH', cuerpo: datos, admin: true }),
   empezarEvento: (id: number) => pedir<EventoAdmin>(`/api/tienda/eventos/${id}/empezar`, { metodo: 'POST', admin: true }),

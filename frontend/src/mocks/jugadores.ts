@@ -41,7 +41,7 @@ export function partidosDe(id: number, filtros: { tienda?: number; evento?: numb
       const p = r.partidos.find((x) => x.jugadorA.id === id || x.jugadorB?.id === id)
       if (!p) continue
       lista.push({
-        eventoId: d.evento.id, semana: d.evento.semana, tiendaId: d.evento.tiendaId, tienda: d.evento.tienda,
+        eventoId: d.evento.id, semana: d.evento.semana, nombre: d.evento.nombre, tiendaId: d.evento.tiendaId, tienda: d.evento.tienda,
         ronda: r.ronda, etiquetaRonda: r.etiqueta, mesa: p.mesa,
         rival: p.jugadorA.id === id ? p.jugadorB : p.jugadorA,
         resultado: resultadoPara(p, id), gamesAFavor: null, gamesEnContra: null,
@@ -63,7 +63,7 @@ export function perfilDe(id: number): Perfil | undefined {
     historial.push({
       eventoId: d.evento.id, semana: d.evento.semana, tiendaId: d.evento.tiendaId, tienda: d.evento.tienda, dia: d.evento.dia,
       estado: d.evento.estado, posicion: fila.posicion, puntos: fila.puntos, record: fila.record,
-      descartadaGeneral: false,
+      descartadaGeneral: false, tipo: d.evento.tipo, nombre: d.evento.nombre,
     })
   }
 

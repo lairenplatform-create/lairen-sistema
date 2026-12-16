@@ -19,6 +19,19 @@ describe('Admin · Eventos', () => {
     expect(within(lista).queryByRole('button', { name: /Sincronizar/ })).not.toBeInTheDocument()
   })
 
+  it('arma un especial en una tienda y va a su lista (B6)', async () => {
+    const { router } = renderizarEn('/admin/eventos')
+    const nuevo = await screen.findByRole('region', { name: 'Nuevo especial' })
+    expect(within(nuevo).getByLabelText('Tipo')).toHaveValue('COPA')
+    await userEvent.selectOptions(within(nuevo).getByLabelText('Tipo'), 'REGIONAL')
+    await userEvent.selectOptions(within(nuevo).getByLabelText('Tienda'), await within(nuevo).findByRole('option', { name: 'Antigua' }))
+    await userEvent.type(within(nuevo).getByLabelText(/Nombre/), 'Regional Buenos Aires')
+    await userEvent.type(within(nuevo).getByLabelText(/Día y hora/), '2026-12-20T19:00')
+    await userEvent.type(within(nuevo).getByLabelText(/Cupo/), '32')
+    await userEvent.click(within(nuevo).getByRole('button', { name: 'Crear especial' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/eventos/94'))
+  })
+
   it('borrar pide confirmación y se puede cancelar', async () => {
     renderizarEn('/admin/eventos')
     const lista = await screen.findByRole('region', { name: 'Eventos cargados' })

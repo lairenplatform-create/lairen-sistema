@@ -38,8 +38,8 @@ public class EstadisticasTiendaService {
     private final JugadorRepository jugadores;
 
     public EstadisticasTiendaResponse de(long tiendaId) {
-        // de la más vieja a la más nueva, para saber quién vino por primera vez
-        List<Evento> todas = eventos.listarDeTienda(tiendaId).reversed();
+        // de la más vieja a la más nueva, para saber quién vino por primera vez; solo las fechas de liga (B6)
+        List<Evento> todas = eventos.listarDeTienda(tiendaId).reversed().stream().filter(f -> f.getSemana() != null).toList();
         List<Evento> jugadas = todas.stream()
                 .filter(f -> f.getEstado() == EstadoEvento.TERMINADA || f.getEstado() == EstadoEvento.EN_CURSO)
                 .toList();
@@ -60,7 +60,7 @@ public class EstadisticasTiendaService {
                 }
                 eventosPorPersona.merge(persona, 1, Integer::sum);
             }
-            asistencia.add(new AsistenciaEvento(f.getId(), f.getSemana().getNumero(), f.getDia(), personas.size(), nuevos));
+            asistencia.add(new AsistenciaEvento(f.getId(), f.numeroDeSemana(), f.getDia(), personas.size(), nuevos));
         }
 
         int maxima = asistencia.stream().mapToInt(AsistenciaEvento::jugadores).max().orElse(0);

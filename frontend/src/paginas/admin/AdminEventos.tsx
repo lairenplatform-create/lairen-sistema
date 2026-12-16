@@ -17,9 +17,13 @@ import { heraldica } from '../../ui/tiendas'
 import { EditorPremios } from './EditorPremios'
 import { AvisoResultado, CabeceraAdmin, Confirmar, Tarjeta, type Resultado } from './piezas'
 import { NuevoEvento } from './NuevoEvento'
+import { ESPECIALES, etiqueta, TIPOS_EVENTO } from '../../torneo/evento'
 
 /** Lo que muestra la lista, que es igual para el evento pública y la del panel. */
-type Evento = Pick<EventoPublica & EventoAdmin, 'id' | 'tiendaId' | 'tienda' | 'semana' | 'dia' | 'estado' | 'cupo'>
+type Evento = Pick<EventoPublica & EventoAdmin, 'id' | 'tiendaId' | 'tienda' | 'semana' | 'tipo' | 'nombre' | 'dia' | 'estado' | 'cupo'>
+
+/** Para los botones: "Antigua semana 2" o el nombre del torneo. */
+const quien = (f: Evento) => f.nombre ?? `${f.tienda} semana ${f.semana}`
 
 /** null en el panel del admin; la tienda del usuario en el panel de una tienda. */
 type TiendaFija = { id: number; nombre: string } | null
@@ -46,9 +50,9 @@ function PanelEventos({ tienda }: { tienda: TiendaFija }) {
           ? 'Los eventos de la tienda: el día que se juegan llevás la lista, los presentes y las rondas.'
           : tienda
           ? 'Creá tu evento, compartí el link para anotarse y manejá la lista. Desde acá también se cargan los premios.'
-          : 'Los eventos del torneo, del más reciente al más viejo. Desde acá se cargan los premios y se borran eventos.'} />
+          : 'Todos los eventos, del más reciente al más viejo. Desde acá armás los especiales, cargás los premios y borrás eventos.'} />
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
-      {tienda && manejaEventos && <NuevoEvento />}
+      {manejaEventos && <NuevoEvento admin={!tienda} />}
       <ListaEventos tienda={tienda} avisar={setResultado} />
     </div>
   )
@@ -85,7 +89,7 @@ function ListaEventos({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resu
     borrar.mutate(f.id, {
       onSuccess: () => {
         setABorrar(null)
-        avisar({ tipo: 'ok', texto: <>Borrado el evento de <strong>{f.tienda}, semana {f.semana}</strong>.</> })
+        avisar({ tipo: 'ok', texto: <>Borrado el evento de <strong>{etiqueta(f)}</strong>.</> })
       },
       onError: (error) => {
         setABorrar(null)
@@ -119,6 +123,8 @@ function ListaEventos({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resu
         <ul className="flex flex-col divide-y divide-surface-container">
           {lista.map((f) => {
             const t = tiendas.find((x) => x.id === f.tiendaId)
+            // el admin lleva los especiales desde su panel (B6)
+            const lleva = tienda ? '/admin/tienda/eventos' : ESPECIALES.includes(f.tipo) ? '/admin/eventos' : null
             return (
               <li key={f.id} className="grid grid-cols-[1fr_auto] md:grid-cols-[14rem_6rem_9rem_8rem_auto] items-center gap-x-space-md gap-y-1 py-3">
                 <span className="flex items-center gap-2 min-w-0">
@@ -126,40 +132,40 @@ function ListaEventos({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resu
                   <span className="font-title-md text-title-md text-on-surface truncate">{f.tienda}</span>
                 </span>
                 <span className="md:order-last flex items-center gap-1 justify-self-end">
-                  {tienda && f.cupo !== null && f.estado === 'PROXIMA' && (
-                    <Link to={`/admin/tienda/eventos/${f.id}`} aria-label={`Lista de ${f.tienda} semana ${f.semana}`} title="Anotados y presentes"
+                  {lleva && f.cupo !== null && f.estado === 'PROXIMA' && (
+                    <Link to={`${lleva}/${f.id}`} aria-label={`Lista de ${quien(f)}`} title="Anotados y presentes"
                       className="h-9 px-3 flex items-center gap-1 bg-surface-container hover:bg-surface-container-high text-secondary font-label-sm text-label-sm uppercase tracking-wider">
                       <Icono nombre="groups" className="text-[18px]" /> Lista
                     </Link>
                   )}
-                  {tienda && f.cupo !== null && f.estado === 'EN_CURSO' && (
-                    <Link to={`/admin/tienda/eventos/${f.id}/rondas`} aria-label={`Rondas de ${f.tienda} semana ${f.semana}`} title="Rondas"
+                  {lleva && f.cupo !== null && f.estado === 'EN_CURSO' && (
+                    <Link to={`${lleva}/${f.id}/rondas`} aria-label={`Rondas de ${quien(f)}`} title="Rondas"
                       className="h-9 px-3 flex items-center gap-1 bg-surface-container hover:bg-surface-container-high text-secondary font-label-sm text-label-sm uppercase tracking-wider">
                       <Icono nombre="swap_horiz" className="text-[18px]" /> Rondas
                     </Link>
                   )}
                   {f.estado !== 'NO_JUGADA' && (
-                    <Link to={`/eventos/${f.id}`} aria-label={`Ver evento ${f.tienda} semana ${f.semana}`} title="Ver"
+                    <Link to={`/eventos/${f.id}`} aria-label={`Ver evento ${quien(f)}`} title="Ver"
                       className="w-9 h-9 flex items-center justify-center bg-surface-container hover:bg-surface-container-high text-on-surface-variant">
                       <Icono nombre="visibility" className="text-[18px]" />
                     </Link>
                   )}
                   {manejaEventos && f.estado !== 'NO_JUGADA' && (
                     <button type="button" onClick={() => setPremiosDe(f)}
-                      aria-label={`Premios de ${f.tienda} semana ${f.semana}`} title="Premios"
+                      aria-label={`Premios de ${quien(f)}`} title="Premios"
                       className="w-9 h-9 flex items-center justify-center bg-surface-container hover:bg-surface-container-high text-secondary">
                       <Icono nombre="redeem" className="text-[18px]" />
                     </button>
                   )}
                   {manejaEventos && (
                     <button type="button" onClick={() => setABorrar(f)}
-                      aria-label={`Borrar ${f.tienda} semana ${f.semana}`} title="Borrar"
+                      aria-label={`Borrar ${quien(f)}`} title="Borrar"
                       className="w-9 h-9 flex items-center justify-center bg-surface-container hover:bg-error-container/50 text-error">
                       <Icono nombre="delete" className="text-[18px]" />
                     </button>
                   )}
                 </span>
-                <span className="font-body-md text-body-md text-on-surface-variant">Semana {f.semana}</span>
+                <span className="font-body-md text-body-md text-on-surface-variant truncate">{f.nombre ? `${TIPOS_EVENTO[f.tipo]} · ${f.nombre}` : `Semana ${f.semana}`}</span>
                 <span className="font-body-md text-body-md text-on-surface-variant">{diaCorto(f.dia) || '—'}</span>
                 <EstadoEvento estado={f.estado} />
               </li>
@@ -175,7 +181,7 @@ function ListaEventos({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resu
       {aBorrar && (
         <Confirmar titulo="¿Borrar este evento?" textoConfirmar="Borrar evento" peligro ocupado={borrar.isPending}
           confirmar={confirmarBorrado} cancelar={() => setABorrar(null)}>
-          <p>Se borra el evento de <strong className="text-on-surface">{aBorrar.tienda}, semana {aBorrar.semana}</strong> con todos sus resultados y partidos. Las tablas se recalculan solas.</p>
+          <p>Se borra el evento de <strong className="text-on-surface">{etiqueta(aBorrar)}</strong> con todos sus resultados y partidos. Las tablas se recalculan solas.</p>
           <p>Los jugadores que solo jugaron ese evento también se borran. No se puede deshacer.</p>
           {tienda && <p>Si la semana ya cerró (las tres tiendas con su evento terminado), solo lo puede borrar el admin.</p>}
         </Confirmar>

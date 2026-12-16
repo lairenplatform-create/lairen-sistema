@@ -100,8 +100,8 @@ function Cabecera({ tienda, general, eventos, balance }: {
   eventos: Evento[] | undefined
   balance: BalanceTienda[] | undefined
 }) {
-  const semana = eventos?.length ? Math.max(...eventos.map((f) => f.semana)) : null
-  const jugadas = eventos?.filter((f) => f.estado === 'TERMINADA' || f.estado === 'EN_CURSO').length
+  const semana = eventos?.length ? Math.max(...eventos.flatMap((f) => f.semana ?? [])) : null
+  const jugadas = eventos?.filter((f) => f.semana !== null && (f.estado === 'TERMINADA' || f.estado === 'EN_CURSO')).length
   const lider = balance?.[0]?.puntos ? balance[0] : undefined
 
   return (

@@ -41,7 +41,7 @@ describe('Panel de una tienda', () => {
     comoTienda()
     renderizarEn('/admin/tienda/eventos')
     const lista = await screen.findByRole('region', { name: 'Eventos cargados' })
-    const vieja = EVENTOS.find((f) => f.tiendaId === TIENDA_DEL_MOCK.id && f.semana < 3)!
+    const vieja = EVENTOS.find((f) => f.tiendaId === TIENDA_DEL_MOCK.id && f.semana !== null && f.semana < 3)!
     await userEvent.click(await within(lista).findByRole('button', { name: `Borrar ${vieja.tienda} semana ${vieja.semana}` }))
     const dialogo = screen.getByRole('alertdialog')
     expect(dialogo).toHaveTextContent('solo lo puede borrar el admin')

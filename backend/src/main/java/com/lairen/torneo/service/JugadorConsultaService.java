@@ -17,11 +17,13 @@ import com.lairen.torneo.entity.Tienda;
 import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.PartidoRepository;
+import com.lairen.torneo.repository.ResultadoEventoRepository;
 import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.service.tabla.FilaTabla;
 import com.lairen.torneo.service.tabla.FilaTabla.EventoDeJugador;
 import com.lairen.torneo.service.tabla.FilaTablaGeneral;
 import java.text.Normalizer;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -55,6 +57,7 @@ public class JugadorConsultaService {
     private final EventoRepository eventos;
     private final JugadorRepository jugadores;
     private final PartidoRepository partidos;
+    private final ResultadoEventoRepository resultados;
 
     // ---------------------------------------------------------------- buscador
 
@@ -99,7 +102,7 @@ public class JugadorConsultaService {
         Jugador jugador = unidos.principalDe(jugadorId);
         Set<Long> cuentas = unidos.cuentasDe(jugador);
         FilaTablaGeneral general = porJugador(tablas.tablaGeneral().filas()).get(jugador.getId());
-        Map<Long, Evento> eventoPorId = eventos.listarTodasEnOrden().stream()
+        Map<Long, Evento> eventoPorId = eventos.listarDeLaLiga().stream()
                 .collect(Collectors.toMap(Evento::getId, Function.identity()));
 
         List<Partido> suyos = partidos.listarDeJugadores(cuentas);
@@ -107,14 +110,18 @@ public class JugadorConsultaService {
         for (Partido p : suyos) {
             total = total.sumar(VistaPartidos.resultadoPara(p, cuentas));
         }
-        List<EventoJugado> historial = historial(general, eventoPorId, balancesPorEvento(suyos, cuentas));
+        Map<Long, Balance> balances = balancesPorEvento(suyos, cuentas);
+        List<EventoJugado> deLaLiga = historial(general, eventoPorId, balances);
+        List<EventoJugado> historial = new ArrayList<>(deLaLiga);
+        historial.addAll(fueraDeLaLiga(cuentas, balances));
+        historial.sort(Comparator.comparing(EventoJugado::dia, Comparator.nullsFirst(Comparator.<LocalDate>naturalOrder())).reversed());
 
         return new PerfilResponse(jugador.getId(), jugador.getNombre(),
                 general == null ? null : general.posicion(),
                 general == null ? 0 : general.total(),
                 general == null ? null : general.promedioOponente(),
                 general == null ? 0 : general.eventosJugados(), disputadas(eventoPorId.values()),
-                total, total.porcentajeVictorias(), porTienda(jugador, historial), historial);
+                total, total.porcentajeVictorias(), porTienda(jugador, deLaLiga), historial);
     }
 
     /** Eventos que se jugaron en el torneo: terminados o en curso. */
@@ -147,12 +154,22 @@ public class JugadorConsultaService {
                     Evento f = eventoPorId.get(fd.eventoId());
                     historial.add(new EventoJugado(f.getId(), f.getSemana().getNumero(), f.getTienda().getId(),
                             f.getTienda().getNombre(), f.getDia(), f.getEstado(), fd.posicion(), fd.puntos(),
-                            balancePorEvento.getOrDefault(f.getId(), Balance.VACIO), fd.descartada()));
+                            balancePorEvento.getOrDefault(f.getId(), Balance.VACIO), fd.descartada(), f.getTipo(), null));
                 }
             }
         }
         Collections.reverse(historial);
         return historial;
+    }
+
+    /** Torneos y especiales que jugó (B6): no suman en las tablas, pero van al historial. */
+    private List<EventoJugado> fueraDeLaLiga(Set<Long> cuentas, Map<Long, Balance> balancePorEvento) {
+        return resultados.listarFueraDeLaLiga(cuentas).stream().map(r -> {
+            Evento f = r.getEvento();
+            return new EventoJugado(f.getId(), null, f.getTienda().getId(), f.getTienda().getNombre(), f.getDia(),
+                    f.getEstado(), r.getPosicion(), r.getPuntos(), balancePorEvento.getOrDefault(f.getId(), Balance.VACIO),
+                    false, f.getTipo(), f.getNombre());
+        }).toList();
     }
 
     /** Puntos brutos en cada tienda, qué parte del total son, y su puesto en la tabla de esa tienda. */

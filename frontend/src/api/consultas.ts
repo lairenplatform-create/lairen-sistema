@@ -401,8 +401,8 @@ export function useInscriptos(id: number | undefined, { enabled = true } = {}) {
   })
 }
 
-export function useSemanasMiTienda() {
-  return useQuery({ queryKey: claves.miTiendaSemanas, queryFn: ({ signal }) => api.semanasMiTienda({ signal }) })
+export function useSemanasMiTienda({ enabled = true } = {}) {
+  return useQuery({ queryKey: claves.miTiendaSemanas, queryFn: ({ signal }) => api.semanasMiTienda({ signal }), enabled })
 }
 
 export function useCrearEventoMiTienda() {
@@ -411,6 +411,16 @@ export function useCrearEventoMiTienda() {
     mutationFn: ({ semana, datos }: { semana: number; datos: DatosEvento }) => api.crearEventoMiTienda(semana, datos),
     onSuccess: invalidar,
   })
+}
+
+export function useCrearTorneo() {
+  const invalidar = useInvalidarTodo()
+  return useMutation({ mutationFn: api.crearTorneo, onSuccess: invalidar })
+}
+
+export function useCrearEspecial() {
+  const invalidar = useInvalidarTodo()
+  return useMutation({ mutationFn: api.crearEspecial, onSuccess: invalidar })
 }
 
 export function useListaEvento(id: number | undefined) {

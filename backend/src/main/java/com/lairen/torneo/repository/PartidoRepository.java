@@ -60,12 +60,12 @@ public class PartidoRepository extends RepositorioBase<Partido> {
                         from Partido p
                         join fetch p.evento f
                         join fetch f.tienda
-                        join fetch f.semana s
+                        left join fetch f.semana s
                         join fetch p.jugadorA a
                         left join fetch p.jugadorB b
                         left join fetch p.ganador
                         where a.id in :ids or b.id in :ids
-                        order by s.numero desc, f.dia desc nulls last, f.id desc, p.ronda desc, p.id""", Partido.class)
+                        order by f.dia desc nulls last, s.numero desc, f.id desc, p.ronda desc, p.id""", Partido.class)
                 .setParameter("ids", jugadorIds)
                 .getResultList();
     }

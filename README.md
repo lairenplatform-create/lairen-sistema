@@ -304,6 +304,7 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 | POST | `/api/admin/semanas` | Crea una semana (`{numero}`) |
 | DELETE | `/api/admin/semanas/{numero}` | Borra una semana, solo si está vacía |
 | POST | `/api/admin/semanas/{numero}/no-jugada` | Marca el evento de una tienda como no jugado (`{tiendaId}`) |
+| POST | `/api/admin/eventos` | Crea un especial en una tienda (`{tiendaId, tipo, nombre, inicio, cupo, topCut}`; `tipo` COPA, REGIONAL, CLASIFICATORIO, NACIONAL, WINTER_CUP o SUMMER_CUP). Lo llevan el admin y el equipo de la tienda |
 | DELETE | `/api/admin/eventos/{id}` | Borra un evento y sus resultados |
 | POST | `/api/admin/eventos/{id}/premios` | Premios por puesto, en texto libre (`{premios: [{posicion, descripcion}]}`); reemplaza los anteriores |
 | POST | `/api/admin/jugadores/merge` | Une dos jugadores (`{origenId, destinoId}`); siempre al principal final. 400 si los dos (con sus cuentas ya unidas) jugaron o están anotados en el mismo evento: no pueden ser la misma persona |
@@ -374,7 +375,8 @@ Lo mismo que el admin con los eventos, pero solo las de su tienda, y según su r
 | GET | `/api/tienda` | Su tienda |
 | GET | `/api/tienda/eventos` | Sus eventos, el más reciente primero |
 | GET | `/api/tienda/semanas` | Las semanas del admin, con su evento en cada una (si tiene) |
-| POST | `/api/tienda/eventos` | Crea su evento (`{semana, inicio, cupo, topCut}`; `inicio` en hora de Argentina, `2026-12-20T19:00`; `topCut` 4, 8, 16, 32 o null) |
+| POST | `/api/tienda/eventos` | Crea su fecha de liga (`{semana, inicio, cupo, topCut}`; `inicio` en hora de Argentina, `2026-12-20T19:00`; `topCut` 4, 8, 16, 32 o null). Solo las tiendas del torneo |
+| POST | `/api/tienda/torneos` | Crea un torneo propio, sin semana (`{nombre, inicio, cupo, topCut}`; sin nombre queda "Torneo de la tienda"). Cualquier tienda, también las nuevas. No suma a las tablas: va al perfil de cada jugador |
 | PATCH | `/api/tienda/eventos/{id}` | Cambia día, hora, cupo o top antes de empezar (`{inicio, cupo, topCut}`); el cupo no puede quedar menor que los anotados |
 | GET | `/api/tienda/eventos/{id}/inscripciones` | Anotados (con presente) y espera |
 | POST | `/api/tienda/eventos/{id}/inscripciones` | Anota a alguien: `{jugadorId}` (ya jugó) o `{nombre}` (nuevo) |

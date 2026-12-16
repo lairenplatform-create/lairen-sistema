@@ -58,7 +58,7 @@ public class TablaService {
 
     public TablaGeneral tablaGeneral() {
         long cantidadTiendas = tiendas.contarDelTorneo();
-        List<Evento> incluidas = eventos.listarTodasEnOrden().stream()
+        List<Evento> incluidas = eventos.listarDeLaLiga().stream()
                 .filter(f -> ENTRAN_EN_GENERAL.contains(f.getEstado()))
                 .toList();
         Datos datos = cargar(incluidas);
@@ -85,7 +85,7 @@ public class TablaService {
         Tienda tienda = tiendas.buscarPorId(tiendaId)
                 .orElseThrow(() -> new NoEncontradoException("No existe la tienda " + tiendaId));
 
-        List<Evento> deLaTienda = eventos.listarTodasEnOrden().stream()
+        List<Evento> deLaTienda = eventos.listarDeLaLiga().stream()
                 .filter(f -> f.getTienda().getId() == tiendaId)
                 .toList();
         List<Evento> terminadas = deLaTienda.stream().filter(f -> f.getEstado() == EstadoEvento.TERMINADA).toList();

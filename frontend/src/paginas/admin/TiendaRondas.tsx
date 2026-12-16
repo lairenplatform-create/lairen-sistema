@@ -18,12 +18,12 @@ import { EstadoEvento } from '../../ui/EstadoEvento'
 import { Icono } from '../../ui/Icono'
 import { botonChico, claseCampo } from './estilos'
 import { AvisoResultado, BotonPrincipal, CabeceraAdmin, Confirmar, Tarjeta, type Resultado } from './piezas'
-import { nombreRonda } from '../../torneo/evento'
+import { nombreEvento, nombreRonda } from '../../torneo/evento'
 
 export function TiendaRondas() {
   const id = useIdParam('eventoId')
   const rondas = useRondas(id)
-  useTitulo(rondas.data ? `Semana ${rondas.data.evento.semana} · Rondas` : 'Rondas')
+  useTitulo(rondas.data ? `${nombreEvento(rondas.data.evento)} · Rondas` : 'Rondas')
   if (id === undefined) return <Vacio titulo="No existe ese evento" />
   if (rondas.isPending) return <Cargando texto="Cargando las rondas…" />
   if (rondas.isError) return <MensajeError error={rondas.error} reintentar={() => void rondas.refetch()} />
@@ -37,10 +37,10 @@ function Panel({ id, datos }: { id: number; datos: Rondas }) {
 
   return (
     <div className="flex flex-col gap-space-lg max-w-5xl">
-      <Link to={`/admin/tienda/eventos/${id}`} className="self-start flex items-center gap-1 font-label-md text-label-md uppercase tracking-wider text-on-surface-variant hover:text-on-surface">
+      <Link to=".." relative="path" className="self-start flex items-center gap-1 font-label-md text-label-md uppercase tracking-wider text-on-surface-variant hover:text-on-surface">
         <Icono nombre="arrow_back" className="text-[18px]" /> Lista del evento
       </Link>
-      <CabeceraAdmin titulo={`Rondas · Semana ${evento.semana}`}
+      <CabeceraAdmin titulo={`Rondas · ${nombreEvento(evento)}`}
         descripcion={`${evento.rondasSuizas ?? '—'} rondas suizas · ${evento.topCut ? `Top ${evento.topCut}` : 'Sin top'}${evento.corte && evento.corte !== evento.topCut ? ` (se juega top ${evento.corte})` : ''}.`} />
       <div className="flex flex-wrap items-center gap-space-sm">
         <EstadoEvento estado={evento.estado} />

@@ -16,12 +16,13 @@ import { Icono } from '../ui/Icono'
 import { LogoTienda } from '../ui/LogoTienda'
 import { heraldica } from '../ui/tiendas'
 import { NoEncontrada } from './Errores'
+import { etiqueta, TIPOS_EVENTO } from '../torneo/evento'
 
 export function DetalleEvento() {
   const id = useIdParam('eventoId')
   const detalle = useEvento(id)
   const f = detalle.data?.evento
-  useTitulo(f ? `${f.tienda}, semana ${f.semana}` : 'Evento')
+  useTitulo(f ? etiqueta(f) : 'Evento')
 
   if (id === undefined || (detalle.error instanceof ApiError && detalle.error.status === 404)) return <NoEncontrada />
   if (detalle.isPending) return <Cargando texto="Cargando el evento…" />
@@ -71,7 +72,7 @@ function Cabecera({ detalle }: { detalle: EventoDetalle }) {
       <div className="relative flex-1 flex flex-col gap-space-xs min-w-0">
         <div className="flex flex-wrap items-center gap-space-sm">
           <span className="px-2 py-0.5 bg-surface-container-lowest font-label-sm text-label-sm uppercase tracking-widest text-secondary-fixed">
-            Semana {evento.semana}
+            {evento.nombre ? `${TIPOS_EVENTO[evento.tipo]} · ${evento.nombre}` : `Semana ${evento.semana}`}
           </span>
           <EstadoEvento estado={evento.estado} />
         </div>

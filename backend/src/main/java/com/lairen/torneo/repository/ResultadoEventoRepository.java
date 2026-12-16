@@ -34,6 +34,15 @@ public class ResultadoEventoRepository extends RepositorioBase<ResultadoEvento> 
     }
 
     /** Cada sincronización reemplaza los resultados del evento, sin acumular (RF-04). */
+    /** Lo que jugaron estas cuentas en torneos y especiales (fuera de la liga), con evento y tienda. */
+    public List<ResultadoEvento> listarFueraDeLaLiga(Collection<Long> jugadorIds) {
+        return em.createQuery("""
+                        from ResultadoEvento r join fetch r.evento f join fetch f.tienda
+                        where f.semana is null and r.jugador.id in :ids""", ResultadoEvento.class)
+                .setParameter("ids", jugadorIds)
+                .getResultList();
+    }
+
     public int borrarPorEvento(Long eventoId) {
         return em.createQuery("delete from ResultadoEvento r where r.evento.id = :eventoId")
                 .setParameter("eventoId", eventoId)

@@ -3,6 +3,7 @@ package com.lairen.torneo.controller;
 import com.lairen.torneo.config.OpenApiConfig;
 import com.lairen.torneo.dto.AgregarJugadorRequest;
 import com.lairen.torneo.dto.CrearEventoRequest;
+import com.lairen.torneo.dto.CrearTorneoRequest;
 import com.lairen.torneo.dto.EditarEventoRequest;
 import com.lairen.torneo.dto.EventoResponse;
 import com.lairen.torneo.dto.InscripcionesTiendaResponse;
@@ -53,6 +54,14 @@ public class InscripcionTiendaController {
     public ResponseEntity<EventoResponse> crear(@Valid @RequestBody CrearEventoRequest pedido, @AuthenticationPrincipal Jwt usuario,
                                                @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda) {
         EventoResponse evento = inscripcion.crear(id(usuario), tienda, pedido);
+        return ResponseEntity.created(URI.create("/api/tienda/eventos/" + evento.id())).body(evento);
+    }
+
+    @Operation(summary = "Crear un torneo", description = "Torneo propio de la tienda: sin semana, no suma en las tablas.")
+    @PostMapping("/torneos")
+    public ResponseEntity<EventoResponse> crearTorneo(@Valid @RequestBody CrearTorneoRequest pedido, @AuthenticationPrincipal Jwt usuario,
+                                                      @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda) {
+        EventoResponse evento = inscripcion.crearTorneo(id(usuario), tienda, pedido);
         return ResponseEntity.created(URI.create("/api/tienda/eventos/" + evento.id())).body(evento);
     }
 

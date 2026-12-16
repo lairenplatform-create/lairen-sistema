@@ -57,6 +57,7 @@ describe('La lista del evento en el panel de la tienda', () => {
     comoTienda()
     const { router } = renderizarEn('/admin/tienda/eventos')
     const tarjeta = await screen.findByRole('region', { name: 'Nuevo evento' })
+    expect(within(tarjeta).getByLabelText('Tipo')).toHaveValue('FECHA_LIGA') // una tienda del Entretienda elige
     expect(await within(tarjeta).findByLabelText('Semana')).toHaveValue('5') // la semana 4 ya tiene evento
     await userEvent.type(within(tarjeta).getByLabelText(/Día y hora/), '2026-12-20T19:00')
     await userEvent.type(within(tarjeta).getByLabelText(/Cupo/), '16')

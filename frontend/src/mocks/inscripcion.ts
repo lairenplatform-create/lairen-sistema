@@ -45,6 +45,7 @@ function lista(): InscripcionesTienda {
   return {
     evento: {
       id: EVENTO_PROXIMA.id, tiendaId: EVENTO_PROXIMA.tiendaId, tienda: EVENTO_PROXIMA.tienda, semana: EVENTO_PROXIMA.semana,
+      tipo: EVENTO_PROXIMA.tipo, nombre: EVENTO_PROXIMA.nombre,
       dia: EVENTO_PROXIMA.dia, inicio: EVENTO_PROXIMA.inicio, estado: estado.abierta ? 'PROXIMA' : 'EN_CURSO',
       definitiva: false, cargadaPor: 'antigua', cupo: estado.cupo, topCut: 8,
       rondasSuizas: estado.abierta ? null : 3, corte: null,
@@ -113,6 +114,25 @@ export function handlersInscripcion(espera = 0) {
       return HttpResponse.json({
         id: 97, tiendaId: 2, tienda: 'Antigua', semana, dia: inicio.slice(0, 10), inicio: `${inicio}:00-03:00`,
         estado: 'PROXIMA', definitiva: false, cargadaPor: 'antigua', cupo, topCut, rondasSuizas: null, corte: null,
+      }, { status: 201 })
+    }),
+    // B6: torneo de la tienda y especial del admin (sin semana)
+    http.post(url('/api/tienda/torneos'), async ({ request }) => {
+      await esperar()
+      const { nombre, inicio, cupo, topCut } = (await request.json()) as { nombre: string; inicio: string; cupo: number; topCut: number | null }
+      return HttpResponse.json({
+        id: 95, tiendaId: 4, tienda: 'Dragon Shop', semana: null, tipo: 'TORNEO', nombre: nombre.trim() || 'Torneo de Dragon Shop',
+        dia: inicio.slice(0, 10), inicio: `${inicio}:00-03:00`, estado: 'PROXIMA', definitiva: false, cargadaPor: 'dragon', cupo, topCut,
+        rondasSuizas: null, corte: null,
+      }, { status: 201 })
+    }),
+    http.post(url('/api/admin/eventos'), async ({ request }) => {
+      await esperar()
+      const { tiendaId, tipo, nombre, inicio, cupo, topCut } = (await request.json()) as
+        { tiendaId: number; tipo: string; nombre: string; inicio: string; cupo: number; topCut: number | null }
+      return HttpResponse.json({
+        id: 94, tiendaId, tienda: 'Antigua', semana: null, tipo, nombre, dia: inicio.slice(0, 10), inicio: `${inicio}:00-03:00`,
+        estado: 'PROXIMA', definitiva: false, cargadaPor: 'admin', cupo, topCut, rondasSuizas: null, corte: null,
       }, { status: 201 })
     }),
     http.get(url('/api/tienda/eventos/:id/inscripciones'), async () => {

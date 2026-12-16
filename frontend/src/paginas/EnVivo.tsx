@@ -8,7 +8,7 @@ import { useEvento, useEventos, useEventosEnCurso, useTiendas } from '../api/con
 import type { Evento, EventoDetalle, Tienda } from '../api/tipos'
 import { VistaEvento } from '../componentes/evento/VistaEvento'
 import { useTitulo } from '../layout/useTitulo'
-import { nombreRonda } from '../torneo/evento'
+import { nombreEvento, nombreRonda } from '../torneo/evento'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
 import { momentoArgentina } from '../ui/formato'
 import { Icono } from '../ui/Icono'
@@ -133,7 +133,7 @@ function TarjetaEnVivo({ tienda, evento, elegido, detalle, elegir }: {
       <div className="absolute top-0 left-0 w-full h-0.5 bg-gradient-to-r from-transparent via-primary-container to-transparent" />
       <Encabezado tienda={tienda} etiqueta="● En vivo" claseEtiqueta="bg-primary-container/15 text-primary-container" />
       <span className="font-headline-sm text-headline-sm text-on-surface">
-        Semana {evento.semana}{actual ? ` • ${nombreRonda(actual.etiqueta)}` : ''}
+        {nombreEvento(evento)}{actual ? ` • ${nombreRonda(actual.etiqueta)}` : ''}
       </span>
       <span className="flex items-center gap-2 bg-surface-container-lowest px-3 py-2 font-label-md text-label-md text-on-surface-variant">
         <Icono nombre="groups" className="text-[18px]" />

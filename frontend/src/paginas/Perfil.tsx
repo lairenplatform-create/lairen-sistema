@@ -8,7 +8,7 @@ import { ApiError } from '../api/cliente'
 import { usePartidos, usePerfil, useTiendas } from '../api/consultas'
 import type { EventoJugado, PartidoJugador, Perfil as DatosPerfil, ResultadoPartido, Tienda } from '../api/tipos'
 import { useIdParam, useTitulo } from '../layout/useTitulo'
-import { nombreRonda, textoRecord } from '../torneo/evento'
+import { nombreEvento, nombreRonda, textoRecord } from '../torneo/evento'
 import { rivalidadesDe, type Rivalidad } from '../torneo/rivales'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
 import { EstadoEvento } from '../ui/EstadoEvento'
@@ -275,7 +275,7 @@ function Historial({ historial, tiendas }: { historial: EventoJugado[]; tiendas:
                   className={`grid grid-cols-[1fr_auto] md:grid-cols-[7rem_1fr_6rem_5rem_7rem] items-center gap-x-space-sm gap-y-0.5 px-2 py-2.5 border-b border-surface-container hover:bg-surface-container transition-colors ${
                     h.descartadaGeneral ? 'opacity-60' : ''
                   }`}>
-                  <span className={`font-title-md text-title-md text-on-surface ${h.descartadaGeneral ? 'line-through' : ''}`}>Semana {h.semana}</span>
+                  <span className={`font-title-md text-title-md text-on-surface ${h.descartadaGeneral ? 'line-through' : ''}`}>{nombreEvento(h)}</span>
                   <span className={`md:order-last justify-self-end font-label-sm text-label-sm uppercase tracking-widest px-2 py-0.5 ${
                     h.estado === 'EN_CURSO' ? '' : h.descartadaGeneral ? 'bg-surface-container text-outline' : 'text-antigua-claro'
                   }`}>
@@ -343,7 +343,7 @@ function Enfrentamientos({ perfil, tiendas }: { perfil: DatosPerfil; tiendas: Ti
             }))]} />
           <Selector etiqueta="Evento" valor={evento} elegir={setEvento}
             opciones={[{ valor: undefined, texto: 'Todos' }, ...eventosFiltrables.map((h) => ({
-              valor: String(h.eventoId), texto: `Semana ${h.semana} · ${h.tienda}`,
+              valor: String(h.eventoId), texto: `${nombreEvento(h)} · ${h.tienda}`,
             }))]} />
           <div className="col-span-2 md:col-span-1">
             <Selector etiqueta="Resultado" valor={resultado} elegir={setResultado}
@@ -400,7 +400,7 @@ function TarjetaPartido({ partido: p, jugadorId, tienda }: { partido: PartidoJug
             <span className="font-title-md text-title-md text-outline">Bye</span>
           )}
           <Link to={`/eventos/${p.eventoId}`} className="font-label-sm text-label-sm uppercase tracking-widest text-outline hover:text-on-surface truncate">
-            Semana {p.semana} · {p.tienda} · {nombreRonda(p.etiquetaRonda)}{p.mesa ? ` · Mesa ${p.mesa}` : ''}
+            {nombreEvento(p)} · {p.tienda} · {nombreRonda(p.etiquetaRonda)}{p.mesa ? ` · Mesa ${p.mesa}` : ''}
           </Link>
         </div>
       </div>

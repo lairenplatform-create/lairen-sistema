@@ -10,6 +10,7 @@ import { Divisor } from '../ui/Divisor'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
 import { EstadoEvento } from '../ui/EstadoEvento'
 import { diaCorto, momentoArgentina } from '../ui/formato'
+import { TIPOS_EVENTO } from '../torneo/evento'
 import { Icono } from '../ui/Icono'
 import { LogoTienda } from '../ui/LogoTienda'
 import { Selector } from '../ui/Selector'
@@ -116,9 +117,23 @@ function Chip({ activo, onClick, claseActiva = 'bg-primary-container text-on-pri
 }
 
 function PorSemana({ eventos, tiendas }: { eventos: Evento[]; tiendas: Tienda[] }) {
-  const semanas = [...new Set(eventos.map((f) => f.semana))].sort((a, b) => b - a)
+  const semanas = [...new Set(eventos.flatMap((f) => f.semana ?? []))].sort((a, b) => b - a)
+  const otros = eventos.filter((f) => f.semana === null)
   return (
     <div className="flex flex-col gap-space-xl">
+      {otros.length > 0 && (
+        <section aria-label="Torneos y especiales" className="flex flex-col gap-space-sm">
+          <div className="flex items-center gap-space-md">
+            <h2 className="font-headline-sm text-headline-sm text-on-surface shrink-0">Torneos y especiales</h2>
+            <Divisor className="flex-1" />
+          </div>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-space-sm">
+            {otros.map((f) => (
+              <li key={f.id}><TarjetaEvento evento={f} tienda={tiendas.find((t) => t.id === f.tiendaId)} /></li>
+            ))}
+          </ul>
+        </section>
+      )}
       {semanas.map((s) => (
         <section key={s} aria-label={`Semana ${s}`} className="flex flex-col gap-space-sm">
           <div className="flex items-center gap-space-md">
@@ -154,6 +169,11 @@ function TarjetaEvento({ evento: f, tienda }: { evento: Evento; tienda: Tienda |
         </span>
         <EstadoEvento estado={f.estado} className="shrink-0" />
       </div>
+      {f.nombre && (
+        <span className="font-body-md text-body-md text-on-surface">
+          <span className="text-secondary">{TIPOS_EVENTO[f.tipo]}</span> · {f.nombre}
+        </span>
+      )}
       <span className="font-body-md text-body-md text-on-surface-variant">
         {momento ? `${momento.dia} ${momento.evento} · ${momento.hora} hs` : diaCorto(f.dia) || 'Sin día'}
       </span>

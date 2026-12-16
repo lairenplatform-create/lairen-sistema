@@ -70,6 +70,9 @@ export const rutas: RouteObject[] = [
         element: <SoloRol roles={['ADMIN']} />,
         children: [
           { path: 'eventos', element: <AdminEventos /> },
+          // los especiales los lleva también el admin (B6)
+          { path: 'eventos/:eventoId', element: <ListaEvento /> },
+          { path: 'eventos/:eventoId/rondas', element: <TiendaRondas /> },
           { path: 'semanas', element: <AdminSemanas /> },
           { path: 'jugadores', element: <AdminJugadores /> },
           { path: 'usuarios', element: <AdminUsuarios /> },
@@ -81,12 +84,12 @@ export const rutas: RouteObject[] = [
         element: <SoloRol roles={['TIENDA', 'JUEZ']} />,
         children: [
           { index: true, element: <Navigate to="eventos" replace /> },
+          { path: 'eventos', element: <TiendaEventos /> },
+          { path: 'eventos/:eventoId', element: <ListaEvento /> },
+          { path: 'eventos/:eventoId/rondas', element: <TiendaRondas /> },
           {
             element: <SoloDelTorneo />,
             children: [
-              { path: 'eventos', element: <TiendaEventos /> },
-              { path: 'eventos/:eventoId', element: <ListaEvento /> },
-              { path: 'eventos/:eventoId/rondas', element: <TiendaRondas /> },
               { path: 'semanas', element: <SoloSiPuede tarea="EVENTOS"><TiendaSemanas /></SoloSiPuede> },
               { path: 'estadisticas', element: <TiendaEstadisticas /> },
             ],

@@ -105,7 +105,7 @@ function LoQueJugaron({ unos, otros }: { unos: JugadorBusqueda; otros: JugadorBu
               <ul className="flex flex-col font-body-sm text-body-sm max-h-48 overflow-y-auto">
                 {p.historial.map((f) => (
                   <li key={f.eventoId} className={enComun.has(f.eventoId) ? 'text-error' : 'text-on-surface-variant'}>
-                    Sem {f.semana} · {f.tienda}{f.dia ? ` · ${diaCorto(f.dia)}` : ''} · {f.posicion}°
+                    {f.nombre ?? `Sem ${f.semana}`} · {f.tienda}{f.dia ? ` · ${diaCorto(f.dia)}` : ''} · {f.posicion}°
                   </li>
                 ))}
               </ul>

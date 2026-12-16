@@ -52,8 +52,8 @@ final class VistaPartidos {
         Integer aFavor = decidido ? (gano ? p.getGamesGanador() : p.getGamesPerdedor()) : null;
         Integer enContra = decidido ? (gano ? p.getGamesPerdedor() : p.getGamesGanador()) : null;
         Evento f = p.getEvento();
-        return new PartidoJugadorResponse(f.getId(), f.getSemana().getNumero(), f.getTienda().getId(),
+        return new PartidoJugadorResponse(f.getId(), f.numeroDeSemana(), f.getTienda().getId(),
                 f.getTienda().getNombre(), p.getRonda(), p.getEtiquetaRonda(), p.getMesa(),
-                rival == null ? null : unidos.ref(rival), resultado, aFavor, enContra);
+                rival == null ? null : unidos.ref(rival), resultado, aFavor, enContra, f.getNombre());
     }
 }

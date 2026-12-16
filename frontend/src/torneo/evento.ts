@@ -1,6 +1,6 @@
 // Ayudas para mostrar un evento (standing y mesas).
 
-import type { Balance, Evento, JugadorRef, Ronda } from '../api/tipos'
+import type { Balance, Evento, JugadorRef, Ronda, TipoEvento } from '../api/tipos'
 
 /** El próximo evento a jugarse: la que empieza antes (las que no tienen horario van al final). */
 export function proximaEvento(proximas: Evento[] | undefined): Evento | undefined {
@@ -32,4 +32,28 @@ export function textoRecord(r: Balance) {
 /** "1" → "Ronda 1"; "Top 8" queda igual. */
 export function nombreRonda(etiqueta: string) {
   return /^\d+$/.test(etiqueta) ? `Ronda ${etiqueta}` : etiqueta
+}
+
+export const TIPOS_EVENTO: Record<TipoEvento, string> = {
+  TORNEO: 'Torneo',
+  FECHA_LIGA: 'Fecha de liga',
+  COPA: 'Copa',
+  REGIONAL: 'Regional',
+  CLASIFICATORIO: 'Clasificatorio',
+  NACIONAL: 'Nacional',
+  WINTER_CUP: 'Winter Cup',
+  SUMMER_CUP: 'Summer Cup',
+}
+
+/** Los que crea solo el admin. */
+export const ESPECIALES: TipoEvento[] = ['COPA', 'REGIONAL', 'CLASIFICATORIO', 'NACIONAL', 'WINTER_CUP', 'SUMMER_CUP']
+
+/** Cómo se nombra un evento: su nombre, o "Semana 3" si es una fecha de liga. */
+export function nombreEvento(e: { nombre: string | null; semana: number | null }) {
+  return e.nombre ?? `Semana ${e.semana}`
+}
+
+/** Para los avisos del panel: "Antigua, semana 2" o el nombre del torneo. */
+export function etiqueta(e: { nombre: string | null; tienda: string; semana: number | null }) {
+  return e.nombre ?? `${e.tienda}, semana ${e.semana}`
 }

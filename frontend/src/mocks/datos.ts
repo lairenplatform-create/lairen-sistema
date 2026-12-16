@@ -59,7 +59,7 @@ function evento(id: number, tiendaId: number, semana: number, dia: string, estad
   const tienda = TIENDAS.find((t) => t.id === tiendaId)!
   return {
     id, tiendaId,
-    tienda: tienda.nombre, semana, dia, inicio: `${dia}T22:00:00Z`, estado,
+    tienda: tienda.nombre, semana, tipo: 'FECHA_LIGA', nombre: null, dia, inicio: `${dia}T22:00:00Z`, estado,
     provisoria: estado !== 'TERMINADA' && estado !== 'NO_JUGADA',
     cupo: estado === 'NO_JUGADA' ? null : 16,
     topCut: estado === 'NO_JUGADA' ? null : 8,

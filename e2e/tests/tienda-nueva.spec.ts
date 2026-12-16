@@ -44,13 +44,22 @@ test('una tienda nueva: pedido, rechazo, corrección y aprobación', async ({ pa
     await expect(admin.getByRole('list', { name: 'Tiendas' })).toContainText('Goblin Games')
   })
 
-  await test.step('el dueño entra a su panel: solo su equipo, fuera del torneo', async () => {
+  await test.step('el dueño entra a su panel y crea su torneo, fuera del Entretienda (B6)', async () => {
     await dueno.page.context().clearCookies()
     await dueno.page.evaluate(() => localStorage.clear())
     await entrarAlPanel(dueno.page, 'gonzae2e', CLAVE_JUGADOR)
     await dueno.page.getByRole('combobox', { name: 'Modo' }).selectOption('Tienda: Goblin Games')
+    await expect(dueno.page).toHaveURL(/\/admin\/tienda\/eventos$/)
+    const nuevo = dueno.page.getByRole('region', { name: 'Nuevo evento' })
+    const manana = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)
+    await nuevo.getByLabel(/Día y hora/).fill(`${manana}T19:00`)
+    await nuevo.getByLabel(/Cupo/).fill('16')
+    await nuevo.getByRole('button', { name: 'Crear torneo' }).click()
+    await expect(dueno.page).toHaveURL(/\/admin\/tienda\/eventos\/\d+$/)
+    await expect(dueno.page.getByRole('heading', { name: 'Torneo de Goblin Games' })).toBeVisible()
+
+    await dueno.page.goto('/admin/tienda/semanas') // las semanas siguen siendo del Entretienda
     await expect(dueno.page).toHaveURL(/\/admin\/tienda\/equipo$/)
     await expect(dueno.page.getByText(/Goblin Games no juega el torneo Entretienda/)).toBeVisible()
-    await expect(dueno.page.getByRole('heading', { name: 'Equipo de Goblin Games' })).toBeVisible()
   })
 })

@@ -58,11 +58,18 @@ export interface Tabla {
 
 // ---------------------------------------------------------------- eventos
 
+/** B6. Solo las fechas de liga (Torneo Entretienda) tienen semana. */
+export type TipoEvento = 'TORNEO' | 'FECHA_LIGA' | 'COPA' | 'REGIONAL' | 'CLASIFICATORIO' | 'NACIONAL' | 'WINTER_CUP' | 'SUMMER_CUP'
+
 export interface Evento {
   id: number
   tiendaId: number
   tienda: string
-  semana: number
+  /** null en torneos y especiales. */
+  semana: number | null
+  tipo: TipoEvento
+  /** Nombre de los torneos y especiales; null en las fechas de liga. */
+  nombre: string | null
   dia: Dia | null
   inicio: Instante | null
   estado: EstadoEvento
@@ -146,7 +153,9 @@ interface PorTienda {
 
 export interface EventoJugado {
   eventoId: number
-  semana: number
+  semana: number | null
+  tipo: TipoEvento
+  nombre: string | null
   tiendaId: number
   tienda: string
   dia: Dia | null
@@ -174,7 +183,9 @@ export interface Perfil {
 
 export interface PartidoJugador {
   eventoId: number
-  semana: number
+  semana: number | null
+  /** Nombre del torneo o especial; null en las fechas de liga. */
+  nombre: string | null
   tiendaId: number
   tienda: string
   ronda: number
@@ -408,7 +419,9 @@ export interface EventoAdmin {
   id: number
   tiendaId: number
   tienda: string
-  semana: number
+  semana: number | null
+  tipo: TipoEvento
+  nombre: string | null
   dia: Dia | null
   inicio: Instante | null
   estado: EstadoEvento
@@ -501,6 +514,13 @@ export interface DatosEvento {
   cupo: number
   /** null = sin top */
   topCut: number | null
+}
+
+/** Un especial que arma el admin en una tienda (B6). Sin nombre: "Regional de la tienda". */
+export interface DatosEspecial extends DatosEvento {
+  tiendaId: number
+  tipo: TipoEvento
+  nombre: string
 }
 
 export interface InscripcionTienda {

@@ -155,16 +155,21 @@ describe('Admin · Tiendas', () => {
 })
 
 describe('Una tienda fuera del torneo', () => {
-  it('ve su página y su equipo: sin eventos, semanas ni estadísticas', async () => {
+  it('crea sus torneos, sin semanas ni estadísticas del Entretienda', async () => {
     guardarSesion({ token: 'token-de-dragon', expiraEn: new Date(Date.now() + 3_600_000).toISOString(), usuario: 'dragon',
       nombre: null, modos: { jugador: false, admin: false, tiendas: [{ ...TIENDA_NUEVA_DEL_MOCK, rol: 'DUENO', enTorneo: false }] } })
     const { router } = renderizarEn('/admin/tienda/eventos')
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/equipo'))
-    expect(await screen.findByText(/Dragon Shop no juega el torneo Entretienda/)).toBeInTheDocument()
-    const nav = screen.getAllByRole('navigation', { name: 'Tienda' })[0]
+    const nav = (await screen.findAllByRole('navigation', { name: 'Tienda' }))[0]
     expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      expect.stringContaining('Mi página'), expect.stringContaining('Equipo'),
+      expect.stringContaining('Eventos'), expect.stringContaining('Mi página'), expect.stringContaining('Equipo'),
     ])
+    // solo torneos: las fechas de liga son del Entretienda
+    const nuevo = await screen.findByRole('region', { name: 'Nuevo evento' })
+    expect(within(nuevo).queryByLabelText('Tipo')).not.toBeInTheDocument()
+    await userEvent.type(within(nuevo).getByLabelText(/Día y hora/), '2026-12-20T19:00')
+    await userEvent.type(within(nuevo).getByLabelText(/Cupo/), '16')
+    await userEvent.click(within(nuevo).getByRole('button', { name: 'Crear torneo' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/eventos/95'))
 
     await router.navigate('/admin/tienda/semanas')
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/equipo'))

@@ -8,8 +8,10 @@ import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.MiembroTienda;
 import com.lairen.torneo.entity.Tarea;
 import com.lairen.torneo.entity.Tienda;
+import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.TiendaRepository;
+import com.lairen.torneo.repository.UsuarioRepository;
 import com.lairen.torneo.repository.MiembroTiendaRepository;
 import java.util.List;
 import java.util.Optional;
@@ -41,6 +43,7 @@ public class PanelTiendaService {
     private final TiendaRepository tiendas;
     private final EventoService eventoService;
     private final PremioService premioService;
+    private final UsuarioRepository usuarios;
 
     /**
      * La tienda en la que trabaja la persona logueada, si su rol puede hacer esa tarea.
@@ -81,7 +84,7 @@ public class PanelTiendaService {
 
     public void borrar(Long usuarioId, long eventoId) {
         Evento evento = propio(usuarioId, eventoId, Tarea.EVENTOS);
-        if (semanaCerrada(evento)) {
+        if (evento.getSemana() != null && semanaCerrada(evento)) {
             throw new SinPermisoException("La semana " + evento.getSemana().getNumero()
                     + " ya cerró: para borrar este evento hablá con el admin");
         }
@@ -119,12 +122,19 @@ public class PanelTiendaService {
 
     private Evento deSuTienda(Long usuarioId, Optional<Evento> buscada, long eventoId, Tarea tarea) {
         Evento evento = buscada.orElseThrow(() -> new NoEncontradoException("No existe el evento " + eventoId));
+        if (evento.getTipo().especial() && esAdmin(usuarioId)) {
+            return evento; // los especiales los lleva también el admin (B6)
+        }
         MiembroTienda miembro = (usuarioId == null ? Optional.<MiembroTienda>empty()
                 : miembros.buscar(usuarioId, evento.getTienda().getId()))
                 .orElseThrow(() -> new SinPermisoException(
                         "Ese evento es de " + evento.getTienda().getNombre() + " y no estás en su equipo"));
         controlar(miembro, tarea);
         return evento;
+    }
+
+    private boolean esAdmin(Long usuarioId) {
+        return usuarioId != null && usuarios.buscarPorId(usuarioId).map(Usuario::esAdmin).orElse(false);
     }
 
     /** Que su rol pueda hacer la tarea. */
@@ -136,7 +146,7 @@ public class PanelTiendaService {
             String tienda = miembro.getTienda().getNombre();
             throw new SinPermisoException(switch (tarea) {
                 case EQUIPO -> "El equipo de " + tienda + " lo arma su dueño.";
-                case EVENTOS -> "Los eventos de " + tienda + " las manejan su dueño y los organizadores.";
+                case EVENTOS -> "Los eventos de " + tienda + " los manejan su dueño y los organizadores.";
                 case EL_DIA -> "No podés llevar los eventos de " + tienda + ".";
                 case PAGINA -> "La página de " + tienda + " la edita su dueño.";
             });

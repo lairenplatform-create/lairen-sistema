@@ -26,14 +26,14 @@ public class EventoRepository extends RepositorioBase<Evento> {
         return primero(em.createQuery("""
                         from Evento f
                         join fetch f.tienda
-                        join fetch f.semana
+                        left join fetch f.semana
                         left join fetch f.cargadaPor
                         where f.id = :id""", Evento.class)
                 .setParameter("id", id));
     }
 
-    /** Todos los eventos en orden cronológico (semana, día, alta), con tienda y semana cargadas. */
-    public List<Evento> listarTodasEnOrden() {
+    /** Las fechas de liga del Torneo Entretienda en orden cronológico (semana, día, alta), con tienda y semana. */
+    public List<Evento> listarDeLaLiga() {
         return em.createQuery("""
                         from Evento f
                         join fetch f.tienda
@@ -42,15 +42,25 @@ public class EventoRepository extends RepositorioBase<Evento> {
                 .getResultList();
     }
 
+    /** Los torneos y especiales (sin semana), del más reciente al más viejo, con su tienda. */
+    public List<Evento> listarFueraDeLaLiga() {
+        return em.createQuery("""
+                        from Evento f
+                        join fetch f.tienda
+                        where f.semana is null
+                        order by f.inicio desc, f.id desc""", Evento.class)
+                .getResultList();
+    }
+
     /** Eventos de una tienda, de la más reciente a la más vieja, listas para la API (con semana y quién la cargó). */
     public List<Evento> listarDeTienda(Long tiendaId) {
         return em.createQuery("""
                         from Evento f
                         join fetch f.tienda t
-                        join fetch f.semana s
+                        left join fetch f.semana s
                         left join fetch f.cargadaPor
                         where t.id = :tiendaId
-                        order by s.numero desc, f.dia desc nulls first, f.id desc""", Evento.class)
+                        order by s.numero desc nulls first, f.dia desc nulls first, f.id desc""", Evento.class)
                 .setParameter("tiendaId", tiendaId)
                 .getResultList();
     }

@@ -2,6 +2,7 @@ package com.lairen.torneo.dto;
 
 import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.Evento;
+import com.lairen.torneo.entity.TipoEvento;
 import com.lairen.torneo.entity.Usuario;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -13,9 +14,10 @@ import java.time.LocalDate;
  * @param cargadaPor usuario que la cargó (null si no se sabe); a un usuario de tienda, en lugar del
  *                   nombre de un admin se le muestra "Admin" (ver {@link #paraTienda})
  */
-public record EventoResponse(long id, long tiendaId, String tienda, int semana, LocalDate dia,
+public record EventoResponse(long id, long tiendaId, String tienda, Integer semana, LocalDate dia,
                             Instant inicio, EstadoEvento estado, boolean definitiva, String cargadaPor,
-                            Integer cupo, Integer topCut, Integer rondasSuizas, Integer corte) {
+                            Integer cupo, Integer topCut, Integer rondasSuizas, Integer corte,
+                            TipoEvento tipo, String nombre) {
 
     /** El evento tiene que venir con tienda, semana y cargadaPor ya cargados (EventoRepository.buscarConDetalle). */
     public static EventoResponse de(Evento f) {
@@ -36,7 +38,7 @@ public record EventoResponse(long id, long tiendaId, String tienda, int semana, 
 
     private static EventoResponse de(Evento f, String cargadaPor) {
         return new EventoResponse(f.getId(), f.getTienda().getId(), f.getTienda().getNombre(),
-                f.getSemana().getNumero(), f.getDia(), f.getInicio(), f.getEstado(), f.isDefinitiva(), cargadaPor,
-                f.getCupo(), f.getTopCut(), f.getRondasSuizas(), f.getCorte());
+                f.numeroDeSemana(), f.getDia(), f.getInicio(), f.getEstado(), f.isDefinitiva(), cargadaPor,
+                f.getCupo(), f.getTopCut(), f.getRondasSuizas(), f.getCorte(), f.getTipo(), f.getNombre());
     }
 }

@@ -1,6 +1,7 @@
 package com.lairen.torneo.controller;
 
 import com.lairen.torneo.config.OpenApiConfig;
+import com.lairen.torneo.dto.CrearEspecialRequest;
 import com.lairen.torneo.dto.EventoResponse;
 import com.lairen.torneo.dto.InvitacionResponse;
 import com.lairen.torneo.dto.InvitarRequest;
@@ -15,6 +16,7 @@ import com.lairen.torneo.dto.UsuarioResponse;
 import com.lairen.torneo.dto.PremiosRequest;
 import com.lairen.torneo.dto.publico.PremioResponse;
 import com.lairen.torneo.service.EquipoService;
+import com.lairen.torneo.service.InscripcionService;
 import com.lairen.torneo.service.PremioService;
 import com.lairen.torneo.service.EventoService;
 import com.lairen.torneo.service.JugadorService;
@@ -53,6 +55,7 @@ public class AdminController {
     private final UsuarioService usuarios;
     private final EquipoService equipos;
     private final PremioService premios;
+    private final InscripcionService inscripcion;
 
     // ----------------------------------------------------------------- semanas
 
@@ -82,6 +85,14 @@ public class AdminController {
     }
 
     // ------------------------------------------------------------------ eventos
+
+    @Operation(summary = "Crear un especial", description = "Copa, Regional, Clasificatorio, Nacional, Winter o Summer Cup en "
+            + "una tienda. Lo llevan el equipo de la tienda y el admin.")
+    @PostMapping("/eventos")
+    public ResponseEntity<EventoResponse> crearEspecial(@Valid @RequestBody CrearEspecialRequest pedido, @AuthenticationPrincipal Jwt admin) {
+        EventoResponse evento = inscripcion.crearEspecial(usuarioId(admin), pedido);
+        return ResponseEntity.created(URI.create("/api/eventos/" + evento.id())).body(evento);
+    }
 
     @Operation(summary = "Cargar los premios de un evento",
             description = "Uno por puesto, en texto libre. Reemplaza los que había; una lista vacía los borra.")

@@ -142,9 +142,9 @@ function Resultado({ jugador: j }: { jugador: JugadorBusqueda }) {
 function GanadoresDeLaSemana() {
   const { data: tiendas = [] } = useTiendas()
   const { data: eventos = [] } = useEventos()
-  const jugadas = eventos.filter((f) => f.estado === 'TERMINADA' || f.estado === 'EN_CURSO')
+  const jugadas = eventos.filter((f) => f.semana !== null && (f.estado === 'TERMINADA' || f.estado === 'EN_CURSO'))
   if (jugadas.length === 0 || tiendas.length === 0) return null
-  const semana = Math.max(...jugadas.map((f) => f.semana))
+  const semana = Math.max(...jugadas.flatMap((f) => f.semana ?? []))
 
   return (
     <section aria-label={`Ganadores de la semana ${semana}`} className="w-full bg-surface-container-lowest py-space-xl">

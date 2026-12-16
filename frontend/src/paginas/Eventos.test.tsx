@@ -127,3 +127,19 @@ describe('Detalle de evento', () => {
     expect(await screen.findByRole('heading', { name: 'Página no encontrada' })).toBeInTheDocument()
   })
 })
+
+describe('Torneos y especiales (B6)', () => {
+  it('van en su sección, con su tipo y nombre', async () => {
+    const { servidor } = await import('../test/servidor')
+    const { http, HttpResponse } = await import('msw')
+    const { url } = await import('../mocks/handlers')
+    const { EVENTOS } = await import('../mocks/datos')
+    servidor.use(http.get(url('/api/eventos'), () => HttpResponse.json([
+      { ...EVENTOS[0], id: 90, semana: null, tipo: 'REGIONAL', nombre: 'Regional Buenos Aires' }, ...EVENTOS,
+    ])))
+    renderizarEn('/eventos')
+    const seccion = await screen.findByRole('region', { name: 'Torneos y especiales' })
+    expect(within(seccion).getByRole('link')).toHaveTextContent('Regional · Regional Buenos Aires')
+    expect(within(seccion).getByRole('link')).toHaveAttribute('href', '/eventos/90')
+  })
+})

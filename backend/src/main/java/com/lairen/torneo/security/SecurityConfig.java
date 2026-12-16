@@ -47,6 +47,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/cuenta", "/api/cuenta/**").hasRole(TokenService.ROL_JUGADOR)
                         .requestMatchers("/api/eventos/*/inscripcion").hasRole(TokenService.ROL_JUGADOR)
                         .requestMatchers("/api/admin/**").hasRole(TokenService.ROL_ADMIN)
+                        // los especiales los lleva también el admin (B6); el servicio controla que sea un especial
+                        .requestMatchers("/api/tienda/eventos/*", "/api/tienda/eventos/*/**")
+                        .hasAnyRole(TokenService.ROL_TIENDA, TokenService.ROL_JUEZ, TokenService.ROL_ADMIN)
                         .requestMatchers("/api/tienda/**").hasAnyRole(TokenService.ROL_TIENDA, TokenService.ROL_JUEZ)
                         .requestMatchers(HttpMethod.GET, "/api/tiendas", "/api/tiendas/**", "/api/tablas/**", "/api/jugadores",
                                 "/api/jugadores/**", "/api/eventos", "/api/eventos/**").permitAll()

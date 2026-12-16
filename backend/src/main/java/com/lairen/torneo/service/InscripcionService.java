@@ -1,7 +1,9 @@
 package com.lairen.torneo.service;
 
 import com.lairen.torneo.dto.AgregarJugadorRequest;
+import com.lairen.torneo.dto.CrearEspecialRequest;
 import com.lairen.torneo.dto.CrearEventoRequest;
+import com.lairen.torneo.dto.CrearTorneoRequest;
 import com.lairen.torneo.dto.EditarEventoRequest;
 import com.lairen.torneo.dto.EventoResponse;
 import com.lairen.torneo.dto.InscripcionTiendaResponse;
@@ -18,6 +20,7 @@ import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.Semana;
 import com.lairen.torneo.entity.Tarea;
 import com.lairen.torneo.entity.Tienda;
+import com.lairen.torneo.entity.TipoEvento;
 import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.mail.CorreosCuenta;
 import com.lairen.torneo.mail.MailPendiente;
@@ -25,6 +28,7 @@ import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.InscripcionRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.SemanaRepository;
+import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -62,6 +66,7 @@ public class InscripcionService {
 
     private final EventoRepository eventos;
     private final SemanaRepository semanas;
+    private final TiendaRepository tiendas;
     private final InscripcionRepository inscripciones;
     private final JugadorRepository jugadores;
     private final UsuarioRepository usuarios;
@@ -75,7 +80,7 @@ public class InscripcionService {
     @Transactional(readOnly = true)
     public List<SemanaTiendaResponse> semanas(Long usuarioId, Long tiendaId) {
         Tienda tienda = panel.delTorneo(usuarioId, tiendaId, Tarea.EVENTOS);
-        Map<Integer, Long> propias = eventos.listarDeTienda(tienda.getId()).stream()
+        Map<Integer, Long> propias = eventos.listarDeTienda(tienda.getId()).stream().filter(f -> f.getSemana() != null)
                 .collect(Collectors.toMap(f -> f.getSemana().getNumero(), Evento::getId, (a, b) -> a));
         return semanas.listarTodos().stream()
                 .sorted(Comparator.comparing(Semana::getNumero))
@@ -97,6 +102,36 @@ public class InscripcionService {
         eventos.guardar(evento);
         log.info("{} creó su evento de la semana {} ({} lugares, top {})", tienda.getNombre(), semana.getNumero(),
                 pedido.cupo(), pedido.topCut());
+        return EventoResponse.paraTienda(evento);
+    }
+
+    /** Un torneo propio (B6): lo puede crear cualquier tienda, juegue o no el Entretienda. */
+    public EventoResponse crearTorneo(Long usuarioId, Long tiendaId, CrearTorneoRequest pedido) {
+        Tienda tienda = panel.tiendaDe(usuarioId, tiendaId, Tarea.EVENTOS);
+        return crearSinSemana(new Evento(tienda, TipoEvento.TORNEO, pedido.nombre(), usuarios.referencia(usuarioId)),
+                pedido.inicio(), pedido.cupo(), pedido.topCut());
+    }
+
+    /** Un especial (Copa, Regional, ...): solo el admin, en cualquier tienda que no esté pausada. */
+    public EventoResponse crearEspecial(Long adminId, CrearEspecialRequest pedido) {
+        if (!pedido.tipo().especial()) {
+            throw new DatoInvalidoException("El admin crea solo especiales: Copa, Regional, Clasificatorio, Nacional, "
+                    + "Winter Cup o Summer Cup.");
+        }
+        Tienda tienda = tiendas.buscarPorId(pedido.tiendaId())
+                .orElseThrow(() -> new NoEncontradoException("No existe la tienda " + pedido.tiendaId()));
+        if (tienda.isPausada()) {
+            throw new DatoInvalidoException(tienda.getNombre() + " está pausada: reactivala antes de armarle un evento.");
+        }
+        return crearSinSemana(new Evento(tienda, pedido.tipo(), pedido.nombre(), usuarios.referencia(adminId)),
+                pedido.inicio(), pedido.cupo(), pedido.topCut());
+    }
+
+    private EventoResponse crearSinSemana(Evento evento, LocalDateTime inicio, int cupo, Integer topCut) {
+        programar(evento, inicio, cupo);
+        evento.setTopCut(topCut);
+        eventos.guardar(evento);
+        log.info("{} creó {} ({} lugares, top {})", evento.getTienda().getNombre(), evento.getNombre(), cupo, topCut);
         return EventoResponse.paraTienda(evento);
     }
 
@@ -133,8 +168,7 @@ public class InscripcionService {
         }
         evento.setEstado(EstadoEvento.EN_CURSO);
         evento.setRondasSuizas(com.lairen.torneo.suizo.Emparejador.rondasPropuestas((int) presentes));
-        log.info("{} empezó su evento de la semana {} con {} presentes", evento.getTienda().getNombre(),
-                evento.getSemana().getNumero(), presentes);
+        log.info("{} empezó {} con {} presentes", evento.getTienda().getNombre(), evento.titulo(), presentes);
         return EventoResponse.paraTienda(evento);
     }
 

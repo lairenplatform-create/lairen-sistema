@@ -4,6 +4,7 @@
 
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { nombreEvento } from '../../torneo/evento'
 import {
   useAgregarALista, useBuscarJugadores, useEditarEventoMiTienda, useEmpezarEvento, useListaEvento, useMarcarPresente,
   useSacarDeLista, useTodosPresentes,
@@ -23,7 +24,7 @@ export function ListaEvento() {
   const id = useIdParam('eventoId')
   const lista = useListaEvento(id)
   const f = lista.data?.evento
-  useTitulo(f ? `Semana ${f.semana} · Lista` : 'Lista del evento')
+  useTitulo(f ? `${nombreEvento(f)} · Lista` : 'Lista del evento')
 
   if (id === undefined) return <Vacio titulo="No existe ese evento" />
   if (lista.isPending) return <Cargando texto="Cargando la lista…" />
@@ -42,16 +43,16 @@ function Contenido({ id, datos }: { id: number; datos: InscripcionesTienda }) {
 
   return (
     <div className="flex flex-col gap-space-lg max-w-4xl">
-      <Link to="/admin/tienda/eventos" className="self-start flex items-center gap-1 font-label-md text-label-md uppercase tracking-wider text-on-surface-variant hover:text-on-surface">
+      <Link to=".." relative="path" className="self-start flex items-center gap-1 font-label-md text-label-md uppercase tracking-wider text-on-surface-variant hover:text-on-surface">
         <Icono nombre="arrow_back" className="text-[18px]" /> Eventos
       </Link>
-      <CabeceraAdmin titulo={`Semana ${evento.semana}`}
+      <CabeceraAdmin titulo={nombreEvento(evento)}
         descripcion={`${momento ? `${momento.dia} ${momento.evento} · ${momento.hora} hs. ` : ''}${datos.anotados.length} de ${evento.cupo ?? '—'} lugares · ${datos.espera.length} en espera · ${datos.presentes} presentes.`} />
       <div className="flex flex-wrap items-center gap-space-sm">
         <EstadoEvento estado={evento.estado} />
         <Link to={`/eventos/${id}`} className="font-body-sm text-body-sm text-secondary hover:underline">Ver la página pública</Link>
         {!abierta && (
-          <Link to={`/admin/tienda/eventos/${id}/rondas`} className="flex items-center gap-1 font-body-sm text-body-sm text-secondary hover:underline">
+          <Link to="rondas" className="flex items-center gap-1 font-body-sm text-body-sm text-secondary hover:underline">
             <Icono nombre="swap_horiz" className="text-[18px]" /> Ir a las rondas
           </Link>
         )}
@@ -80,7 +81,7 @@ function Contenido({ id, datos }: { id: number; datos: InscripcionesTienda }) {
       {empezando && (
         <Confirmar titulo="¿Empezar el evento?" textoConfirmar="Empezar" ocupado={empezar.isPending}
           confirmar={() => empezar.mutate(undefined, {
-            onSuccess: () => { setEmpezando(false); setResultado({ tipo: 'ok', texto: <>El evento empezó. Se cerró la inscripción. <Link to={`/admin/tienda/eventos/${id}/rondas`} className="text-secondary hover:underline">Armar la ronda 1</Link></> }) },
+            onSuccess: () => { setEmpezando(false); setResultado({ tipo: 'ok', texto: <>El evento empezó. Se cerró la inscripción. <Link to="rondas" className="text-secondary hover:underline">Armar la ronda 1</Link></> }) },
             onError: (e) => { setEmpezando(false); avisarError(e) },
           })}
           cancelar={() => setEmpezando(false)}>
