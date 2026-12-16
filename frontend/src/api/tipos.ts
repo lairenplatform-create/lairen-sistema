@@ -110,6 +110,8 @@ export interface FilaStanding {
   record: Balance
   /** B8: los subtipos del mazo, públicos cuando el evento terminó. */
   subtipos: string | null
+  /** B11: lo que se llevó, cuando el evento terminó (el primero de la lista que le toca). */
+  premio: string | null
 }
 
 export interface Partido {
@@ -137,13 +139,15 @@ export interface EventoDetalle {
   rondaActual: number | null
   standing: FilaStanding[]
   rondas: Ronda[]
-  /** Premios por puesto que cargó la tienda (vacío si no cargó). */
+  /** Premios por rango de puestos que cargó la tienda, de mejor a peor (vacío si no cargó). */
   premios: Premio[]
 }
 
 /** El premio de un puesto, en texto libre ("$20.000 en crédito", "3 sobres"...). */
+/** B11: un premio del puesto desde al hasta ("Top 8" = 1 a 8). La lista va de mejor a peor. */
 export interface Premio {
-  posicion: number
+  desde: number
+  hasta: number
   descripcion: string
 }
 

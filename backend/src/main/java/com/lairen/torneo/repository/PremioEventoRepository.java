@@ -11,9 +11,9 @@ public class PremioEventoRepository extends RepositorioBase<PremioEvento> {
         super(PremioEvento.class);
     }
 
-    /** Premios de un evento, del 1° en adelante. */
+    /** Premios de un evento, de mejor a peor (como los ordenó la tienda). */
     public List<PremioEvento> listarPorEvento(Long eventoId) {
-        return em.createQuery("from PremioEvento p where p.evento.id = :eventoId order by p.posicion", PremioEvento.class)
+        return em.createQuery("from PremioEvento p where p.evento.id = :eventoId order by p.orden", PremioEvento.class)
                 .setParameter("eventoId", eventoId)
                 .getResultList();
     }

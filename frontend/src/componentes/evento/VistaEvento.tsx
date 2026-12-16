@@ -56,7 +56,6 @@ export function VistaEvento({ detalle }: { detalle: EventoDetalle }) {
             standing={detalle.standing}
             cruces={cruces}
             enCurso={enCurso}
-            premios={detalle.premios}
             titulo={`${detalle.standing.length} jugadores${actual ? ` · ${nombreRonda(actual.etiqueta)}` : ''}`}
           />
         </section>

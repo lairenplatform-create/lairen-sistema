@@ -59,6 +59,11 @@ export function etiqueta(e: { nombre: string | null; tienda: string; semana: num
 }
 
 /** Games que gana el match en esa ronda (B7): las suizas y el top se juegan a 1 o al mejor de 3. */
+/** "1°" o "5° a 8°". */
+export function rangoPremio(p: { desde: number; hasta: number }) {
+  return p.desde === p.hasta ? `${p.desde}°` : `${p.desde}° a ${p.hasta}°`
+}
+
 export function paraGanar(e: { rondasSuizas: number | null; mejorDeSuizo: MejorDe; mejorDeTop: MejorDe }, ronda: number) {
   const corte = e.rondasSuizas !== null && ronda > e.rondasSuizas
   return Math.floor((corte ? e.mejorDeTop : e.mejorDeSuizo) / 2) + 1

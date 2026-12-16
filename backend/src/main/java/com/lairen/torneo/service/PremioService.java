@@ -14,7 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Premios de cada evento por puesto. Solo se muestran: no cambian puntos ni tablas. */
+/** Premios de cada evento por rango de puestos (B11). Solo se muestran: no cambian puntos ni tablas. */
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -28,25 +28,33 @@ public class PremioService {
         return premios.listarPorEvento(eventoId).stream().map(PremioResponse::de).toList();
     }
 
-    /** Reemplaza los premios del evento (una lista vacía los borra). */
+    /** Reemplaza los premios del evento, en el orden de la lista (una lista vacía los borra). */
     public List<PremioResponse> guardar(long eventoId, List<Premio> nuevos) {
         Evento evento = eventos.buscarPorId(eventoId)
                 .orElseThrow(() -> new NoEncontradoException("No existe el evento " + eventoId));
         if (evento.getEstado() == EstadoEvento.NO_JUGADA) {
             throw new DatoInvalidoException("Un evento no jugado no tiene premios");
         }
-        Set<Integer> puestos = new HashSet<>();
+        Set<String> rangos = new HashSet<>();
         for (Premio p : nuevos) {
-            if (!puestos.add(p.posicion())) {
-                throw new DatoInvalidoException("El puesto " + p.posicion() + " está repetido");
+            int hasta = hastaDe(p);
+            if (hasta < p.desde()) {
+                throw new DatoInvalidoException("El rango va del puesto más alto al más bajo: " + p.desde() + "° a " + hasta + "°");
+            }
+            if (!rangos.add(p.desde() + "-" + hasta)) {
+                throw new DatoInvalidoException("El premio del " + p.desde() + "° al " + hasta + "° está repetido");
             }
         }
 
         premios.borrarPorEvento(eventoId);
-        premios.flush(); // antes de insertar, por la restricción de un premio por puesto
-        nuevos.stream()
-                .sorted((a, b) -> Integer.compare(a.posicion(), b.posicion()))
-                .forEach(p -> premios.guardar(new PremioEvento(evento, p.posicion(), p.descripcion().trim())));
+        for (int i = 0; i < nuevos.size(); i++) {
+            Premio p = nuevos.get(i);
+            premios.guardar(new PremioEvento(evento, p.desde(), hastaDe(p), i + 1, p.descripcion().trim()));
+        }
         return de(eventoId);
+    }
+
+    private static int hastaDe(Premio p) {
+        return p.hasta() == null ? p.desde() : p.hasta();
     }
 }

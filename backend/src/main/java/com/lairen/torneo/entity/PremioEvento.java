@@ -9,7 +9,10 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** El premio de un puesto en un evento (V7). Texto libre: cada tienda da lo suyo. */
+/**
+ * Un premio de un evento, del puesto {@code desde} al {@code hasta} (B11). Texto libre: cada tienda da lo
+ * suyo. {@code orden} es el lugar en la lista, de mejor a peor.
+ */
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -20,14 +23,26 @@ public class PremioEvento extends EntidadBase {
     private Evento evento;
 
     @Column(nullable = false)
-    private Integer posicion;
+    private Integer desde;
+
+    @Column(nullable = false)
+    private Integer hasta;
+
+    @Column(nullable = false)
+    private Integer orden;
 
     @Column(nullable = false, length = 120)
     private String descripcion;
 
-    public PremioEvento(Evento evento, int posicion, String descripcion) {
+    public PremioEvento(Evento evento, int desde, int hasta, int orden, String descripcion) {
         this.evento = evento;
-        this.posicion = posicion;
+        this.desde = desde;
+        this.hasta = hasta;
+        this.orden = orden;
         this.descripcion = descripcion;
+    }
+
+    public boolean incluye(int puesto) {
+        return desde <= puesto && puesto <= hasta;
     }
 }

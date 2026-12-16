@@ -12,6 +12,7 @@ import com.lairen.torneo.dto.publico.TiendaResponse;
 import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Jugador;
+import com.lairen.torneo.entity.PremioEvento;
 import com.lairen.torneo.entity.Partido;
 import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.InscripcionRepository;
@@ -111,20 +112,27 @@ public class ConsultaService {
 
         List<Ronda> rondas = rondas(delEvento, unidos);
         Integer rondaActual = rondas.isEmpty() ? null : rondas.getLast().ronda();
-        List<PremioResponse> premiosDelEvento = premios.listarPorEvento(eventoId).stream().map(PremioResponse::de).toList();
+        List<PremioEvento> delEventoPremios = premios.listarPorEvento(eventoId);
         return new EventoDetalleResponse(EventoPublicaResponse.de(evento), rondaActual,
-                standing(evento, delEvento, unidos), rondas, premiosDelEvento);
+                standing(evento, delEvento, unidos, delEventoPremios), rondas,
+                delEventoPremios.stream().map(PremioResponse::de).toList());
     }
 
-    /** El standing guardado del evento, con el balance de cada uno en ella. */
-    private List<FilaStanding> standing(Evento evento, List<Partido> delEvento, Unidos unidos) {
+    /** El standing guardado del evento, con el balance de cada uno y, al terminar, el premio que se lleva. */
+    private List<FilaStanding> standing(Evento evento, List<Partido> delEvento, Unidos unidos, List<PremioEvento> premiosDelEvento) {
+        boolean terminada = evento.getEstado() == EstadoEvento.TERMINADA;
         Map<Long, Balance> balances = balancesPorCuenta(delEvento);
         Map<Long, String> subtipos = subtiposPublicos(evento);
         return resultados.listarPorEvento(evento.getId()).stream()
                 .map(r -> new FilaStanding(r.getPosicion(), unidos.ref(r.getJugador()), r.getPuntos(),
                         r.getDatoOponente(), balances.getOrDefault(r.getJugador().getId(), Balance.VACIO),
-                        subtipos.get(r.getJugador().getId())))
+                        subtipos.get(r.getJugador().getId()), terminada ? premioDe(r.getPosicion(), premiosDelEvento) : null))
                 .toList();
+    }
+
+    /** B11: cada uno se lleva solo el primero de la lista que le toca (la tienda los ordena de mejor a peor). */
+    static String premioDe(int puesto, List<PremioEvento> premiosDelEvento) {
+        return premiosDelEvento.stream().filter(p -> p.incluye(puesto)).findFirst().map(PremioEvento::getDescripcion).orElse(null);
     }
 
     /** Los subtipos de cada mazo se hacen públicos cuando termina el evento (B8); la lista, nunca. */

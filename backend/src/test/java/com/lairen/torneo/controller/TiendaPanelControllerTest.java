@@ -234,12 +234,13 @@ class TiendaPanelControllerTest {
     void laTiendaCargaLosPremiosDeSuEventoYSeVenEnElDetalle() throws Exception {
         long propia = altaDealers(1);
         String premios = """
-                {"premios":[{"posicion":2,"descripcion":"$10.000 en crédito"},
-                            {"posicion":1,"descripcion":"  $20.000 en crédito  "},
-                            {"posicion":3,"descripcion":"3 sobres"}]}""";
+                {"premios":[{"desde":1,"descripcion":"  $20.000 en crédito  "},
+                            {"desde":2,"descripcion":"$10.000 en crédito"},
+                            {"desde":1,"hasta":8,"descripcion":"3 sobres"}]}""";
         pedir(deDealers, post("/api/tienda/eventos/" + propia + "/premios").content(premios))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].posicion", contains(1, 2, 3)))
+                .andExpect(jsonPath("$[*].desde", contains(1, 2, 1)))
+                .andExpect(jsonPath("$[*].hasta", contains(1, 2, 8)))
                 .andExpect(jsonPath("$[0].descripcion").value("$20.000 en crédito"));
 
         mvc.perform(get("/api/eventos/" + propia)).andExpect(status().isOk())
@@ -247,7 +248,7 @@ class TiendaPanelControllerTest {
 
         // se reemplazan, y una lista vacía los borra
         pedir(deDealers, post("/api/tienda/eventos/" + propia + "/premios")
-                .content("{\"premios\":[{\"posicion\":1,\"descripcion\":\"Display\"}]}"))
+                .content("{\"premios\":[{\"desde\":1,\"descripcion\":\"Display\"}]}"))
                 .andExpect(jsonPath("$", hasSize(1)));
         pedir(deDealers, post("/api/tienda/eventos/" + propia + "/premios").content("{\"premios\":[]}"))
                 .andExpect(jsonPath("$", hasSize(0)));
@@ -258,19 +259,21 @@ class TiendaPanelControllerTest {
     void losPremiosSeValidanYSoloSonDeLaPropiaTienda() throws Exception {
         long propia = altaDealers(1);
         long ajena = altaAdmin(antigua, 1, false);
-        String uno = "{\"premios\":[{\"posicion\":1,\"descripcion\":\"Display\"}]}";
+        String uno = "{\"premios\":[{\"desde\":1,\"descripcion\":\"Display\"}]}";
 
         pedir(deDealers, post("/api/tienda/eventos/" + ajena + "/premios").content(uno)).andExpect(status().isForbidden());
         pedir(admin, post("/api/admin/eventos/" + ajena + "/premios").content(uno)).andExpect(status().isOk());
 
         pedir(deDealers, post("/api/tienda/eventos/" + propia + "/premios").content(
-                "{\"premios\":[{\"posicion\":1,\"descripcion\":\"a\"},{\"posicion\":1,\"descripcion\":\"b\"}]}"))
+                "{\"premios\":[{\"desde\":1,\"descripcion\":\"a\"},{\"desde\":1,\"hasta\":1,\"descripcion\":\"b\"}]}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("repetido")));
         pedir(deDealers, post("/api/tienda/eventos/" + propia + "/premios").content(
-                "{\"premios\":[{\"posicion\":0,\"descripcion\":\"a\"}]}")).andExpect(status().isBadRequest());
+                "{\"premios\":[{\"desde\":0,\"descripcion\":\"a\"}]}")).andExpect(status().isBadRequest());
         pedir(deDealers, post("/api/tienda/eventos/" + propia + "/premios").content(
-                "{\"premios\":[{\"posicion\":1,\"descripcion\":\"  \"}]}")).andExpect(status().isBadRequest());
+                "{\"premios\":[{\"desde\":8,\"hasta\":5,\"descripcion\":\"a\"}]}")).andExpect(status().isBadRequest());
+        pedir(deDealers, post("/api/tienda/eventos/" + propia + "/premios").content(
+                "{\"premios\":[{\"desde\":1,\"descripcion\":\"  \"}]}")).andExpect(status().isBadRequest());
 
         String r = pedir(deDealers, post("/api/tienda/semanas/2/no-jugada")).andReturn().getResponse().getContentAsString();
         long noJugada = ((Number) JsonPath.read(r, "$.id")).longValue();

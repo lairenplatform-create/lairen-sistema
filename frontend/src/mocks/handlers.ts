@@ -175,14 +175,14 @@ export const ESTADISTICAS_DE_EJEMPLO: EstadisticasTienda = {
   ],
 }
 
-/** Como el back: valida y devuelve los premios ordenados (sin guardarlos: el mock no tiene estado). */
-function guardarPremiosMock(f: Evento, premios: Premio[]) {
+/** Como el back: valida y devuelve los premios en el orden de la lista (sin guardarlos: el mock no tiene estado). */
+function guardarPremiosMock(f: Evento, pedidos: (Omit<Premio, 'hasta'> & { hasta?: number | null })[]) {
   if (f.estado === 'NO_JUGADA') return invalido('Un evento no jugado no tiene premios')
-  const repetido = premios.find((p, i) => premios.findIndex((q) => q.posicion === p.posicion) !== i)
-  if (repetido) return invalido(`El puesto ${repetido.posicion} está repetido`)
-  return HttpResponse.json([...premios]
-    .sort((a, b) => a.posicion - b.posicion)
-    .map((p) => ({ posicion: p.posicion, descripcion: p.descripcion.trim() })))
+  const premios = pedidos.map((p) => ({ desde: p.desde, hasta: p.hasta ?? p.desde, descripcion: p.descripcion.trim() }))
+  if (premios.some((p) => p.hasta < p.desde)) return invalido('El rango va del puesto más alto al más bajo')
+  const repetido = premios.find((p, i) => premios.findIndex((q) => q.desde === p.desde && q.hasta === p.hasta) !== i)
+  if (repetido) return invalido(`El premio del ${repetido.desde}° al ${repetido.hasta}° está repetido`)
+  return HttpResponse.json(premios)
 }
 
 function handlersTienda(esperar: () => Promise<void> | undefined) {

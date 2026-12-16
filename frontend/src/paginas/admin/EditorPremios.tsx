@@ -1,5 +1,5 @@
-// Popup para cargar los premios de un evento, uno por puesto y en texto libre (cada tienda da lo suyo:
-// crédito, sobres...). Lo usan el admin y cada tienda desde su lista de eventos.
+// Popup para cargar los premios de un evento en texto libre (cada tienda da lo suyo: crédito, sobres...).
+// B11: cada premio va de un puesto a otro ("Top 8" = 1 a 8) y la lista va de mejor a peor. Lo usan el admin y cada tienda desde su lista de eventos.
 
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -65,10 +65,13 @@ export function EditorPremios({ evento, anteriorId, deTienda, cerrar, avisar }: 
   )
 }
 
-type Fila = { posicion: number; descripcion: string }
+type Fila = Premio
 
 const vacias = (): Fila[] =>
-  Array.from({ length: PUESTOS_POR_DEFECTO }, (_, i) => ({ posicion: i + 1, descripcion: '' }))
+  Array.from({ length: PUESTOS_POR_DEFECTO }, (_, i) => ({ desde: i + 1, hasta: i + 1, descripcion: '' }))
+
+/** "1" o "5 al 8", para las etiquetas de cada fila. */
+const rango = (f: Fila) => (f.desde === f.hasta ? `${f.desde}` : `${f.desde} al ${f.hasta}`)
 
 function Formulario({ evento, iniciales, anteriorId, deTienda, cerrar, avisar }: {
   evento: EventoConPremios
@@ -84,9 +87,12 @@ function Formulario({ evento, iniciales, anteriorId, deTienda, cerrar, avisar }:
   const [copiando, setCopiando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
 
-  const cambiar = (i: number, descripcion: string) => setFilas((fs) => fs.map((f, j) => (j === i ? { ...f, descripcion } : f)))
+  const cambiar = (i: number, cambio: Partial<Fila>) => setFilas((fs) => fs.map((f, j) => (j === i ? { ...f, ...cambio } : f)))
   const quitar = (i: number) => setFilas((fs) => fs.filter((_, j) => j !== i))
-  const agregar = () => setFilas((fs) => [...fs, { posicion: Math.max(0, ...fs.map((f) => f.posicion)) + 1, descripcion: '' }])
+  const agregar = () => setFilas((fs) => {
+    const siguiente = Math.max(0, ...fs.map((f) => f.hasta)) + 1
+    return [...fs, { desde: siguiente, hasta: siguiente, descripcion: '' }]
+  })
 
   const copiarAnterior = async () => {
     if (anteriorId === null) return
@@ -104,12 +110,12 @@ function Formulario({ evento, iniciales, anteriorId, deTienda, cerrar, avisar }:
   }
 
   const enviar = () => {
-    const premios = filas.filter((f) => f.descripcion.trim()).map((f) => ({ posicion: f.posicion, descripcion: f.descripcion.trim() }))
+    const premios = filas.filter((f) => f.descripcion.trim()).map((f) => ({ ...f, descripcion: f.descripcion.trim() }))
     guardar.mutate({ id: evento.id, premios }, {
       onSuccess: (guardados) => {
         cerrar()
         avisar({ tipo: 'ok', texto: guardados.length
-          ? <>Premios guardados: <strong>{etiqueta(evento)}</strong> ({guardados.length} puesto{guardados.length === 1 ? '' : 's'}).</>
+          ? <>Premios guardados: <strong>{etiqueta(evento)}</strong> ({guardados.length} premio{guardados.length === 1 ? '' : 's'}).</>
           : <>Se borraron los premios de <strong>{etiqueta(evento)}</strong>.</> })
       },
       onError: (error) => {
@@ -123,7 +129,8 @@ function Formulario({ evento, iniciales, anteriorId, deTienda, cerrar, avisar }:
     <>
       <div className="overflow-y-auto p-space-md flex flex-col gap-space-sm">
         <p className="font-body-sm text-body-sm text-on-surface-variant">
-          Escribí lo que gana cada puesto, por ejemplo <em>$20.000 en crédito</em> o <em>3 sobres</em>. Los puestos vacíos no se muestran.
+          Escribí lo que gana cada puesto o rango (del 5 al 8, o del 1 al 8 para todo el top), por ejemplo <em>$20.000 en crédito</em> o <em>3 sobres</em>.
+          Ordenalos de mejor a peor: cada jugador se lleva solo el primero que le toca. Los vacíos no se muestran.
         </p>
         {anteriorId !== null && (
           <button type="button" onClick={() => void copiarAnterior()} disabled={copiando}
@@ -132,13 +139,19 @@ function Formulario({ evento, iniciales, anteriorId, deTienda, cerrar, avisar }:
           </button>
         )}
         {aviso && <p role="status" className="font-body-sm text-body-sm text-outline">{aviso}</p>}
-        <ol aria-label="Premios por puesto" className="flex flex-col gap-2">
+        <ol aria-label="Premios, de mejor a peor" className="flex flex-col gap-2">
           {filas.map((f, i) => (
-            <li key={`${f.posicion}-${i}`} className="flex items-center gap-2">
-              <span className="w-10 shrink-0 text-right font-title-md text-title-md text-secondary">{f.posicion}°</span>
-              <input value={f.descripcion} onChange={(e) => cambiar(i, e.target.value)} maxLength={120}
-                aria-label={`Premio del puesto ${f.posicion}`} placeholder="Sin premio" className={claseCampo()} />
-              <button type="button" onClick={() => quitar(i)} aria-label={`Quitar el puesto ${f.posicion}`}
+            <li key={i} className="flex items-center gap-2">
+              <input type="number" min={1} max={256} value={f.desde} aria-label={`Desde el puesto, premio ${i + 1}`}
+                onChange={(e) => { const desde = Math.max(1, Number(e.target.value)); cambiar(i, { desde, hasta: Math.max(desde, f.hasta) }) }}
+                className={`${claseCampo()} w-16 shrink-0`} />
+              <span className="shrink-0 text-outline">al</span>
+              <input type="number" min={f.desde} max={256} value={f.hasta} aria-label={`Hasta el puesto, premio ${i + 1}`}
+                onChange={(e) => cambiar(i, { hasta: Math.max(f.desde, Number(e.target.value)) })}
+                className={`${claseCampo()} w-16 shrink-0`} />
+              <input value={f.descripcion} onChange={(e) => cambiar(i, { descripcion: e.target.value })} maxLength={120}
+                aria-label={`Premio del puesto ${rango(f)}`} placeholder="Sin premio" className={claseCampo()} />
+              <button type="button" onClick={() => quitar(i)} aria-label={`Quitar el premio del puesto ${rango(f)}`}
                 className="w-9 h-9 shrink-0 flex items-center justify-center bg-surface-container hover:bg-error-container/50 text-error">
                 <Icono nombre="close" className="text-[18px]" />
               </button>
@@ -148,7 +161,7 @@ function Formulario({ evento, iniciales, anteriorId, deTienda, cerrar, avisar }:
         {filas.length < MAXIMO_PUESTOS && (
           <button type="button" onClick={agregar}
             className="self-start flex items-center gap-1.5 px-3 py-1.5 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant hover:text-on-surface">
-            <Icono nombre="add" className="text-[16px]" /> Agregar puesto
+            <Icono nombre="add" className="text-[16px]" /> Agregar premio
           </button>
         )}
       </div>

@@ -151,7 +151,8 @@ function generarDetalle(f: Evento, cantidad: number, rondas: number, enCurso: bo
 
   const standing: FilaStanding[] = [...ids]
     .sort((a, b) => puntos.get(b)! - puntos.get(a)! || omw.get(b)! - omw.get(a)!)
-    .map((id, i) => ({ posicion: i + 1, jugador: ref(id), puntos: puntos.get(id)!, datoOponente: omw.get(id)!, record: record.get(id)!, subtipos: null }))
+    .map((id, i) => ({ posicion: i + 1, jugador: ref(id), puntos: puntos.get(id)!, datoOponente: omw.get(id)!, record: record.get(id)!, subtipos: null,
+      premio: f.estado === 'TERMINADA' ? premiosDe(f).find((p) => p.desde <= i + 1 && i + 1 <= p.hasta)?.descripcion ?? null : null }))
 
   return { evento: f, rondaActual: rondas, standing, rondas: listaRondas, premios: premiosDe(f) }
 }
@@ -159,16 +160,16 @@ function generarDetalle(f: Evento, cantidad: number, rondas: number, enCurso: bo
 /** Premios de ejemplo: Dealers da crédito y Citadel sobres; Antigua no cargó. */
 export const PREMIOS_POR_TIENDA: Record<number, Premio[]> = {
   1: [
-    { posicion: 1, descripcion: '$20.000 en crédito de la tienda' },
-    { posicion: 2, descripcion: '$12.000 en crédito de la tienda' },
-    { posicion: 3, descripcion: '$8.000 en crédito de la tienda' },
-    { posicion: 4, descripcion: '$5.000 en crédito de la tienda' },
+    { desde: 1, hasta: 1, descripcion: '$20.000 en crédito de la tienda' },
+    { desde: 2, hasta: 2, descripcion: '$12.000 en crédito de la tienda' },
+    { desde: 3, hasta: 3, descripcion: '$8.000 en crédito de la tienda' },
+    { desde: 4, hasta: 4, descripcion: '$5.000 en crédito de la tienda' },
   ],
   3: [
-    { posicion: 1, descripcion: '6 sobres' },
-    { posicion: 2, descripcion: '4 sobres' },
-    { posicion: 3, descripcion: '2 sobres' },
-    { posicion: 4, descripcion: '1 sobre' },
+    { desde: 1, hasta: 1, descripcion: '6 sobres' },
+    { desde: 2, hasta: 2, descripcion: '4 sobres' },
+    { desde: 3, hasta: 3, descripcion: '2 sobres' },
+    { desde: 4, hasta: 4, descripcion: '1 sobre' },
   ],
 }
 

@@ -11,12 +11,16 @@ import java.util.List;
 /**
  * Los premios de un evento. Reemplaza los que había; una lista vacía los borra.
  *
- * @param premios uno por puesto (sin repetir), hasta 32
+ * @param premios de mejor a peor (cada jugador se lleva el primero que le toca), hasta 32
  */
 public record PremiosRequest(@NotNull @Size(max = 32) List<@Valid @NotNull Premio> premios) {
 
-    /** @param descripcion texto libre, por ejemplo "$20.000 en crédito" o "3 sobres" */
-    public record Premio(@NotNull @Min(1) @Max(32) Integer posicion,
+    /**
+     * @param desde       primer puesto que lo gana
+     * @param hasta       último puesto; null = solo {@code desde}. "Top 8" es 1 a 8
+     * @param descripcion texto libre, por ejemplo "$20.000 en crédito" o "3 sobres"
+     */
+    public record Premio(@NotNull @Min(1) @Max(256) Integer desde, @Min(1) @Max(256) Integer hasta,
                          @NotBlank @Size(max = 120, message = "hasta 120 caracteres") String descripcion) {
     }
 }

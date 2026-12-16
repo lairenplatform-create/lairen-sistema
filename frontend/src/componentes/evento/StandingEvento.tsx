@@ -2,7 +2,7 @@
 // Sin tienda del jugador (el back no la tiene); los subtipos del mazo salen al terminar un evento con deck list. La columna "Mesa / rival" es de la ronda actual.
 
 import { Link } from 'react-router'
-import type { FilaStanding, Premio } from '../../api/tipos'
+import type { FilaStanding } from '../../api/tipos'
 import { textoRecord, type Cruce } from '../../torneo/evento'
 import { porcentaje } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
@@ -44,16 +44,13 @@ function PremioDe({ texto }: { texto: string }) {
   )
 }
 
-export function StandingEvento({ standing, cruces, enCurso, titulo, premios = [] }: {
+export function StandingEvento({ standing, cruces, enCurso, titulo }: {
   standing: FilaStanding[]
   cruces: Map<number, Cruce>
   /** Si el evento está en curso, el cruce de la ronda actual se marca en vivo. */
   enCurso: boolean
   titulo: string
-  /** Premios por puesto: se muestran debajo del nombre de quien quedó en ese puesto. */
-  premios?: Premio[]
 }) {
-  const premio = new Map(premios.map((p) => [p.posicion, p.descripcion]))
   return (
     <div className="flex flex-col gap-space-sm">
       <div className="flex items-center justify-between px-1">
@@ -83,7 +80,7 @@ export function StandingEvento({ standing, cruces, enCurso, titulo, premios = []
                     {f.jugador.nombre}
                   </Link>
                   {f.subtipos && <span className="block font-body-sm text-body-sm text-outline">{f.subtipos}</span>}
-                  {premio.has(f.posicion) && <PremioDe texto={premio.get(f.posicion)!} />}
+                  {f.premio && <PremioDe texto={f.premio} />}
                 </td>
                 <td className="py-3 px-4 text-right datos">
                   <span className={`font-headline-sm text-headline-sm ${f.posicion === 1 ? 'text-secondary' : 'text-on-surface'}`}>{f.puntos}</span>
@@ -117,7 +114,7 @@ export function StandingEvento({ standing, cruces, enCurso, titulo, premios = []
                     {textoRecord(f.record)}{f.record.byes > 0 ? ` +${f.record.byes} bye` : ''}
                     {cruce && (cruce.rival ? ` · Mesa ${cruce.mesa} vs ${cruce.rival.nombre}` : ' · Bye')}
                   </span>
-                  {premio.has(f.posicion) && <PremioDe texto={premio.get(f.posicion)!} />}
+                  {f.premio && <PremioDe texto={f.premio} />}
                 </div>
               </div>
               <div className="flex flex-col items-end shrink-0 datos">

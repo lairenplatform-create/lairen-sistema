@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { EVENTOS } from '../../mocks/datos'
@@ -63,15 +63,18 @@ describe('Panel de una tienda', () => {
     expect(puestos).toHaveLength(4)
     await userEvent.type(within(editor).getByLabelText('Premio del puesto 1'), '$15.000 en crédito')
     await userEvent.type(within(editor).getByLabelText('Premio del puesto 2'), '3 sobres')
-    await userEvent.click(within(editor).getByRole('button', { name: 'Agregar puesto' }))
-    expect(within(editor).getByLabelText('Premio del puesto 5')).toBeInTheDocument()
+    // B11: el cuarto premio va del 4 al 8
+    fireEvent.change(within(editor).getByLabelText('Hasta el puesto, premio 4'), { target: { value: '8' } })
+    await userEvent.type(within(editor).getByLabelText('Premio del puesto 4 al 8'), 'Playmat')
+    await userEvent.click(within(editor).getByRole('button', { name: 'Agregar premio' }))
+    expect(within(editor).getByLabelText('Premio del puesto 9')).toBeInTheDocument()
 
     // el evento anterior de Antigua tampoco tiene premios
     await userEvent.click(within(editor).getByRole('button', { name: /Copiar del evento anterior/ }))
     expect(await within(editor).findByText(/no tenía premios/)).toBeInTheDocument()
 
     await userEvent.click(within(editor).getByRole('button', { name: 'Guardar premios' }))
-    expect(await screen.findByText(/Premios guardados/)).toHaveTextContent(`Premios guardados: ${f.tienda}, semana ${f.semana} (2 puestos)`)
+    expect(await screen.findByText(/Premios guardados/)).toHaveTextContent(`Premios guardados: ${f.tienda}, semana ${f.semana} (3 premios)`)
   })
 
   it('en Semanas marca como no jugada una semana pendiente', async () => {
@@ -193,9 +196,9 @@ describe('Admin · Equipos', () => {
     await userEvent.clear(within(editor).getByLabelText('Premio del puesto 1'))
     await userEvent.click(within(editor).getByRole('button', { name: /Copiar del evento anterior/ }))
     await waitFor(() => expect(within(editor).getByLabelText('Premio del puesto 1')).toHaveValue('6 sobres'))
-    await userEvent.click(within(editor).getByRole('button', { name: 'Quitar el puesto 4' }))
+    await userEvent.click(within(editor).getByRole('button', { name: 'Quitar el premio del puesto 4' }))
     await userEvent.click(within(editor).getByRole('button', { name: 'Guardar premios' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('(3 puestos)')
+    expect(await screen.findByRole('status')).toHaveTextContent('(3 premios)')
   })
 
   it('un admin que abre el panel de tienda vuelve al suyo', async () => {
