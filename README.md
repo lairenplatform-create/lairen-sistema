@@ -4,16 +4,25 @@ Plataforma web pública para seguir el torneo de **Lairen: La Historia** que se 
 
 > **Principio rector:** los puntos de cada evento salen de los partidos jugados (3 por victoria, 1 por empate). Las tablas solo les aplican las reglas del torneo.
 >
-> Hasta diciembre de 2026 los resultados venían de TopDeck.gg. Desde S1 ya no: el torneo corre entero acá (ver [Cómo se juega un evento](#cómo-se-juega-una-evento)).
+> Hasta diciembre de 2026 los resultados venían de TopDeck.gg. Desde S1 ya no: el torneo corre entero acá (ver [Cómo se juega un evento](#cómo-se-juega-un-evento)).
+
+## Capturas
+
+Con los datos de prueba del front. Se vuelven a sacar con `npm run capturas` en `e2e/`, con `npm run dev:mock` corriendo en `frontend/`.
+
+| Eventos | Página de una tienda | Perfil de un jugador |
+|---|---|---|
+| ![Eventos](docs/capturas/eventos.png) | ![Página de una tienda](docs/capturas/tienda.png) | ![Perfil de un jugador](docs/capturas/perfil.png) |
 
 ## Índice
 
+- [Capturas](#capturas)
 - [Stack](#stack)
 - [Estructura del repositorio](#estructura-del-repositorio)
 - [Funcionalidades](#funcionalidades)
 - [Reglas del torneo](#reglas-del-torneo)
 - [Modelo de datos](#modelo-de-datos)
-- [Cómo se juega un evento](#cómo-se-juega-una-evento)
+- [Cómo se juega un evento](#cómo-se-juega-un-evento)
 - [Requerimientos funcionales](#requerimientos-funcionales)
 - [Requerimientos no funcionales](#requerimientos-no-funcionales)
 - [API propia](#api-propia)
@@ -46,6 +55,7 @@ Monorepo:
 backend/    API en Spring Boot
 frontend/   App en React + Vite + TypeScript + Tailwind
 design/     DESIGN.md: colores, fuentes y estilo
+docs/       capturas/ para el README (e2e/capturas.mjs las saca)
 ```
 
 ### Correr el backend en local

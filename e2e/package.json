@@ -5,7 +5,8 @@
   "scripts": {
     "test": "playwright test",
     "ui": "playwright test --ui",
-    "reporte": "playwright show-report"
+    "reporte": "playwright show-report",
+    "capturas": "node capturas.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
