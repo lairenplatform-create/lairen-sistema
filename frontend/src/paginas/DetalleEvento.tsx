@@ -16,7 +16,7 @@ import { Icono } from '../ui/Icono'
 import { LogoTienda } from '../ui/LogoTienda'
 import { heraldica } from '../ui/tiendas'
 import { NoEncontrada } from './Errores'
-import { etiqueta, TIPOS_EVENTO } from '../torneo/evento'
+import { comoSeJuega, etiqueta, TIPOS_EVENTO } from '../torneo/evento'
 
 export function DetalleEvento() {
   const id = useIdParam('eventoId')
@@ -81,6 +81,7 @@ function Cabecera({ detalle }: { detalle: EventoDetalle }) {
         </h1>
         <span className="font-body-md text-body-md text-on-surface-variant">
           {momento ? `${momento.dia} ${momento.evento} · ${momento.hora} hs` : diaCorto(evento.dia)}
+          {evento.estado !== 'NO_JUGADA' && <> · {comoSeJuega(evento)}</>}
           {evento.estado !== 'NO_JUGADA' && evento.estado !== 'PROXIMA' && (
             <span className="text-outline"> · Resultados {evento.provisoria ? 'provisorios' : 'definitivos'}</span>
           )}

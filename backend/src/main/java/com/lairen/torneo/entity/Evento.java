@@ -78,6 +78,16 @@ public class Evento extends EntidadBase {
     /** El corte que se jugó de verdad (más chico si quedaron menos jugadores); null hasta empezarlo. */
     private Integer corte;
 
+    /** B7: el suizo y el top se juegan a 1 o al mejor de 3. */
+    @Column(name = "mejor_de_suizo", nullable = false)
+    private int mejorDeSuizo = 1;
+
+    @Column(name = "mejor_de_top", nullable = false)
+    private int mejorDeTop = 1;
+
+    /** Texto libre, solo se muestra; null = sin formato. */
+    private String formato;
+
     /** Se puede anotar, bajar y marcar presentes hasta que la tienda la empieza. */
     public boolean inscripcionAbierta() {
         return estado == EstadoEvento.PROXIMA;

@@ -3,6 +3,7 @@ package com.lairen.torneo.service;
 import com.lairen.torneo.dto.AgregarJugadorRequest;
 import com.lairen.torneo.dto.CrearEspecialRequest;
 import com.lairen.torneo.dto.CrearEventoRequest;
+import com.lairen.torneo.dto.DatosDelEvento;
 import com.lairen.torneo.dto.CrearTorneoRequest;
 import com.lairen.torneo.dto.EditarEventoRequest;
 import com.lairen.torneo.dto.EventoResponse;
@@ -97,8 +98,7 @@ public class InscripcionService {
             throw new DatoInvalidoException("Ya tenés un evento en la semana " + semana.getNumero() + ".");
         }
         Evento evento = new Evento(tienda, semana, EstadoEvento.PROXIMA, usuarios.referencia(usuarioId));
-        programar(evento, pedido.inicio(), pedido.cupo());
-        evento.setTopCut(pedido.topCut());
+        programar(evento, pedido);
         eventos.guardar(evento);
         log.info("{} creó su evento de la semana {} ({} lugares, top {})", tienda.getNombre(), semana.getNumero(),
                 pedido.cupo(), pedido.topCut());
@@ -108,8 +108,7 @@ public class InscripcionService {
     /** Un torneo propio (B6): lo puede crear cualquier tienda, juegue o no el Entretienda. */
     public EventoResponse crearTorneo(Long usuarioId, Long tiendaId, CrearTorneoRequest pedido) {
         Tienda tienda = panel.tiendaDe(usuarioId, tiendaId, Tarea.EVENTOS);
-        return crearSinSemana(new Evento(tienda, TipoEvento.TORNEO, pedido.nombre(), usuarios.referencia(usuarioId)),
-                pedido.inicio(), pedido.cupo(), pedido.topCut());
+        return crearSinSemana(new Evento(tienda, TipoEvento.TORNEO, pedido.nombre(), usuarios.referencia(usuarioId)), pedido);
     }
 
     /** Un especial (Copa, Regional, ...): solo el admin, en cualquier tienda que no esté pausada. */
@@ -123,15 +122,14 @@ public class InscripcionService {
         if (tienda.isPausada()) {
             throw new DatoInvalidoException(tienda.getNombre() + " está pausada: reactivala antes de armarle un evento.");
         }
-        return crearSinSemana(new Evento(tienda, pedido.tipo(), pedido.nombre(), usuarios.referencia(adminId)),
-                pedido.inicio(), pedido.cupo(), pedido.topCut());
+        return crearSinSemana(new Evento(tienda, pedido.tipo(), pedido.nombre(), usuarios.referencia(adminId)), pedido);
     }
 
-    private EventoResponse crearSinSemana(Evento evento, LocalDateTime inicio, int cupo, Integer topCut) {
-        programar(evento, inicio, cupo);
-        evento.setTopCut(topCut);
+    private EventoResponse crearSinSemana(Evento evento, DatosDelEvento pedido) {
+        programar(evento, pedido);
         eventos.guardar(evento);
-        log.info("{} creó {} ({} lugares, top {})", evento.getTienda().getNombre(), evento.getNombre(), cupo, topCut);
+        log.info("{} creó {} ({} lugares, top {})", evento.getTienda().getNombre(), evento.getNombre(), pedido.cupo(),
+                pedido.topCut());
         return EventoResponse.paraTienda(evento);
     }
 
@@ -143,20 +141,34 @@ public class InscripcionService {
             throw new DatoInvalidoException("Ya hay " + anotados + " anotados: el cupo no puede ser menor. "
                     + "Si hace falta, sacá a alguien de la lista primero.");
         }
-        programar(evento, pedido.inicio(), pedido.cupo());
-        evento.setTopCut(pedido.topCut());
+        programar(evento, pedido);
         completarConEspera(evento);
         return EventoResponse.paraTienda(evento);
     }
 
-    private static void programar(Evento evento, LocalDateTime inicio, int cupo) {
-        Instant cuando = inicio.atZone(ZONA).toInstant();
+    private static void programar(Evento evento, DatosDelEvento pedido) {
+        Instant cuando = pedido.inicio().atZone(ZONA).toInstant();
         if (cuando.isBefore(Instant.now().minusSeconds(3600))) {
             throw new DatoInvalidoException("El evento tiene que ser de hoy en adelante.");
         }
         evento.setInicio(cuando);
-        evento.setDia(inicio.toLocalDate());
-        evento.setCupo(cupo);
+        evento.setDia(pedido.inicio().toLocalDate());
+        evento.setCupo(pedido.cupo());
+        evento.setTopCut(pedido.topCut());
+        evento.setMejorDeSuizo(mejorDe(pedido.mejorDeSuizo()));
+        evento.setMejorDeTop(mejorDe(pedido.mejorDeTop()));
+        evento.setFormato(pedido.formato() == null || pedido.formato().isBlank() ? null : pedido.formato().strip());
+    }
+
+    /** A 1 salvo que el evento diga otra cosa (regla de Lairen); solo 1 o 3. */
+    private static int mejorDe(Integer partidas) {
+        if (partidas == null) {
+            return 1;
+        }
+        if (partidas != 1 && partidas != 3) {
+            throw new DatoInvalidoException("Se juega a 1 o al mejor de 3.");
+        }
+        return partidas;
     }
 
     /** Cierra la inscripción: desde acá juegan solo los presentes (S6 arma las rondas). */

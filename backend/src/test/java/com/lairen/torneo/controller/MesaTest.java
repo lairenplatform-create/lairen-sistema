@@ -37,7 +37,7 @@ class MesaTest extends PruebaDeIntegracion {
 
         // Ana, Beto y Caro con cuenta; Dani la anota la tienda
         Number id = JsonPath.read(pedir(dealers, post("/api/tienda/eventos")
-                        .content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":16,\"topCut\":null}".formatted(MANANA)))
+                        .content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":16,\"topCut\":null,\"mejorDeSuizo\":3}".formatted(MANANA)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
         evento = id.longValue();
         ana = jugador("jugana");
@@ -120,6 +120,28 @@ class MesaTest extends PruebaDeIntegracion {
                 .andExpect(jsonPath("$.jugadores[0].jugadorId").value(yo.longValue()))
                 .andExpect(jsonPath("$.jugadores[0].puntos").value(3))
                 .andExpect(jsonPath("$.rondas[0].mesas[?(@.reportadoPor == 'jugana Pérez')].gamesA", hasSize(1)));
+    }
+
+    @Test
+    void aUnoGanaElPrimerGameYEmpatarEsCeroACero() throws Exception {
+        jdbc.update("update evento set mejor_de_suizo = 1 where id = ?", evento);
+        Number yo = leer(mesa(ana).andExpect(jsonPath("$.paraGanar").value(1)), "$.yo.jugadorId");
+        Number rival = leer(mesa(ana), "$.rival.jugadorId");
+        cambio(ana, "vidas", rival, -20).andExpect(jsonPath("$.yo.games").value(1));
+        cambio(ana, "games", yo, 1).andExpect(jsonPath("$.yo.games").value(1)); // como mucho 1
+
+        reportar(ana, 1, 1).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Se juega a 1: gana uno 1-0 o es empate (0-0)."));
+        reportar(ana, 2, 0).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Se juega a 1: el que gana suma 1 game."));
+        reportar(ana, 1, 0).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ganadorId").value(yo.longValue()))
+                .andExpect(jsonPath("$.gamesGanador").value(1))
+                .andExpect(jsonPath("$.gamesPerdedor").value(0));
+        Number partido = leer(mesa(ana), "$.partidoId");
+        pedir(dealers, put("/api/tienda/eventos/" + evento + "/partidos/" + partido + "/resultado")
+                .content("{\"gamesA\":0,\"gamesB\":0}")).andExpect(status().isOk()); // el juez lo pasa a empate
+        mesa(ana).andExpect(jsonPath("$.ganadorId").doesNotExist()).andExpect(jsonPath("$.gamesGanador").value(0));
     }
 
     @Test

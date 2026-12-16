@@ -15,5 +15,7 @@ public record CrearTorneoRequest(@Size(max = 80, message = "como mucho 80 letras
                                  @NotNull LocalDateTime inicio,
                                  @NotNull(message = "poné cuántos lugares hay") @Min(value = 2, message = "tiene que haber al menos 2 lugares")
                                  @Max(value = 512, message = "como mucho 512 lugares") Integer cupo,
-                                 @TopCut Integer topCut) {
+                                 @TopCut Integer topCut,
+                                @Min(1) @Max(3) Integer mejorDeSuizo, @Min(1) @Max(3) Integer mejorDeTop,
+                                @Size(max = 40, message = "como mucho 40 letras") String formato) implements DatosDelEvento {
 }

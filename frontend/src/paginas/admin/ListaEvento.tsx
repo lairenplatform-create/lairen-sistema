@@ -17,6 +17,7 @@ import { EstadoEvento } from '../../ui/EstadoEvento'
 import { entradaArgentina, momentoArgentina } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
 import { CampoTopCut } from './CampoTopCut'
+import { CamposDelJuego } from './CamposDelJuego'
 import { botonChico, claseCampo } from './estilos'
 import { AvisoResultado, BotonPrincipal, CabeceraAdmin, Campo, Confirmar, Tarjeta, type Resultado } from './piezas'
 
@@ -120,16 +121,18 @@ function EditarEvento({ id, datos, avisar }: { id: number; datos: InscripcionesT
   const [inicio, setInicio] = useState(datos.evento.inicio ? entradaArgentina(datos.evento.inicio) : '')
   const [cupo, setCupo] = useState(String(datos.evento.cupo ?? ''))
   const [topCut, setTopCut] = useState<number | null>(datos.evento.topCut)
+  const { mejorDeSuizo, mejorDeTop, formato } = datos.evento
+  const [juego, setJuego] = useState({ mejorDeSuizo, mejorDeTop, formato: formato ?? '' })
   const enviar = (e: FormEvent) => {
     e.preventDefault()
-    editar.mutate({ inicio, cupo: Number(cupo), topCut }, {
+    editar.mutate({ inicio, cupo: Number(cupo), topCut, ...juego }, {
       onSuccess: () => avisar({ tipo: 'ok', texto: 'Guardado. Si subiste el cupo, subió gente de la lista de espera.' }),
       onError: (error) => avisar({ tipo: 'error', error }),
     })
   }
   return (
-    <Tarjeta titulo="Día, hora, cupo y top" icono="edit_calendar">
-      <form onSubmit={enviar} className="flex flex-col sm:flex-row sm:items-end gap-space-md">
+    <Tarjeta titulo="Día, hora, cupo y cómo se juega" icono="edit_calendar">
+      <form onSubmit={enviar} className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-space-md">
         <Campo etiqueta="Día y hora" ayuda="Hora de Argentina">
           <input type="datetime-local" required value={inicio} onChange={(e) => setInicio(e.target.value)} className={claseCampo()} />
         </Campo>
@@ -137,6 +140,7 @@ function EditarEvento({ id, datos, avisar }: { id: number; datos: InscripcionesT
           <input type="number" required min={2} max={512} value={cupo} onChange={(e) => setCupo(e.target.value)} className={claseCampo()} />
         </Campo>
         <CampoTopCut valor={topCut} cambiar={setTopCut} />
+        <CamposDelJuego valor={juego} cambiar={setJuego} conTop={topCut !== null} />
         <BotonPrincipal type="submit" icono="save" ocupado={editar.isPending}>Guardar</BotonPrincipal>
       </form>
     </Tarjeta>

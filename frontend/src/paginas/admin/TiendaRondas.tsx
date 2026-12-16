@@ -18,7 +18,7 @@ import { EstadoEvento } from '../../ui/EstadoEvento'
 import { Icono } from '../../ui/Icono'
 import { botonChico, claseCampo } from './estilos'
 import { AvisoResultado, BotonPrincipal, CabeceraAdmin, Confirmar, Tarjeta, type Resultado } from './piezas'
-import { nombreEvento, nombreRonda } from '../../torneo/evento'
+import { nombreEvento, nombreRonda, paraGanar } from '../../torneo/evento'
 
 export function TiendaRondas() {
   const id = useIdParam('eventoId')
@@ -54,10 +54,10 @@ function Panel({ id, datos }: { id: number; datos: Rondas }) {
       )}
 
       <QueSigue id={id} datos={datos} avisarError={avisarError} avisar={setResultado} />
-      {datos.borrador && <Borrador id={id} borrador={datos.borrador} avisarError={avisarError} />}
+      {datos.borrador && <Borrador id={id} borrador={datos.borrador} bye={paraGanar(evento, datos.borrador.ronda)} avisarError={avisarError} />}
       {evento.corte === null && datos.siguiente !== 'TERMINADA' && <CantidadRondas id={id} datos={datos} avisarError={avisarError} />}
       <StandingPanel id={id} datos={datos} avisarError={avisarError} />
-      {datos.rondas.length > 0 && <Publicadas id={id} rondas={datos.rondas} avisarError={avisarError} />}
+      {datos.rondas.length > 0 && <Publicadas id={id} rondas={datos.rondas} paraGanar={(ronda) => paraGanar(evento, ronda)} avisarError={avisarError} />}
     </div>
   )
 }
@@ -135,7 +135,9 @@ function QueSigue({ id, datos, avisarError, avisar }: {
   }
 }
 
-function Borrador({ id, borrador, avisarError }: { id: number; borrador: NonNullable<Rondas['borrador']>; avisarError: (e: unknown) => void }) {
+function Borrador({ id, borrador, bye, avisarError }: {
+  id: number; borrador: NonNullable<Rondas['borrador']>; bye: number; avisarError: (e: unknown) => void
+}) {
   const intercambiar = useIntercambiar(id)
   const publicar = usePublicarRonda(id)
   const descartar = useDescartarBorrador(id)
@@ -173,7 +175,7 @@ function Borrador({ id, borrador, avisarError }: { id: number; borrador: NonNull
           <li key={m.a.id} className="flex flex-wrap items-center gap-space-sm py-2">
             <span className="w-16 font-label-sm text-label-sm uppercase tracking-widest text-outline">{m.mesa ? `Mesa ${m.mesa}` : 'Bye'}</span>
             {jugador(m.a)}
-            {m.b ? <><span className="text-outline">vs</span>{jugador(m.b)}</> : <span className="text-outline font-body-sm text-body-sm">(gana 2-0)</span>}
+            {m.b ? <><span className="text-outline">vs</span>{jugador(m.b)}</> : <span className="text-outline font-body-sm text-body-sm">(gana {bye}-0)</span>}
           </li>
         ))}
       </ol>
@@ -248,7 +250,9 @@ function StandingPanel({ id, datos, avisarError }: { id: number; datos: Rondas; 
   )
 }
 
-function Publicadas({ id, rondas, avisarError }: { id: number; rondas: RondaPanel[]; avisarError: (e: unknown) => void }) {
+function Publicadas({ id, rondas, paraGanar, avisarError }: {
+  id: number; rondas: RondaPanel[]; paraGanar: (ronda: number) => number; avisarError: (e: unknown) => void
+}) {
   const [corrigiendo, setCorrigiendo] = useState<number | null>(null)
   return (
     <Tarjeta titulo="Rondas publicadas" icono="list">
@@ -272,7 +276,7 @@ function Publicadas({ id, rondas, avisarError }: { id: number; rondas: RondaPane
                   )}
                 </span>
                 {m.b && m.partidoId !== null && corrigiendo === m.partidoId && (
-                  <Corregir id={id} mesa={m} avisarError={avisarError} cerrar={() => setCorrigiendo(null)} />
+                  <Corregir id={id} mesa={m} paraGanar={paraGanar(r.ronda)} avisarError={avisarError} cerrar={() => setCorrigiendo(null)} />
                 )}
               </li>
             ))}
@@ -291,13 +295,16 @@ function estadoMesa(m: MesaRonda): string {
   return `Gana ${m.ganadorId === m.a.id ? m.a.nombre : m.b.nombre}${marcador}`
 }
 
-/** Resultados posibles al mejor de 3, en games de A y de B. */
+/** Resultados posibles al mejor de 3, en games de A y de B. A 1 quedan 1-0, 0-0 y 0-1. */
 const RESULTADOS: [number, number][] = [[2, 0], [2, 1], [1, 0], [1, 1], [0, 0], [0, 1], [1, 2], [0, 2]]
 
-function Corregir({ id, mesa, avisarError, cerrar }: { id: number; mesa: MesaRonda; avisarError: (e: unknown) => void; cerrar: () => void }) {
+function Corregir({ id, mesa, paraGanar, avisarError, cerrar }: {
+  id: number; mesa: MesaRonda; paraGanar: number; avisarError: (e: unknown) => void; cerrar: () => void
+}) {
   const resultado = useResultadoJuez(id)
   const b = mesa.b!
-  const actual = mesa.enJuego ? 0 : Math.max(0, RESULTADOS.findIndex(([x, y]) => x === mesa.gamesA && y === mesa.gamesB))
+  const posibles = RESULTADOS.filter(([x, y]) => Math.max(x, y) <= paraGanar && !(x === y && x >= paraGanar))
+  const actual = mesa.enJuego ? 0 : Math.max(0, posibles.findIndex(([x, y]) => x === mesa.gamesA && y === mesa.gamesB))
   const [elegido, setElegido] = useState(actual)
   const nombre = ([x, y]: [number, number]) =>
     x === y ? `Empate ${x}-${y}` : x > y ? `Gana ${mesa.a.nombre} ${x}-${y}` : `Gana ${b.nombre} ${y}-${x}`
@@ -305,9 +312,9 @@ function Corregir({ id, mesa, avisarError, cerrar }: { id: number; mesa: MesaRon
     resultado.mutate({ partidoId: mesa.partidoId!, games }, { onSuccess: cerrar, onError: avisarError })
   return (
     <form aria-label={`Resultado de ${mesa.a.nombre} vs ${b.nombre}`} className="basis-full flex flex-wrap items-center gap-space-sm py-1"
-      onSubmit={(e) => { e.preventDefault(); guardar(RESULTADOS[elegido]) }}>
+      onSubmit={(e) => { e.preventDefault(); guardar(posibles[elegido]) }}>
       <select aria-label="Resultado" className={`${claseCampo} max-w-64`} value={elegido} onChange={(e) => setElegido(Number(e.target.value))}>
-        {RESULTADOS.map((r, i) => <option key={i} value={i}>{nombre(r)}</option>)}
+        {posibles.map((r, i) => <option key={i} value={i}>{nombre(r)}</option>)}
       </select>
       <button type="submit" className={botonChico} disabled={resultado.isPending}>Guardar</button>
       {!mesa.enJuego && (

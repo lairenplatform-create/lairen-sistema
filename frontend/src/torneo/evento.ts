@@ -1,6 +1,6 @@
 // Ayudas para mostrar un evento (standing y mesas).
 
-import type { Balance, Evento, JugadorRef, Ronda, TipoEvento } from '../api/tipos'
+import type { Balance, Evento, JugadorRef, MejorDe, Ronda, TipoEvento } from '../api/tipos'
 
 /** El próximo evento a jugarse: la que empieza antes (las que no tienen horario van al final). */
 export function proximaEvento(proximas: Evento[] | undefined): Evento | undefined {
@@ -56,4 +56,18 @@ export function nombreEvento(e: { nombre: string | null; semana: number | null }
 /** Para los avisos del panel: "Antigua, semana 2" o el nombre del torneo. */
 export function etiqueta(e: { nombre: string | null; tienda: string; semana: number | null }) {
   return e.nombre ?? `${e.tienda}, semana ${e.semana}`
+}
+
+/** Games que gana el match en esa ronda (B7): las suizas y el top se juegan a 1 o al mejor de 3. */
+export function paraGanar(e: { rondasSuizas: number | null; mejorDeSuizo: MejorDe; mejorDeTop: MejorDe }, ronda: number) {
+  const corte = e.rondasSuizas !== null && ronda > e.rondasSuizas
+  return Math.floor((corte ? e.mejorDeTop : e.mejorDeSuizo) / 2) + 1
+}
+
+/** "A 1 · Top al mejor de 3 · Sealed": cómo se juega, para la cabecera del evento. */
+export function comoSeJuega(e: { topCut: number | null; mejorDeSuizo: MejorDe; mejorDeTop: MejorDe; formato: string | null }) {
+  const partidas = (n: MejorDe) => (n === 1 ? 'a 1' : 'al mejor de 3')
+  const top = e.topCut !== null && e.mejorDeTop !== e.mejorDeSuizo ? ` · Top ${partidas(e.mejorDeTop)}` : ''
+  const texto = `${partidas(e.mejorDeSuizo)}${top}${e.formato ? ` · ${e.formato}` : ''}`
+  return texto[0].toUpperCase() + texto.slice(1)
 }

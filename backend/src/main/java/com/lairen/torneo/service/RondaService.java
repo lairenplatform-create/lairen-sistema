@@ -168,9 +168,9 @@ public class RondaService {
             Partido p = new Partido(evento, e.getRonda(), e.getEtiquetaRonda(), e.getJugadorA(), e.getJugadorB(),
                     null, true);
             p.setMesa(e.getMesa());
-            if (e.getJugadorB() == null) { // bye: victoria 2-0
+            if (e.getJugadorB() == null) { // bye: victoria 2-0 (1-0 si se juega a 1)
                 p.setGanador(e.getJugadorA());
-                p.setGamesGanador(2);
+                p.setGamesGanador(p.gamesParaGanar());
                 p.setGamesPerdedor(0);
             } else {
                 p.setEnJuego(true);
@@ -225,7 +225,7 @@ public class RondaService {
         if (gamesA == null) {
             Resultados.borrar(p);
         } else {
-            Resultados.registrar(p, gamesA, gamesB, corte, usuarios.referencia(usuarioId));
+            Resultados.registrar(p, gamesA, gamesB, usuarios.referencia(usuarioId));
         }
         partidos.flush();
         log.info("Evento {} mesa {}: el juez {} el resultado", eventoId, p.getMesa(), gamesA == null ? "borró" : "cargó");

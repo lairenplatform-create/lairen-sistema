@@ -12,11 +12,12 @@ import com.lairen.torneo.entity.Partido;
  * @param corte        true en el top cut: no puede haber empate
  * @param puedeDrop    true si ya tiene resultado y puede dejar el torneo
  * @param drop         true si ya dejó el torneo
+ * @param paraGanar    games que gana el match: 1 si se juega a 1, 2 al mejor de 3 (B7)
  */
 public record MesaResponse(long eventoId, String tienda, int ronda, String etiqueta, Integer mesa, long partidoId,
                            Lado yo, Lado rival, boolean rivalConCuenta, boolean enJuego, Long ganadorId,
                            Integer gamesGanador, Integer gamesPerdedor, String reportadoPor, Integer turnoAdicional,
-                           RelojResponse reloj, boolean corte, boolean puedeDrop, boolean drop) {
+                           RelojResponse reloj, boolean corte, boolean puedeDrop, boolean drop, int paraGanar) {
 
     /** Un jugador en la mesa: vidas del game actual y games ganados. */
     public record Lado(long jugadorId, String nombre, int vidas, int games) {

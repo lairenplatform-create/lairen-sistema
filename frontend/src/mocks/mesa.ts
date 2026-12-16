@@ -22,7 +22,7 @@ export function relojDeHace(minutos: number): Reloj {
 
 export function reiniciarMesa() {
   mesa = {
-    eventoId: EN_CURSO.id, tienda: EN_CURSO.tienda, ronda: 1, etiqueta: '1', mesa: 3, partidoId: 501,
+    eventoId: EN_CURSO.id, tienda: EN_CURSO.tienda, ronda: 1, etiqueta: '1', mesa: 3, partidoId: 501, paraGanar: 2,
     yo: { jugadorId: 1, nombre: 'Juan Pérez', vidas: 20, games: 0 }, rival: { ...RIVAL_MESA, vidas: 20, games: 0 },
     rivalConCuenta: true, enJuego: true, ganadorId: null, gamesGanador: null, gamesPerdedor: null, reportadoPor: null,
     turnoAdicional: null, reloj: null, corte: false, puedeDrop: false, drop: false,
@@ -67,7 +67,7 @@ export function handlersMesa(espera = 0) {
       if (vidas <= 0) {
         const ganador = mesa![otro(l)]!
         mesa = { ...mesa!, yo: { ...mesa!.yo, vidas: VIDAS }, rival: { ...mesa!.rival!, vidas: VIDAS } }
-        mesa[otro(l)] = { ...mesa[otro(l)]!, games: Math.min(2, ganador.games + 1) }
+        mesa[otro(l)] = { ...mesa[otro(l)]!, games: Math.min(mesa.paraGanar, ganador.games + 1) }
       } else {
         mesa = { ...mesa!, [l]: { ...mesa![l]!, vidas } }
       }

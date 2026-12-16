@@ -57,9 +57,9 @@ public class MesaService {
         int vidas = Math.min(999, (deA ? p.getVidasA() : p.getVidasB()) + cambio);
         if (vidas <= 0) { // game para el rival y vuelven a 20
             if (deA) {
-                p.setMarcadorB(Math.min(2, p.getMarcadorB() + 1));
+                p.setMarcadorB(Math.min(p.gamesParaGanar(), p.getMarcadorB() + 1));
             } else {
-                p.setMarcadorA(Math.min(2, p.getMarcadorA() + 1));
+                p.setMarcadorA(Math.min(p.gamesParaGanar(), p.getMarcadorA() + 1));
             }
             p.setVidasA(Partido.VIDAS_INICIALES);
             p.setVidasB(Partido.VIDAS_INICIALES);
@@ -76,9 +76,9 @@ public class MesaService {
         Mesa m = mesaEnJuego(usuarioId);
         Partido p = m.partido;
         if (esJugadorA(p, jugadorId)) {
-            p.setMarcadorA(Math.clamp(p.getMarcadorA() + cambio, 0, 2));
+            p.setMarcadorA(Math.clamp(p.getMarcadorA() + cambio, 0, p.gamesParaGanar()));
         } else {
-            p.setMarcadorB(Math.clamp(p.getMarcadorB() + cambio, 0, 2));
+            p.setMarcadorB(Math.clamp(p.getMarcadorB() + cambio, 0, p.gamesParaGanar()));
         }
         return respuesta(p, m.yo);
     }
@@ -97,7 +97,7 @@ public class MesaService {
         Mesa m = mesaEnJuego(usuarioId);
         Partido p = m.partido;
         boolean soyA = p.getJugadorA().getId().equals(m.yo.getId());
-        Resultados.registrar(p, soyA ? gamesMios : gamesRival, soyA ? gamesRival : gamesMios, p.esCorte(),
+        Resultados.registrar(p, soyA ? gamesMios : gamesRival, soyA ? gamesRival : gamesMios,
                 usuarios.referencia(usuarioId));
         partidos.flush();
         rondas.recalcular(p.getEvento().getId());
@@ -203,6 +203,6 @@ public class MesaService {
                 p.getGanador() == null ? null : p.getGanador().getId(), p.getGamesGanador(), p.getGamesPerdedor(),
                 p.quienReporto(), p.getTurnoAdicional(),
                 RelojResponse.de(evento, p.getRonda()), p.esCorte(), !p.isEnJuego() && !drop && evento.getEstado() == EstadoEvento.EN_CURSO,
-                drop);
+                drop, p.gamesParaGanar());
     }
 }

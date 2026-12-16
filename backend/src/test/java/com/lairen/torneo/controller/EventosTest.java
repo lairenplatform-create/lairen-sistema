@@ -29,13 +29,27 @@ class EventosTest extends PruebaDeIntegracion {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.tipo").value("TORNEO"))
                 .andExpect(jsonPath("$.nombre").value("Torneo de Dragon Shop"))
-                .andExpect(jsonPath("$.semana").doesNotExist()));
+                .andExpect(jsonPath("$.semana").doesNotExist())
+                .andExpect(jsonPath("$.mejorDeSuizo").value(1)) // B7: a 1 salvo que digan otra cosa
+                .andExpect(jsonPath("$.mejorDeTop").value(1)));
+        // B7: el top se elige aparte, el formato es texto libre y solo se juega a 1 o a 3
+        pedir(lucia, post("/api/tienda/torneos").content(
+                        "{\"inicio\":\"%s\",\"cupo\":16,\"topCut\":4,\"mejorDeTop\":3,\"formato\":\" Sealed \"}".formatted(MANANA)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.mejorDeSuizo").value(1))
+                .andExpect(jsonPath("$.mejorDeTop").value(3))
+                .andExpect(jsonPath("$.formato").value("Sealed"));
+        pedir(lucia, post("/api/tienda/torneos").content(
+                        "{\"inicio\":\"%s\",\"cupo\":16,\"mejorDeSuizo\":2}".formatted(MANANA)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Se juega a 1 o al mejor de 3."));
         // una tienda nueva no tiene fechas de liga: esas siguen siendo del torneo Entretienda
         pedir(lucia, post("/api/tienda/eventos").content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":16}".formatted(MANANA)))
                 .andExpect(status().isBadRequest());
 
-        pedir(null, get("/api/eventos")).andExpect(jsonPath("$[0].id").value(torneo))
-                .andExpect(jsonPath("$[0].tipo").value("TORNEO"));
+        // van antes que la liga; el de Sealed es a la misma hora y se creó después
+        pedir(null, get("/api/eventos")).andExpect(jsonPath("$[1].id").value(torneo))
+                .andExpect(jsonPath("$[1].tipo").value("TORNEO"));
         pedir(lucia, post("/api/tienda/eventos/" + torneo + "/inscripciones").content("{\"nombre\":\"Ana\"}"))
                 .andExpect(status().isOk());
         // un torneo de tienda no lo lleva el admin

@@ -54,6 +54,10 @@ test('un evento completo: inscripción, suizo con vidas y reportes, top 4 y tabl
     await nueva.getByLabel(/Día y hora/).fill(mananaALas19())
     await nueva.getByLabel(/Cupo/).fill('16')
     await nueva.getByLabel(/Top cut/).selectOption('Top 4')
+    // B7: arranca a 1; este evento se juega al mejor de 3, el suizo y el top
+    await nueva.getByLabel(/Partidas del suizo/).selectOption('Al mejor de 3')
+    await nueva.getByLabel(/Partidas del top/).selectOption('Al mejor de 3')
+    await nueva.getByLabel(/Formato/).fill('Constructed')
     await nueva.getByRole('button', { name: 'Crear evento' }).click()
     await expect(juez).toHaveURL(/\/admin\/tienda\/eventos\/\d+$/)
     eventoId = juez.url().split('/').at(-1)!

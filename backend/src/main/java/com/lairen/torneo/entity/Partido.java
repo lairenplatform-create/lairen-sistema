@@ -110,6 +110,11 @@ public class Partido extends EntidadBase {
         return suizas != null && ronda > suizas;
     }
 
+    /** Games que gana el match: 1 si se juega a 1, 2 al mejor de 3. */
+    public int gamesParaGanar() {
+        return (esCorte() ? evento.getMejorDeTop() : evento.getMejorDeSuizo()) / 2 + 1;
+    }
+
     /** Games del jugador A (o B): los del resultado, o los que lleva en vivo si la mesa sigue en juego. */
     public Integer gamesDe(boolean deA) {
         if (enJuego) {

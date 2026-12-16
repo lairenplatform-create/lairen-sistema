@@ -11,20 +11,25 @@ final class Resultados {
     }
 
     /**
-     * Valida y guarda el resultado al mejor de 3: 2-0, 2-1 o 1-0 para el que gana; 1-1 o 0-0 es empate
-     * (en el top cut no puede haber empate).
+     * Valida y guarda el resultado. Al mejor de 3: 2-0, 2-1 o 1-0 para el que gana; 1-1 o 0-0 es empate.
+     * A 1: 1-0 para el que gana; 0-0 es empate. En el top cut no puede haber empate.
      */
-    static void registrar(Partido p, int gamesA, int gamesB, boolean corte, Usuario quien) {
+    static void registrar(Partido p, int gamesA, int gamesB, Usuario quien) {
+        int paraGanar = p.gamesParaGanar();
         if (gamesA == gamesB) {
-            if (corte) {
+            if (p.esCorte()) {
                 throw new DatoInvalidoException("En el top cut no puede haber empate: tiene que ganar alguno.");
             }
-            if (gamesA > 1) {
-                throw new DatoInvalidoException("Un 2-2 no puede ser: al mejor de 3, el que gana dos games gana el match.");
+            if (gamesA >= paraGanar) {
+                throw new DatoInvalidoException(paraGanar == 1
+                        ? "Se juega a 1: gana uno 1-0 o es empate (0-0)."
+                        : "Un 2-2 no puede ser: al mejor de 3, el que gana dos games gana el match.");
             }
         }
-        if (Math.max(gamesA, gamesB) > 2) {
-            throw new DatoInvalidoException("Se juega al mejor de 3: como mucho 2 games.");
+        if (Math.max(gamesA, gamesB) > paraGanar) {
+            throw new DatoInvalidoException(paraGanar == 1
+                    ? "Se juega a 1: el que gana suma 1 game."
+                    : "Se juega al mejor de 3: como mucho 2 games.");
         }
         p.setEnJuego(false);
         if (gamesA == gamesB) {

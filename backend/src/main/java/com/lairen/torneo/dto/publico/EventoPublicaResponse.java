@@ -14,12 +14,13 @@ import java.time.LocalDate;
 public record EventoPublicaResponse(long id, long tiendaId, String tienda, Integer semana, LocalDate dia,
                                    Instant inicio, EstadoEvento estado, boolean provisoria,
                                    Integer cupo, Integer topCut, Integer rondasSuizas,
-                                   TipoEvento tipo, String nombre) {
+                                   TipoEvento tipo, String nombre, int mejorDeSuizo, int mejorDeTop, String formato) {
 
     /** El evento tiene que venir con tienda y semana ya cargadas. */
     public static EventoPublicaResponse de(Evento f) {
         return new EventoPublicaResponse(f.getId(), f.getTienda().getId(), f.getTienda().getNombre(),
                 f.numeroDeSemana(), f.getDia(), f.getInicio(), f.getEstado(), !f.isDefinitiva(),
-                f.getCupo(), f.getTopCut(), f.getRondasSuizas(), f.getTipo(), f.getNombre());
+                f.getCupo(), f.getTopCut(), f.getRondasSuizas(), f.getTipo(), f.getNombre(),
+                f.getMejorDeSuizo(), f.getMejorDeTop(), f.getFormato());
     }
 }

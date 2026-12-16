@@ -10,6 +10,7 @@ import { useTiendaEnTorneo } from '../../api/useSesion'
 import { ESPECIALES, TIPOS_EVENTO } from '../../torneo/evento'
 import { Cargando, MensajeError } from '../../ui/Estados'
 import { CampoTopCut } from './CampoTopCut'
+import { CamposDelJuego, type ComoSeJuega } from './CamposDelJuego'
 import { claseCampo } from './estilos'
 import { AvisoResultado, BotonPrincipal, Campo, Tarjeta } from './piezas'
 
@@ -23,11 +24,12 @@ export function NuevoEvento({ admin = false }: { admin?: boolean }) {
   const [inicio, setInicio] = useState('')
   const [cupo, setCupo] = useState('')
   const [topCut, setTopCut] = useState<number | null>(null)
+  const [juego, setJuego] = useState<ComoSeJuega>({ mejorDeSuizo: 1, mejorDeTop: 1, formato: '' }) // a 1: regla de Lairen
   const navegar = useNavigate()
   const crear = { FECHA_LIGA: useCrearEventoMiTienda(), TORNEO: useCrearTorneo(), especial: useCrearEspecial() }
   const enCurso = tipo === 'FECHA_LIGA' ? crear.FECHA_LIGA : tipo === 'TORNEO' ? crear.TORNEO : crear.especial
 
-  const datos = { inicio, cupo: Number(cupo), topCut }
+  const datos = { inicio, cupo: Number(cupo), topCut, ...juego }
   const listo = (f: { id: number }) => navegar(admin ? `/admin/eventos/${f.id}` : `/admin/tienda/eventos/${f.id}`)
   const enviar = (semana?: number) => (e: FormEvent) => {
     e.preventDefault()
@@ -45,6 +47,7 @@ export function NuevoEvento({ admin = false }: { admin?: boolean }) {
         <input type="number" required min={2} max={512} value={cupo} onChange={(e) => setCupo(e.target.value)} className={claseCampo()} />
       </Campo>
       <CampoTopCut valor={topCut} cambiar={setTopCut} />
+      <CamposDelJuego valor={juego} cambiar={setJuego} conTop={topCut !== null} />
     </>
   )
 

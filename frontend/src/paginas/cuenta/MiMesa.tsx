@@ -1,6 +1,6 @@
 // "Mi mesa" (/mesa): la mesa del jugador en el evento en curso. Los dos jugadores mueven el mismo
 // contador de vidas desde sus celulares (se sincroniza cada 3 segundos); cuando alguien llega a 0, el
-// game es para el rival y las vidas vuelven a 20. Con dos games aparece "Reportar resultado" ya
+// game es para el rival y las vidas vuelven a 20. Con los games que ganan el match (1 a 1, 2 al mejor de 3) aparece "Reportar resultado" ya
 // cargado; también se puede reportar a mano. Vale el primero que reporta: si hay un error, lo corrige
 // el juez. Con el resultado, el jugador puede dejar el torneo.
 
@@ -52,7 +52,7 @@ function Tablero({ mesa }: { mesa: Mesa }) {
     <PantallaCuenta titulo={titulo} bajada={<Link to={`/eventos/${mesa.eventoId}`} className="text-secondary hover:underline">{mesa.tienda}</Link>}>
       <RelojRonda reloj={mesa.reloj} />
       {!mesa.rival ? (
-        <AvisoOk>Esta ronda tenés bye: la ganás 2-0. Esperá la ronda que sigue.</AvisoOk>
+        <AvisoOk>Esta ronda tenés bye: la ganás {mesa.paraGanar}-0. Esperá la ronda que sigue.</AvisoOk>
       ) : mesa.enJuego ? (
         <EnJuego mesa={mesa} rival={mesa.rival} />
       ) : (
@@ -69,7 +69,7 @@ function EnJuego({ mesa, rival }: { mesa: Mesa; rival: LadoMesa }) {
   const [error, setError] = useState<unknown>(null)
   const [reportando, setReportando] = useState(false)
   const reloj = useReloj(mesa.reloj)
-  const terminado = mesa.yo.games === 2 || rival.games === 2
+  const terminado = mesa.yo.games === mesa.paraGanar || rival.games === mesa.paraGanar
   const ocupado = vidas.isPending || games.isPending
   const cambiarVidas = (jugadorId: number, cambio: number) =>
     vidas.mutate({ jugadorId, cambio }, { onSuccess: () => setError(null), onError: setError })
@@ -83,8 +83,8 @@ function EnJuego({ mesa, rival }: { mesa: Mesa; rival: LadoMesa }) {
         <p className="font-body-sm text-body-sm text-outline">{rival.nombre} no tiene cuenta: las vidas y el resultado los llevás vos.</p>
       )}
       <div className="flex flex-col gap-space-sm">
-        <Contador lado={rival} rival ocupado={ocupado} vidas={(c) => cambiarVidas(rival.jugadorId, c)} games={(c) => cambiarGames(rival.jugadorId, c)} />
-        <Contador lado={mesa.yo} ocupado={ocupado} vidas={(c) => cambiarVidas(mesa.yo.jugadorId, c)} games={(c) => cambiarGames(mesa.yo.jugadorId, c)} />
+        <Contador lado={rival} rival paraGanar={mesa.paraGanar} ocupado={ocupado} vidas={(c) => cambiarVidas(rival.jugadorId, c)} games={(c) => cambiarGames(rival.jugadorId, c)} />
+        <Contador lado={mesa.yo} paraGanar={mesa.paraGanar} ocupado={ocupado} vidas={(c) => cambiarVidas(mesa.yo.jugadorId, c)} games={(c) => cambiarGames(mesa.yo.jugadorId, c)} />
       </div>
       {(reloj?.fase === 'adicional' || reloj?.fase === 'cumplido' || mesa.turnoAdicional !== null) && <Turnos turno={mesa.turnoAdicional ?? 0} />}
       {reportando ? (
@@ -103,8 +103,8 @@ function EnJuego({ mesa, rival }: { mesa: Mesa; rival: LadoMesa }) {
 
 const botonVidas = 'min-w-12 px-2 py-2 bg-surface-container hover:bg-surface-container-high active:bg-surface-container-highest font-title-md text-title-md text-on-surface disabled:opacity-50'
 
-function Contador({ lado, rival = false, ocupado, vidas, games }: {
-  lado: LadoMesa; rival?: boolean; ocupado: boolean; vidas: (cambio: number) => void; games: (cambio: number) => void
+function Contador({ lado, rival = false, paraGanar, ocupado, vidas, games }: {
+  lado: LadoMesa; rival?: boolean; paraGanar: number; ocupado: boolean; vidas: (cambio: number) => void; games: (cambio: number) => void
 }) {
   return (
     <section aria-label={`Vidas de ${lado.nombre}`}
@@ -114,10 +114,10 @@ function Contador({ lado, rival = false, ocupado, vidas, games }: {
         <span className="flex items-center gap-1" aria-label={`${lado.games} ${lado.games === 1 ? 'game ganado' : 'games ganados'}`}>
           <button type="button" aria-label={`Restar un game a ${lado.nombre}`} disabled={ocupado || lado.games === 0} onClick={() => games(-1)}
             className="px-1 text-outline hover:text-on-surface disabled:opacity-30"><Icono nombre="remove" className="text-[18px]" /></button>
-          {[0, 1].map((i) => (
+          {Array.from({ length: paraGanar }, (_, i) => (
             <span key={i} className={`w-3 h-3 rounded-full border border-secondary ${i < lado.games ? 'bg-secondary' : ''}`} />
           ))}
-          <button type="button" aria-label={`Sumar un game a ${lado.nombre}`} disabled={ocupado || lado.games === 2} onClick={() => games(1)}
+          <button type="button" aria-label={`Sumar un game a ${lado.nombre}`} disabled={ocupado || lado.games === paraGanar} onClick={() => games(1)}
             className="px-1 text-outline hover:text-on-surface disabled:opacity-30"><Icono nombre="add" className="text-[18px]" /></button>
         </span>
       </div>
@@ -149,14 +149,14 @@ function Turnos({ turno }: { turno: number }) {
   )
 }
 
-const OPCIONES = [0, 1, 2]
-
 function Reportar({ mesa, rival, cerrar }: { mesa: Mesa; rival: LadoMesa; cerrar: () => void }) {
   const reportar = useReportar()
   const [mios, setMios] = useState(mesa.yo.games)
   const [suyos, setSuyos] = useState(rival.games)
   const empate = mios === suyos
-  const problema = empate && mesa.corte ? 'En el top cut no puede haber empate.' : empate && mios === 2 ? 'Un 2-2 no puede ser.' : null
+  const problema = empate && mesa.corte ? 'En el top cut no puede haber empate.'
+    : empate && mios >= mesa.paraGanar ? (mesa.paraGanar === 1 ? 'A 1, el empate es 0-0.' : 'Un 2-2 no puede ser.') : null
+  const opciones = Array.from({ length: mesa.paraGanar + 1 }, (_, n) => n)
   const texto = empate ? `Empate ${mios}-${suyos}` : mios > suyos ? `Gané ${mios}-${suyos}` : `Perdí ${mios}-${suyos}`
   const select = 'bg-[#0a0a0c] border border-[#27272a] text-on-surface px-3 py-2 font-body-md text-body-md'
   return (
@@ -167,13 +167,13 @@ function Reportar({ mesa, rival, cerrar }: { mesa: Mesa; rival: LadoMesa; cerrar
         <label className="flex flex-col gap-1 font-label-sm text-label-sm uppercase tracking-widest text-outline">
           Mis games
           <select className={select} value={mios} onChange={(e) => setMios(Number(e.target.value))}>
-            {OPCIONES.map((n) => <option key={n} value={n}>{n}</option>)}
+            {opciones.map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
         </label>
         <label className="flex flex-col gap-1 font-label-sm text-label-sm uppercase tracking-widest text-outline">
           Games de {rival.nombre}
           <select className={select} value={suyos} onChange={(e) => setSuyos(Number(e.target.value))}>
-            {OPCIONES.map((n) => <option key={n} value={n}>{n}</option>)}
+            {opciones.map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
         </label>
       </div>

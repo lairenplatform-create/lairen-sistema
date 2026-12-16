@@ -45,7 +45,8 @@ function lista(): InscripcionesTienda {
   return {
     evento: {
       id: EVENTO_PROXIMA.id, tiendaId: EVENTO_PROXIMA.tiendaId, tienda: EVENTO_PROXIMA.tienda, semana: EVENTO_PROXIMA.semana,
-      tipo: EVENTO_PROXIMA.tipo, nombre: EVENTO_PROXIMA.nombre,
+      tipo: EVENTO_PROXIMA.tipo, nombre: EVENTO_PROXIMA.nombre, mejorDeSuizo: EVENTO_PROXIMA.mejorDeSuizo, mejorDeTop: EVENTO_PROXIMA.mejorDeTop,
+      formato: EVENTO_PROXIMA.formato,
       dia: EVENTO_PROXIMA.dia, inicio: EVENTO_PROXIMA.inicio, estado: estado.abierta ? 'PROXIMA' : 'EN_CURSO',
       definitiva: false, cargadaPor: 'antigua', cupo: estado.cupo, topCut: 8,
       rondasSuizas: estado.abierta ? null : 3, corte: null,

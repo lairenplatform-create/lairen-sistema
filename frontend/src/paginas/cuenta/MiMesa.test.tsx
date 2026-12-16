@@ -60,6 +60,21 @@ describe('Mi mesa', () => {
     expect(await screen.findByText('Dejaste el torneo. Seguís en el standing con lo que jugaste.')).toBeInTheDocument()
   })
 
+  it('a 1, un game gana el match y el empate es 0-0 (B7)', async () => {
+    cambiarMesa({ paraGanar: 1 })
+    comoJugador()
+    renderizarEn('/mesa')
+    await userEvent.click(await screen.findByRole('button', { name: 'Reportar el resultado a mano' }))
+    const form = screen.getByRole('form', { name: 'Reportar resultado' })
+    const mios = within(form).getByRole('combobox', { name: 'Mis games' })
+    expect(within(mios).getAllByRole('option').map((o) => o.textContent)).toEqual(['0', '1'])
+    await userEvent.selectOptions(mios, '1')
+    await userEvent.selectOptions(within(form).getByRole('combobox', { name: 'Games de Beto Rival' }), '1')
+    expect(within(form).getByRole('alert')).toHaveTextContent('A 1, el empate es 0-0.')
+    await userEvent.selectOptions(within(form).getByRole('combobox', { name: 'Games de Beto Rival' }), '0')
+    expect(within(form).getByRole('button', { name: 'Gané 1-0' })).toBeEnabled()
+  })
+
   it('en el tiempo adicional cuenta los turnos', async () => {
     cambiarMesa({ reloj: relojDeHace(37) })
     comoJugador()

@@ -59,6 +59,9 @@ export interface Tabla {
 // ---------------------------------------------------------------- eventos
 
 /** B6. Solo las fechas de liga (Torneo Entretienda) tienen semana. */
+/** Partidas del match (B7): a 1 o al mejor de 3. */
+export type MejorDe = 1 | 3
+
 export type TipoEvento = 'TORNEO' | 'FECHA_LIGA' | 'COPA' | 'REGIONAL' | 'CLASIFICATORIO' | 'NACIONAL' | 'WINTER_CUP' | 'SUMMER_CUP'
 
 export interface Evento {
@@ -70,6 +73,11 @@ export interface Evento {
   tipo: TipoEvento
   /** Nombre de los torneos y especiales; null en las fechas de liga. */
   nombre: string | null
+  /** B7: el suizo y el top se juegan a 1 o al mejor de 3. */
+  mejorDeSuizo: MejorDe
+  mejorDeTop: MejorDe
+  /** Texto libre, por ejemplo "Constructed"; null = sin formato. */
+  formato: string | null
   dia: Dia | null
   inicio: Instante | null
   estado: EstadoEvento
@@ -422,6 +430,11 @@ export interface EventoAdmin {
   semana: number | null
   tipo: TipoEvento
   nombre: string | null
+  /** B7: el suizo y el top se juegan a 1 o al mejor de 3. */
+  mejorDeSuizo: MejorDe
+  mejorDeTop: MejorDe
+  /** Texto libre, por ejemplo "Constructed"; null = sin formato. */
+  formato: string | null
   dia: Dia | null
   inicio: Instante | null
   estado: EstadoEvento
@@ -514,6 +527,9 @@ export interface DatosEvento {
   cupo: number
   /** null = sin top */
   topCut: number | null
+  mejorDeSuizo: MejorDe
+  mejorDeTop: MejorDe
+  formato: string
 }
 
 /** Un especial que arma el admin en una tienda (B6). Sin nombre: "Regional de la tienda". */
@@ -624,6 +640,8 @@ export interface MiMesa {
   corte: boolean
   puedeDrop: boolean
   drop: boolean
+  /** Games que gana el match: 1 si se juega a 1, 2 al mejor de 3. */
+  paraGanar: number
 }
 
 export interface MesaVivo {
