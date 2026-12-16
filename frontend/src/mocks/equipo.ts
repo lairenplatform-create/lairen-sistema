@@ -3,7 +3,7 @@
 
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
-import type { EquipoTienda, InvitacionEquipo, MiembroEquipo, NuevaInvitacion, RolTienda, SesionRespuesta } from '../api/tipos'
+import type { EquipoTienda, InvitacionEquipo, JuezEvento, MiembroEquipo, NuevaInvitacion, RolTienda, SesionRespuesta } from '../api/tipos'
 
 const url = (ruta: string) => API_URL + ruta
 const ANTIGUA = { tiendaId: 2, tienda: 'Antigua' }
@@ -19,7 +19,7 @@ const CUENTAS = [
   { username: 'antigua', email: null, nombre: null },
 ]
 
-interface Estado { miembros: MiembroEquipo[]; invitaciones: InvitacionEquipo[]; siguiente: number }
+interface Estado { miembros: MiembroEquipo[]; invitaciones: InvitacionEquipo[]; jueces: JuezEvento[]; siguiente: number }
 let estado: Estado
 
 export function reiniciarEquipo() {
@@ -33,6 +33,10 @@ export function reiniciarEquipo() {
     invitaciones: [
       { id: 10, ...ANTIGUA, username: 'tomas', nombre: 'Tomás Ruiz', rol: 'ORGANIZADOR', invitadoPor: 'antigua', creadoEn: '2026-12-10T10:00:00Z' },
       { id: 11, tiendaId: 3, tienda: 'Card Citadel', username: 'juanp', nombre: 'Juan Pérez', rol: 'JUEZ', invitadoPor: 'citadel', creadoEn: '2026-12-11T10:00:00Z' },
+    ],
+    // B15: asignaciones del admin; la de juanp (la cuenta del mock) está pendiente
+    jueces: [
+      { id: 20, eventoId: 1, evento: null, tienda: 'Antigua', inicio: '2026-12-20T22:00:00Z', juez: 'Juan Pérez', aceptado: false },
     ],
   }
 }
@@ -141,6 +145,46 @@ export function handlersEquipo(espera: number) {
       await esperar()
       estado.invitaciones = estado.invitaciones.filter((x) => x.id !== Number(params.id))
       return new HttpResponse(null, { status: 204 })
+    }),
+
+    // B15: jueces asignados por el admin; en el mock, la cuenta que mira es juanp
+    http.get(url('/api/cuenta/jueces'), async () => {
+      await esperar()
+      return HttpResponse.json(estado.jueces.filter((j) => j.juez === 'Juan Pérez'))
+    }),
+    http.post(url('/api/cuenta/jueces/:id/aceptar'), async ({ params }) => {
+      await esperar()
+      const j = estado.jueces.find((x) => x.id === Number(params.id))
+      if (!j) return noEncontrado('No tenés esa asignación: puede que el admin la haya sacado.')
+      j.aceptado = true
+      return HttpResponse.json(estado.jueces.filter((x) => x.juez === 'Juan Pérez'))
+    }),
+    http.delete(url('/api/cuenta/jueces/:id'), async ({ params }) => {
+      await esperar()
+      estado.jueces = estado.jueces.filter((x) => x.id !== Number(params.id))
+      return HttpResponse.json(estado.jueces.filter((x) => x.juez === 'Juan Pérez'))
+    }),
+    http.get(url('/api/admin/eventos/:id/jueces'), async ({ params }) => {
+      await esperar()
+      return HttpResponse.json(estado.jueces.filter((j) => j.eventoId === Number(params.id)))
+    }),
+    http.post(url('/api/admin/eventos/:id/jueces'), async ({ params, request }) => {
+      await esperar()
+      const { usuario } = (await request.json()) as { usuario: string }
+      const m = estado.miembros.find((x) => x.username === usuario.trim().toLowerCase() && x.rol === 'JUEZ')
+      if (!m) return invalido(`${usuario} no es juez de ninguna tienda: primero tiene que estar en un equipo como juez.`)
+      const eventoId = Number(params.id)
+      const juez = m.nombre ?? m.username
+      if (estado.jueces.some((j) => j.eventoId === eventoId && j.juez === juez)) return invalido(`${m.username} ya está asignado a este evento.`)
+      estado.jueces.push({ id: estado.siguiente++, eventoId, evento: null, tienda: 'Antigua', inicio: new Date().toISOString(), juez, aceptado: false })
+      return HttpResponse.json(estado.jueces.filter((j) => j.eventoId === eventoId))
+    }),
+    http.delete(url('/api/admin/jueces/:id'), async ({ params }) => {
+      await esperar()
+      const j = estado.jueces.find((x) => x.id === Number(params.id))
+      if (!j) return noEncontrado('No existe esa asignación')
+      estado.jueces = estado.jueces.filter((x) => x.id !== j.id)
+      return HttpResponse.json(estado.jueces.filter((x) => x.eventoId === j.eventoId))
     }),
 
     // el admin

@@ -7,12 +7,15 @@ import com.lairen.torneo.dto.publico.PremioResponse;
 import com.lairen.torneo.dto.publico.TiendaResponse;
 import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.Evento;
+import com.lairen.torneo.entity.JuezEvento;
+import com.lairen.torneo.entity.RolTienda;
 import com.lairen.torneo.entity.MiembroTienda;
 import com.lairen.torneo.entity.Tarea;
 import com.lairen.torneo.entity.Tienda;
 import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.InscripcionRepository;
+import com.lairen.torneo.repository.JuezEventoRepository;
 import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
 import com.lairen.torneo.repository.MiembroTiendaRepository;
@@ -48,6 +51,7 @@ public class PanelTiendaService {
     private final PremioService premioService;
     private final UsuarioRepository usuarios;
     private final InscripcionRepository inscripciones;
+    private final JuezEventoRepository jueces;
 
     /**
      * La tienda en la que trabaja la persona logueada, si su rol puede hacer esa tarea.
@@ -173,11 +177,18 @@ public class PanelTiendaService {
         if (evento.getTipo().especial() && esAdmin(usuarioId)) {
             return evento; // los especiales los lleva también el admin (B6)
         }
+        if (tarea == Tarea.EL_DIA && usuarioId != null
+                && jueces.buscar(eventoId, usuarioId).filter(JuezEvento::isAceptado).isPresent()) {
+            return evento; // B15: un juez que asignó el admin, aunque sea de otra tienda
+        }
         MiembroTienda miembro = (usuarioId == null ? Optional.<MiembroTienda>empty()
                 : miembros.buscar(usuarioId, evento.getTienda().getId()))
                 .orElseThrow(() -> new SinPermisoException(
                         "Ese evento es de " + evento.getTienda().getNombre() + " y no estás en su equipo"));
         controlar(miembro, tarea);
+        if (tarea == Tarea.EL_DIA && miembro.getRol() == RolTienda.JUEZ && jueces.hayAceptados(eventoId)) {
+            throw new SinPermisoException("Este evento lo llevan los jueces que asignó el admin.");
+        }
         return evento;
     }
 

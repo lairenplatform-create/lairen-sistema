@@ -6,7 +6,7 @@ import type {
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Semana, Tabla, Tienda,
   Cuenta, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosEspecial, DatosEvento, Inscriptos, InscripcionesTienda,
   MiInscripcion, MiMesa, SemanaTienda, Rondas, Vivo, NuevaCuenta, NuevaInvitacion, Premio, PremioJuez, PremioTienda, SesionRespuesta, TipoSancion, UsuarioPanel,
-  EquipoTienda, InvitacionEquipo, MiembroEquipo, RolTienda, DatosTiendaNueva, PedidoTienda, TiendaDetalle, DatosPagina,
+  EquipoTienda, InvitacionEquipo, JuezEvento, MiembroEquipo, RolTienda, DatosTiendaNueva, PedidoTienda, TiendaDetalle, DatosPagina,
 } from './tipos'
 
 type Senal = { signal?: AbortSignal }
@@ -173,6 +173,15 @@ export const api = {
     pedir<Rondas>(`/api/tienda/eventos/${id}/sanciones`, { metodo: 'POST', cuerpo: sancion, admin: true }),
   sacarSancion: (id: number, sancionId: number) =>
     pedir<Rondas>(`/api/tienda/eventos/${id}/sanciones/${sancionId}`, { metodo: 'DELETE', admin: true }),
+
+  // jueces asignados por el admin (B15)
+  juecesDelEvento: (id: number, { signal }: Senal = {}) => pedir<JuezEvento[]>(`/api/admin/eventos/${id}/jueces`, { admin: true, signal }),
+  asignarJuez: (id: number, usuario: string) =>
+    pedir<JuezEvento[]>(`/api/admin/eventos/${id}/jueces`, { metodo: 'POST', cuerpo: { usuario }, admin: true }),
+  quitarJuez: (asignacionId: number) => pedir<JuezEvento[]>(`/api/admin/jueces/${asignacionId}`, { metodo: 'DELETE', admin: true }),
+  misArbitrajes: ({ signal }: Senal = {}) => pedir<JuezEvento[]>('/api/cuenta/jueces', { admin: true, signal }),
+  aceptarArbitraje: (id: number) => pedir<JuezEvento[]>(`/api/cuenta/jueces/${id}/aceptar`, { metodo: 'POST', admin: true }),
+  rechazarArbitraje: (id: number) => pedir<JuezEvento[]>(`/api/cuenta/jueces/${id}`, { metodo: 'DELETE', admin: true }),
 
   // ---- mi mesa (S7)
   /** undefined (204) si no estoy jugando ningún evento. */

@@ -4,6 +4,8 @@ import com.lairen.torneo.config.OpenApiConfig;
 import com.lairen.torneo.dto.CrearEspecialRequest;
 import com.lairen.torneo.dto.EventoResponse;
 import com.lairen.torneo.dto.InvitacionResponse;
+import com.lairen.torneo.dto.AsignarJuezRequest;
+import com.lairen.torneo.dto.JuezEventoResponse;
 import com.lairen.torneo.dto.InvitarRequest;
 import com.lairen.torneo.dto.JugadorResponse;
 import com.lairen.torneo.dto.JugadorUnidoResponse;
@@ -18,6 +20,7 @@ import com.lairen.torneo.dto.publico.PremioResponse;
 import com.lairen.torneo.service.EquipoService;
 import com.lairen.torneo.service.InscripcionService;
 import com.lairen.torneo.service.PremioService;
+import com.lairen.torneo.service.JuezEventoService;
 import com.lairen.torneo.service.EventoService;
 import com.lairen.torneo.service.JugadorService;
 import com.lairen.torneo.service.SemanaService;
@@ -55,6 +58,7 @@ public class AdminController {
     private final UsuarioService usuarios;
     private final EquipoService equipos;
     private final PremioService premios;
+    private final JuezEventoService juecesDelEvento;
     private final InscripcionService inscripcion;
 
     // ----------------------------------------------------------------- semanas
@@ -138,6 +142,26 @@ public class AdminController {
     @GetMapping("/usuarios")
     public List<UsuarioResponse> usuariosDeTienda() {
         return usuarios.listar();
+    }
+
+    @Operation(summary = "Jueces asignados a un evento (B15)")
+    @GetMapping("/eventos/{id}/jueces")
+    public List<JuezEventoResponse> jueces(@PathVariable long id) {
+        return juecesDelEvento.deEvento(id);
+    }
+
+    @Operation(summary = "Asignar un juez a un evento (B15)",
+            description = "Solo a quien ya es juez de alguna tienda. Le llega un mail y acepta o rechaza desde Mi cuenta.")
+    @PostMapping("/eventos/{id}/jueces")
+    public List<JuezEventoResponse> asignarJuez(@AuthenticationPrincipal Jwt admin, @PathVariable long id,
+                                                @Valid @RequestBody AsignarJuezRequest pedido) {
+        return juecesDelEvento.asignar(usuarioId(admin), id, pedido.usuario());
+    }
+
+    @Operation(summary = "Sacar un juez asignado (B15)")
+    @DeleteMapping("/jueces/{asignacionId}")
+    public List<JuezEventoResponse> quitarJuez(@PathVariable long asignacionId) {
+        return juecesDelEvento.quitar(asignacionId);
     }
 
     @Operation(summary = "Invitaciones pendientes a los equipos", description = "De todas las tiendas.")

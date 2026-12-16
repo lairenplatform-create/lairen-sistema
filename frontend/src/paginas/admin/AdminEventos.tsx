@@ -15,6 +15,7 @@ import { Icono } from '../../ui/Icono'
 import { LogoTienda } from '../../ui/LogoTienda'
 import { heraldica } from '../../ui/tiendas'
 import { EditorPremios } from './EditorPremios'
+import { JuecesDelEvento } from './JuecesDelEvento'
 import { AvisoResultado, CabeceraAdmin, Confirmar, Tarjeta, type Resultado } from './piezas'
 import { NuevoEvento } from './NuevoEvento'
 import { ESPECIALES, etiqueta, TIPOS_EVENTO } from '../../torneo/evento'
@@ -76,6 +77,7 @@ function ListaEventos({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resu
   const { eventos, borrar } = useOperaciones(tienda, filtro)
   const [aBorrar, setABorrar] = useState<Evento | null>(null)
   const [premiosDe, setPremiosDe] = useState<Evento | null>(null)
+  const [juecesDe, setJuecesDe] = useState<Evento | null>(null)
   const lista = eventos.data as Evento[] | undefined
 
   /** El evento anterior (jugada) de la misma tienda: la lista va del más reciente al más viejo. */
@@ -157,6 +159,13 @@ function ListaEventos({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resu
                       <Icono nombre="redeem" className="text-[18px]" />
                     </button>
                   )}
+                  {!tienda && f.estado !== 'NO_JUGADA' && f.estado !== 'TERMINADA' && (
+                    <button type="button" onClick={() => setJuecesDe(f)}
+                      aria-label={`Jueces de ${quien(f)}`} title="Jueces"
+                      className="w-9 h-9 flex items-center justify-center bg-surface-container hover:bg-surface-container-high text-secondary">
+                      <Icono nombre="gavel" className="text-[18px]" />
+                    </button>
+                  )}
                   {manejaEventos && (
                     <button type="button" onClick={() => setABorrar(f)}
                       aria-label={`Borrar ${quien(f)}`} title="Borrar"
@@ -174,6 +183,7 @@ function ListaEventos({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resu
         </ul>
       )}
 
+      {juecesDe && <JuecesDelEvento id={juecesDe.id} titulo={quien(juecesDe)} cerrar={() => setJuecesDe(null)} />}
       {premiosDe && (
         <EditorPremios evento={premiosDe} anteriorId={anteriorDe(premiosDe)} deTienda={tienda !== null}
           cerrar={() => setPremiosDe(null)} avisar={avisar} />

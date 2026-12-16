@@ -47,6 +47,8 @@ export const claves = {
   invitaciones: ['invitaciones'] as const,
   equipo: ['mi-tienda', 'equipo'] as const,
   misInvitaciones: ['miCuenta', 'invitaciones'] as const,
+  misArbitrajes: ['miCuenta', 'jueces'] as const,
+  jueces: (id: number) => ['jueces', id] as const,
   miPedidoTienda: ['miCuenta', 'tienda'] as const,
   pedidosTienda: ['pedidos-tienda'] as const,
   todasLasTiendas: ['tiendas', 'todas'] as const,
@@ -527,6 +529,36 @@ export const useResultadoJuez = (id: number) =>
 export const useSancion = (id: number) =>
   useCambioRondas(id, (p: { inscripcionId: number; tipo: TipoSancion; motivo: string } | { sacar: number }) =>
     'sacar' in p ? api.sacarSancion(id, p.sacar) : api.sancionar(id, p))
+
+// -------------------------------------------------------------- jueces asignados (B15)
+
+/** Los jueces que el admin asignó a un evento. */
+export function useJuecesDelEvento(id: number) {
+  return useQuery({ queryKey: claves.jueces(id), queryFn: ({ signal }) => api.juecesDelEvento(id, { signal }) })
+}
+
+/** El admin asigna (por usuario o mail) o saca un juez; el back devuelve la lista nueva. */
+export function useCambioJueces(id: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (p: { usuario: string } | { quitar: number }) =>
+      'quitar' in p ? api.quitarJuez(p.quitar) : api.asignarJuez(id, p.usuario),
+    onSuccess: (lista) => qc.setQueryData(claves.jueces(id), lista),
+  })
+}
+
+/** Los eventos a los que me asignó el admin como juez (Mi cuenta). */
+export function useMisArbitrajes() {
+  return useQuery({ queryKey: claves.misArbitrajes, queryFn: ({ signal }) => api.misArbitrajes({ signal }) })
+}
+
+export function useResponderArbitraje() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, acepta }: { id: number; acepta: boolean }) => acepta ? api.aceptarArbitraje(id) : api.rechazarArbitraje(id),
+    onSuccess: (lista) => qc.setQueryData(claves.misArbitrajes, lista),
+  })
+}
 
 // -------------------------------------------------------------- mi mesa (S7)
 

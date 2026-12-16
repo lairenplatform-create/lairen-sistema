@@ -185,6 +185,50 @@ class InvitacionesTest extends PruebaDeIntegracion {
     }
 
     @Test
+    void elAdminAsignaJuecesYDesplazanALosDeLaTienda() throws Exception {
+        crearSemana(1);
+        String deLaTienda = delEquipo("rafael", RolTienda.JUEZ);
+        String organizador = delEquipo("tomas", RolTienda.ORGANIZADOR);
+        String deAntigua = jugador("lucia");
+        carga.sumarAlEquipo(carga.usuarioId("lucia"), antigua, RolTienda.JUEZ);
+        String noJuez = jugador("pepe");
+        long evento = id(pedir(dueno, post("/api/tienda/eventos")
+                .content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":8}".formatted(MANANA))).andExpect(status().isCreated()));
+        String lista = "/api/tienda/eventos/" + evento + "/inscripciones";
+        String jueces = "/api/admin/eventos/" + evento + "/jueces";
+
+        // solo a quien ya es juez de alguna tienda
+        pedir(admin, post(jueces).content("{\"usuario\":\"pepe\"}")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("no es juez")));
+        buzon.vaciar();
+        pedir(admin, post(jueces).content("{\"usuario\":\"lucia\"}")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].aceptado").value(false));
+        assertThat(buzon.esperar().texto()).contains("juez", "/cuenta");
+        pedir(admin, post(jueces).content("{\"usuario\":\"lucia\"}")).andExpect(status().isBadRequest());
+
+        // pendiente no cuenta: la de otra tienda todavía no entra y el de la tienda sí
+        pedir(deAntigua, get(lista)).andExpect(status().isForbidden());
+        pedir(deLaTienda, get(lista)).andExpect(status().isOk());
+
+        long asignacion = dato(pedir(deAntigua, get("/api/cuenta/jueces")).andExpect(status().isOk()), "$[0].id");
+        pedir(noJuez, post("/api/cuenta/jueces/" + asignacion + "/aceptar")).andExpect(status().isNotFound());
+        pedir(deAntigua, post("/api/cuenta/jueces/" + asignacion + "/aceptar")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].aceptado").value(true));
+
+        // aceptada: lleva el evento; el juez de la tienda no; el organizador sí
+        pedir(deAntigua, get(lista)).andExpect(status().isOk());
+        pedir(deLaTienda, get(lista)).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value(containsString("asignó el admin")));
+        pedir(organizador, get(lista)).andExpect(status().isOk());
+        pedir(deAntigua, post("/api/tienda/eventos/" + evento + "/premios").content("{\"premios\":[]}")).andExpect(status().isForbidden());
+
+        // el admin la saca y todo vuelve
+        pedir(admin, delete("/api/admin/jueces/" + asignacion)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        pedir(deLaTienda, get(lista)).andExpect(status().isOk());
+        pedir(deAntigua, get(lista)).andExpect(status().isForbidden());
+    }
+
+    @Test
     void elQueJuegaUnEventoNoLoArbitra() throws Exception {
         crearSemana(1);
         String juez = delEquipo("rafael", RolTienda.JUEZ);

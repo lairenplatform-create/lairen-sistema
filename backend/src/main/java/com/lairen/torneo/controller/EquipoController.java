@@ -3,12 +3,14 @@ package com.lairen.torneo.controller;
 import com.lairen.torneo.config.OpenApiConfig;
 import com.lairen.torneo.dto.EquipoResponse;
 import com.lairen.torneo.dto.InvitacionResponse;
+import com.lairen.torneo.dto.JuezEventoResponse;
 import com.lairen.torneo.dto.InvitarRequest;
 import com.lairen.torneo.dto.MiembroResponse;
 import com.lairen.torneo.dto.RolRequest;
 import com.lairen.torneo.dto.SesionResponse;
 import com.lairen.torneo.security.TokenService;
 import com.lairen.torneo.service.EquipoService;
+import com.lairen.torneo.service.JuezEventoService;
 import com.lairen.torneo.service.PanelTiendaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -40,6 +42,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class EquipoController {
 
     private final EquipoService equipos;
+    private final JuezEventoService juecesDelEvento;
 
     @Operation(summary = "El equipo de la tienda y las invitaciones pendientes", description = "Lo ve todo el equipo.")
     @GetMapping("/api/tienda/equipo")
@@ -96,6 +99,24 @@ public class EquipoController {
     @PostMapping("/api/cuenta/invitaciones/{id}/aceptar")
     public SesionResponse aceptar(@AuthenticationPrincipal Jwt usuario, @PathVariable long id) {
         return equipos.aceptar(TokenService.usuarioId(usuario), id);
+    }
+
+    @Operation(summary = "Los eventos a los que me asignó el admin como juez (B15)")
+    @GetMapping("/api/cuenta/jueces")
+    public List<JuezEventoResponse> misAsignaciones(@AuthenticationPrincipal Jwt usuario) {
+        return juecesDelEvento.mias(TokenService.usuarioId(usuario));
+    }
+
+    @Operation(summary = "Aceptar ser juez de un evento (B15)")
+    @PostMapping("/api/cuenta/jueces/{id}/aceptar")
+    public List<JuezEventoResponse> aceptarJuez(@AuthenticationPrincipal Jwt usuario, @PathVariable long id) {
+        return juecesDelEvento.aceptar(TokenService.usuarioId(usuario), id);
+    }
+
+    @Operation(summary = "Rechazar ser juez de un evento (B15)")
+    @DeleteMapping("/api/cuenta/jueces/{id}")
+    public List<JuezEventoResponse> rechazarJuez(@AuthenticationPrincipal Jwt usuario, @PathVariable long id) {
+        return juecesDelEvento.rechazar(TokenService.usuarioId(usuario), id);
     }
 
     @Operation(summary = "Rechazar una invitación")

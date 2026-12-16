@@ -190,6 +190,7 @@ Partido         id, evento, ronda, etiquetaRonda, mesa, jugadorA, jugadorB (null
                 ganador (null = empate), gamesGanador, gamesPerdedor, enJuego, provisorio
 PremioEvento     id, evento, desde, hasta, orden, descripcion, cargadoPor (juez), jugador (sorteo)
 Sancion          id, evento, inscripcion, tipo, motivo, cargadaPor, partido y cómo estaba antes
+JuezEvento       id, evento, usuario, aceptado, asignadoPor
 Usuario         id, username, passwordHash, nombre, email (null = sin modo jugador), admin, activo, versionToken
 MiembroTienda   id, usuario, tienda, rol (DUENO | ORGANIZADOR | JUEZ)
 Tienda          (además) presentacion, whatsapp, web, logoVersion, horarios [{dia, desde, hasta}]
@@ -252,6 +253,7 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 - **Premios del juez (B12):** con el evento en curso, el juez suma premios propios: por rango de puestos o aparte (un sorteo), con el jugador que lo ganó. Son otra lista y se suman a los de la tienda. El juez saca solo los suyos; el dueño y los organizadores, cualquiera y siempre.
 - **Sanciones (B13):** el juez las pone con motivo: advertencia (queda anotada), pierde la partida (el rival gana su mesa de la ronda en juego) o descalificación (además, drop, "Descalificado" en el standing y sin premios). Al sacarla, la mesa vuelve a como estaba, mientras su ronda sea la última. Las ven el juez, la tienda, el admin y el jugador sancionado (en Mi mesa).
 - **El que juega no arbitra (B14):** si alguien del equipo de la tienda está anotado en un evento, no puede llevar el día de ese evento (lista, mesas, resultados, sanciones, premios del juez): recibe 403. Si se baja, vuelve a poder.
+- **Jueces asignados (B15):** el admin asigna a cualquier evento jueces que ya son juez de alguna tienda (puede ser otra). Les llega un mail y aceptan o rechazan desde Mi cuenta. Con alguno aceptado, los jueces de la tienda dejan de llevar ese evento; el dueño y los organizadores siguen pudiendo. Una asignación pendiente no cuenta.
 - **Drop en el top (B10):** si el juez marca el drop de alguien con la mesa del top en juego, la mesa queda ganada por el rival, que pasa. El jugador no puede irse con la mesa abierta.
 - **Resultados:** a 1 o al mejor de 3, según el evento (B7): el suizo y el top se eligen por separado y arrancan a 1. Los eventos jugados antes de B7 quedaron al mejor de 3. A 1 el resultado es 1-0 o empate 0-0 (en el top no hay empate). Cuando alguien gana el match (1 game a 1, 2 al mejor de 3) aparece "Reportar resultado" ya cargado; también se reporta a mano (empates, concesiones). Vale el primero que reporta; si el rival no está de acuerdo, habla con el juez. Si ninguno de los dos tiene cuenta, el resultado lo carga el juez. El juez carga, corrige o borra cualquier resultado desde el panel (en el top cut, solo la última ronda; con una ronda en borrador, no). Cada resultado recalcula el standing.
 - **Puntos y desempates del evento:** 3/1/0, el bye vale una victoria 2-0. Desempates: OMW% (mínimo 33 % por oponente), GW% y OGW%.
@@ -341,6 +343,9 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 | GET | `/api/admin/invitaciones` | Las invitaciones pendientes de todas las tiendas |
 | POST | `/api/admin/tiendas/{tiendaId}/invitaciones` | Invita a alguien al equipo de esa tienda (`{usuario, rol: DUENO\|ORGANIZADOR\|JUEZ}`; `usuario` es el mail o el nombre de usuario) |
 | DELETE | `/api/admin/invitaciones/{id}` | Cancela una invitación |
+| GET | `/api/admin/eventos/{id}/jueces` | Los jueces asignados a un evento (B15) |
+| POST | `/api/admin/eventos/{id}/jueces` | Asigna un juez por usuario o mail; tiene que ser juez de alguna tienda |
+| DELETE | `/api/admin/jueces/{asignacionId}` | Saca un juez asignado |
 | POST | `/api/admin/usuarios/{id}/clave` | Cambia su contraseña (`{password}`) |
 | POST | `/api/admin/usuarios/{id}/activar` | Lo vuelve a dejar entrar |
 | POST | `/api/admin/usuarios/{id}/desactivar` | No puede entrar más |
@@ -382,6 +387,9 @@ Las semanas se identifican por su **número** (el que ve el admin), no por id.
 | GET | `/api/cuenta/invitaciones` | Sus invitaciones a equipos de tiendas |
 | POST | `/api/cuenta/invitaciones/{id}/aceptar` | Acepta: entra al equipo y devuelve la sesión con sus modos nuevos |
 | DELETE | `/api/cuenta/invitaciones/{id}` | Rechaza la invitación |
+| GET | `/api/cuenta/jueces` | Los eventos a los que lo asignó el admin como juez (B15) |
+| POST | `/api/cuenta/jueces/{id}/aceptar` | Acepta arbitrar ese evento |
+| DELETE | `/api/cuenta/jueces/{id}` | Rechaza arbitrar ese evento |
 | POST | `/api/auth/google` | Entrar con Google (`{credencial}`, el ID token del botón): `{sesion}` si ya tenía cuenta, o `{registro: {permiso, email, nombreSugerido}}` la primera vez |
 | POST | `/api/auth/google/completar` | Primera vez con Google (`{permiso, nombre, username}`): crea la cuenta ya confirmada y devuelve la sesión |
 

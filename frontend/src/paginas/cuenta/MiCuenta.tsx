@@ -10,6 +10,7 @@ import { useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError } from '../../ui/Estados'
 import { momentoArgentina } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
+import { MisArbitrajes } from './MisArbitrajes'
 import { MisInvitaciones } from './MisInvitaciones'
 import { AvisoOk, BotonCuenta, CampoClave, ErrorFormulario, PantallaCuenta } from './piezas'
 import { problemaClave } from './validar'
@@ -34,6 +35,7 @@ function Datos({ bienvenida, claveCambiada }: { bienvenida: boolean; claveCambia
       {bienvenida && <AvisoOk>¡Listo! Tu cuenta quedó confirmada.</AvisoOk>}
       {claveCambiada && <AvisoOk>Contraseña cambiada. Las otras sesiones se cerraron.</AvisoOk>}
       <MisInvitaciones />
+      <MisArbitrajes />
       {cuenta.isPending ? (
         <Cargando />
       ) : cuenta.isError ? (

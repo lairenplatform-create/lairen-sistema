@@ -64,6 +64,18 @@ public class CorreosCuenta {
                 "Si no conocés a esta tienda, rechazala: nadie entra a tu cuenta sin que la aceptes.");
     }
 
+    /** B15: el admin lo asignó como juez de un evento: acepta o rechaza en Mi cuenta. */
+    public Mail juezAsignado(com.lairen.torneo.entity.JuezEvento asignacion) {
+        var evento = asignacion.getEvento();
+        String cuando = java.time.format.DateTimeFormatter.ofPattern("EEEE d/M 'a las' HH:mm", java.util.Locale.of("es", "AR"))
+                .format(evento.getInicio().atZone(com.lairen.torneo.service.InscripcionService.ZONA));
+        return armar(asignacion.getUsuario(), "Te asignaron como juez de " + evento.titulo(),
+                "El admin te asignó como juez de %s, en %s (%s). Aceptá o rechazá desde tu cuenta:"
+                        .formatted(evento.titulo(), evento.getTienda().getNombre(), cuando),
+                "Ver la asignación", front + "/cuenta",
+                "Si aceptás, vas a llevar ese evento en lugar de los jueces de la tienda.");
+    }
+
     /** A un admin: hay una tienda nueva (o corregida) para revisar. */
     public Mail pedidoTienda(Usuario admin, PedidoTienda pedido, boolean corregido) {
         Usuario quien = pedido.getUsuario();

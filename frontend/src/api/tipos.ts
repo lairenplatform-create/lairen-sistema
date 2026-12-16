@@ -757,3 +757,14 @@ export interface Rondas {
   /** B13: las sanciones del evento. */
   sanciones: Sancion[]
 }
+
+/** B15: un juez que el admin asignó a un evento (para el admin y para el propio juez). */
+export interface JuezEvento {
+  id: number
+  eventoId: number
+  evento: string | null
+  tienda: string
+  inicio: string
+  juez: string
+  aceptado: boolean
+}
