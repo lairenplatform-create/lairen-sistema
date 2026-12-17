@@ -9,7 +9,7 @@ import { entrarComo } from '../test/sesiones'
 /** El dueño de Dragon Shop, una tienda que se registró sola (fuera del torneo). */
 const comoDuenoDeDragon = () => guardarSesion({
   token: 'token-de-dragon', expiraEn: new Date(Date.now() + 3_600_000).toISOString(), usuario: 'dragon', nombre: null,
-  modos: { jugador: false, admin: false, tiendas: [{ ...TIENDA_NUEVA_DEL_MOCK, rol: 'DUENO', enTorneo: false }] },
+  modos: { jugador: false, admin: false, tiendas: [{ ...TIENDA_NUEVA_DEL_MOCK, rol: 'DUENO' }] },
 })
 
 describe('Página de una tienda', () => {
@@ -31,11 +31,11 @@ describe('Página de una tienda', () => {
     expect(await screen.findByRole('heading', { name: 'Página no encontrada' })).toBeInTheDocument()
   })
 
-  it('el menú de tiendas suma las nuevas', async () => {
+  it('el menú de tiendas incluye las nuevas', async () => {
     renderizarEn('/')
     await userEvent.click((await screen.findAllByRole('button', { name: 'Tiendas' }))[0])
-    const mas = await screen.findByRole('list', { name: 'Más tiendas' })
-    expect(within(mas).getByRole('link', { name: /Dragon Shop/ })).toHaveAttribute('href', '/tiendas/4')
+    const menu = screen.getByRole('navigation', { name: 'Tiendas' })
+    expect(await within(menu).findByRole('link', { name: /Dragon Shop/ })).toHaveAttribute('href', '/tiendas/4')
   })
 })
 
@@ -62,7 +62,7 @@ describe('Mi página', () => {
   it('un organizador no la ve', async () => {
     guardarSesion({ token: 'token-de-dragon', expiraEn: new Date(Date.now() + 3_600_000).toISOString(), usuario: 'orga',
       nombre: null,
-      modos: { jugador: false, admin: false, tiendas: [{ ...TIENDA_NUEVA_DEL_MOCK, rol: 'ORGANIZADOR', enTorneo: false }] } })
+      modos: { jugador: false, admin: false, tiendas: [{ ...TIENDA_NUEVA_DEL_MOCK, rol: 'ORGANIZADOR' }] } })
     const { router } = renderizarEn('/admin/tienda/pagina')
     await waitFor(() => expect(router.state.location.pathname).not.toBe('/admin/tienda/pagina'))
   })

@@ -4,7 +4,7 @@
 import type {
   Balance, CaraACara, EventoDetalle, EventoJugado, JugadorBusqueda, Partido, PartidoJugador, Perfil, ResultadoPartido,
 } from '../api/tipos'
-import { detalleDeEvento, EVENTOS, NOMBRES, TABLA_GENERAL, TABLAS_TIENDA, TIENDAS } from './datos'
+import { detalleDeEvento, EVENTOS, NOMBRES, TABLA_GENERAL, TIENDAS } from './datos'
 
 /** Eventos con resultados (terminados y en curso), del más reciente al más viejo. */
 function detallesJugados(): EventoDetalle[] {
@@ -41,7 +41,7 @@ export function partidosDe(id: number, filtros: { tienda?: number; evento?: numb
       const p = r.partidos.find((x) => x.jugadorA.id === id || x.jugadorB?.id === id)
       if (!p) continue
       lista.push({
-        eventoId: d.evento.id, semana: d.evento.semana, nombre: d.evento.nombre, tiendaId: d.evento.tiendaId, tienda: d.evento.tienda,
+        eventoId: d.evento.id, nombre: d.evento.nombre, tiendaId: d.evento.tiendaId, tienda: d.evento.tienda,
         ronda: r.ronda, etiquetaRonda: r.etiqueta, mesa: p.mesa,
         rival: p.jugadorA.id === id ? p.jugadorB : p.jugadorA,
         resultado: resultadoPara(p, id), gamesAFavor: null, gamesEnContra: null,
@@ -49,6 +49,14 @@ export function partidosDe(id: number, filtros: { tienda?: number; evento?: numb
     }
   }
   return lista
+}
+
+/** El lunes de la semana de ese día ("2026-11-06" → "2026-11-02"). */
+function lunes(dia: string | null) {
+  if (!dia) return ''
+  const d = new Date(`${dia}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7))
+  return d.toISOString().slice(0, 10)
 }
 
 export function perfilDe(id: number): Perfil | undefined {
@@ -61,18 +69,19 @@ export function perfilDe(id: number): Perfil | undefined {
     const fila = d.standing.find((s) => s.jugador.id === id)
     if (!fila) continue
     historial.push({
-      eventoId: d.evento.id, semana: d.evento.semana, tiendaId: d.evento.tiendaId, tienda: d.evento.tienda, dia: d.evento.dia,
+      eventoId: d.evento.id, tiendaId: d.evento.tiendaId, tienda: d.evento.tienda, dia: d.evento.dia,
       estado: d.evento.estado, posicion: fila.posicion, puntos: fila.puntos, record: fila.record,
       descartadaGeneral: false, tipo: d.evento.tipo, nombre: d.evento.nombre,
     })
   }
 
-  // descarte general: en las semanas cerradas, el evento con menos puntos (si jugó las 3; si no, se descarta la ausencia)
-  for (const semana of new Set(historial.map((h) => h.semana))) {
-    const deLaSemana = EVENTOS.filter((f) => f.semana === semana)
-    const cerrada = deLaSemana.length === 3 && deLaSemana.every((f) => f.estado === 'TERMINADA' || f.estado === 'NO_JUGADA')
-    const jugadas = historial.filter((h) => h.semana === semana)
-    if (cerrada && jugadas.length === 3) {
+  // descarte general (B19): por semana de lunes a domingo; cerrada si terminaron todas sus fechas.
+  // Si jugó todas, se descarta la de menos puntos; si faltó a alguna, se descarta la ausencia.
+  for (const semana of new Set(historial.map((h) => lunes(h.dia)))) {
+    const deLaSemana = EVENTOS.filter((f) => lunes(f.dia) === semana)
+    const cerrada = deLaSemana.every((f) => f.estado === 'TERMINADA')
+    const jugadas = historial.filter((h) => lunes(h.dia) === semana)
+    if (cerrada && jugadas.length === deLaSemana.length) {
       jugadas.reduce((min, h) => (h.puntos < min.puntos ? h : min)).descartadaGeneral = true
     }
   }
@@ -80,11 +89,9 @@ export function perfilDe(id: number): Perfil | undefined {
   const brutos = historial.reduce((s, h) => s + h.puntos, 0)
   const porTienda = TIENDAS.map((t) => {
     const puntos = historial.filter((h) => h.tiendaId === t.id).reduce((s, h) => s + h.puntos, 0)
-    const fila = TABLAS_TIENDA[t.id]?.filas.find((f) => f.jugador.id === id)
     return {
       tiendaId: t.id, tienda: t.nombre, puntosBrutos: puntos,
       porcentaje: brutos === 0 ? null : Math.round((puntos * 1000) / brutos) / 10,
-      totalTabla: fila?.total ?? 0, posicionTabla: fila?.posicion ?? null,
     }
   })
 

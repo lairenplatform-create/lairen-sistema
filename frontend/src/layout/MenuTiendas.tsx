@@ -4,7 +4,7 @@
 // Estilo del menú: Tier 2 de DESIGN.md (Floating Crest: #181820 con borde #3f3f46).
 
 import { Link, useLocation } from 'react-router'
-import { useEventosEnCurso, useTiendas, useTiendasActivas } from '../api/consultas'
+import { useEventosEnCurso, useTiendasActivas } from '../api/consultas'
 import { Icono } from '../ui/Icono'
 import { LogoTienda } from '../ui/LogoTienda'
 import { urlLogo } from '../ui/tiendas'
@@ -69,17 +69,15 @@ export function BotonTiendasMobile() {
 }
 
 function ListaTiendas({ alElegir }: { alElegir: () => void }) {
-  const { data: tiendas = [] } = useTiendas()
-  const { data: activas = [] } = useTiendasActivas()
-  const nuevas = activas.filter((t) => !t.enTorneo)
+  const { data: tiendas = [] } = useTiendasActivas()
   const { data: enCurso = [] } = useEventosEnCurso()
   const { pathname } = useLocation()
   const enVivo = new Set(enCurso.map((f) => f.tiendaId))
 
   return (
-    <nav aria-label="Tablas por tienda">
+    <nav aria-label="Tiendas">
       <span className="block px-4 pt-2 pb-1 font-label-sm text-label-sm uppercase tracking-widest text-outline">
-        Tablas por tienda
+        Tiendas
       </span>
       <ul>
         {tiendas.map((t) => {
@@ -96,7 +94,7 @@ function ListaTiendas({ alElegir }: { alElegir: () => void }) {
                 }`}
               >
                 <span className="flex items-center gap-3 min-w-0">
-                  <LogoTienda regla={t.regla} className="h-7 w-7" />
+                  <LogoTienda regla={t.regla} subido={urlLogo(t)} className="h-7 w-7" />
                   <span className="flex flex-col min-w-0">
                     <span className="font-title-md text-title-md text-on-surface truncate">{t.nombre}</span>
                     <span className={`h-0.5 w-6 ${h.barra}`} />
@@ -113,30 +111,6 @@ function ListaTiendas({ alElegir }: { alElegir: () => void }) {
           )
         })}
       </ul>
-      {nuevas.length > 0 && (
-        <>
-          <span className="block px-4 pt-3 pb-1 border-t border-surface-container font-label-sm text-label-sm uppercase tracking-widest text-outline">
-            Más tiendas
-          </span>
-          <ul aria-label="Más tiendas">
-            {nuevas.map((t) => (
-              <li key={t.id}>
-                <Link to={`/tiendas/${t.id}`} onClick={alElegir}
-                  aria-current={pathname === `/tiendas/${t.id}` ? 'page' : undefined}
-                  className="flex items-center gap-3 px-4 py-2.5 hover:bg-surface-container aria-[current=page]:bg-surface-container-high">
-                  <LogoTienda regla={t.regla} subido={urlLogo(t)} className="h-6 w-6" />
-                  <span className="flex flex-col min-w-0">
-                    <span className="font-body-md text-body-md text-on-surface truncate">{t.nombre}</span>
-                    {(t.ciudad ?? t.provincia) && (
-                      <span className="font-body-sm text-body-sm text-outline truncate">{t.ciudad ?? t.provincia}</span>
-                    )}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
       <Link to="/tiendas/registrar" onClick={alElegir}
         className="flex items-center gap-2 px-4 py-3 border-t border-surface-container font-body-md text-body-md text-secondary hover:bg-surface-container">
         <Icono nombre="add_business" className="text-[20px]" /> ¿Tenés una tienda? Registrala

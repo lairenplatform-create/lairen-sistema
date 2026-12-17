@@ -37,8 +37,7 @@ function Contenido({ e }: { e: EstadisticasTienda }) {
   return (
     <>
       <section aria-label="Resumen" className="grid grid-cols-2 lg:grid-cols-4 gap-space-sm md:gap-space-md">
-        <Metrica icono="event_available" titulo="Eventos jugados" valor={e.eventosJugados}
-          pie={e.eventosNoJugados ? `${e.eventosNoJugados} no jugado${e.eventosNoJugados === 1 ? '' : 's'}` : 'Ninguno sin jugar'} />
+        <Metrica icono="event_available" titulo="Eventos jugados" valor={e.eventosJugados} pie="Terminados o en curso" />
         <Metrica icono="groups" titulo="Jugadores distintos" valor={e.jugadoresDistintos} pie="Vinieron al menos una vez" />
         <Metrica icono="avg_pace" titulo="Promedio por evento" valor={e.asistenciaPromedio.toLocaleString('es-AR')} pie="Jugadores" />
         <Metrica icono="trending_up" titulo="Récord" valor={e.asistenciaMaxima} pie="Jugadores en un evento" />
@@ -51,7 +50,7 @@ function Contenido({ e }: { e: EstadisticasTienda }) {
             return (
               <li key={a.eventoId} className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-space-sm">
                 <Link to={`/eventos/${a.eventoId}`} className="font-body-sm text-body-sm text-on-surface-variant hover:text-primary hover:underline">
-                  Sem. {a.semana}<span className="block text-outline">{diaCorto(a.dia)}</span>
+                  <span className="block truncate">{a.nombre}</span><span className="block text-outline">{diaCorto(a.dia)}</span>
                 </Link>
                 <span className="h-6 bg-surface-container flex" aria-hidden="true">
                   <span className="h-full bg-primary-container" style={{ width: ancho(a.jugadores - a.nuevos) }} />

@@ -100,7 +100,7 @@ function PanelLiga({ liga, todas }: { liga: Liga; todas: Liga[] }) {
   const cambiar = useCambioLigas()
   const eventos = useEventosDeMiTienda().data ?? []
   const enAlguna = new Set(todas.flatMap((l) => l.fechas.map((f) => f.id)))
-  const libres = eventos.filter((e) => (e.tipo === 'TORNEO' || e.tipo === 'FECHA_LIGA') && !enAlguna.has(e.id) && e.estado !== 'NO_JUGADA')
+  const libres = eventos.filter((e) => e.tipo === 'TORNEO' && !enAlguna.has(e.id))
   const [eventoId, setEventoId] = useState('')
   const [editando, setEditando] = useState(false)
   const [cerrando, setCerrando] = useState(false)
@@ -140,7 +140,7 @@ function PanelLiga({ liga, todas }: { liga: Liga; todas: Liga[] }) {
         {liga.fechas.map((f, i) => (
           <li key={f.id} className="flex items-center justify-between gap-space-sm py-1.5">
             <span className="text-on-surface">Fecha {i + 1} · {f.nombre}</span>
-            {abierta && (f.estado === 'PROXIMA' || f.estado === 'NO_JUGADA') && (
+            {abierta && f.estado === 'PROXIMA' && (
               <button type="button" className={botonChico} disabled={cambiar.isPending} aria-label={`Sacar ${f.nombre}`}
                 onClick={() => cambiar.mutate({ liga: liga.id, sacar: f.id })}>Sacar</button>
             )}
@@ -152,7 +152,7 @@ function PanelLiga({ liga, todas }: { liga: Liga; todas: Liga[] }) {
           <Campo etiqueta="Sumar un torneo como fecha">
             <select value={eventoId} onChange={(e) => setEventoId(e.target.value)} className={claseCampo()}>
               <option value="">Elegí un torneo</option>
-              {libres.map((e) => <option key={e.id} value={e.id}>{e.nombre ?? `Semana ${e.semana}`}</option>)}
+              {libres.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
             </select>
           </Campo>
           <button type="button" className={botonChico} disabled={!eventoId || cambiar.isPending}

@@ -14,7 +14,7 @@ import { MisArbitrajes } from './MisArbitrajes'
 import { MisInvitaciones } from './MisInvitaciones'
 import { AvisoOk, BotonCuenta, CampoClave, ErrorFormulario, PantallaCuenta } from './piezas'
 import { problemaClave } from './validar'
-import { nombreEvento } from '../../torneo/evento'
+
 
 export function MiCuenta() {
   useTitulo('Mi cuenta')
@@ -159,7 +159,7 @@ function MisEventos() {
             <li key={evento.id}>
               <Link to={`/eventos/${evento.id}`} className="flex flex-wrap items-center gap-x-2 font-body-md text-body-md text-on-surface hover:underline">
                 <Icono nombre={lugarEspera ? 'hourglass_top' : 'event_available'} className="text-[18px] text-secondary" />
-                {evento.tienda} · {m ? `${m.dia} ${m.evento} ${m.hora} hs` : nombreEvento(evento)}
+                {evento.tienda} · {m ? `${m.dia} ${m.evento} ${m.hora} hs` : evento.nombre}
                 {lugarEspera && <span className="text-outline">(en espera, #{lugarEspera})</span>}
               </Link>
             </li>

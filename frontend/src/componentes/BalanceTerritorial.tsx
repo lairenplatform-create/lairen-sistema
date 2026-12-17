@@ -1,5 +1,5 @@
 // Balance territorial por tienda.
-// Se arma con las tablas de cada tienda: puntos repartidos en su tabla, jugadores que pasaron y eventos jugados.
+// Se arma con las tablas de las ligas del Entretienda: puntos repartidos, jugadores que pasaron y fechas jugadas.
 
 import { Link } from 'react-router'
 import type { BalanceTienda } from '../torneo/balance'
@@ -21,14 +21,14 @@ export function BalanceTerritorial({ balance }: { balance: BalanceTienda[] }) {
         Balance territorial por tienda
       </h2>
       <p className="font-body-md text-body-md text-on-surface-variant max-w-2xl">
-        Los puntos que repartió la tabla de cada tienda.
+        Los puntos que repartieron las ligas de cada tienda.
       </p>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         {balance.map((b, i) => {
           const h = heraldica(b.tienda.regla)
           const parte = total === 0 ? 0 : (b.puntos * 100) / total
           return (
-            <Link key={b.tienda.id} to={`/?tabla=${b.tienda.id}`}
+            <Link key={b.tienda.id} to={`/tiendas/${b.tienda.id}`}
               className="bg-surface-container-low hover:bg-surface-container transition-colors p-4 flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">

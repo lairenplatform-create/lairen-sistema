@@ -11,7 +11,7 @@ import { entrarComo } from '../test/sesiones'
 /** Jugador, dueño de Antigua, juez de Card Citadel y admin. */
 const TODOS: Modos = {
   jugador: true, admin: true,
-  tiendas: [{ tiendaId: 2, tienda: 'Antigua', rol: 'DUENO', enTorneo: true }, { tiendaId: 3, tienda: 'Card Citadel', rol: 'JUEZ', enTorneo: true }],
+  tiendas: [{ tiendaId: 2, tienda: 'Antigua', rol: 'DUENO' }, { tiendaId: 3, tienda: 'Card Citadel', rol: 'JUEZ' }],
 }
 const entrarConTodos = (modos = TODOS) => guardarSesion({
   token: 'token-de-mateo', expiraEn: new Date(Date.now() + 3_600_000).toISOString(), usuario: 'mateo', nombre: 'Mateo', modos,

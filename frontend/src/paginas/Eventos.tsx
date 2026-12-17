@@ -1,4 +1,4 @@
-// Listado de eventos (/eventos): todos los eventos agrupados por semana, del más reciente al más viejo,
+// Listado de eventos (/eventos): todos los eventos, del más reciente al más viejo,
 // con filtros por tienda y por estado (quedan en la URL). No tiene export en Stitch: usa las piezas del resto.
 
 import type { ReactNode } from 'react'
@@ -6,7 +6,6 @@ import { Link, useSearchParams } from 'react-router'
 import { useEventos, useTiendas } from '../api/consultas'
 import type { EstadoEvento as Estado, Evento, Tienda } from '../api/tipos'
 import { useTitulo } from '../layout/useTitulo'
-import { Divisor } from '../ui/Divisor'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
 import { EstadoEvento } from '../ui/EstadoEvento'
 import { diaCorto, momentoArgentina } from '../ui/formato'
@@ -20,7 +19,6 @@ const ESTADOS: { valor: Estado; texto: string }[] = [
   { valor: 'EN_CURSO', texto: 'En vivo' },
   { valor: 'TERMINADA', texto: 'Terminados' },
   { valor: 'PROXIMA', texto: 'Próximos' },
-  { valor: 'NO_JUGADA', texto: 'No jugados' },
 ]
 
 export function Eventos() {
@@ -85,7 +83,7 @@ export function Eventos() {
       ) : eventos.data.length === 0 ? (
         <Vacio titulo={tienda || estado ? 'No hay eventos con esos filtros' : 'Todavía no hay eventos cargados'} />
       ) : (
-        <PorSemana eventos={eventos.data} tiendas={tiendas} />
+        <Lista eventos={eventos.data} tiendas={tiendas} />
       )}
     </div>
   )
@@ -116,38 +114,13 @@ function Chip({ activo, onClick, claseActiva = 'bg-primary-container text-on-pri
   )
 }
 
-function PorSemana({ eventos, tiendas }: { eventos: Evento[]; tiendas: Tienda[] }) {
-  const semanas = [...new Set(eventos.flatMap((f) => f.semana ?? []))].sort((a, b) => b - a)
-  const otros = eventos.filter((f) => f.semana === null)
+function Lista({ eventos, tiendas }: { eventos: Evento[]; tiendas: Tienda[] }) {
   return (
-    <div className="flex flex-col gap-space-xl">
-      {otros.length > 0 && (
-        <section aria-label="Torneos y especiales" className="flex flex-col gap-space-sm">
-          <div className="flex items-center gap-space-md">
-            <h2 className="font-headline-sm text-headline-sm text-on-surface shrink-0">Torneos y especiales</h2>
-            <Divisor className="flex-1" />
-          </div>
-          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-space-sm">
-            {otros.map((f) => (
-              <li key={f.id}><TarjetaEvento evento={f} tienda={tiendas.find((t) => t.id === f.tiendaId)} /></li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {semanas.map((s) => (
-        <section key={s} aria-label={`Semana ${s}`} className="flex flex-col gap-space-sm">
-          <div className="flex items-center gap-space-md">
-            <h2 className="font-headline-sm text-headline-sm text-on-surface shrink-0">Semana {s}</h2>
-            <Divisor className="flex-1" />
-          </div>
-          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-space-sm">
-            {eventos.filter((f) => f.semana === s).map((f) => (
-              <li key={f.id}><TarjetaEvento evento={f} tienda={tiendas.find((t) => t.id === f.tiendaId)} /></li>
-            ))}
-          </ul>
-        </section>
+    <ul aria-label="Eventos" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-space-sm">
+      {eventos.map((f) => (
+        <li key={f.id}><TarjetaEvento evento={f} tienda={tiendas.find((t) => t.id === f.tiendaId)} /></li>
       ))}
-    </div>
+    </ul>
   )
 }
 
@@ -157,8 +130,7 @@ function TarjetaEvento({ evento: f, tienda }: { evento: Evento; tienda: Tienda |
   const pie =
     f.estado === 'EN_CURSO' ? 'Ver en vivo ›'
       : f.estado === 'TERMINADA' ? 'Ver standing y mesas ›'
-        : f.estado === 'PROXIMA' ? 'Ver detalle ›'
-          : 'Vale 0 para todos'
+        : 'Ver detalle ›'
 
   const contenido = (
     <>
@@ -169,11 +141,9 @@ function TarjetaEvento({ evento: f, tienda }: { evento: Evento; tienda: Tienda |
         </span>
         <EstadoEvento estado={f.estado} className="shrink-0" />
       </div>
-      {f.nombre && (
-        <span className="font-body-md text-body-md text-on-surface">
-          <span className="text-secondary">{TIPOS_EVENTO[f.tipo]}</span> · {f.nombre}
-        </span>
-      )}
+      <span className="font-body-md text-body-md text-on-surface">
+        <span className="text-secondary">{TIPOS_EVENTO[f.tipo]}</span> · {f.nombre}
+      </span>
       <span className="font-body-md text-body-md text-on-surface-variant">
         {momento ? `${momento.dia} ${momento.evento} · ${momento.hora} hs` : diaCorto(f.dia) || 'Sin día'}
       </span>
@@ -186,12 +156,8 @@ function TarjetaEvento({ evento: f, tienda }: { evento: Evento; tienda: Tienda |
     </>
   )
   const clase = `flex flex-col gap-space-sm p-space-md bg-surface-container-low border-l-[3px] ${
-    f.estado === 'EN_CURSO' ? 'border-primary-container shadow-brasa' : f.estado === 'NO_JUGADA' ? 'border-surface-container-highest opacity-70' : h.borde
+    f.estado === 'EN_CURSO' ? 'border-primary-container shadow-brasa' : h.borde
   }`
 
-  return f.estado === 'NO_JUGADA' ? (
-    <div className={clase}>{contenido}</div>
-  ) : (
-    <Link to={`/eventos/${f.id}`} className={`${clase} hover:bg-surface-container transition-colors`}>{contenido}</Link>
-  )
+  return <Link to={`/eventos/${f.id}`} className={`${clase} hover:bg-surface-container transition-colors`}>{contenido}</Link>
 }

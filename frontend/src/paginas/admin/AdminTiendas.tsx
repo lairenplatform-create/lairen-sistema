@@ -191,11 +191,7 @@ function Todas({ avisar }: { avisar: Avisar }) {
                 <input type="file" accept="image/png,image/jpeg,image/webp" aria-label={`Subir el logo de ${t.nombre}`}
                   className="sr-only" onChange={(e) => { logo(t, e.target.files?.[0]); e.target.value = '' }} />
               </label>
-              {t.enTorneo ? (
-                <span className="px-2 py-0.5 bg-surface-container-high font-label-sm text-label-sm uppercase tracking-wider text-secondary">
-                  Torneo
-                </span>
-              ) : t.pausada ? (
+              {t.pausada ? (
                 <>
                   <span className="px-2 py-0.5 bg-error-container font-label-sm text-label-sm uppercase tracking-wider text-on-error-container">
                     Pausada

@@ -2,7 +2,7 @@
 // con el mismo estilo de aviso (Parchment Ruling Callout de DESIGN.md: fondo oscuro y riel de color a la izquierda).
 
 import type { ReactNode } from 'react'
-import { DESEMPATES, REGLA_GENERAL, REGLA_TIENDA } from '../torneo/reglas'
+import { DESEMPATES, REGLA_GENERAL } from '../torneo/reglas'
 import { Icono } from '../ui/Icono'
 
 export function Reglas() {
@@ -18,8 +18,8 @@ export function Reglas() {
         <Aviso riel="bg-primary-container" titulo="Tabla general" icono="military_tech">
           <Lista puntos={REGLA_GENERAL.puntos} />
         </Aviso>
-        <Aviso riel="bg-primary-container" titulo="Tabla de cada tienda" icono="storefront">
-          <Lista puntos={REGLA_TIENDA.puntos} />
+        <Aviso riel="bg-primary-container" titulo="Ligas de cada tienda" icono="storefront">
+          <Lista puntos={['Cada tienda arma sus ligas con sus propias reglas: puntos, descartes y extras.', 'Su tabla está en la página de la liga.']} />
         </Aviso>
         <Aviso riel="bg-secondary" titulo="Desempates" icono="balance">
           <ol className="flex flex-col gap-2">

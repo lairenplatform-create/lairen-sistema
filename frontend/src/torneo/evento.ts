@@ -36,7 +36,6 @@ export function nombreRonda(etiqueta: string) {
 
 export const TIPOS_EVENTO: Record<TipoEvento, string> = {
   TORNEO: 'Torneo',
-  FECHA_LIGA: 'Fecha de liga',
   COPA: 'Copa',
   REGIONAL: 'Regional',
   CLASIFICATORIO: 'Clasificatorio',
@@ -48,15 +47,6 @@ export const TIPOS_EVENTO: Record<TipoEvento, string> = {
 /** Los que crea solo el admin. */
 export const ESPECIALES: TipoEvento[] = ['COPA', 'REGIONAL', 'CLASIFICATORIO', 'NACIONAL', 'WINTER_CUP', 'SUMMER_CUP']
 
-/** Cómo se nombra un evento: su nombre, o "Semana 3" si es una fecha de liga. */
-export function nombreEvento(e: { nombre: string | null; semana: number | null }) {
-  return e.nombre ?? `Semana ${e.semana}`
-}
-
-/** Para los avisos del panel: "Antigua, semana 2" o el nombre del torneo. */
-export function etiqueta(e: { nombre: string | null; tienda: string; semana: number | null }) {
-  return e.nombre ?? `${e.tienda}, semana ${e.semana}`
-}
 
 /** Games que gana el match en esa ronda (B7): las suizas y el top se juegan a 1 o al mejor de 3. */
 /** "1°" o "5° a 8°". */

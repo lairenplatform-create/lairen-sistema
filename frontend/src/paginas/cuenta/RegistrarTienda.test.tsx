@@ -103,10 +103,10 @@ describe('Admin · Tiendas', () => {
 
     const tiendas = await screen.findByRole('list', { name: 'Tiendas' })
     expect(within(tiendas).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      expect.stringMatching(/^Antigua.*Torneo$/),
-      expect.stringMatching(/^Card Citadel.*Torneo$/),
+      expect.stringMatching(/^Antigua.*Pausar$/),
+      expect.stringMatching(/^Card Citadel.*Pausar$/),
       expect.stringMatching(/^Dragon Shop.*Almagro.*Pausar$/),
-      expect.stringMatching(/^Magic Dealers.*Torneo$/),
+      expect.stringMatching(/^Magic Dealers.*Pausar$/),
     ])
   })
 
@@ -138,11 +138,10 @@ describe('Admin · Tiendas', () => {
       .toHaveTextContent('Le pediste: Mandanos una foto del local'))
   })
 
-  it('pausa y reactiva una tienda nueva; las del torneo no se pausan', async () => {
+  it('pausa y reactiva una tienda', async () => {
     comoAdmin()
     renderizarEn('/admin/tiendas')
     await userEvent.click(await screen.findByRole('button', { name: 'Pausar Dragon Shop' }))
-    expect(screen.queryByRole('button', { name: /^Pausar Antigua/ })).not.toBeInTheDocument()
     const dialogo = screen.getByRole('alertdialog')
     expect(dialogo).toHaveTextContent('pierde el modo tienda')
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Pausar' }))
@@ -154,16 +153,16 @@ describe('Admin · Tiendas', () => {
   })
 })
 
-describe('Una tienda fuera del torneo', () => {
-  it('crea sus torneos, sin semanas ni estadísticas del Entretienda', async () => {
+describe('Una tienda que se registró sola', () => {
+  it('tiene el mismo panel y crea sus torneos', async () => {
     guardarSesion({ token: 'token-de-dragon', expiraEn: new Date(Date.now() + 3_600_000).toISOString(), usuario: 'dragon',
-      nombre: null, modos: { jugador: false, admin: false, tiendas: [{ ...TIENDA_NUEVA_DEL_MOCK, rol: 'DUENO', enTorneo: false }] } })
+      nombre: null, modos: { jugador: false, admin: false, tiendas: [{ ...TIENDA_NUEVA_DEL_MOCK, rol: 'DUENO' }] } })
     const { router } = renderizarEn('/admin/tienda/eventos')
     const nav = (await screen.findAllByRole('navigation', { name: 'Tienda' }))[0]
     expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      expect.stringContaining('Eventos'), expect.stringContaining('Ligas'), expect.stringContaining('Mi página'), expect.stringContaining('Equipo'),
+      expect.stringContaining('Eventos'), expect.stringContaining('Estadísticas'), expect.stringContaining('Ligas'), expect.stringContaining('Mi página'), expect.stringContaining('Equipo'),
     ])
-    // solo torneos: las fechas de liga son del Entretienda
+    // solo torneos: después se suman a una liga como fechas
     const nuevo = await screen.findByRole('region', { name: 'Nuevo evento' })
     expect(within(nuevo).queryByLabelText('Tipo')).not.toBeInTheDocument()
     await userEvent.type(within(nuevo).getByLabelText(/Día y hora/), '2026-12-20T19:00')
@@ -171,7 +170,5 @@ describe('Una tienda fuera del torneo', () => {
     await userEvent.click(within(nuevo).getByRole('button', { name: 'Crear torneo' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/eventos/95'))
 
-    await router.navigate('/admin/tienda/semanas')
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/equipo'))
   })
 })

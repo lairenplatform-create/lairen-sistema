@@ -10,7 +10,7 @@ const enUnaHora = () => new Date(Date.now() + 3_600_000).toISOString()
 
 describe('consulta', () => {
   it('arma la query string ignorando lo vacío', () => {
-    expect(consulta({ tienda: 1, semana: undefined, estado: 'EN_CURSO', buscar: '' })).toBe('?tienda=1&estado=EN_CURSO')
+    expect(consulta({ tienda: 1, ciudad: undefined, estado: 'EN_CURSO', buscar: '' })).toBe('?tienda=1&estado=EN_CURSO')
     expect(consulta({})).toBe('')
   })
 })
@@ -18,7 +18,7 @@ describe('consulta', () => {
 describe('pedir', () => {
   it('devuelve el JSON de una respuesta OK', async () => {
     const tiendas = await api.tiendas()
-    expect(tiendas).toHaveLength(3)
+    expect(tiendas).toHaveLength(4) // las 3 de ejemplo y la nueva
   })
 
   it('manda los filtros como parámetros', async () => {
@@ -32,14 +32,14 @@ describe('pedir', () => {
   })
 
   it('convierte un ProblemDetail en ApiError con título, detalle y errores por campo', async () => {
-    servidor.use(http.post(url('/api/admin/semanas'), () => HttpResponse.json(
-      { title: 'Dato inválido', status: 400, detail: 'Hay campos con errores', errores: { numero: 'debe ser mayor que 0' } },
+    servidor.use(http.post(url('/api/admin/entretiendas'), () => HttpResponse.json(
+      { title: 'Dato inválido', status: 400, detail: 'Hay campos con errores', errores: { nombre: 'no puede estar vacío' } },
       { status: 400, headers: { 'Content-Type': 'application/problem+json' } },
     )))
-    const error = await api.crearSemana(0).catch((e: unknown) => e)
+    const error = await api.crearEntretienda({ nombre: '', ligas: [1] }).catch((e: unknown) => e)
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({ status: 400, titulo: 'Dato inválido', message: 'Hay campos con errores' })
-    expect((error as ApiError).errores).toEqual({ numero: 'debe ser mayor que 0' })
+    expect((error as ApiError).errores).toEqual({ nombre: 'no puede estar vacío' })
   })
 
   it('lee Retry-After de un 429', async () => {
@@ -58,7 +58,7 @@ describe('pedir', () => {
   })
 
   it('sin conexión da status 0', async () => {
-    servidor.use(http.get(url('/api/tiendas'), () => HttpResponse.error()))
+    servidor.use(http.get(url('/api/tiendas/todas'), () => HttpResponse.error()))
     const error = (await api.tiendas().catch((e: unknown) => e)) as ApiError
     expect(error.sinConexion).toBe(true)
   })
@@ -90,8 +90,8 @@ describe('sesión de admin', () => {
 
   it('un 401 en un pedido de admin cierra la sesión', async () => {
     entrarComo('ADMIN', { token: 'vencido', expiraEn: enUnaHora() })
-    servidor.use(http.post(url('/api/admin/semanas'), () => HttpResponse.json({ title: 'No autorizado', status: 401 }, { status: 401 })))
-    await expect(api.crearSemana(1)).rejects.toMatchObject({ status: 401 })
+    servidor.use(http.post(url('/api/admin/entretiendas'), () => HttpResponse.json({ title: 'No autorizado', status: 401 }, { status: 401 })))
+    await expect(api.crearEntretienda({ nombre: 'X', ligas: [1] })).rejects.toMatchObject({ status: 401 })
     expect(leerSesion()).toBeNull()
   })
 

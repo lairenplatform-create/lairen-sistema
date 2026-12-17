@@ -1,7 +1,7 @@
 // Datos de ejemplo para desarrollar sin el back (npm run dev:mock) y para los tests.
 // Inventados: no son jugadores reales.
 
-import type { Balance, Evento, EventoDetalle, FilaStanding, FilaTabla, JugadorRef, Partido, Premio, Ronda, Tabla, Tienda } from '../api/tipos'
+import type { Balance, Entretienda, Evento, EventoDetalle, FilaStanding, FilaTabla, JugadorRef, Partido, Premio, Ronda, Tabla, Tienda } from '../api/tipos'
 
 export const TIENDAS: Tienda[] = [
   { id: 1, nombre: 'Magic Dealers', regla: 'DEALERS', diaJuego: 'Lunes',
@@ -31,8 +31,14 @@ function filas(datos: [number, number, number | null][]): FilaTabla[] {
   })
 }
 
+/** B19: el Entretienda de ejemplo suma la liga de Antigua (la del mock de ligas). */
+export const ENTRETIENDA: Entretienda = {
+  id: 1, nombre: 'Temporada I', creadoEn: '2026-11-01T12:00:00Z',
+  ligas: [{ id: 1, nombre: 'Liga de verano', tiendaId: 2, tienda: 'Antigua' }],
+}
+
 export const TABLA_GENERAL: Tabla = {
-  tiendaId: null, tienda: null, regla: null, provisoria: true,
+  entretienda: ENTRETIENDA, provisoria: true,
   filas: filas([
     [36, 9, 0.684], [33, 9, 0.641], [31, 8, 0.618], [28, 9, 0.592], [27, 7, 0.587], [25, 8, 0.573],
     [24, 9, 0.56], [22, 6, 0.549], [21, 7, 0.532], [21, 7, 0.532], [18, 5, 0.51], [15, 6, 0.498],
@@ -40,30 +46,15 @@ export const TABLA_GENERAL: Tabla = {
   ]),
 }
 
-export const TABLAS_TIENDA: Record<number, Tabla> = {
-  1: {
-    tiendaId: 1, tienda: 'Magic Dealers', regla: 'DEALERS', provisoria: false,
-    filas: filas([[16, 3, 0.66], [15, 3, 0.62], [13, 3, 0.6], [12, 2, 0.58], [10, 3, 0.55], [9, 2, 0.5], [7, 2, 0.49], [4, 1, 0.45]]),
-  },
-  2: {
-    tiendaId: 2, tienda: 'Antigua', regla: 'ANTIGUA', provisoria: true,
-    filas: filas([[12, 1, 0.7], [12, 1, 0.7], [9, 1, 0.61], [9, 1, 0.57], [6, 1, 0.52], [6, 1, 0.5], [3, 1, null]]),
-  },
-  3: {
-    tiendaId: 3, tienda: 'Card Citadel', regla: 'CITADEL', provisoria: false,
-    filas: filas([[15, 3, 0.63], [12, 3, 0.6], [12, 2, 0.58], [9, 3, 0.55], [6, 2, 0.51], [3, 1, 0.44]]),
-  },
-}
-
 function evento(id: number, tiendaId: number, semana: number, dia: string, estado: Evento['estado']): Evento {
   const tienda = TIENDAS.find((t) => t.id === tiendaId)!
   return {
     id, tiendaId,
-    tienda: tienda.nombre, semana, tipo: 'FECHA_LIGA', nombre: null, mejorDeSuizo: 3, mejorDeTop: 3, formato: null, pideLista: false, listaHasta: null, verMazo: false, dia, inicio: `${dia}T22:00:00Z`, estado,
-    provisoria: estado !== 'TERMINADA' && estado !== 'NO_JUGADA',
-    cupo: estado === 'NO_JUGADA' ? null : 16,
-    topCut: estado === 'NO_JUGADA' ? null : 8,
-    rondasSuizas: estado === 'NO_JUGADA' || estado === 'PROXIMA' ? null : 4,
+    tienda: tienda.nombre, tipo: 'TORNEO', nombre: `${tienda.nombre} semana ${semana}`, mejorDeSuizo: 3, mejorDeTop: 3, formato: null, pideLista: false, listaHasta: null, verMazo: false, dia, inicio: `${dia}T22:00:00Z`, estado,
+    provisoria: estado !== 'TERMINADA',
+    cupo: 16,
+    topCut: 8,
+    rondasSuizas: estado === 'PROXIMA' ? null : 4,
   }
 }
 
@@ -76,7 +67,7 @@ export const EVENTOS: Evento[] = [
   evento(7, 2, 3, '2026-11-17', 'TERMINADA'),
   evento(6, 1, 3, '2026-11-16', 'TERMINADA'),
   evento(5, 3, 2, '2026-11-13', 'TERMINADA'),
-  evento(4, 2, 2, '2026-11-10', 'NO_JUGADA'),
+  evento(4, 2, 2, '2026-11-10', 'TERMINADA'),
   evento(3, 1, 2, '2026-11-09', 'TERMINADA'),
   evento(2, 3, 1, '2026-11-06', 'TERMINADA'),
   evento(1, 1, 1, '2026-11-02', 'TERMINADA'),
@@ -174,13 +165,13 @@ export const PREMIOS_POR_TIENDA: Record<number, Premio[]> = {
   ],
 }
 
-const premiosDe = (f: Evento): Premio[] => (f.estado === 'NO_JUGADA' ? [] : PREMIOS_POR_TIENDA[f.tiendaId] ?? [])
+const premiosDe = (f: Evento): Premio[] => PREMIOS_POR_TIENDA[f.tiendaId] ?? []
 
 /** Detalle de cualquier evento de los datos de ejemplo (undefined si no existe). */
 export function detalleDeEvento(id: number): EventoDetalle | undefined {
   const f = EVENTOS.find((x) => x.id === id)
   if (!f) return undefined
-  if (f.estado === 'NO_JUGADA' || f.estado === 'PROXIMA') return { evento: f, rondaActual: null, standing: [], rondas: [], premios: premiosDe(f) }
+  if (f.estado === 'PROXIMA') return { evento: f, rondaActual: null, standing: [], rondas: [], premios: premiosDe(f) }
   if (f.estado === 'EN_CURSO') return generarDetalle(f, 15, 3, true)
   return generarDetalle(f, 12 + (f.id % 4), 4, false)
 }

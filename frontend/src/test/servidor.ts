@@ -6,7 +6,7 @@ import { EVENTOS } from '../mocks/datos'
 import { crearHandlers } from '../mocks/handlers'
 
 export { url } from '../mocks/handlers'
-export { EVENTOS, TABLA_GENERAL, TABLAS_TIENDA, TIENDAS } from '../mocks/datos'
+export { ENTRETIENDA, EVENTOS, TABLA_GENERAL, TIENDAS } from '../mocks/datos'
 
 export const EVENTO_EN_CURSO = EVENTOS.find((f) => f.estado === 'EN_CURSO')!
 

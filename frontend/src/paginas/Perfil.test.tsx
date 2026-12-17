@@ -39,7 +39,6 @@ describe('Perfil del jugador', () => {
     for (const pt of perfil.porTienda) {
       const item = items.find((li) => li.textContent?.includes(pt.tienda))!
       expect(item).toHaveTextContent(`${pt.puntosBrutos} pts`)
-      if (pt.posicionTabla) expect(item).toHaveTextContent(`#${pt.posicionTabla} con ${pt.totalTabla} pts`)
     }
   })
 

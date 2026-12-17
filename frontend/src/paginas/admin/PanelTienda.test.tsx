@@ -17,7 +17,7 @@ describe('Panel de una tienda', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/eventos'))
     const nav = screen.getAllByRole('navigation', { name: 'Tienda' })[0]
     expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(
-      expect.arrayContaining([expect.stringContaining('Eventos'), expect.stringContaining('Semanas'), expect.stringContaining('Estadísticas')]))
+      expect.arrayContaining([expect.stringContaining('Eventos'), expect.stringContaining('Estadísticas')]))
     expect(within(nav).queryByRole('link', { name: /Equipos|Jugadores/ })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(`Eventos de ${TIENDA_DEL_MOCK.nombre}`)
   })
@@ -37,25 +37,13 @@ describe('Panel de una tienda', () => {
     expect(within(lista).queryByRole('group', { name: 'Filtrar por tienda' })).not.toBeInTheDocument()
   })
 
-  it('con la semana cerrada no puede borrar: lo dice el back', async () => {
-    comoTienda()
-    renderizarEn('/admin/tienda/eventos')
-    const lista = await screen.findByRole('region', { name: 'Eventos cargados' })
-    const vieja = EVENTOS.find((f) => f.tiendaId === TIENDA_DEL_MOCK.id && f.semana !== null && f.semana < 3)!
-    await userEvent.click(await within(lista).findByRole('button', { name: `Borrar ${vieja.tienda} semana ${vieja.semana}` }))
-    const dialogo = screen.getByRole('alertdialog')
-    expect(dialogo).toHaveTextContent('solo lo puede borrar el admin')
-    await userEvent.click(within(dialogo).getByRole('button', { name: 'Borrar evento' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('ya cerró')
-  })
-
   it('carga los premios de un evento suyo', async () => {
     comoTienda()
     renderizarEn('/admin/tienda/eventos')
     const lista = await screen.findByRole('region', { name: 'Eventos cargados' })
     // la de la semana 4 (en curso), que tiene un evento jugado anterior (la de la semana 3)
     const f = EVENTOS.find((x) => x.tiendaId === TIENDA_DEL_MOCK.id && x.estado === 'EN_CURSO')!
-    await userEvent.click(await within(lista).findByRole('button', { name: `Premios de ${f.tienda} semana ${f.semana}` }))
+    await userEvent.click(await within(lista).findByRole('button', { name: `Premios de ${f.nombre}` }))
 
     const editor = screen.getByRole('dialog', { name: 'Premios del evento' })
     // Antigua todavía no cargó premios: arranca con los puestos 1 a 4 vacíos
@@ -74,22 +62,7 @@ describe('Panel de una tienda', () => {
     expect(await within(editor).findByText(/no tenía premios/)).toBeInTheDocument()
 
     await userEvent.click(within(editor).getByRole('button', { name: 'Guardar premios' }))
-    expect(await screen.findByText(/Premios guardados/)).toHaveTextContent(`Premios guardados: ${f.tienda}, semana ${f.semana} (3 premios)`)
-  })
-
-  it('en Semanas marca como no jugada una semana pendiente', async () => {
-    comoTienda()
-    renderizarEn('/admin/tienda/semanas')
-    const semanas = await screen.findByRole('list', { name: 'Semanas' })
-    // en los datos de ejemplo Antigua no tiene evento en la semana 1
-    const pendiente = within(semanas).getAllByRole('listitem').find((li) => li.textContent?.startsWith('Semana 1'))!
-    expect(pendiente).toHaveTextContent('Pendiente')
-    await userEvent.click(within(pendiente).getByRole('button', { name: 'No se jugó' }))
-    const dialogo = screen.getByRole('alertdialog', { name: '¿Marcar como no jugada?' })
-    expect(dialogo).toHaveTextContent('Antigua no hizo su evento en la semana 1')
-    expect(dialogo).toHaveTextContent('Si lo vas a recuperar otra semana, no lo marques')
-    await userEvent.click(within(dialogo).getByRole('button', { name: 'Marcar no jugada' }))
-    expect(await screen.findByText(/quedó como no jugada/)).toHaveTextContent('La semana 1 quedó como no jugada')
+    expect(await screen.findByText(/Premios guardados/)).toHaveTextContent(`Premios guardados: ${f.nombre} (3 premios)`)
   })
 
   it('muestra las estadísticas de la tienda', async () => {
@@ -97,7 +70,7 @@ describe('Panel de una tienda', () => {
     renderizarEn('/admin/tienda/estadisticas')
     const resumen = await screen.findByRole('region', { name: 'Resumen' })
     // el texto incluye el nombre del ícono (en jsdom no hay fuente de íconos)
-    expect(resumen).toHaveTextContent(new RegExp(`Eventos jugados \\w+${ESTADISTICAS_DE_EJEMPLO.eventosJugados}1 no jugado`))
+    expect(resumen).toHaveTextContent(new RegExp(`Eventos jugados \\w+${ESTADISTICAS_DE_EJEMPLO.eventosJugados}Terminados o en curso`))
     expect(resumen).toHaveTextContent(new RegExp(`Jugadores distintos \\w+${ESTADISTICAS_DE_EJEMPLO.jugadoresDistintos}`))
     expect(resumen).toHaveTextContent('6,3')
     const asistencia = screen.getByRole('list', { name: 'Asistencia' })
@@ -189,7 +162,7 @@ describe('Admin · Equipos', () => {
     renderizarEn('/admin/eventos')
     const lista = await screen.findByRole('region', { name: 'Eventos cargados' })
     const proxima = EVENTOS.find((x) => x.estado === 'PROXIMA')! // Card Citadel, ya con sus premios
-    await userEvent.click(await within(lista).findByRole('button', { name: `Premios de ${proxima.tienda} semana ${proxima.semana}` }))
+    await userEvent.click(await within(lista).findByRole('button', { name: `Premios de ${proxima.nombre}` }))
     const editor = screen.getByRole('dialog', { name: 'Premios del evento' })
     expect(await within(editor).findByLabelText('Premio del puesto 1')).toHaveValue('6 sobres')
 

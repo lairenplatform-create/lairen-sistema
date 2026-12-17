@@ -1,8 +1,8 @@
 import { Navigate, type RouteObject } from 'react-router'
-import { InicioPanel, RutaProtegida, SoloDelTorneo, SoloRol, SoloSiPuede } from './layout/LayoutAdmin'
+import { InicioPanel, RutaProtegida, SoloRol, SoloSiPuede } from './layout/LayoutAdmin'
 import { LayoutPublico } from './layout/LayoutPublico'
 import {
-  AdminEventos, AdminJugadores, AdminLigas, AdminSemanas, AdminTiendas, AdminUsuarios, TiendaEquipo, TiendaEstadisticas, TiendaEventos, TiendaPagina, TiendaSemanas, TiendaLigas,
+  AdminEventos, AdminJugadores, AdminEntretienda, AdminLigas, AdminTiendas, AdminUsuarios, TiendaEquipo, TiendaEstadisticas, TiendaEventos, TiendaPagina, TiendaLigas,
   ListaEvento, TiendaRondas,
 } from './paginas/admin/secciones'
 import { Login } from './paginas/admin/Login'
@@ -47,6 +47,7 @@ export const rutas: RouteObject[] = [
       { path: 'eventos', element: <Eventos /> },
       { path: 'eventos/:eventoId', element: <DetalleEvento /> },
       { path: 'ligas/:ligaId', element: <Liga /> },
+      { path: 'entretienda/:entretiendaId', element: <Inicio /> },
       { path: 'buscar', element: <Buscar /> },
       { path: 'jugadores/:jugadorId', element: <Perfil /> },
       { path: 'jugadores/:jugadorId/vs/:rivalId', element: <CaraACara /> },
@@ -75,7 +76,7 @@ export const rutas: RouteObject[] = [
           // los especiales los lleva también el admin (B6)
           { path: 'eventos/:eventoId', element: <ListaEvento /> },
           { path: 'eventos/:eventoId/rondas', element: <TiendaRondas /> },
-          { path: 'semanas', element: <AdminSemanas /> },
+          { path: 'entretienda', element: <AdminEntretienda /> },
           { path: 'jugadores', element: <AdminJugadores /> },
           { path: 'usuarios', element: <AdminUsuarios /> },
           { path: 'tiendas', element: <AdminTiendas /> },
@@ -90,13 +91,7 @@ export const rutas: RouteObject[] = [
           { path: 'eventos', element: <TiendaEventos /> },
           { path: 'eventos/:eventoId', element: <ListaEvento /> },
           { path: 'eventos/:eventoId/rondas', element: <TiendaRondas /> },
-          {
-            element: <SoloDelTorneo />,
-            children: [
-              { path: 'semanas', element: <SoloSiPuede tarea="EVENTOS"><TiendaSemanas /></SoloSiPuede> },
-              { path: 'estadisticas', element: <TiendaEstadisticas /> },
-            ],
-          },
+          { path: 'estadisticas', element: <TiendaEstadisticas /> },
           { path: 'ligas', element: <SoloSiPuede tarea="EVENTOS"><TiendaLigas /></SoloSiPuede> },
           { path: 'equipo', element: <TiendaEquipo /> },
           { path: 'pagina', element: <SoloSiPuede tarea="PAGINA"><TiendaPagina /></SoloSiPuede> },

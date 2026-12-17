@@ -10,7 +10,7 @@ import { Cargando, MensajeError } from '../../ui/Estados'
 import { Icono } from '../../ui/Icono'
 import { claseCampo } from './estilos'
 import type { Resultado } from './piezas'
-import { etiqueta } from '../../torneo/evento'
+
 
 const MAXIMO_PUESTOS = 32
 const PUESTOS_POR_DEFECTO = 4
@@ -18,8 +18,7 @@ const PUESTOS_POR_DEFECTO = 4
 interface EventoConPremios {
   id: number
   tienda: string
-  semana: number | null
-  nombre: string | null
+  nombre: string
 }
 
 export function EditorPremios({ evento, anteriorId, deTienda, cerrar, avisar }: {
@@ -46,7 +45,7 @@ export function EditorPremios({ evento, anteriorId, deTienda, cerrar, avisar }: 
         <header className="flex items-center justify-between gap-space-sm p-space-md border-b border-[#3f3f46]">
           <h2 className="flex items-center gap-2 font-headline-sm text-headline-sm text-on-surface">
             <Icono nombre="redeem" className="text-secondary" />
-            Premios <span className="text-outline font-body-md text-body-md">{etiqueta(evento)}</span>
+            Premios <span className="text-outline font-body-md text-body-md">{evento.nombre}</span>
           </h2>
           <button ref={boton} type="button" onClick={cerrar} aria-label="Cerrar" className="p-1 text-on-surface-variant hover:text-on-surface">
             <Icono nombre="close" />
@@ -119,8 +118,8 @@ function Formulario({ evento, iniciales, anteriorId, deTienda, cerrar, avisar }:
       onSuccess: (guardados) => {
         cerrar()
         avisar({ tipo: 'ok', texto: guardados.length
-          ? <>Premios guardados: <strong>{etiqueta(evento)}</strong> ({guardados.length} premio{guardados.length === 1 ? '' : 's'}).</>
-          : <>Se borraron los premios de <strong>{etiqueta(evento)}</strong>.</> })
+          ? <>Premios guardados: <strong>{evento.nombre}</strong> ({guardados.length} premio{guardados.length === 1 ? '' : 's'}).</>
+          : <>Se borraron los premios de <strong>{evento.nombre}</strong>.</> })
       },
       onError: (error) => {
         cerrar()

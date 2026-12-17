@@ -51,13 +51,14 @@ describe('Inicio', () => {
     expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(11)
   })
 
-  it('la cabecera muestra semana, jugadores, eventos y tienda líder', async () => {
+  it('la cabecera muestra el Entretienda, sus ligas, jugadores y tienda líder', async () => {
     renderizarEn('/')
-    expect(await screen.findByText('Semana 04 / Temporada I')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Liga de verano (Antigua)' })).toHaveAttribute('href', '/ligas/1')
+    expect(screen.getAllByText('Temporada I').length).toBeGreaterThan(1) // la cabecera y el footer
     expect(screen.getByText(/puntos provisorios/)).toBeInTheDocument()
-    // Magic Dealers lidera el balance (aparece en la métrica y en el balance)
-    expect((await screen.findAllByText('86 pts')).length).toBeGreaterThan(0)
-    expect(screen.getByText('Tienda líder').parentElement).toHaveTextContent('Magic Dealers')
+    // la liga de Antigua reparte 14 + 7: Antigua lidera el balance
+    expect((await screen.findAllByText('21 pts')).length).toBeGreaterThan(0)
+    expect(screen.getByText('Tienda líder').parentElement).toHaveTextContent('Antigua')
   })
 
   it('el banner en vivo muestra la tienda, la ronda y las mesas en juego', async () => {
@@ -107,45 +108,33 @@ describe('Inicio', () => {
     expect(screen.queryByRole('region', { name: 'Sin eventos publicados' })).not.toBeInTheDocument()
   })
 
-  it('la pestaña de una tienda cambia la tabla y queda en la URL', async () => {
-    const { router } = renderizarEn('/')
-    await userEvent.click(await screen.findByRole('tab', { name: 'Antigua' }))
-    expect(router.state.location.search).toBe('?tabla=2')
-    expect(screen.getByRole('tab', { name: 'Antigua' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tabla de Antigua')
-    expect(screen.getAllByText('Se suman todos los eventos terminados de la tienda.').length).toBeGreaterThan(0)
-    const filas = within(await screen.findByRole('table')).getAllByRole('row').slice(1)
-    expect(filas).toHaveLength(7)
-    await userEvent.click(screen.getByRole('tab', { name: 'General' }))
-    expect(router.state.location.search).toBe('')
+  it('un Entretienda anterior tiene su página con su tabla', async () => {
+    renderizarEn('/entretienda/1')
+    expect(await screen.findByRole('link', { name: 'Liga de verano (Antigua)' })).toBeInTheDocument()
+    expect(within(await screen.findByRole('table')).getAllByRole('row').slice(1)).toHaveLength(10)
+    expect(screen.queryByRole('region', { name: 'Evento en vivo' })).not.toBeInTheDocument()
   })
 
-  it('entrando con ?tabla=3 abre la de Card Citadel', async () => {
-    renderizarEn('/?tabla=3')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Tabla de Card Citadel' })).toBeInTheDocument()
-  })
-
-  it('el balance territorial suma los puntos de la tabla de cada tienda', async () => {
+  it('el balance territorial suma los puntos de las ligas de cada tienda', async () => {
     renderizarEn('/')
     const titulo = await screen.findByRole('heading', { name: 'Balance territorial por tienda' })
     const balance = titulo.parentElement!
-    expect(balance).toHaveTextContent('200 pts en total')
-    const dealers = within(balance).getByRole('link', { name: /Magic Dealers/ })
-    expect(dealers).toHaveTextContent('86 pts')
-    expect(dealers).toHaveTextContent('(43.0%)')
-    expect(dealers).toHaveTextContent('Líder')
-    expect(dealers).toHaveAttribute('href', '/?tabla=1')
+    expect(balance).toHaveTextContent('21 pts en total')
+    const antigua = within(balance).getByRole('link', { name: /Antigua/ })
+    expect(antigua).toHaveTextContent('21 pts')
+    expect(antigua).toHaveTextContent('(100.0%)')
+    expect(antigua).toHaveTextContent('Líder')
+    expect(antigua).toHaveAttribute('href', '/tiendas/2')
   })
 
-  it('las reglas van debajo del balance, con la general, la de cada tienda y los desempates', async () => {
+  it('las reglas van debajo del balance, con la general, las ligas y los desempates', async () => {
     renderizarEn('/')
     const balance = await screen.findByRole('heading', { name: 'Balance territorial por tienda' })
     const reglas = screen.getByRole('heading', { level: 2, name: 'Reglas' })
     expect(balance.compareDocumentPosition(reglas) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    for (const titulo of ['Tabla general', 'Tabla de cada tienda', 'Desempates']) {
+    for (const titulo of ['Tabla general', 'Ligas de cada tienda', 'Desempates']) {
       expect(screen.getByRole('heading', { level: 3, name: titulo })).toBeInTheDocument()
     }
-    expect(screen.getByText('Las tres tiendas suman igual.')).toBeInTheDocument()
   })
 
   it('sin resultados muestra un aviso', async () => {

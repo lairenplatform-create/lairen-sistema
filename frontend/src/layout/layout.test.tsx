@@ -21,14 +21,14 @@ describe('layout público', () => {
     expect(await screen.findByText('Servidor activo')).toBeInTheDocument()
   })
 
-  it('el menú "Tiendas" abre las tres tiendas y marca en vivo la que está jugando', async () => {
+  it('el menú "Tiendas" abre las tiendas y marca en vivo la que está jugando', async () => {
     renderizarEn('/')
     const [boton] = screen.getAllByRole('button', { name: /tiendas/i }) // el del header (desktop)
     expect(boton).toHaveAttribute('aria-expanded', 'false')
     await userEvent.click(boton)
     expect(boton).toHaveAttribute('aria-expanded', 'true')
 
-    const menu = screen.getByRole('navigation', { name: 'Tablas por tienda' })
+    const menu = screen.getByRole('navigation', { name: 'Tiendas' })
     const antigua = await within(menu).findByRole('link', { name: /Antigua/ })
     expect(antigua).toHaveAttribute('href', '/tiendas/2')
     await waitFor(() => expect(antigua).toHaveTextContent('En vivo')) // el evento en curso de los datos es de Antigua
@@ -36,7 +36,7 @@ describe('layout público', () => {
     expect(within(menu).getByRole('link', { name: /Card Citadel/ })).toHaveAttribute('href', '/tiendas/3')
 
     await userEvent.keyboard('{Escape}')
-    expect(screen.queryByRole('navigation', { name: 'Tablas por tienda' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Tiendas' })).not.toBeInTheDocument()
     expect(boton).toHaveFocus()
   })
 
@@ -44,15 +44,15 @@ describe('layout público', () => {
     const { router } = renderizarEn('/')
     const [boton] = screen.getAllByRole('button', { name: /tiendas/i }) // el del header (desktop)
     await userEvent.click(boton)
-    const menu = screen.getByRole('navigation', { name: 'Tablas por tienda' })
+    const menu = screen.getByRole('navigation', { name: 'Tiendas' })
     await userEvent.click(await within(menu).findByRole('link', { name: /Card Citadel/ }))
     expect(router.state.location.pathname).toBe('/tiendas/3')
-    expect(screen.queryByRole('navigation', { name: 'Tablas por tienda' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Tiendas' })).not.toBeInTheDocument()
 
     await userEvent.click(boton)
-    expect(screen.getByRole('navigation', { name: 'Tablas por tienda' })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Tiendas' })).toBeInTheDocument()
     await userEvent.click(document.body)
-    expect(screen.queryByRole('navigation', { name: 'Tablas por tienda' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Tiendas' })).not.toBeInTheDocument()
   })
 
   it('la barra inferior tiene "Tiendas" a la derecha de "Inicio" y abre el mismo menú', async () => {
@@ -63,7 +63,7 @@ describe('layout público', () => {
     expect(items).toEqual(['Inicio', 'Tiendas', 'En vivo', 'Eventos', 'Buscar'])
 
     await userEvent.click(within(barra).getByRole('button', { name: /tiendas/i }))
-    const menu = screen.getByRole('navigation', { name: 'Tablas por tienda' })
+    const menu = screen.getByRole('navigation', { name: 'Tiendas' })
     await waitFor(() => expect(within(menu).getByRole('link', { name: /Antigua/ })).toHaveTextContent('En vivo'))
   })
 
@@ -87,7 +87,7 @@ describe('layout público', () => {
   })
 
   it('si el back no responde lo avisa en el footer', async () => {
-    servidor.use(http.get(url('/api/tiendas'), () => HttpResponse.error()))
+    servidor.use(http.get(url('/api/tiendas/todas'), () => HttpResponse.error()))
     renderizarEn('/')
     expect(await screen.findByText('Servidor sin respuesta')).toBeInTheDocument()
   })
@@ -112,11 +112,11 @@ describe('panel admin', () => {
         token: 't', tipo: 'Bearer', expiraEn: new Date(Date.now() + 3_600_000).toISOString(), usuario: 'admin', nombre: null,
         modos: { jugador: false, admin: true, tiendas: [] },
       })))
-    const { router } = renderizarEn('/admin/semanas')
+    const { router } = renderizarEn('/admin/entretienda')
     await userEvent.type(screen.getByLabelText('Usuario'), 'admin')
     await userEvent.type(screen.getByLabelText('Contraseña'), 'clave')
     await userEvent.click(screen.getByRole('button', { name: /ingresar/i }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/semanas'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/entretienda'))
     expect(await screen.findByRole('button', { name: /salir/i })).toBeInTheDocument()
   })
 

@@ -5,7 +5,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { VerLista } from '../../componentes/evento/VerLista'
-import { nombreEvento } from '../../torneo/evento'
+
 import {
   useAgregarALista, useBuscarJugadores, useEditarEventoMiTienda, useEmpezarEvento, useListaEvento, useMarcarPresente,
   useSacarDeLista, useTodosPresentes,
@@ -26,7 +26,7 @@ export function ListaEvento() {
   const id = useIdParam('eventoId')
   const lista = useListaEvento(id)
   const f = lista.data?.evento
-  useTitulo(f ? `${nombreEvento(f)} · Lista` : 'Lista del evento')
+  useTitulo(f ? `${f.nombre} · Lista` : 'Lista del evento')
 
   if (id === undefined) return <Vacio titulo="No existe ese evento" />
   if (lista.isPending) return <Cargando texto="Cargando la lista…" />
@@ -48,7 +48,7 @@ function Contenido({ id, datos }: { id: number; datos: InscripcionesTienda }) {
       <Link to=".." relative="path" className="self-start flex items-center gap-1 font-label-md text-label-md uppercase tracking-wider text-on-surface-variant hover:text-on-surface">
         <Icono nombre="arrow_back" className="text-[18px]" /> Eventos
       </Link>
-      <CabeceraAdmin titulo={nombreEvento(evento)}
+      <CabeceraAdmin titulo={evento.nombre}
         descripcion={`${momento ? `${momento.dia} ${momento.evento} · ${momento.hora} hs. ` : ''}${datos.anotados.length} de ${evento.cupo ?? '—'} lugares · ${datos.espera.length} en espera · ${datos.presentes} presentes.`} />
       <div className="flex flex-wrap items-center gap-space-sm">
         <EstadoEvento estado={evento.estado} />

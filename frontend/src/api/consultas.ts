@@ -33,7 +33,8 @@ export const claves = {
   tiendas: ['tiendas'] as const,
   tablas: ['tablas'] as const,
   tablaGeneral: ['tablas', 'general'] as const,
-  tablaTienda: (id: number) => ['tablas', 'tienda', id] as const,
+  tablaEntretienda: (id: number) => ['tablas', 'entretienda', id] as const,
+  entretiendas: ['entretiendas'] as const,
   eventos: ['eventos'] as const,
   listaEventos: (f: FiltrosEventos) => ['eventos', 'lista', f] as const,
   evento: (id: number) => ['eventos', 'detalle', id] as const,
@@ -60,7 +61,6 @@ export const claves = {
   miPagina: ['tienda', 'pagina'] as const,
   miCuenta: ['miCuenta'] as const,
   miTiendaEventos: ['mi-tienda', 'eventos'] as const,
-  miTiendaSemanas: ['mi-tienda', 'semanas'] as const,
   listaEvento: (id: number) => ['mi-tienda', 'lista', id] as const,
   inscriptos: (id: number) => ['eventos', 'inscriptos', id] as const,
   misInscripciones: ['miCuenta', 'inscripciones'] as const,
@@ -80,20 +80,41 @@ export function useTiendas() {
   })
 }
 
-export function useTablaGeneral({ enVivo = false } = {}) {
+export function useTablaGeneral({ enVivo = false, enabled = true } = {}) {
   return useQuery({
     queryKey: claves.tablaGeneral,
     queryFn: ({ signal }) => api.tablaGeneral({ signal }),
+    enabled,
     refetchInterval: enVivo ? REFRESCO_EN_VIVO_MS : false,
   })
 }
 
-export function useTablaTienda(tiendaId: number | undefined) {
+/** B19: los Entretienda, del más nuevo al más viejo. */
+export function useEntretiendas() {
+  return useQuery({ queryKey: claves.entretiendas, queryFn: ({ signal }) => api.entretiendas({ signal }) })
+}
+
+export function useTablaEntretienda(id: number | undefined) {
   return useQuery({
-    queryKey: claves.tablaTienda(tiendaId ?? 0),
-    queryFn: ({ signal }) => api.tablaTienda(tiendaId!, { signal }),
-    enabled: tiendaId !== undefined,
+    queryKey: claves.tablaEntretienda(id ?? 0),
+    queryFn: ({ signal }) => api.tablaEntretienda(id!, { signal }),
+    enabled: id !== undefined,
   })
+}
+
+/** B19: el admin crea, cambia o borra un Entretienda. */
+export function useCambioEntretienda() {
+  const invalidar = useInvalidarTodo()
+  return useMutation({
+    mutationFn: (p: { crear: { nombre: string; ligas: number[] } } | { editar: number; datos: { nombre: string; ligas: number[] } }
+      | { borrar: number }): Promise<unknown> =>
+      'crear' in p ? api.crearEntretienda(p.crear) : 'editar' in p ? api.editarEntretienda(p.editar, p.datos) : api.borrarEntretienda(p.borrar),
+    onSuccess: invalidar,
+  })
+}
+
+export function useLigasAprobadas() {
+  return useQuery({ queryKey: ['ligas', 'aprobadas'], queryFn: ({ signal }) => api.ligasAprobadas({ signal }) })
 }
 
 export function useEventos(filtros: FiltrosEventos = {}, { enVivo = false } = {}) {
@@ -171,24 +192,6 @@ function useInvalidarTodo() {
 export function useBorrarEvento() {
   const invalidar = useInvalidarTodo()
   return useMutation({ mutationFn: (id: number) => api.borrarEvento(id), onSuccess: invalidar })
-}
-
-export function useCrearSemana() {
-  const invalidar = useInvalidarTodo()
-  return useMutation({ mutationFn: (numero: number) => api.crearSemana(numero), onSuccess: invalidar })
-}
-
-export function useBorrarSemana() {
-  const invalidar = useInvalidarTodo()
-  return useMutation({ mutationFn: (numero: number) => api.borrarSemana(numero), onSuccess: invalidar })
-}
-
-export function useMarcarNoJugada() {
-  const invalidar = useInvalidarTodo()
-  return useMutation({
-    mutationFn: ({ semana, tiendaId }: { semana: number; tiendaId: number }) => api.marcarNoJugada(semana, tiendaId),
-    onSuccess: invalidar,
-  })
 }
 
 export function useUnirJugadores() {
@@ -342,11 +345,6 @@ export function usePremioJuez(id: number) {
   })
 }
 
-export function useNoJugadaMiTienda() {
-  const invalidar = useInvalidarTodo()
-  return useMutation({ mutationFn: (semana: number) => api.noJugadaMiTienda(semana), onSuccess: invalidar })
-}
-
 // ------------------------------------------------------- cuenta de jugador
 
 export function useRegistrar() {
@@ -413,18 +411,6 @@ export function useInscriptos(id: number | undefined, { enabled = true } = {}) {
     queryFn: ({ signal }) => api.inscriptos(id!, { signal }),
     enabled: enabled && id !== undefined,
     refetchInterval: 60_000,
-  })
-}
-
-export function useSemanasMiTienda({ enabled = true } = {}) {
-  return useQuery({ queryKey: claves.miTiendaSemanas, queryFn: ({ signal }) => api.semanasMiTienda({ signal }), enabled })
-}
-
-export function useCrearEventoMiTienda() {
-  const invalidar = useInvalidarTodo()
-  return useMutation({
-    mutationFn: ({ semana, datos }: { semana: number; datos: DatosEvento }) => api.crearEventoMiTienda(semana, datos),
-    onSuccess: invalidar,
   })
 }
 

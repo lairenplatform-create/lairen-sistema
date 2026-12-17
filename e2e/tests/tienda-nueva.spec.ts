@@ -1,5 +1,5 @@
 // Una tienda que se registra sola (B3): un jugador la pide, el admin la rechaza con un motivo, el jugador la
-// corrige, el admin la aprueba y el jugador entra a su panel en modo tienda, fuera del torneo Entretienda.
+// corrige, el admin la aprueba y el jugador entra a su panel en modo tienda y crea su torneo.
 
 import { expect, test } from '@playwright/test'
 import { ADMIN, CLAVE_JUGADOR } from '../datos.mjs'
@@ -44,7 +44,7 @@ test('una tienda nueva: pedido, rechazo, corrección y aprobación', async ({ pa
     await expect(admin.getByRole('list', { name: 'Tiendas' })).toContainText('Goblin Games')
   })
 
-  await test.step('el dueño entra a su panel y crea su torneo, fuera del Entretienda (B6)', async () => {
+  await test.step('el dueño entra a su panel y crea su torneo (B6)', async () => {
     await dueno.page.context().clearCookies()
     await dueno.page.evaluate(() => localStorage.clear())
     await entrarAlPanel(dueno.page, 'gonzae2e', CLAVE_JUGADOR)
@@ -58,8 +58,5 @@ test('una tienda nueva: pedido, rechazo, corrección y aprobación', async ({ pa
     await expect(dueno.page).toHaveURL(/\/admin\/tienda\/eventos\/\d+$/)
     await expect(dueno.page.getByRole('heading', { name: 'Torneo de Goblin Games' })).toBeVisible()
 
-    await dueno.page.goto('/admin/tienda/semanas') // las semanas siguen siendo del Entretienda
-    await expect(dueno.page).toHaveURL(/\/admin\/tienda\/equipo$/)
-    await expect(dueno.page.getByText(/Goblin Games no juega el torneo Entretienda/)).toBeVisible()
   })
 })

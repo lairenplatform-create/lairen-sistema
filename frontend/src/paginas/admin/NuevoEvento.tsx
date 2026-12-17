@@ -1,14 +1,12 @@
-// "Nuevo evento" (B6). En el panel de una tienda: una fecha de liga (solo las del Torneo Entretienda, en una
-// semana que creó el admin) o un torneo propio. En el del admin: un especial en cualquier tienda.
+// "Nuevo evento" (B6). En el panel de una tienda: un torneo propio (después se suma a una liga como fecha).
+// En el del admin: un especial en cualquier tienda.
 // Al crearlo queda la página pública /eventos/:id, que es el link para anotarse.
 
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { useCrearEspecial, useCrearEventoMiTienda, useCrearTorneo, useSemanasMiTienda, useTodasLasTiendas } from '../../api/consultas'
+import { useCrearEspecial, useCrearTorneo, useTodasLasTiendas } from '../../api/consultas'
 import type { TipoEvento } from '../../api/tipos'
-import { useTiendaEnTorneo } from '../../api/useSesion'
 import { ESPECIALES, TIPOS_EVENTO } from '../../torneo/evento'
-import { Cargando, MensajeError } from '../../ui/Estados'
 import { CampoTopCut } from './CampoTopCut'
 import { CamposDelJuego, type ComoSeJuega } from './CamposDelJuego'
 import { claseCampo } from './estilos'
@@ -16,8 +14,7 @@ import { AvisoResultado, BotonPrincipal, Campo, Tarjeta } from './piezas'
 
 /** @param admin true en el panel del admin: arma especiales */
 export function NuevoEvento({ admin = false }: { admin?: boolean }) {
-  const enTorneo = useTiendaEnTorneo() && !admin
-  const tipos: TipoEvento[] = admin ? ESPECIALES : enTorneo ? ['FECHA_LIGA', 'TORNEO'] : ['TORNEO']
+  const tipos: TipoEvento[] = admin ? ESPECIALES : ['TORNEO']
   const [tipo, setTipo] = useState<TipoEvento>(tipos[0])
   const [nombre, setNombre] = useState('')
   const [tiendaId, setTiendaId] = useState('')
@@ -26,15 +23,14 @@ export function NuevoEvento({ admin = false }: { admin?: boolean }) {
   const [topCut, setTopCut] = useState<number | null>(null)
   const [juego, setJuego] = useState<ComoSeJuega>({ mejorDeSuizo: 1, mejorDeTop: 1, formato: '', pideLista: false, listaHasta: null, verMazo: false }) // a 1: regla de Lairen
   const navegar = useNavigate()
-  const crear = { FECHA_LIGA: useCrearEventoMiTienda(), TORNEO: useCrearTorneo(), especial: useCrearEspecial() }
-  const enCurso = tipo === 'FECHA_LIGA' ? crear.FECHA_LIGA : tipo === 'TORNEO' ? crear.TORNEO : crear.especial
+  const crear = { TORNEO: useCrearTorneo(), especial: useCrearEspecial() }
+  const enCurso = tipo === 'TORNEO' ? crear.TORNEO : crear.especial
 
   const datos = { inicio, cupo: Number(cupo), topCut, ...juego }
   const listo = (f: { id: number }) => navegar(admin ? `/admin/eventos/${f.id}` : `/admin/tienda/eventos/${f.id}`)
-  const enviar = (semana?: number) => (e: FormEvent) => {
+  const enviar = (e: FormEvent) => {
     e.preventDefault()
-    if (tipo === 'FECHA_LIGA') crear.FECHA_LIGA.mutate({ semana: semana!, datos }, { onSuccess: listo })
-    else if (tipo === 'TORNEO') crear.TORNEO.mutate({ ...datos, nombre }, { onSuccess: listo })
+    if (tipo === 'TORNEO') crear.TORNEO.mutate({ ...datos, nombre }, { onSuccess: listo })
     else crear.especial.mutate({ ...datos, nombre, tipo, tiendaId: Number(tiendaId) }, { onSuccess: listo })
   }
 
@@ -61,63 +57,20 @@ export function NuevoEvento({ admin = false }: { admin?: boolean }) {
           </select>
         </Campo>
       )}
-      {tipo === 'FECHA_LIGA' ? (
-        <FechaDeLiga enviar={enviar} comunes={comunes} listo={Boolean(inicio && cupo)} crear={crear.FECHA_LIGA} />
-      ) : (
-        <form onSubmit={enviar()} className="flex flex-col gap-space-md">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
-            {admin && <ElegirTienda valor={tiendaId} cambiar={setTiendaId} />}
-            <Campo etiqueta="Nombre" ayuda={`Si lo dejás vacío: "${TIPOS_EVENTO[tipo]} de la tienda"`}>
-              <input type="text" maxLength={80} value={nombre} onChange={(e) => setNombre(e.target.value)} className={claseCampo()} />
-            </Campo>
-            {comunes}
-          </div>
-          <AvisoResultado resultado={enCurso.error ? { tipo: 'error', error: enCurso.error } : null} cerrar={() => enCurso.reset()} />
-          <BotonPrincipal type="submit" icono="add" ocupado={enCurso.isPending} disabled={!inicio || !cupo || (admin && !tiendaId)}>
-            {admin ? 'Crear especial' : 'Crear torneo'}
-          </BotonPrincipal>
-        </form>
-      )}
+      <form onSubmit={enviar} className="flex flex-col gap-space-md">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+          {admin && <ElegirTienda valor={tiendaId} cambiar={setTiendaId} />}
+          <Campo etiqueta="Nombre" ayuda={`Si lo dejás vacío: "${TIPOS_EVENTO[tipo]} de la tienda"`}>
+            <input type="text" maxLength={80} value={nombre} onChange={(e) => setNombre(e.target.value)} className={claseCampo()} />
+          </Campo>
+          {comunes}
+        </div>
+        <AvisoResultado resultado={enCurso.error ? { tipo: 'error', error: enCurso.error } : null} cerrar={() => enCurso.reset()} />
+        <BotonPrincipal type="submit" icono="add" ocupado={enCurso.isPending} disabled={!inicio || !cupo || (admin && !tiendaId)}>
+          {admin ? 'Crear especial' : 'Crear torneo'}
+        </BotonPrincipal>
+      </form>
     </Tarjeta>
-  )
-}
-
-/** Una fecha de liga va en una semana libre de las que creó el admin. */
-function FechaDeLiga({ enviar, comunes, listo, crear }: {
-  enviar: (semana: number) => (e: FormEvent) => void
-  comunes: ReactNode
-  listo: boolean
-  crear: ReturnType<typeof useCrearEventoMiTienda>
-}) {
-  const semanas = useSemanasMiTienda()
-  const libres = (semanas.data ?? []).filter((s) => s.eventoId === null)
-  const [semana, setSemana] = useState('')
-  const elegida = semana || (libres[0] ? String(libres[0].numero) : '')
-
-  if (semanas.isPending) return <Cargando />
-  if (semanas.isError) return <MensajeError error={semanas.error} reintentar={() => void semanas.refetch()} />
-  if (libres.length === 0) {
-    return (
-      <p className="font-body-md text-body-md text-on-surface-variant">
-        {semanas.data.length === 0
-          ? 'Todavía no hay semanas. El admin las crea; cuando haya una, vas a poder armar tu evento.'
-          : 'Ya tenés evento en todas las semanas. Si falta una semana nueva, pedile al admin que la cree.'}
-      </p>
-    )
-  }
-  return (
-    <form onSubmit={enviar(Number(elegida))} className="flex flex-col gap-space-md">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
-        <Campo etiqueta="Semana">
-          <select value={elegida} onChange={(e) => setSemana(e.target.value)} className={claseCampo()}>
-            {libres.map((s) => <option key={s.numero} value={s.numero}>Semana {s.numero}</option>)}
-          </select>
-        </Campo>
-        {comunes}
-      </div>
-      <AvisoResultado resultado={crear.error ? { tipo: 'error', error: crear.error } : null} cerrar={() => crear.reset()} />
-      <BotonPrincipal type="submit" icono="add" ocupado={crear.isPending} disabled={!listo}>Crear evento</BotonPrincipal>
-    </form>
   )
 }
 

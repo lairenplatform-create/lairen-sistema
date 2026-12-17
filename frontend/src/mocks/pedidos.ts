@@ -29,9 +29,9 @@ export function reiniciarPedidos() {
         whatsapp: '351 555 0000', estado: 'RECHAZADO', motivo: 'No encontramos el local en esa dirección',
         usuario: 'tomas', quien: 'Tomás Ruiz', email: 'tomas@mail.com' },
     ],
-    torneo: TIENDAS.map((t) => ({ ...t, ...sinPagina, enTorneo: true, provincia: 'CABA', ciudad: null, instagram: null, pausada: false })),
+    torneo: TIENDAS.map((t) => ({ ...t, ...sinPagina, provincia: 'CABA', ciudad: null, instagram: null, pausada: false })),
     nuevas: [{ id: 4, nombre: 'Dragon Shop', regla: null, diaJuego: 'Martes, Viernes', direccion: 'Av. Corrientes 1234',
-      enTorneo: false, provincia: 'CABA', ciudad: 'Almagro', instagram: 'dragonshop', pausada: false, ...sinPagina,
+      provincia: 'CABA', ciudad: 'Almagro', instagram: 'dragonshop', pausada: false, ...sinPagina,
       presentacion: 'Commander los martes y torneos los viernes.', whatsapp: '+54 9 11 5555-1234',
       horarios: [{ dia: 'Martes', desde: '19:00:00', hasta: '23:00:00' }, { dia: 'Viernes', desde: '18:30:00', hasta: null }] }],
   }
@@ -112,7 +112,7 @@ export function handlersPedidos(espera: number) {
       } else {
         const id = 100 + estado.nuevas.length
         estado.nuevas.push({ id, nombre: pedido.nombre, regla: null, diaJuego: pedido.diasJuego.join(', '),
-          direccion: pedido.direccion, enTorneo: false, provincia: pedido.provincia, ciudad: pedido.ciudad, instagram: pedido.instagram, pausada: false, ...sinPagina })
+          direccion: pedido.direccion, provincia: pedido.provincia, ciudad: pedido.ciudad, instagram: pedido.instagram, pausada: false, ...sinPagina })
         Object.assign(pedido, { estado: 'APROBADO', tiendaId: id })
       }
       return HttpResponse.json(pedido)

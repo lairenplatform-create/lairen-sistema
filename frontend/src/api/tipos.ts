@@ -2,7 +2,7 @@
 // Eventos: LocalDate llega como "2026-11-20" y Instant como ISO ("2026-11-20T23:00:00Z").
 // BigDecimal llega como número.
 
-export type EstadoEvento = 'PROXIMA' | 'EN_CURSO' | 'TERMINADA' | 'NO_JUGADA'
+export type EstadoEvento = 'PROXIMA' | 'EN_CURSO' | 'TERMINADA'
 export type Regla = 'DEALERS' | 'ANTIGUA' | 'CITADEL'
 export type ResultadoPartido = 'VICTORIA' | 'DERROTA' | 'EMPATE' | 'BYE' | 'EN_JUEGO'
 
@@ -46,11 +46,18 @@ export interface FilaTabla {
   promedioOponente: number | null
 }
 
+/** B19: un Torneo Entretienda, la suma de las ligas que eligió el admin. */
+export interface Entretienda {
+  id: number
+  nombre: string
+  creadoEn: Instante
+  ligas: { id: number; nombre: string; tiendaId: number; tienda: string }[]
+}
+
+/** La tabla general de un Entretienda. */
 export interface Tabla {
-  /** null en la tabla general. */
-  tiendaId: number | null
-  tienda: string | null
-  regla: Regla | null
+  /** null si todavía no hay ninguno. */
+  entretienda: Entretienda | null
   /** true si puede cambiar (evento en curso o semana abierta). */
   provisoria: boolean
   filas: FilaTabla[]
@@ -58,21 +65,17 @@ export interface Tabla {
 
 // ---------------------------------------------------------------- eventos
 
-/** B6. Solo las fechas de liga (Torneo Entretienda) tienen semana. */
 /** Partidas del match (B7): a 1 o al mejor de 3. */
 export type MejorDe = 1 | 3
 
-export type TipoEvento = 'TORNEO' | 'FECHA_LIGA' | 'COPA' | 'REGIONAL' | 'CLASIFICATORIO' | 'NACIONAL' | 'WINTER_CUP' | 'SUMMER_CUP'
+export type TipoEvento = 'TORNEO' | 'COPA' | 'REGIONAL' | 'CLASIFICATORIO' | 'NACIONAL' | 'WINTER_CUP' | 'SUMMER_CUP'
 
 export interface Evento {
   id: number
   tiendaId: number
   tienda: string
-  /** null en torneos y especiales. */
-  semana: number | null
   tipo: TipoEvento
-  /** Nombre de los torneos y especiales; null en las fechas de liga. */
-  nombre: string | null
+  nombre: string
   /** B7: el suizo y el top se juegan a 1 o al mejor de 3. */
   mejorDeSuizo: MejorDe
   mejorDeTop: MejorDe
@@ -88,7 +91,7 @@ export interface Evento {
   estado: EstadoEvento
   /** true mientras los resultados pueden cambiar. */
   provisoria: boolean
-  /** Lugares para anotarse (null en los viejos y los no jugados). */
+  /** Lugares para anotarse (null en los viejos). */
   cupo: number | null
   /** Top cut que eligió la tienda (4, 8, 16 o 32); null = sin top. */
   topCut: number | null
@@ -98,7 +101,6 @@ export interface Evento {
 
 export interface FiltrosEventos {
   tienda?: number
-  semana?: number
   estado?: EstadoEvento
 }
 
@@ -180,15 +182,12 @@ interface PorTienda {
   puntosBrutos: number
   /** Parte de sus puntos brutos hecha en esa tienda (0 a 100); null si no tiene puntos. */
   porcentaje: number | null
-  totalTabla: number
-  posicionTabla: number | null
 }
 
 export interface EventoJugado {
   eventoId: number
-  semana: number | null
   tipo: TipoEvento
-  nombre: string | null
+  nombre: string
   tiendaId: number
   tienda: string
   dia: Dia | null
@@ -216,9 +215,7 @@ export interface Perfil {
 
 export interface PartidoJugador {
   eventoId: number
-  semana: number | null
-  /** Nombre del torneo o especial; null en las fechas de liga. */
-  nombre: string | null
+  nombre: string
   tiendaId: number
   tienda: string
   ronda: number
@@ -268,8 +265,6 @@ export interface Equipo {
   tiendaId: number
   tienda: string
   rol: RolTienda
-  /** Si la tienda juega el torneo Entretienda; las que se registraron solas, no (B3). */
-  enTorneo: boolean
 }
 
 /** Los modos de la cuenta. */
@@ -330,7 +325,6 @@ export interface MiembroEquipo {
 export interface TiendaDetalle extends Omit<Tienda, 'regla'> {
   /** Solo las del torneo; null en las que se registraron solas. */
   regla: Regla | null
-  enTorneo: boolean
   provincia: string | null
   ciudad: string | null
   instagram: string | null
@@ -432,19 +426,13 @@ export interface NuevaInvitacion {
 /** Estadísticas de una tienda (cuenta personas: las cuentas unidas van como su principal). */
 export interface EstadisticasTienda {
   eventosJugados: number
-  eventosNoJugados: number
   jugadoresDistintos: number
   asistenciaPromedio: number
   asistenciaMaxima: number
   /** Del evento más viejo al más nuevo. */
-  asistencia: { eventoId: number; semana: number; dia: Dia | null; jugadores: number; nuevos: number }[]
+  asistencia: { eventoId: number; nombre: string; dia: Dia | null; jugadores: number; nuevos: number }[]
   /** Los que más eventos jugaron en la tienda (hasta 10). */
   habituales: { jugador: JugadorRef; eventos: number }[]
-}
-
-export interface Semana {
-  id: number
-  numero: number
 }
 
 /** Evento como la devuelven los endpoints de admin. */
@@ -452,9 +440,8 @@ export interface EventoAdmin {
   id: number
   tiendaId: number
   tienda: string
-  semana: number | null
   tipo: TipoEvento
-  nombre: string | null
+  nombre: string
   /** B7: el suizo y el top se juegan a 1 o al mejor de 3. */
   mejorDeSuizo: MejorDe
   mejorDeTop: MejorDe
@@ -544,12 +531,6 @@ export interface RespuestaGoogle {
 }
 
 // ------------------------------------------------------------ inscripción (S5)
-
-/** Una semana del torneo vista desde la tienda: su evento, si ya tiene. */
-export interface SemanaTienda {
-  numero: number
-  eventoId: number | null
-}
 
 /** Evento nuevo o cambios: inicio en hora de Argentina, "2026-12-20T19:00". */
 export interface DatosEvento {

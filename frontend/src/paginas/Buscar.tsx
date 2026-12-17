@@ -5,14 +5,12 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { useBuscarJugadores, useEvento, useEventos, useTiendas } from '../api/consultas'
-import type { Evento, JugadorBusqueda, Tienda } from '../api/tipos'
+import { useBuscarJugadores } from '../api/consultas'
+import type { JugadorBusqueda } from '../api/tipos'
 import { useTitulo } from '../layout/useTitulo'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
 import { inicial } from '../ui/formato'
 import { Icono } from '../ui/Icono'
-import { LogoTienda } from '../ui/LogoTienda'
-import { heraldica } from '../ui/tiendas'
 import { useDemorado } from '../ui/useDemorado'
 
 export function Buscar() {
@@ -93,7 +91,6 @@ export function Buscar() {
         )}
       </section>
 
-      <GanadoresDeLaSemana />
     </div>
   )
 }
@@ -138,67 +135,3 @@ function Resultado({ jugador: j }: { jugador: JugadorBusqueda }) {
   )
 }
 
-/** Ganadores de cada tienda en la semana más reciente (o quién va primero si el evento está en vivo). */
-function GanadoresDeLaSemana() {
-  const { data: tiendas = [] } = useTiendas()
-  const { data: eventos = [] } = useEventos()
-  const jugadas = eventos.filter((f) => f.semana !== null && (f.estado === 'TERMINADA' || f.estado === 'EN_CURSO'))
-  if (jugadas.length === 0 || tiendas.length === 0) return null
-  const semana = Math.max(...jugadas.flatMap((f) => f.semana ?? []))
-
-  return (
-    <section aria-label={`Ganadores de la semana ${semana}`} className="w-full bg-surface-container-lowest py-space-xl">
-      <div className="contenedor flex flex-col gap-space-md">
-        <div>
-          <span className="flex items-center gap-1.5 font-label-sm text-label-sm uppercase tracking-widest text-secondary">
-            <Icono nombre="military_tech" className="text-[16px]" /> Cuadro de honor
-          </span>
-          <h2 className="font-headline-md text-headline-md md:font-headline-lg md:text-headline-lg text-on-surface">Ganadores de la semana {semana}</h2>
-        </div>
-        <ul className="grid grid-cols-1 md:grid-cols-3 gap-space-sm">
-          {tiendas.map((t) => (
-            <li key={t.id}><Ganador tienda={t} evento={jugadas.find((f) => f.semana === semana && f.tiendaId === t.id)} /></li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  )
-}
-
-function Ganador({ tienda, evento }: { tienda: Tienda; evento: Evento | undefined }) {
-  const { data } = useEvento(evento?.id)
-  const h = heraldica(tienda.regla)
-  const primero = data?.standing[0]
-  const enVivo = evento?.estado === 'EN_CURSO'
-
-  return (
-    <div className={`h-full bg-surface-container-low p-space-md flex flex-col gap-space-sm border-t-2 ${enVivo ? 'border-primary-container' : h.borde}`}>
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2">
-          <LogoTienda regla={tienda.regla} className="h-6 w-6" />
-          <span className="font-label-md text-label-md uppercase tracking-wider text-on-surface">{tienda.nombre}</span>
-        </span>
-        {enVivo && <span className="font-label-sm text-label-sm uppercase tracking-widest text-primary-container">● En vivo</span>}
-      </div>
-      {!evento ? (
-        <span className="font-body-md text-body-md text-outline">Todavía no jugó esta semana.</span>
-      ) : primero ? (
-        <>
-          <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">{enVivo ? 'Va primero' : 'Ganó el evento'}</span>
-          <Link to={`/jugadores/${primero.jugador.id}`} className="flex items-center gap-space-sm group">
-            <span className="w-10 h-10 shrink-0 bg-surface-container-high flex items-center justify-center">
-              <Icono nombre="emoji_events" relleno className="text-secondary" />
-            </span>
-            <span className="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary transition-colors">{primero.jugador.nombre}</span>
-          </Link>
-          <Link to={`/eventos/${evento.id}`} className="flex justify-between bg-surface-container-lowest px-3 py-2 font-label-md text-label-md text-on-surface-variant hover:text-on-surface datos">
-            <span>{primero.puntos} pts · {primero.record.victorias}-{primero.record.derrotas}-{primero.record.empates}</span>
-            <span className="text-outline">Ver evento ›</span>
-          </Link>
-        </>
-      ) : (
-        <span className="font-body-md text-body-md text-outline">Cargando…</span>
-      )}
-    </div>
-  )
-}

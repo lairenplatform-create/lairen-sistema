@@ -76,20 +76,17 @@ describe('Equipo de la tienda', () => {
 })
 
 describe('Qué ve cada rol en el panel', () => {
-  it('el juez no crea eventos, no carga premios ni borra, y no tiene Semanas', async () => {
+  it('el juez no crea eventos, no carga premios ni borra, y no tiene Ligas', async () => {
     comoJuez()
-    const { router } = renderizarEn('/admin/tienda/eventos')
+    renderizarEn('/admin/tienda/eventos')
     await screen.findByText('mar 24/11')
     expect(screen.queryByRole('region', { name: 'Nuevo evento' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Premios de/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Borrar/ })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Rondas de Antigua/ })).toBeInTheDocument() // el día, sí
     const nav = screen.getAllByRole('navigation', { name: 'Tienda' })[0]
-    expect(within(nav).queryByRole('link', { name: /Semanas/ })).not.toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: /Ligas/ })).not.toBeInTheDocument()
     expect(within(nav).getByRole('link', { name: /Equipo/ })).toBeInTheDocument()
-
-    await router.navigate('/admin/tienda/semanas')
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/eventos'))
   })
 
   it('el organizador maneja los eventos como el dueño, pero no arma el equipo', async () => {
@@ -98,7 +95,7 @@ describe('Qué ve cada rol en el panel', () => {
     expect(await screen.findByRole('region', { name: 'Nuevo evento' })).toBeInTheDocument()
     expect((await screen.findAllByRole('button', { name: /^Borrar/ })).length).toBeGreaterThan(0)
     const nav = screen.getAllByRole('navigation', { name: 'Tienda' })[0]
-    expect(within(nav).getByRole('link', { name: /Semanas/ })).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: /Ligas/ })).toBeInTheDocument()
 
     await userEvent.click(within(nav).getByRole('link', { name: /Equipo/ }))
     await screen.findByRole('list', { name: 'Equipo' })

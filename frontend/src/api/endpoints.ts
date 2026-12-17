@@ -3,9 +3,9 @@
 import { consulta, pedir } from './cliente'
 import type {
   CaraACara, JugadorUnido, Evento, EventoAdmin, EventoDetalle, FiltrosEventos, FiltrosPartidos, JugadorAdmin,
-  JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Semana, Tabla, Tienda,
+  JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Tabla, Tienda, Entretienda,
   Cuenta, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosEspecial, DatosEvento, Inscriptos, InscripcionesTienda,
-  MiInscripcion, MiMesa, SemanaTienda, Rondas, Vivo, NuevaCuenta, NuevaInvitacion, Premio, PremioJuez, PremioTienda, SesionRespuesta, TipoSancion, UsuarioPanel,
+  MiInscripcion, MiMesa, Rondas, Vivo, NuevaCuenta, NuevaInvitacion, Premio, PremioJuez, PremioTienda, SesionRespuesta, TipoSancion, UsuarioPanel,
   EquipoTienda, InvitacionEquipo, JuezEvento, Liga, TablaLiga, DatosLiga, MiembroEquipo, RolTienda, DatosTiendaNueva, PedidoTienda, TiendaDetalle, DatosPagina,
 } from './tipos'
 
@@ -13,10 +13,10 @@ type Senal = { signal?: AbortSignal }
 
 export const api = {
   // ------------------------------------------------------------ públicos
-  tiendas: ({ signal }: Senal = {}) => pedir<Tienda[]>('/api/tiendas', { signal }),
+  tiendas: ({ signal }: Senal = {}) => pedir<Tienda[]>('/api/tiendas/todas', { signal }),
   tablaGeneral: ({ signal }: Senal = {}) => pedir<Tabla>('/api/tablas/general', { signal }),
-  tablaTienda: (tiendaId: number, { signal }: Senal = {}) =>
-    pedir<Tabla>(`/api/tablas/tiendas/${tiendaId}`, { signal }),
+  entretiendas: ({ signal }: Senal = {}) => pedir<Entretienda[]>('/api/entretiendas', { signal }),
+  tablaEntretienda: (id: number, { signal }: Senal = {}) => pedir<Tabla>(`/api/entretiendas/${id}/tabla`, { signal }),
   eventos: (filtros: FiltrosEventos = {}, { signal }: Senal = {}) =>
     pedir<Evento[]>(`/api/eventos${consulta(filtros)}`, { signal }),
   evento: (id: number, { signal }: Senal = {}) => pedir<EventoDetalle>(`/api/eventos/${id}`, { signal }),
@@ -61,12 +61,12 @@ export const api = {
   /** Cierra las otras sesiones y devuelve una nueva. */
   cambiarMiClave: (actual: string, nueva: string) =>
     pedir<LoginRespuesta>('/api/cuenta/clave', { metodo: 'POST', cuerpo: { actual, nueva }, admin: true }),
-  crearSemana: (numero: number) =>
-    pedir<Semana>('/api/admin/semanas', { metodo: 'POST', cuerpo: { numero }, admin: true }),
-  borrarSemana: (numero: number) =>
-    pedir<void>(`/api/admin/semanas/${numero}`, { metodo: 'DELETE', admin: true }),
-  marcarNoJugada: (semana: number, tiendaId: number) =>
-    pedir<EventoAdmin>(`/api/admin/semanas/${semana}/no-jugada`, { metodo: 'POST', cuerpo: { tiendaId }, admin: true }),
+  crearEntretienda: (datos: { nombre: string; ligas: number[] }) =>
+    pedir<Entretienda>('/api/admin/entretiendas', { metodo: 'POST', cuerpo: datos, admin: true }),
+  editarEntretienda: (id: number, datos: { nombre: string; ligas: number[] }) =>
+    pedir<Entretienda>(`/api/admin/entretiendas/${id}`, { metodo: 'PUT', cuerpo: datos, admin: true }),
+  borrarEntretienda: (id: number) => pedir<void>(`/api/admin/entretiendas/${id}`, { metodo: 'DELETE', admin: true }),
+  ligasAprobadas: ({ signal }: Senal = {}) => pedir<Liga[]>('/api/admin/ligas', { admin: true, signal }),
   borrarEvento: (id: number) => pedir<void>(`/api/admin/eventos/${id}`, { metodo: 'DELETE', admin: true }),
   guardarPremios: (id: number, premios: PremioTienda[]) =>
     pedir<Premio[]>(`/api/admin/eventos/${id}/premios`, { metodo: 'POST', cuerpo: { premios }, admin: true }),
@@ -131,9 +131,6 @@ export const api = {
   todasLasTiendas: ({ signal }: Senal = {}) => pedir<TiendaDetalle[]>('/api/admin/tiendas', { admin: true, signal }),
   eventosDeMiTienda: ({ signal }: Senal = {}) => pedir<EventoAdmin[]>('/api/tienda/eventos', { admin: true, signal }),
   borrarEventoMiTienda: (id: number) => pedir<void>(`/api/tienda/eventos/${id}`, { metodo: 'DELETE', admin: true }),
-  semanasMiTienda: ({ signal }: Senal = {}) => pedir<SemanaTienda[]>('/api/tienda/semanas', { admin: true, signal }),
-  crearEventoMiTienda: (semana: number, datos: DatosEvento) =>
-    pedir<EventoAdmin>('/api/tienda/eventos', { metodo: 'POST', cuerpo: { semana, ...datos }, admin: true }),
   crearTorneo: (datos: DatosEvento & { nombre: string }) =>
     pedir<EventoAdmin>('/api/tienda/torneos', { metodo: 'POST', cuerpo: datos, admin: true }),
   crearEspecial: (datos: DatosEspecial) =>
@@ -231,8 +228,6 @@ export const api = {
     pedir<Premio[]>(`/api/tienda/eventos/${id}/premios/juez`, { metodo: 'POST', cuerpo: premio, admin: true }),
   quitarPremioJuez: (id: number, premioId: number) =>
     pedir<Premio[]>(`/api/tienda/eventos/${id}/premios/juez/${premioId}`, { metodo: 'DELETE', admin: true }),
-  noJugadaMiTienda: (semana: number) =>
-    pedir<EventoAdmin>(`/api/tienda/semanas/${semana}/no-jugada`, { metodo: 'POST', admin: true }),
   estadisticasMiTienda: ({ signal }: Senal = {}) =>
     pedir<EstadisticasTienda>('/api/tienda/estadisticas', { admin: true, signal }),
 }

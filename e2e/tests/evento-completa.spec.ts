@@ -1,11 +1,11 @@
 // S8: un evento entero, de punta a punta, con el back real y una base vacía.
 //
-// El admin crea la semana e invita al dueño de Magic Dealers, que se registró y acepta desde su cuenta. La tienda crea el evento con top 4. Cuatro
+// El admin invita al dueño de Magic Dealers, que se registró y acepta desde su cuenta. La tienda crea el evento con top 4. Cuatro
 // jugadores se registran (cada uno en su navegador), confirman con el link del mail y se anotan; a
 // otros cuatro los anota la tienda. Presentes y empezar. Tres rondas suizas: Ana lleva las vidas
 // desde "Mi mesa" mientras el público las ve en vivo, los jugadores reportan, el juez corrige uno y
 // carga los de las mesas sin cuenta; Dani deja el torneo. Después semifinal y final, terminar, y el
-// resultado en la página del evento y en la tabla general.
+// resultado en la página del evento y en el perfil del campeón.
 
 import { expect, test, type Page } from '@playwright/test'
 import { ADMIN, CLAVE_JUGADOR, DUENO } from '../datos.mjs'
@@ -13,21 +13,15 @@ import { entrarAlPanel, mananaALas19, nuevoJugador, type Jugador } from './ayuda
 
 const SIN_CUENTA = ['Eze Sosa', 'Fede Ruiz', 'Gabi Paz', 'Hugo Díaz']
 
-test('un evento completo: inscripción, suizo con vidas y reportes, top 4 y tablas', async ({ page: juez, browser }) => {
+test('un evento completo: inscripción, suizo con vidas y reportes, top 4 y resultado', async ({ page: juez, browser }) => {
   let eventoId = ''
   let jugadores: Jugador[] = []
 
-  await test.step('el dueño se registra y el admin crea la semana 1 y lo invita al equipo', async () => {
+  await test.step('el dueño se registra y el admin lo invita al equipo', async () => {
     const dueno = await nuevoJugador(browser, DUENO.nombre)
     await dueno.page.context().close()
 
     await entrarAlPanel(juez, ADMIN.usuario, ADMIN.clave)
-    await juez.goto('/admin/semanas')
-    const semana = juez.getByRole('region', { name: 'Nueva semana' })
-    await semana.getByRole('spinbutton').fill('1')
-    await semana.getByRole('button', { name: /Crear semana/ }).click()
-    await expect(juez.getByText('Semana 1 creada')).toBeVisible()
-
     await juez.goto('/admin/usuarios')
     const invitar = juez.getByRole('region', { name: 'Invitar al equipo' })
     await invitar.getByRole('textbox', { name: /^Mail o usuario/ }).fill(DUENO.email)
@@ -58,7 +52,7 @@ test('un evento completo: inscripción, suizo con vidas y reportes, top 4 y tabl
     await nueva.getByLabel(/Partidas del suizo/).selectOption('Al mejor de 3')
     await nueva.getByLabel(/Partidas del top/).selectOption('Al mejor de 3')
     await nueva.getByLabel(/Formato/).fill('Constructed')
-    await nueva.getByRole('button', { name: 'Crear evento' }).click()
+    await nueva.getByRole('button', { name: 'Crear torneo' }).click()
     await expect(juez).toHaveURL(/\/admin\/tienda\/eventos\/\d+$/)
     eventoId = juez.url().split('/').at(-1)!
   })
@@ -217,13 +211,14 @@ test('un evento completo: inscripción, suizo con vidas y reportes, top 4 y tabl
     await expect(juez.getByText('El evento terminó. Ya cuenta en las tablas.')).toBeVisible()
   })
 
-  await test.step('el resultado se ve en la página del evento y en la tabla general', async () => {
+  // B19: la tabla general es la de un Entretienda que arma el admin con ligas; este torneo no está en ninguna
+  await test.step('el resultado se ve en la página del evento y en el perfil del campeón', async () => {
     const publico = await (await browser.newContext()).newPage()
     await publico.goto(`/eventos/${eventoId}`)
     const standing = publico.getByRole('region', { name: 'Standing' })
     await expect(standing.getByRole('row').nth(1)).toContainText(campeon)
     await expect(publico.getByRole('region', { name: 'Vidas en vivo' })).toBeHidden()
-    await publico.goto('/')
-    await expect(publico.getByRole('table').first()).toContainText(campeon)
+    await standing.getByRole('link', { name: campeon }).first().click()
+    await expect(publico.getByRole('heading', { level: 1 })).toContainText(campeon)
   })
 })

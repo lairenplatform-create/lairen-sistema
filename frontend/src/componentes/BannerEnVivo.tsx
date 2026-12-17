@@ -4,7 +4,7 @@
 import { Link } from 'react-router'
 import { useEvento, useEventos, useEventosEnCurso, useTiendas } from '../api/consultas'
 import type { Evento } from '../api/tipos'
-import { nombreEvento, nombreRonda, proximaEvento } from '../torneo/evento'
+import { nombreRonda, proximaEvento } from '../torneo/evento'
 import { diaCorto, momentoArgentina } from '../ui/formato'
 import { Icono } from '../ui/Icono'
 import { LogoTienda } from '../ui/LogoTienda'
@@ -105,7 +105,7 @@ function BannerProxima({ evento, otras }: { evento: Evento; otras: number }) {
             <span className="hidden md:inline text-outline-variant font-body-sm">•</span>
             <span className="font-body-sm text-body-sm md:font-headline-sm md:text-headline-sm text-on-surface tracking-wide truncate">
               <span className={`hidden md:inline ${h.texto}`}>{evento.tienda} — </span>
-              {cuando || nombreEvento(evento)}
+              {cuando || evento.nombre}
               {otras > 0 && <span className="text-outline"> (+{otras} más)</span>}
             </span>
           </div>

@@ -4,7 +4,6 @@ const ESTADOS: Record<Estado, { texto: string; clase: string }> = {
   EN_CURSO: { texto: 'En vivo', clase: 'text-primary-container' },
   TERMINADA: { texto: 'Terminado', clase: 'text-on-surface-variant' },
   PROXIMA: { texto: 'Próximo', clase: 'text-secondary' },
-  NO_JUGADA: { texto: 'No se jugó', clase: 'text-outline' },
 }
 
 /** Estado de un evento en mayúsculas; "En vivo" con el punto que late. */

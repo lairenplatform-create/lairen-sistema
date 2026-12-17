@@ -8,7 +8,7 @@ import { momentoArgentina } from '../ui/formato'
 
 export function ProximosEventos({ tiendaId, vacio = true }: { tiendaId: number; vacio?: boolean }) {
   const eventos = useEventos({ tienda: tiendaId, estado: 'PROXIMA' })
-  const otros = (eventos.data ?? []).filter((f) => f.semana === null).reverse() // el más próximo primero
+  const otros = [...(eventos.data ?? [])].reverse() // el más próximo primero
   if (!vacio && !otros.length) return null
 
   return (

@@ -13,7 +13,6 @@ import { ProximosEventos } from '../componentes/ProximosEventos'
 import { LogoTienda } from '../ui/LogoTienda'
 import { heraldica, urlLogo } from '../ui/tiendas'
 import { NoEncontrada } from './Errores'
-import { TablaTienda } from './TablaTienda'
 
 export function PaginaTienda() {
   const id = useIdParam('tiendaId')
@@ -22,7 +21,7 @@ export function PaginaTienda() {
   if (tienda.isPending) return <Cargando />
   if (tienda.error instanceof ApiError && tienda.error.status === 404) return <NoEncontrada />
   if (tienda.isError) return <MensajeError error={tienda.error} reintentar={() => void tienda.refetch()} />
-  return tienda.data.enTorneo ? <TablaTienda /> : <TiendaNueva tienda={tienda.data} />
+  return <TiendaNueva tienda={tienda.data} />
 }
 
 function TiendaNueva({ tienda: t }: { tienda: TiendaDetalle }) {

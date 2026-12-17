@@ -9,20 +9,20 @@ import { Inscripcion } from '../componentes/evento/Inscripcion'
 import { PremiosEvento } from '../componentes/evento/PremiosEvento'
 import { VistaEvento } from '../componentes/evento/VistaEvento'
 import { useIdParam, useTitulo } from '../layout/useTitulo'
-import { Cargando, MensajeError, Vacio } from '../ui/Estados'
+import { Cargando, MensajeError } from '../ui/Estados'
 import { EstadoEvento } from '../ui/EstadoEvento'
 import { diaCorto, momentoArgentina } from '../ui/formato'
 import { Icono } from '../ui/Icono'
 import { LogoTienda } from '../ui/LogoTienda'
 import { heraldica } from '../ui/tiendas'
 import { NoEncontrada } from './Errores'
-import { comoSeJuega, etiqueta, TIPOS_EVENTO } from '../torneo/evento'
+import { comoSeJuega, TIPOS_EVENTO } from '../torneo/evento'
 
 export function DetalleEvento() {
   const id = useIdParam('eventoId')
   const detalle = useEvento(id)
   const f = detalle.data?.evento
-  useTitulo(f ? etiqueta(f) : 'Evento')
+  useTitulo(f ? f.nombre : 'Evento')
 
   if (id === undefined || (detalle.error instanceof ApiError && detalle.error.status === 404)) return <NoEncontrada />
   if (detalle.isPending) return <Cargando texto="Cargando el evento…" />
@@ -40,20 +40,12 @@ export function DetalleEvento() {
         <Icono nombre="arrow_back" className="text-[18px]" /> Todos los eventos
       </Link>
       <Cabecera detalle={detalle.data} />
-      {detalle.data.evento.estado === 'NO_JUGADA' ? (
-        <Vacio titulo="Este evento no se jugó">
-          Vale 0 puntos para todos en la tabla general. En la tabla de {detalle.data.evento.tienda} no cuenta.
-        </Vacio>
-      ) : (
-        <>
-          {detalle.data.evento.estado === 'PROXIMA' && detalle.data.evento.cupo !== null && <Inscripcion evento={detalle.data.evento} />}
+      {detalle.data.evento.estado === 'PROXIMA' && detalle.data.evento.cupo !== null && <Inscripcion evento={detalle.data.evento} />}
           {/* antes de que haya standing, los premios van en su tarjeta; después, al lado de cada puesto
               (menos los sorteos del juez que todavía no se dieron, B12) */}
           <PremiosEvento premios={detalle.data.standing.length === 0 ? detalle.data.premios
             : detalle.data.premios.filter((p) => p.desde === null && p.jugador === null)} />
           <VistaEvento detalle={detalle.data} />
-        </>
-      )}
     </div>
   )
 }
@@ -74,7 +66,7 @@ function Cabecera({ detalle }: { detalle: EventoDetalle }) {
       <div className="relative flex-1 flex flex-col gap-space-xs min-w-0">
         <div className="flex flex-wrap items-center gap-space-sm">
           <span className="px-2 py-0.5 bg-surface-container-lowest font-label-sm text-label-sm uppercase tracking-widest text-secondary-fixed">
-            {evento.nombre ? `${TIPOS_EVENTO[evento.tipo]} · ${evento.nombre}` : `Semana ${evento.semana}`}
+            {TIPOS_EVENTO[evento.tipo]} · {evento.nombre}
           </span>
           <EstadoEvento estado={evento.estado} />
         </div>
@@ -83,8 +75,8 @@ function Cabecera({ detalle }: { detalle: EventoDetalle }) {
         </h1>
         <span className="font-body-md text-body-md text-on-surface-variant">
           {momento ? `${momento.dia} ${momento.evento} · ${momento.hora} hs` : diaCorto(evento.dia)}
-          {evento.estado !== 'NO_JUGADA' && <> · {comoSeJuega(evento)}</>}
-          {evento.estado !== 'NO_JUGADA' && evento.estado !== 'PROXIMA' && (
+          {' · '}{comoSeJuega(evento)}
+          {evento.estado !== 'PROXIMA' && (
             <span className="text-outline"> · Resultados {evento.provisoria ? 'provisorios' : 'definitivos'}</span>
           )}
         </span>

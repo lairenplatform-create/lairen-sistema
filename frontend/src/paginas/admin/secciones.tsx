@@ -1,9 +1,9 @@
-// Secciones del panel: las del admin (/admin/eventos, /admin/semanas, /admin/jugadores, /admin/usuarios)
-// y las del equipo de una tienda (/admin/tienda/eventos, /semanas, /estadisticas y /equipo).
+// Secciones del panel: las del admin (/admin/eventos, /admin/entretienda, /admin/jugadores, /admin/usuarios)
+// y las del equipo de una tienda (/admin/tienda/eventos, /estadisticas, /ligas y /equipo).
 
 export { AdminEventos, TiendaEventos } from './AdminEventos'
 export { AdminJugadores } from './AdminJugadores'
-export { AdminSemanas } from './AdminSemanas'
+export { AdminEntretienda } from './AdminEntretienda'
 export { AdminTiendas } from './AdminTiendas'
 export { AdminLigas } from './AdminLigas'
 export { AdminUsuarios } from './AdminUsuarios'
@@ -13,4 +13,3 @@ export { TiendaEquipo } from './TiendaEquipo'
 export { TiendaPagina } from './TiendaPagina'
 export { TiendaLigas } from './TiendaLigas'
 export { TiendaEstadisticas } from './TiendaEstadisticas'
-export { TiendaSemanas } from './TiendaSemanas'

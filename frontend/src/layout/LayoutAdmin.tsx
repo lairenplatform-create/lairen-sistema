@@ -6,27 +6,23 @@ import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router'
 import type { Tarea } from '../api/permisos'
 import type { Rol } from '../api/tipos'
 import { INICIO_PANEL } from './panel'
-import { useModos, useModosAlDia, usePuede, useSalir, useSesion, useTiendaEnTorneo } from '../api/useSesion'
+import { useModos, useModosAlDia, usePuede, useSalir, useSesion } from '../api/useSesion'
 import { SelectorModo } from './SelectorModo'
 import { Icono } from '../ui/Icono'
 
 const SECCIONES_ADMIN = [
   { ruta: '/admin/eventos', etiqueta: 'Eventos', icono: 'event_available', ayuda: 'Especiales, premios y borrado' },
-  { ruta: '/admin/semanas', etiqueta: 'Semanas', icono: 'date_range', ayuda: 'Semanas y eventos no jugados' },
+  { ruta: '/admin/entretienda', etiqueta: 'Entretienda', icono: 'leaderboard', ayuda: 'Qué ligas suma la tabla general' },
   { ruta: '/admin/jugadores', etiqueta: 'Jugadores', icono: 'group', ayuda: 'Unir y separar cuentas' },
   { ruta: '/admin/usuarios', etiqueta: 'Equipos', icono: 'manage_accounts', ayuda: 'Quién maneja cada tienda' },
   { ruta: '/admin/tiendas', etiqueta: 'Tiendas', icono: 'storefront', ayuda: 'Pedidos de tiendas nuevas' },
   { ruta: '/admin/ligas', etiqueta: 'Ligas', icono: 'emoji_events', ayuda: 'Oficiales y con pase para aprobar' },
 ]
 
-/**
- * Las del equipo de una tienda: cada una se ve si el rol puede hacer su tarea (B2). Las del torneo, solo en
- * las tiendas que lo juegan (B3).
- */
-const SECCIONES_TIENDA: { ruta: string; etiqueta: string; icono: string; ayuda: string; tarea: Tarea; torneo?: true }[] = [
+/** Las del equipo de una tienda: cada una se ve si el rol puede hacer su tarea (B2). */
+const SECCIONES_TIENDA: { ruta: string; etiqueta: string; icono: string; ayuda: string; tarea: Tarea }[] = [
   { ruta: '/admin/tienda/eventos', etiqueta: 'Eventos', icono: 'event_available', ayuda: 'Lista, rondas y premios', tarea: 'EL_DIA' },
-  { ruta: '/admin/tienda/semanas', etiqueta: 'Semanas', icono: 'date_range', ayuda: 'Pendientes y no jugados', tarea: 'EVENTOS', torneo: true },
-  { ruta: '/admin/tienda/estadisticas', etiqueta: 'Estadísticas', icono: 'monitoring', ayuda: 'Asistencia y jugadores', tarea: 'EL_DIA', torneo: true },
+  { ruta: '/admin/tienda/estadisticas', etiqueta: 'Estadísticas', icono: 'monitoring', ayuda: 'Asistencia y jugadores', tarea: 'EL_DIA' },
   { ruta: '/admin/tienda/ligas', etiqueta: 'Ligas', icono: 'emoji_events', ayuda: 'Fechas, reglas y ajustes', tarea: 'EVENTOS' },
   { ruta: '/admin/tienda/pagina', etiqueta: 'Mi página', icono: 'storefront', ayuda: 'Lo que ven los jugadores', tarea: 'PAGINA' },
   { ruta: '/admin/tienda/equipo', etiqueta: 'Equipo', icono: 'groups', ayuda: 'Quiénes manejan la tienda', tarea: 'EL_DIA' },
@@ -48,14 +44,9 @@ export function SoloRol({ roles }: { roles: Rol[] }) {
   return <Outlet />
 }
 
-/** Una sección que su rol no puede usar (por ejemplo, un juez en Semanas): vuelve a los eventos. */
+/** Una sección que su rol no puede usar (por ejemplo, un juez en Ligas): vuelve a los eventos. */
 export function SoloSiPuede({ tarea, children }: { tarea: Tarea; children: ReactNode }) {
   return usePuede(tarea) ? children : <Navigate to="/admin/tienda/eventos" replace />
-}
-
-/** Las secciones del torneo Entretienda: una tienda que no lo juega va a su equipo. */
-export function SoloDelTorneo() {
-  return useTiendaEnTorneo() ? <Outlet /> : <Navigate to="/admin/tienda/equipo" replace />
 }
 
 /** /admin a secas: al panel que le toca. */
@@ -72,9 +63,8 @@ function LayoutAdmin() {
   const deTienda = sesion?.rol === 'TIENDA' || sesion?.rol === 'JUEZ'
   const puedeEventos = usePuede('EVENTOS')
   const puedePagina = usePuede('PAGINA')
-  const enTorneo = useTiendaEnTorneo()
   const SECCIONES = deTienda
-    ? SECCIONES_TIENDA.filter((s) => (s.tarea !== 'EVENTOS' || puedeEventos) && (s.tarea !== 'PAGINA' || puedePagina) && (!s.torneo || enTorneo))
+    ? SECCIONES_TIENDA.filter((s) => (s.tarea !== 'EVENTOS' || puedeEventos) && (s.tarea !== 'PAGINA' || puedePagina))
     : SECCIONES_ADMIN
   const titulo = deTienda ? sesion?.tienda?.nombre ?? 'Tienda' : 'Panel Admin'
   const subtitulo = sesion?.rol === 'JUEZ' ? 'Panel de juez' : deTienda ? 'Panel de tienda' : 'Control oficial'

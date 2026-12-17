@@ -1,51 +1,45 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { detalleDeEvento, PREMIOS_POR_TIENDA } from '../mocks/datos'
 import { renderizarEn } from '../test/renderizar'
 
 describe('Listado de eventos', () => {
-  it('agrupa los eventos por semana, del más reciente al más viejo', async () => {
+  it('lista los eventos del más reciente al más viejo', async () => {
     renderizarEn('/eventos')
-    const semanas = await screen.findAllByRole('region', { name: /^Semana \d$/ })
-    expect(semanas.map((s) => s.getAttribute('aria-label'))).toEqual(['Semana 4', 'Semana 3', 'Semana 2', 'Semana 1'])
-    expect(within(semanas[0]).getAllByRole('listitem')).toHaveLength(3)
+    const items = within(await screen.findByRole('list', { name: 'Eventos' })).getAllByRole('listitem')
+    expect(items).toHaveLength(11)
+    expect(items[0]).toHaveTextContent('Card Citadel')
+    expect(items[0]).toHaveTextContent('Torneo · Card Citadel semana 4')
   })
 
-  it('cada evento lleva a su detalle, salvo los no jugados', async () => {
+  it('cada evento lleva a su detalle', async () => {
     renderizarEn('/eventos')
-    const semana2 = await screen.findByRole('region', { name: 'Semana 2' })
-    const items = within(semana2).getAllByRole('listitem')
-    const antigua = items.find((li) => li.textContent?.includes('Antigua'))!
-    expect(antigua).toHaveTextContent('No se jugó')
-    expect(within(antigua).queryByRole('link')).not.toBeInTheDocument()
-    const citadel = items.find((li) => li.textContent?.includes('Card Citadel'))!
-    expect(within(citadel).getByRole('link')).toHaveAttribute('href', '/eventos/5')
+    const items = within(await screen.findByRole('list', { name: 'Eventos' })).getAllByRole('listitem')
+    expect(within(items.at(-1)!).getByRole('link')).toHaveAttribute('href', '/eventos/1')
   })
 
   it('filtra por tienda y queda en la URL', async () => {
     const { router } = renderizarEn('/eventos')
-    await screen.findAllByRole('region', { name: /^Semana/ })
+    await screen.findByRole('list', { name: 'Eventos' })
     const tiendas = screen.getByRole('group', { name: 'Tienda' })
     await userEvent.click(within(tiendas).getByRole('button', { name: /Antigua/ }))
     expect(router.state.location.search).toBe('?tienda=2')
     expect(within(tiendas).getByRole('button', { name: /Antigua/ })).toHaveAttribute('aria-pressed', 'true')
-    const items = await screen.findAllByRole('listitem')
-    await screen.findByText('No se jugó')
-    expect(screen.getAllByRole('listitem').every((li) => li.textContent?.includes('Antigua'))).toBe(true)
-    expect(items.length).toBeGreaterThan(0)
+    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Eventos' })).getAllByRole('listitem')
+      .every((li) => li.textContent?.includes('Antigua'))).toBe(true))
   })
 
   it('en mobile los filtros son selectores desplegables', async () => {
     const { router } = renderizarEn('/eventos')
-    await screen.findAllByRole('region', { name: /^Semana/ })
+    await screen.findByRole('list', { name: 'Eventos' })
     await userEvent.click(screen.getByRole('button', { name: 'Tienda: Todas' }))
     const opciones = within(screen.getByRole('listbox', { name: 'Tienda' })).getAllByRole('option')
     // (sin el nombre del ícono de tilde de la opción elegida)
-    expect(opciones.map((o) => o.textContent?.replace('check', ''))).toEqual(['Todas', 'Magic Dealers', 'Antigua', 'Card Citadel'])
+    expect(opciones.map((o) => o.textContent?.replace('check', ''))).toEqual(['Todas', 'Antigua', 'Card Citadel', 'Dragon Shop', 'Magic Dealers'])
     expect(opciones[0]).toHaveAttribute('aria-selected', 'true')
 
-    await userEvent.click(within(opciones[2]).getByRole('button'))
+    await userEvent.click(within(opciones[1]).getByRole('button'))
     expect(router.state.location.search).toBe('?tienda=2')
     expect(screen.queryByRole('listbox', { name: 'Tienda' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Tienda: Antigua' })).toBeInTheDocument()
@@ -57,11 +51,10 @@ describe('Listado de eventos', () => {
 
   it('filtra por estado y combina filtros', async () => {
     renderizarEn('/eventos?estado=PROXIMA')
-    const semanas = await screen.findAllByRole('region', { name: /^Semana/ })
-    expect(semanas).toHaveLength(1)
-    expect(within(semanas[0]).getByRole('listitem')).toHaveTextContent('Card Citadel')
+    const lista = await screen.findByRole('list', { name: 'Eventos' })
+    expect(within(lista).getByRole('listitem')).toHaveTextContent('Card Citadel')
 
-    renderizarEn('/eventos?tienda=1&estado=NO_JUGADA')
+    renderizarEn('/eventos?tienda=1&estado=PROXIMA')
     expect(await screen.findByText('No hay eventos con esos filtros')).toBeInTheDocument()
   })
 })
@@ -84,11 +77,6 @@ describe('Detalle de evento', () => {
     renderizarEn('/eventos/10')
     expect(await screen.findByText(/Resultados provisorios/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Ver en vivo/ })).toHaveAttribute('href', '/en-vivo')
-  })
-
-  it('un evento no jugado lo explica', async () => {
-    renderizarEn('/eventos/4')
-    expect(await screen.findByText('Este evento no se jugó')).toBeInTheDocument()
   })
 
   it('un evento próxima todavía no tiene emparejamientos', async () => {
@@ -129,17 +117,17 @@ describe('Detalle de evento', () => {
 })
 
 describe('Torneos y especiales (B6)', () => {
-  it('van en su sección, con su tipo y nombre', async () => {
+  it('muestran su tipo y nombre', async () => {
     const { servidor } = await import('../test/servidor')
     const { http, HttpResponse } = await import('msw')
     const { url } = await import('../mocks/handlers')
     const { EVENTOS } = await import('../mocks/datos')
     servidor.use(http.get(url('/api/eventos'), () => HttpResponse.json([
-      { ...EVENTOS[0], id: 90, semana: null, tipo: 'REGIONAL', nombre: 'Regional Buenos Aires' }, ...EVENTOS,
+      { ...EVENTOS[0], id: 90, tipo: 'REGIONAL', nombre: 'Regional Buenos Aires' }, ...EVENTOS,
     ])))
     renderizarEn('/eventos')
-    const seccion = await screen.findByRole('region', { name: 'Torneos y especiales' })
-    expect(within(seccion).getByRole('link')).toHaveTextContent('Regional · Regional Buenos Aires')
-    expect(within(seccion).getByRole('link')).toHaveAttribute('href', '/eventos/90')
+    const [primero] = within(await screen.findByRole('list', { name: 'Eventos' })).getAllByRole('link')
+    expect(primero).toHaveTextContent('Regional · Regional Buenos Aires')
+    expect(primero).toHaveAttribute('href', '/eventos/90')
   })
 })

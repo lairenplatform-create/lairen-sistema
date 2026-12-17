@@ -22,7 +22,7 @@ let estado: Estado
 
 const fecha = (id: number): Liga['fechas'][number] => {
   const e = EVENTOS.find((x) => x.id === id)!
-  return { id, nombre: e.nombre ?? `el evento de Antigua de la semana ${e.semana}`, inicio: e.inicio, estado: e.estado }
+  return { id, nombre: e.nombre, inicio: e.inicio, estado: e.estado }
 }
 
 export function reiniciarLigas() {
@@ -97,6 +97,25 @@ export function handlersLigas(espera: number) {
     http.get(url('/api/admin/ligas/para-cerrar'), async () => {
       await esperar()
       return HttpResponse.json(estado.ligas.filter((l) => l.estado === 'APROBADO' && (l.oficial || l.paseNacional) && !l.cerrada))
+    }),
+    http.get(url('/api/admin/ligas'), async () => {
+      await esperar()
+      return HttpResponse.json(estado.ligas.filter((l) => l.estado === 'APROBADO'))
+    }),
+    // B19: el admin arma un Entretienda con ligas aprobadas (sin guardar: devuelve lo que armaría)
+    ...['post', 'put'].map((metodo) => http[metodo as 'post' | 'put'](url(metodo === 'post' ? '/api/admin/entretiendas' : '/api/admin/entretiendas/:id'),
+      async ({ params, request }) => {
+        await esperar()
+        const { nombre, ligas } = (await request.json()) as { nombre: string; ligas: number[] }
+        const elegidas = ligas.map((id) => buscar(id))
+        if (elegidas.some((l) => !l || l.estado !== 'APROBADO')) return invalido('La liga no existe o no está aprobada.')
+        return HttpResponse.json({ id: Number(params.id ?? 2), nombre: nombre.trim(), creadoEn: new Date().toISOString(),
+          ligas: elegidas.map((l) => ({ id: l!.id, nombre: l!.nombre, tiendaId: l!.tiendaId, tienda: l!.tienda })) },
+        { status: metodo === 'post' ? 201 : 200 })
+      })),
+    http.delete(url('/api/admin/entretiendas/:id'), async () => {
+      await esperar()
+      return new HttpResponse(null, { status: 204 })
     }),
     http.get(url('/api/admin/ligas/pendientes'), async () => {
       await esperar()

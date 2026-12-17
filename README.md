@@ -102,8 +102,8 @@ Estructura de `frontend/src`:
 
 ### Público (sin login)
 
-- **Tabla general:** suma de todas las semanas, aplicando el descarte semanal.
-- **Tabla de cada tienda:** suma de todos los eventos terminados de esa tienda.
+- **Tabla general (Entretienda):** suma las fechas de las ligas que eligió el admin, por semana, con el descarte semanal. El inicio muestra la del último Entretienda; los anteriores tienen su página (`/entretienda/{id}`).
+- **Tabla de cada liga:** la de cada liga de cada tienda, con sus reglas (`/ligas/{id}`).
 - **Tabla de cada evento:** el standing del evento. Si está en curso, se ve en vivo y se marca como provisoria.
 - **Perfil de jugador:**
   - Puntos totales y puntos repartidos por tienda.
@@ -117,7 +117,8 @@ Estructura de `frontend/src`:
 Una cuenta es admin si su usuario está en `ADMINS`; las tiendas las manejan sus equipos (ver [usuarios](#usuarios)).
 
 - Crear y correr los eventos de una tienda (S5 a S7).
-- Cargar premios, marcar eventos no jugados y borrar eventos.
+- Cargar premios y borrar eventos.
+- Armar el Entretienda: qué ligas suma la tabla general (B19).
 - Unir dos registros de jugador que son la misma persona.
 
 ---
@@ -127,20 +128,20 @@ Una cuenta es admin si su usuario está en `ADMINS`; las tiendas las manejan sus
 ### Conceptos
 
 - **Evento:** un torneo suizo jugado en una tienda.
-- **Semana:** grupo de 3 eventos, una por tienda (por ejemplo: lunes Dealers, martes Antigua, viernes Citadel). El admin asigna la semana al cargar el evento.
+- **Entretienda (B19):** la tabla general. El admin crea uno con un nombre y las ligas (aprobadas) que suma; sus fechas son las de esas ligas. El inicio muestra el último creado.
+- **Semana:** de lunes a domingo (hora de Argentina), por el día de cada fecha. No se carga: sale del calendario.
 - **Puntos de un evento:** los del standing del evento: 3 por victoria, 1 por empate, 0 por derrota (el bye vale una victoria).
 - **Ausencia:** si un jugador no aparece en el standing de un evento, cuenta como ausencia y vale 0 puntos.
-- **Evento no jugado:** si una tienda no hace su evento en una semana, ese evento vale 0 para todos en la tabla general. En la tabla de esa tienda no cuenta: solo entran los eventos que se jugaron.
 
 ### Tabla general
 
-- Mientras la semana está abierta, se suman los eventos cargados sin descarte. Es provisorio.
-- El evento en curso también entra en la general, con sus resultados provisorios: la general se mueve en vivo. (Las tablas por tienda, en cambio, solo usan eventos terminados.)
-- La semana se cierra cuando sus 3 eventos están terminados (con su sincronización final), o marcados como no jugados.
+- Mientras la semana está abierta, se suman las fechas jugadas sin descarte. Es provisorio.
+- La fecha en curso también entra en la general, con sus resultados provisorios: la general se mueve en vivo.
+- La semana se cierra cuando terminaron todas sus fechas (las de todas las ligas del Entretienda).
 - Al cerrar la semana, a cada jugador se le descarta su evento con menos puntos. Si faltó a alguna, la ausencia (0) es la que se descarta.
 - El total del jugador es la suma de todas sus semanas, con sus descartes.
 
-Ejemplo, semana 1:
+Ejemplo, una semana con tres fechas:
 
 | Jugador | Antigua | Dealers | Citadel | Se descarta | Total semana |
 |---|---|---|---|---|---|
@@ -154,22 +155,7 @@ Desempate de la tabla general, en este orden:
 3. **Mejor puesto:** gana quien tenga el mejor puesto individual en un evento que cuente; si coincide, se compara el segundo mejor, y así.
 4. **Si sigue igual:** comparten la posición (1, 2, 2, 4) y se listan en orden alfabético.
 
-Las tablas de cada tienda usan los mismos desempates, con los partidos de esa tienda.
-
-### Tablas por tienda
-
-Las tres tiendas suman igual: cada tabla acumula todos los eventos terminados de esa tienda, sin descartes ni puntos extra y sin agrupar por semana. Las ausencias valen 0. Si hay un evento en curso de esa tienda, la tabla se muestra con un aviso de "provisorio".
-
-Participa todo jugador que jugó al menos un evento en esa tienda. Se ordena por total, de mayor a menor, con los desempates de la tabla general.
-
-Columnas de la tabla: posición, jugador, eventos jugados y puntos totales.
-
-Ejemplo (4 eventos):
-
-| Jugador | F1 | F2 | F3 | F4 | Total |
-|---|---|---|---|---|---|
-| Carlos | 10 | 8 | 14 | 11 | 43 |
-| Mateo | 15 | 12 | ausente | 9 | 36 |
+Las tablas de las ligas usan los mismos desempates, con los partidos de sus fechas.
 
 ### Cálculo
 
@@ -181,8 +167,8 @@ Las tablas no se guardan: se calculan a partir de los resultados guardados cada 
 
 ```
 Tienda          id, nombre, regla (DEALERS | ANTIGUA | CITADEL), diaJuego, direccion
-Semana          id, numero
-Evento           id, tienda, semana, dia, inicio, estado (PROXIMA | EN_CURSO | TERMINADA | NO_JUGADA),
+Entretienda      id, nombre, ligas (las que suma), creadoPor, creadoEn (B19)
+Evento           id, tienda, tipo, nombre, liga, dia, inicio, estado (PROXIMA | EN_CURSO | TERMINADA),
                 definitiva, cargadaPor
 Jugador         id, nombre, unidoA (nullable, para el merge)
 ResultadoEvento  id, evento, jugador, posicion, puntos, datoOponente (OMW%), provisorio
@@ -223,13 +209,13 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 - **Los modos se leen de la base en cada pedido,** no del token: si a alguien lo suman o lo sacan de un equipo, lo nota al instante sin volver a entrar. Una cuenta sin ningún modo no puede entrar.
 - **Roles en el equipo de una tienda:**
   - **Dueño:** todo, y es el único que arma el equipo (invita, cambia roles, saca gente). Una tienda nunca se queda sin dueño: para cambiarle el rol o sacar al último, primero hay que sumar a otro.
-  - **Organizador:** todo lo de los eventos (crear, editar, borrar, premios, semanas) y el día de juego, pero no el equipo.
-  - **Juez:** solo lleva el evento el día que se juega: lista, presentes, mesas, reloj, resultados, drops y terminar. No crea ni borra eventos, no carga premios y no ve Semanas.
+  - **Organizador:** todo lo de los eventos (crear, editar, borrar, premios, ligas) y el día de juego, pero no el equipo.
+  - **Juez:** solo lleva el evento el día que se juega: lista, presentes, mesas, reloj, resultados, drops y terminar. No crea ni borra eventos, no carga premios y no ve Ligas.
   - Todos ven el equipo y cualquiera puede dejarlo. El back controla cada permiso (403 con el motivo); el front esconde lo que el rol no puede hacer.
 - **Invitaciones:** al equipo se entra por invitación. El dueño (o el admin, a cualquier tienda) invita con el mail o el usuario de una cuenta que ya existe y tiene el mail confirmado; si no tiene cuenta, que se registre primero. Le llega un mail con un link a Mi cuenta, donde la acepta o la rechaza; al aceptar, la tienda aparece en su selector de modo. Las invitaciones no vencen: el dueño las cancela si se equivocó.
-- **Tiendas nuevas (B3):** cualquiera con cuenta pide sumar su tienda desde "Registrar mi tienda" (`/tiendas/registrar`, también en el menú Tiendas y en Mi cuenta): nombre, días de juego, dirección, provincia o país, ciudad, WhatsApp (lo ve solo el admin) e Instagram. A los admins con mail les llega un aviso. El admin la aprueba en Admin → Tiendas (se crea la tienda y quien la pidió queda de dueño) o la rechaza con un motivo que le llega por mail; un pedido rechazado se corrige y vuelve a esperar. Cada persona tiene a lo sumo un pedido sin aprobar. El logo lo carga el admin más adelante. El admin también puede pausar una tienda nueva: su equipo pierde el modo tienda (y el panel) hasta que la reactive; no se borra nada. Las 3 del torneo no se pausan.
-- **Página de cada tienda (B4):** `/tiendas/:id` muestra dónde queda, los horarios de cada día, la presentación y el contacto (Instagram, WhatsApp público y web). Las del torneo además muestran su tabla; las nuevas, que todavía no tienen eventos. El menú Tiendas suma "Más tiendas". La edita el dueño en su panel (Mi página); el logo lo sube el admin en Admin → Tiendas (PNG, JPG o WebP de hasta 300 KB, guardado en la base). Fotos del local no hay; seguir tiendas llega con los eventos.
-- **Las tiendas nuevas no juegan el torneo Entretienda.** El torneo sigue siendo de Magic Dealers, Antigua y Card Citadel (`en_torneo`): las semanas, las tablas y `/api/tiendas` miran solo a esas. Una tienda nueva no tiene eventos ni semanas del torneo (400); en su panel ve su equipo. Sus propios torneos y ligas vienen después, y los torneos especiales los arma solo el admin.
+- **Tiendas nuevas (B3):** cualquiera con cuenta pide sumar su tienda desde "Registrar mi tienda" (`/tiendas/registrar`, también en el menú Tiendas y en Mi cuenta): nombre, días de juego, dirección, provincia o país, ciudad, WhatsApp (lo ve solo el admin) e Instagram. A los admins con mail les llega un aviso. El admin la aprueba en Admin → Tiendas (se crea la tienda y quien la pidió queda de dueño) o la rechaza con un motivo que le llega por mail; un pedido rechazado se corrige y vuelve a esperar. Cada persona tiene a lo sumo un pedido sin aprobar. El logo lo carga el admin más adelante. El admin también puede pausar una tienda nueva: su equipo pierde el modo tienda (y el panel) hasta que la reactive; no se borra nada. Cualquier tienda se puede pausar.
+- **Página de cada tienda (B4):** `/tiendas/:id` muestra dónde queda, los horarios de cada día, la presentación y el contacto (Instagram, WhatsApp público y web). También sus ligas y sus próximos eventos. El menú Tiendas las lista todas. La edita el dueño en su panel (Mi página); el logo lo sube el admin en Admin → Tiendas (PNG, JPG o WebP de hasta 300 KB, guardado en la base). Fotos del local no hay; seguir tiendas llega con los eventos.
+- **Todas las tiendas son iguales (B19):** ya no hay tiendas "del torneo": cualquiera arma sus torneos y ligas, y entra en la tabla general si el admin suma una de sus ligas a un Entretienda.
 - **Cuentas de equipo viejas:** las que había creado el admin (sin mail) siguen andando y las sigue manejando el admin, pero ya no se crean nuevas. A una cuenta de jugador no la maneja el admin: es de esa persona.
 - **Activar / desactivar:** el admin puede desactivar una cuenta de equipo; no entra hasta que la reactive y no se borra nada.
 - **Jugadores:** se registran con nombre y apellido, usuario, email y contraseña (mínimo 8, con letras y números), o con Google. No entran hasta confirmar el email con el link del mail (vence en 24 h; se puede pedir otro). Entran con el usuario o el email, sin importar mayúsculas. "Olvidé mi contraseña" manda un link que vence en 1 h. Al confirmar se crea su jugador de las tablas.
@@ -239,7 +225,7 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 
 ### Un evento
 
-- La crea la tienda (o su juez) en una de las semanas que creó el admin: día y hora (de Argentina), cupo (obligatorio), top cut (sin top, top 4, 8, 16 o 32) y premios.
+- Lo crea la tienda (dueño u organizador): día y hora (de Argentina), cupo (obligatorio), top cut (sin top, top 4, 8, 16 o 32) y premios.
 - **Inscripción:** el link es la página pública del evento (`/eventos/{id}`), con el botón "Anotarme" (con cuenta de jugador) y la lista de quién va y de la espera, en orden. Si el cupo está lleno se queda en espera; cuando se libera un lugar (alguien se baja, la tienda saca a alguien o sube el cupo) sube el primero de la espera y le llega un mail. La tienda o el juez también anotan a alguien sin cuenta: lo buscan por nombre (si ya jugó, suma en el mismo jugador) o lo crean. Dos que se anotan a la vez en el último lugar no quedan los dos adentro (se bloquea el evento).
 - **Presentes y empezar:** antes de empezar, la tienda tilda quiénes vinieron (o "todos presentes"). Al tocar "Empezar evento" (mínimo 2 presentes) se cierra la inscripción y juegan solo los presentes.
 - **Rondas:** suizo automático. Al empezar se proponen las rondas según los presentes (hasta 8: 3, hasta 16: 4, hasta 32: 5, hasta 64: 6, más: 7) y el juez las puede cambiar hasta que empieza el top cut. La ronda 1 es al azar; las demás, en orden de standing, cada uno contra el más cercano con el que no jugó. Si son impares, el bye va al último que todavía no tuvo (vale una victoria 2-0). Si no hay forma de no repetir rivales, repite lo mínimo y avisa cuáles. Cada ronda queda en **borrador**: el juez la revisa, puede intercambiar a dos jugadores o volver a armarla, y la publica (recién ahí la ven todos).
@@ -259,6 +245,7 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 - **Jueces asignados (B15):** el admin asigna a cualquier evento jueces que ya son juez de alguna tienda (puede ser otra). Les llega un mail y aceptan o rechazan desde Mi cuenta. Con alguno aceptado, los jueces de la tienda dejan de llevar ese evento; el dueño y los organizadores siguen pudiendo. Una asignación pendiente no cuenta.
 - **Ligas (B16):** cada tienda arma sus ligas; las fechas son sus torneos. Al crearla se eligen los puntos por partida (3/1/0 por defecto) y, si se quiere, cuántas peores fechas no cuentan (faltar vale 0 y sale primero), puntos por jugar la fecha y extra al primero de cada fecha. Las reglas no se cambian desde que arranca una fecha. Los puntos salen de las partidas del suizo. El dueño, los organizadores y el admin cargan ajustes con motivo, que se ven en la tabla pública (`/ligas/{id}`). Desempata como las otras tablas.
 - **Liga oficial o con pase (B17):** una liga es oficial (8 fechas, ni más ni menos) o de tienda, y puede dar pase al Nacional. Las oficiales y las que dan pase las aprueba el admin (Admin → Ligas); hasta entonces no se ven en público. Rechazada, vuelve a la tienda con el motivo: la corrige y se vuelve a mandar. Una de tienda sin pase arranca sola.
+- **Entretienda (B19):** el admin arma la tabla general eligiendo ligas aprobadas (Admin → Entretienda): las fechas se agrupan por semana de lunes a domingo y, al cerrar la semana, a cada jugador se le descarta su peor fecha. Se puede cambiar el nombre y las ligas, o borrarlo; el inicio muestra el último creado. Arrancó vacío: se borraron las semanas viejas y sus fechas de prueba.
 - **Cerrar la liga (B18):** la de tienda sin pase la cierra el dueño o un organizador, sin fechas sin jugar; la oficial o con pase, el admin, que la puede cerrar aunque quede alguna. Se guarda la tabla final (no cambia aunque después se unan jugadores o se corrija un evento) y, si da pase, quedan marcados los primeros N (la liga dice cuántos clasifican). Cerrada no se suman fechas ni ajustes, y no se reabre.
 - **Drop en el top (B10):** si el juez marca el drop de alguien con la mesa del top en juego, la mesa queda ganada por el rival, que pasa. El jugador no puede irse con la mesa abierta.
 - **Resultados:** a 1 o al mejor de 3, según el evento (B7): el suizo y el top se eligen por separado y arrancan a 1. Los eventos jugados antes de B7 quedaron al mejor de 3. A 1 el resultado es 1-0 o empate 0-0 (en el top no hay empate). Cuando alguien gana el match (1 game a 1, 2 al mejor de 3) aparece "Reportar resultado" ya cargado; también se reporta a mano (empates, concesiones). Vale el primero que reporta; si el rival no está de acuerdo, habla con el juez. Si ninguno de los dos tiene cuenta, el resultado lo carga el juez. El juez carga, corrige o borra cualquier resultado desde el panel (en el top cut, solo la última ronda; con una ronda en borrador, no). Cada resultado recalcula el standing.
@@ -284,11 +271,10 @@ En GitHub corre en cada push (workflow `E2E`) y deja el reporte, la traza y el l
 
 ## Requerimientos funcionales
 
-- **RF-05 – Cierre de evento.** Cuando el evento termina, sus resultados quedan como definitivos. Si con eso se completan las 3 eventos de la semana, la semana se cierra y se aplica el descarte.
+- **RF-05 – Cierre de evento.** Cuando el evento termina, sus resultados quedan como definitivos. Si con eso terminaron todas las fechas de la semana, la semana se cierra y se aplica el descarte.
 - **RF-06 – Identidad del jugador.** El admin puede unir manualmente dos registros que sean la misma persona.
-- **RF-07 – Borrado.** El admin (o la tienda, mientras la semana no cerró) puede borrar un evento con sus resultados.
-- **RF-08 – Vistas.** Una vista "evento en vivo" (provisoria, se actualiza por ronda), una tabla por tienda y una tabla general que suma las semanas.
-- **RF-09 – Evento no jugado.** El admin o la tienda pueden marcar que una tienda no hizo su evento en una semana. Ese evento vale 0 para todos.
+- **RF-07 – Borrado.** El admin o la tienda pueden borrar un evento con sus resultados.
+- **RF-08 – Vistas.** Una vista "evento en vivo" (provisoria, se actualiza por ronda), una tabla por liga y una tabla general que suma las ligas del Entretienda.
 
 Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 a S7.
 
@@ -304,20 +290,20 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/api/tiendas/todas` | Todas las tiendas que se ven: las del torneo y las nuevas, menos las pausadas |
+| GET | `/api/tiendas/todas` | Todas las tiendas, menos las pausadas |
 | GET | `/api/tiendas/{id}` | La página de una tienda (horarios, presentación, contacto, `logo`); 404 si está pausada |
 | GET | `/api/tiendas/{id}/ligas` | Las ligas de la tienda (B16) |
 | GET | `/api/ligas/{id}` | La tabla de una liga: reglas, fechas, filas (con descartes) y ajustes |
 | GET | `/api/tiendas/{id}/logo` | El logo (la dirección lleva `?v=` con la versión, así se guarda en caché) |
-| GET | `/api/tiendas` | Las tiendas del torneo Entretienda, con los días en que juegan y su dirección (las nuevas no aparecen) |
-| GET | `/api/tablas/general` | Tabla general con descartes y desempates (incluye el evento en curso, marcado como provisorio) |
-| GET | `/api/tablas/tiendas/{tiendaId}` | Tabla de una tienda |
-| GET | `/api/eventos?tienda=&semana=&estado=` | Listado de eventos, la más reciente primero (`estado=EN_CURSO` para los eventos en vivo) |
+| GET | `/api/tablas/general` | Tabla general del último Entretienda, con descartes y desempates (incluye la fecha en curso, provisoria); `entretienda` null si no hay ninguno |
+| GET | `/api/entretiendas` | Los Entretienda, el último primero, con sus ligas (B19) |
+| GET | `/api/entretiendas/{id}/tabla` | La tabla general de uno |
+| GET | `/api/eventos?tienda=&estado=` | Listado de eventos, la más reciente primero (`estado=EN_CURSO` para los eventos en vivo) |
 | GET | `/api/eventos/{id}/inscriptos` | Quién va y la lista de espera en orden, el cupo y si la inscripción está abierta |
 | GET | `/api/eventos/{id}` | Standing con el récord de cada jugador, las rondas con sus mesas (en vivo si está en curso), los premios y, al terminar, el premio de cada uno |
 | GET | `/api/eventos/{id}/vivo` | La ronda en juego: vidas y games de cada mesa y el reloj (para preguntar cada 3 segundos) |
 | GET | `/api/jugadores?buscar=` | Buscador por nombre, sin importar mayúsculas ni acentos (máximo 20) |
-| GET | `/api/jugadores/{id}` | Perfil: posición y total general, promedio de oponente, récord y % de victorias, puntos por tienda (brutos y en cada tabla) e historial con los eventos descartados |
+| GET | `/api/jugadores/{id}` | Perfil: posición y total general, promedio de oponente, récord y % de victorias, puntos por tienda (brutos, en las fechas del Entretienda) e historial con los eventos descartados |
 | GET | `/api/jugadores/{id}/partidos?tienda=&evento=` | Enfrentamientos filtrados, con rival, mesa y games |
 | GET | `/api/jugadores/{id}/vs/{rivalId}` | Cara a cara |
 
@@ -331,9 +317,9 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 | POST | `/api/auth/login` | Devuelve el JWT, el usuario, su nombre y sus modos (`{jugador, admin, tiendas: [{tiendaId, tienda, rol}]}`) (`{username, password}`). 403 si la cuenta está desactivada o no tiene ningún modo. 429 si hubo demasiados intentos desde esa IP o contra ese usuario |
 | POST | `/api/auth/logout` | Anula el token con el que se llama (botón "Salir"); las otras sesiones del mismo usuario siguen abiertas |
 | GET | `/api/auth/sesion` | Usuario, nombre y modos de hoy (el front los refresca para enterarse si lo sumaron o sacaron de un equipo) |
-| POST | `/api/admin/semanas` | Crea una semana (`{numero}`) |
-| DELETE | `/api/admin/semanas/{numero}` | Borra una semana, solo si está vacía |
-| POST | `/api/admin/semanas/{numero}/no-jugada` | Marca el evento de una tienda como no jugado (`{tiendaId}`) |
+| POST | `/api/admin/entretiendas` | Crea un Entretienda (`{nombre, ligas: [ids]}`, solo ligas aprobadas) (B19) |
+| PUT | `/api/admin/entretiendas/{id}` | Le cambia el nombre o las ligas |
+| DELETE | `/api/admin/entretiendas/{id}` | Lo borra (las ligas y sus fechas quedan) |
 | POST | `/api/admin/eventos` | Crea un especial en una tienda (`{tiendaId, tipo, nombre, inicio, cupo, topCut}`; `tipo` COPA, REGIONAL, CLASIFICATORIO, NACIONAL, WINTER_CUP o SUMMER_CUP). Lo llevan el admin y el equipo de la tienda |
 | DELETE | `/api/admin/eventos/{id}` | Borra un evento y sus resultados |
 | POST | `/api/admin/eventos/{id}/premios` | Premios por rango de puestos, de mejor a peor, en texto libre (`{premios: [{desde, hasta, descripcion}]}`, `hasta` vacío = solo `desde`); reemplaza los anteriores |
@@ -344,7 +330,7 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 | GET | `/api/admin/pedidos-tienda` | Los pedidos de tiendas sin aprobar: primero los que esperan, después los rechazados |
 | POST | `/api/admin/pedidos-tienda/{id}/aprobar` | Crea la tienda (fuera del torneo) y deja de dueño a quien la pidió; le llega un mail |
 | POST | `/api/admin/pedidos-tienda/{id}/rechazar` | Lo rechaza con un motivo (`{motivo}`), que le llega por mail |
-| GET | `/api/admin/tiendas` | Todas las tiendas, las del torneo y las nuevas (`enTorneo`, `pausada`) |
+| GET | `/api/admin/tiendas` | Todas las tiendas, también las pausadas (`pausada`) |
 | POST | `/api/admin/tiendas/{id}/logo` | Sube el logo (multipart, campo `logo`): PNG, JPG o WebP de hasta 300 KB |
 | POST | `/api/admin/tiendas/{id}/pausar` | Pausa una tienda nueva: su equipo pierde el modo tienda (las del torneo no se pausan: 400) |
 | POST | `/api/admin/tiendas/{id}/reactivar` | La vuelve a activar |
@@ -357,13 +343,12 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 | GET | `/api/admin/ligas/pendientes` | Las ligas oficiales o con pase que esperan aprobación (B17) |
 | POST | `/api/admin/ligas/{id}/aprobar` | Aprueba: desde ahí se ve en público |
 | POST | `/api/admin/ligas/{id}/rechazar` | Rechaza con `{motivo}`: vuelve a la tienda |
+| GET | `/api/admin/ligas` | Las ligas aprobadas, para armar un Entretienda (B19) |
 | GET | `/api/admin/ligas/para-cerrar` | Las oficiales o con pase aprobadas y sin cerrar (B18) |
 | POST | `/api/admin/usuarios/{id}/clave` | Cambia su contraseña (`{password}`) |
 | POST | `/api/admin/usuarios/{id}/activar` | Lo vuelve a dejar entrar |
 | POST | `/api/admin/usuarios/{id}/desactivar` | No puede entrar más |
 | DELETE | `/api/admin/usuarios/{id}` | Lo borra (sus eventos quedan) |
-
-Las semanas se identifican por su **número** (el que ve el admin), no por id.
 
 **Sesiones.** El token dura 30 días (`JWT_DURACION`) y el front lo guarda en `localStorage`, y en cada pedido se verifica contra la base: deja de valer si se hace "Salir", si se le cambia la contraseña al usuario, si se lo borra o desactiva, o si se queda sin ningún modo. Los modos no van en el token: salen de la base en cada pedido. En esos casos el pedido da 401 y el front vuelve al login.
 
@@ -409,15 +394,13 @@ El login es el mismo de todos (`/api/auth/login`). Un jugador sin el email confi
 
 ### Panel de tienda (JWT de alguien del equipo de la tienda)
 
-Lo mismo que el admin con los eventos, pero solo las de su tienda, y según su rol: crear, editar y borrar eventos, premios y semanas son del dueño y los organizadores; el resto (el día de juego y las estadísticas) es de todo el equipo, juez incluido. Los pedidos de un evento usan la tienda de ese evento; los demás, la del encabezado `X-Tienda` (obligatorio si la cuenta está en varios equipos). Con la semana cerrada ya no puede borrar su evento (403): eso lo hace el admin.
+Lo mismo que el admin con los eventos, pero solo las de su tienda, y según su rol: crear, editar y borrar eventos, premios y ligas son del dueño y los organizadores; el resto (el día de juego y las estadísticas) es de todo el equipo, juez incluido. Los pedidos de un evento usan la tienda de ese evento; los demás, la del encabezado `X-Tienda` (obligatorio si la cuenta está en varios equipos). Con la semana cerrada ya no puede borrar su evento (403): eso lo hace el admin.
 
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/api/tienda` | Su tienda |
 | GET | `/api/tienda/eventos` | Sus eventos, el más reciente primero |
-| GET | `/api/tienda/semanas` | Las semanas del admin, con su evento en cada una (si tiene) |
-| POST | `/api/tienda/eventos` | Crea su fecha de liga (`{semana, inicio, cupo, topCut, mejorDeSuizo, mejorDeTop, formato}`; `mejorDe…` 1 o 3, sin poner es 1; `formato` texto libre de hasta 40 letras; `inicio` en hora de Argentina, `2026-12-20T19:00`; `topCut` 4, 8, 16, 32 o null). Solo las tiendas del torneo |
-| POST | `/api/tienda/torneos` | Crea un torneo propio, sin semana (`{nombre, inicio, cupo, topCut, mejorDeSuizo, mejorDeTop, formato}`; sin nombre queda "Torneo de la tienda"). Cualquier tienda, también las nuevas. No suma a las tablas: va al perfil de cada jugador |
+| POST | `/api/tienda/torneos` | Crea un torneo propio (`{nombre, inicio, cupo, topCut, mejorDeSuizo, mejorDeTop, formato}`; sin nombre queda "Torneo de la tienda"). Cualquier tienda, también las nuevas. No suma a las tablas: va al perfil de cada jugador |
 | PATCH | `/api/tienda/eventos/{id}` | Cambia día, hora, cupo o top antes de empezar (`{inicio, cupo, topCut}`); el cupo no puede quedar menor que los anotados |
 | GET | `/api/tienda/eventos/{id}/inscripciones` | Anotados (con presente) y espera |
 | POST | `/api/tienda/eventos/{id}/inscripciones` | Anota a alguien: `{jugadorId}` (ya jugó) o `{nombre}` (nuevo) |
@@ -438,11 +421,10 @@ Lo mismo que el admin con los eventos, pero solo las de su tienda, y según su r
 | DELETE | `/api/tienda/eventos/{id}/sanciones/{sancionId}` | Saca una sanción: la mesa vuelve a como estaba |
 | PUT | `/api/tienda/eventos/{id}/partidos/{partidoId}/resultado` | Carga o corrige el resultado de una mesa (`{gamesA, gamesB}`) |
 | DELETE | `/api/tienda/eventos/{id}/partidos/{partidoId}/resultado` | Borra el resultado: la mesa vuelve a estar en juego |
-| DELETE | `/api/tienda/eventos/{id}` | Borra una de sus eventos, si su semana no cerró |
+| DELETE | `/api/tienda/eventos/{id}` | Borra uno de sus eventos |
 | POST | `/api/tienda/eventos/{id}/premios` | Premios por rango de puestos de uno de sus eventos (se pueden cambiar siempre; no toca los del juez) |
 | POST | `/api/tienda/eventos/{id}/premios/juez` | El juez suma un premio (`{desde, hasta, jugadorId, descripcion}`; sin `desde` = aparte), con el evento en curso |
 | DELETE | `/api/tienda/eventos/{id}/premios/juez/{premioId}` | Saca un premio del juez: el juez solo los suyos y en curso; dueño y organizadores, cualquiera |
-| POST | `/api/tienda/semanas/{numero}/no-jugada` | Marca su evento de esa semana como no jugado |
 | GET | `/api/tienda/estadisticas` | Asistencia por evento, jugadores nuevos y habituales |
 | GET | `/api/tienda/pagina` | Mi página: la de la tienda en la que trabaja (solo el dueño) |
 | PUT | `/api/tienda/pagina` | La guarda (`{presentacion, horarios: [{dia, desde, hasta}], direccion, provincia, ciudad, instagram, whatsapp, web}`); `diaJuego` sigue a los horarios |
@@ -465,7 +447,7 @@ Lo mismo que el admin con los eventos, pero solo las de su tienda, y según su r
 Todos los errores usan el formato estándar **ProblemDetail** (RFC 9457, `application/problem+json`):
 
 ```json
-{ "type": "about:blank", "title": "Dato inválido", "status": 400, "detail": "La semana 3 ya existe", "instance": "/api/admin/semanas" }
+{ "type": "about:blank", "title": "Dato inválido", "status": 400, "detail": "La liga 3 no existe o no está aprobada.", "instance": "/api/admin/entretiendas" }
 ```
 
 | Código | Cuándo |
