@@ -191,7 +191,7 @@ Partido         id, evento, ronda, etiquetaRonda, mesa, jugadorA, jugadorB (null
 PremioEvento     id, evento, desde, hasta, orden, descripcion, cargadoPor (juez), jugador (sorteo)
 Sancion          id, evento, inscripcion, tipo, motivo, cargadaPor, partido y cómo estaba antes
 JuezEvento       id, evento, usuario, aceptado, asignadoPor
-Liga             id, tienda, nombre, reglas (victoria, empate, derrota, descartes, asistencia, extraGanador); sus fechas son eventos con liga
+Liga             id, tienda, nombre, reglas (victoria, empate, derrota, descartes, asistencia, extraGanador), oficial, paseNacional, estado, motivoRechazo; sus fechas son eventos con liga
 AjusteLiga       id, liga, jugador, puntos, motivo, cargadoPor
 Usuario         id, username, passwordHash, nombre, email (null = sin modo jugador), admin, activo, versionToken
 MiembroTienda   id, usuario, tienda, rol (DUENO | ORGANIZADOR | JUEZ)
@@ -257,6 +257,7 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 - **El que juega no arbitra (B14):** si alguien del equipo de la tienda está anotado en un evento, no puede llevar el día de ese evento (lista, mesas, resultados, sanciones, premios del juez): recibe 403. Si se baja, vuelve a poder.
 - **Jueces asignados (B15):** el admin asigna a cualquier evento jueces que ya son juez de alguna tienda (puede ser otra). Les llega un mail y aceptan o rechazan desde Mi cuenta. Con alguno aceptado, los jueces de la tienda dejan de llevar ese evento; el dueño y los organizadores siguen pudiendo. Una asignación pendiente no cuenta.
 - **Ligas (B16):** cada tienda arma sus ligas; las fechas son sus torneos. Al crearla se eligen los puntos por partida (3/1/0 por defecto) y, si se quiere, cuántas peores fechas no cuentan (faltar vale 0 y sale primero), puntos por jugar la fecha y extra al primero de cada fecha. Las reglas no se cambian desde que arranca una fecha. Los puntos salen de las partidas del suizo. El dueño, los organizadores y el admin cargan ajustes con motivo, que se ven en la tabla pública (`/ligas/{id}`). Desempata como las otras tablas.
+- **Liga oficial o con pase (B17):** una liga es oficial (8 fechas, ni más ni menos) o de tienda, y puede dar pase al Nacional. Las oficiales y las que dan pase las aprueba el admin (Admin → Ligas); hasta entonces no se ven en público. Rechazada, vuelve a la tienda con el motivo: la corrige y se vuelve a mandar. Una de tienda sin pase arranca sola.
 - **Drop en el top (B10):** si el juez marca el drop de alguien con la mesa del top en juego, la mesa queda ganada por el rival, que pasa. El jugador no puede irse con la mesa abierta.
 - **Resultados:** a 1 o al mejor de 3, según el evento (B7): el suizo y el top se eligen por separado y arrancan a 1. Los eventos jugados antes de B7 quedaron al mejor de 3. A 1 el resultado es 1-0 o empate 0-0 (en el top no hay empate). Cuando alguien gana el match (1 game a 1, 2 al mejor de 3) aparece "Reportar resultado" ya cargado; también se reporta a mano (empates, concesiones). Vale el primero que reporta; si el rival no está de acuerdo, habla con el juez. Si ninguno de los dos tiene cuenta, el resultado lo carga el juez. El juez carga, corrige o borra cualquier resultado desde el panel (en el top cut, solo la última ronda; con una ronda en borrador, no). Cada resultado recalcula el standing.
 - **Puntos y desempates del evento:** 3/1/0, el bye vale una victoria 2-0. Desempates: OMW% (mínimo 33 % por oponente), GW% y OGW%.
@@ -351,6 +352,9 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 | GET | `/api/admin/eventos/{id}/jueces` | Los jueces asignados a un evento (B15) |
 | POST | `/api/admin/eventos/{id}/jueces` | Asigna un juez por usuario o mail; tiene que ser juez de alguna tienda |
 | DELETE | `/api/admin/jueces/{asignacionId}` | Saca un juez asignado |
+| GET | `/api/admin/ligas/pendientes` | Las ligas oficiales o con pase que esperan aprobación (B17) |
+| POST | `/api/admin/ligas/{id}/aprobar` | Aprueba: desde ahí se ve en público |
+| POST | `/api/admin/ligas/{id}/rechazar` | Rechaza con `{motivo}`: vuelve a la tienda |
 | POST | `/api/admin/usuarios/{id}/clave` | Cambia su contraseña (`{password}`) |
 | POST | `/api/admin/usuarios/{id}/activar` | Lo vuelve a dejar entrar |
 | POST | `/api/admin/usuarios/{id}/desactivar` | No puede entrar más |

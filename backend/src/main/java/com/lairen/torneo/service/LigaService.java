@@ -5,6 +5,7 @@ import com.lairen.torneo.dto.LigaRequest;
 import com.lairen.torneo.dto.LigaResponse;
 import com.lairen.torneo.entity.AjusteLiga;
 import com.lairen.torneo.entity.EstadoEvento;
+import com.lairen.torneo.entity.EstadoPedido;
 import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Liga;
 import com.lairen.torneo.entity.Tarea;
@@ -41,14 +42,23 @@ public class LigaService {
 
     // ------------------------------------------------------------------ público
 
+    /** Las aprobadas: las pendientes o rechazadas no se ven en público (B17). */
     @Transactional(readOnly = true)
     public List<LigaResponse> deTienda(long tiendaId) {
-        return ligas.listarDeTienda(tiendaId).stream().map(this::respuesta).toList();
+        return ligas.listarDeTienda(tiendaId).stream().filter(Liga::aprobada).map(this::respuesta).toList();
     }
 
     @Transactional(readOnly = true)
     public LigaResponse.Tabla tabla(long ligaId) {
         Liga liga = liga(ligaId);
+        if (!liga.aprobada()) {
+            throw new NoEncontradoException("No existe la liga " + ligaId);
+        }
+        return tabla(liga);
+    }
+
+    private LigaResponse.Tabla tabla(Liga liga) {
+        long ligaId = liga.getId();
         List<Evento> fechas = eventos.listarFechasDe(ligaId);
         List<AjusteLiga> suyos = ajustes.listarDeLiga(ligaId);
         List<Evento> terminadas = fechas.stream().filter(f -> f.getEstado() == EstadoEvento.TERMINADA).toList();
@@ -62,25 +72,35 @@ public class LigaService {
 
     @Transactional(readOnly = true)
     public List<LigaResponse> mias(Long usuarioId, Long tiendaId) {
-        return deTienda(panel.tiendaDe(usuarioId, tiendaId, Tarea.EVENTOS).getId());
+        return ligas.listarDeTienda(panel.tiendaDe(usuarioId, tiendaId, Tarea.EVENTOS).getId()).stream()
+                .map(this::respuesta).toList();
     }
 
     public LigaResponse crear(Long usuarioId, Long tiendaId, LigaRequest pedido) {
         Liga liga = ligas.guardar(new Liga(panel.tiendaDe(usuarioId, tiendaId, Tarea.EVENTOS), pedido.nombre().strip(),
-                pedido.reglas(), usuarios.referencia(usuarioId)));
+                pedido.reglas(), pedido.esOficial(), pedido.daPase(), usuarios.referencia(usuarioId)));
         log.info("Liga {} creada en {}", liga.getNombre(), liga.getTienda().getNombre());
         return respuesta(liga);
     }
 
     public LigaResponse editar(Long usuarioId, long ligaId, LigaRequest pedido) {
         Liga liga = propia(usuarioId, ligaId);
-        if (!pedido.reglas().equals(liga.reglas())) {
-            if (LigaResponse.arrancada(eventos.listarFechasDe(ligaId))) {
+        boolean cambia = !pedido.reglas().equals(liga.reglas()) || pedido.esOficial() != liga.isOficial()
+                || pedido.daPase() != liga.isPaseNacional();
+        if (cambia) {
+            List<Evento> fechas = eventos.listarFechasDe(ligaId);
+            if (LigaResponse.arrancada(fechas)) {
                 throw new DatoInvalidoException("La liga ya arrancó: las reglas no se cambian.");
             }
-            liga.cambiarReglas(pedido.reglas());
+            if (pedido.esOficial() && fechas.size() > Liga.FECHAS_OFICIAL) {
+                throw new DatoInvalidoException("Una liga oficial tiene " + Liga.FECHAS_OFICIAL + " fechas: sacá las que sobran.");
+            }
+            liga.cambiarReglas(pedido.reglas(), pedido.esOficial(), pedido.daPase());
         }
         liga.setNombre(pedido.nombre().strip());
+        if (cambia || liga.getEstado() == EstadoPedido.RECHAZADO) {
+            liga.mandar(); // corregida: vuelve a revisión (o arranca sola si ya no la necesita)
+        }
         return respuesta(liga);
     }
 
@@ -101,6 +121,9 @@ public class LigaService {
         if (!evento.getTienda().equals(liga.getTienda())
                 || (evento.getTipo() != TipoEvento.TORNEO && evento.getTipo() != TipoEvento.FECHA_LIGA)) {
             throw new DatoInvalidoException("Solo los torneos de " + liga.getTienda().getNombre() + " pueden ser fechas de su liga.");
+        }
+        if (liga.isOficial() && evento.getLiga() == null && eventos.listarFechasDe(ligaId).size() >= Liga.FECHAS_OFICIAL) {
+            throw new DatoInvalidoException("Una liga oficial tiene " + Liga.FECHAS_OFICIAL + " fechas, ni más ni menos.");
         }
         if (evento.getLiga() != null && !evento.getLiga().equals(liga)) {
             throw new DatoInvalidoException("Ese evento ya es fecha de " + evento.getLiga().getNombre() + ".");
@@ -131,16 +154,47 @@ public class LigaService {
                 .orElseThrow(() -> new NoEncontradoException("No existe el jugador " + pedido.jugadorId()));
         ajustes.guardar(new AjusteLiga(liga, jugador, pedido.puntos(), pedido.motivo().strip(), usuarios.referencia(usuarioId)));
         ajustes.flush();
-        return tabla(ligaId);
+        return tabla(liga);
     }
 
     public LigaResponse.Tabla quitarAjuste(Long usuarioId, long ligaId, long ajusteId) {
-        propia(usuarioId, ligaId);
+        Liga liga = propia(usuarioId, ligaId);
         AjusteLiga ajuste = ajustes.buscarPorId(ajusteId).filter(a -> a.getLiga().getId() == ligaId)
                 .orElseThrow(() -> new NoEncontradoException("No existe ese ajuste en la liga"));
         ajustes.borrar(ajuste);
         ajustes.flush();
-        return tabla(ligaId);
+        return tabla(liga);
+    }
+
+    // ------------------------------------------------------------------ el admin (B17)
+
+    @Transactional(readOnly = true)
+    public List<LigaResponse> pendientes() {
+        return ligas.listarPorEstado(EstadoPedido.PENDIENTE).stream().map(this::respuesta).toList();
+    }
+
+    public LigaResponse aprobar(long ligaId) {
+        Liga liga = pendiente(ligaId);
+        liga.aprobar();
+        log.info("Liga {} de {} aprobada", liga.getNombre(), liga.getTienda().getNombre());
+        return respuesta(liga);
+    }
+
+    public LigaResponse rechazar(long ligaId, String motivo) {
+        Liga liga = pendiente(ligaId);
+        if (motivo.strip().length() > 200) {
+            throw new DatoInvalidoException("El motivo puede tener hasta 200 letras.");
+        }
+        liga.rechazar(motivo.strip());
+        return respuesta(liga);
+    }
+
+    private Liga pendiente(long ligaId) {
+        Liga liga = liga(ligaId);
+        if (liga.getEstado() != EstadoPedido.PENDIENTE) {
+            throw new DatoInvalidoException("Esa liga no está esperando aprobación.");
+        }
+        return liga;
     }
 
     // ------------------------------------------------------------------ interno

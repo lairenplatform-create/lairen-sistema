@@ -2,6 +2,7 @@ package com.lairen.torneo.dto;
 
 import com.lairen.torneo.entity.AjusteLiga;
 import com.lairen.torneo.entity.EstadoEvento;
+import com.lairen.torneo.entity.EstadoPedido;
 import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Liga;
 import com.lairen.torneo.service.tabla.FilaTabla;
@@ -13,9 +14,11 @@ import java.util.List;
  * B16: una liga con sus reglas y sus fechas.
  *
  * @param arrancada true desde que una fecha empezó: las reglas ya no se cambian
+ * @param estado    B17: APROBADO (se ve en público), PENDIENTE (la revisa el admin) o RECHAZADO (con motivo)
  */
 public record LigaResponse(long id, long tiendaId, String tienda, String nombre, ReglasLiga reglas, boolean arrancada,
-                           List<Fecha> fechas) {
+                           List<Fecha> fechas, boolean oficial, boolean paseNacional, EstadoPedido estado,
+                           String motivoRechazo) {
 
     public record Fecha(long id, String nombre, Instant inicio, EstadoEvento estado) {
     }
@@ -34,7 +37,8 @@ public record LigaResponse(long id, long tiendaId, String tienda, String nombre,
     public static LigaResponse de(Liga liga, List<Evento> fechas) {
         return new LigaResponse(liga.getId(), liga.getTienda().getId(), liga.getTienda().getNombre(), liga.getNombre(),
                 liga.reglas(), arrancada(fechas),
-                fechas.stream().map(f -> new Fecha(f.getId(), f.titulo(), f.getInicio(), f.getEstado())).toList());
+                fechas.stream().map(f -> new Fecha(f.getId(), f.titulo(), f.getInicio(), f.getEstado())).toList(),
+                liga.isOficial(), liga.isPaseNacional(), liga.getEstado(), liga.getMotivoRechazo());
     }
 
     public static boolean arrancada(List<Evento> fechas) {

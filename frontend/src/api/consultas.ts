@@ -551,10 +551,24 @@ export function useMisLigas() {
 export function useCambioLigas() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (p: { crear: DatosLiga } | { borrar: number } | { liga: number; sumar: number } | { liga: number; sacar: number }): Promise<unknown> =>
-      'crear' in p ? api.crearLiga(p.crear) : 'borrar' in p ? api.borrarLiga(p.borrar)
+    mutationFn: (p: { crear: DatosLiga } | { editar: number; datos: DatosLiga } | { borrar: number } | { liga: number; sumar: number }
+      | { liga: number; sacar: number }): Promise<unknown> =>
+      'crear' in p ? api.crearLiga(p.crear) : 'editar' in p ? api.editarLiga(p.editar, p.datos) : 'borrar' in p ? api.borrarLiga(p.borrar)
         : 'sumar' in p ? api.sumarFecha(p.liga, p.sumar) : api.sacarFecha(p.liga, p.sacar),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['miTienda', 'ligas'] }),
+  })
+}
+
+/** B17: las ligas que esperan la aprobación del admin. */
+export function useLigasPendientes() {
+  return useQuery({ queryKey: ['ligas', 'pendientes'], queryFn: ({ signal }) => api.ligasPendientes({ signal }) })
+}
+
+export function useRevisarLiga() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, motivo }: { id: number; motivo?: string }) => motivo ? api.rechazarLiga(id, motivo) : api.aprobarLiga(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['ligas'] }),
   })
 }
 

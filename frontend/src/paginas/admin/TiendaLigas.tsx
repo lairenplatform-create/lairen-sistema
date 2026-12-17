@@ -6,7 +6,7 @@ import { Link } from 'react-router'
 import { useAjusteLiga, useCambioLigas, useEventosDeMiTienda, useMisLigas, useTablaLiga } from '../../api/consultas'
 import type { DatosLiga, Liga, ReglasLiga } from '../../api/tipos'
 import { useTitulo } from '../../layout/useTitulo'
-import { REGLAS_POR_DEFECTO, textoReglas } from '../../torneo/liga'
+import { REGLAS_POR_DEFECTO, textoReglas, tipoLiga } from '../../torneo/liga'
 import { Cargando, MensajeError } from '../../ui/Estados'
 import { ErrorFormulario } from '../cuenta/piezas'
 import { botonChico, claseCampo } from './estilos'
@@ -35,17 +35,32 @@ export function TiendaLigas() {
   )
 }
 
+const VACIA: DatosLiga = { nombre: '', oficial: false, paseNacional: false, ...REGLAS_POR_DEFECTO }
+
 function NuevaLiga() {
   const crear = useCambioLigas()
-  const [datos, setDatos] = useState<DatosLiga>({ nombre: '', ...REGLAS_POR_DEFECTO })
-  const enviar = (e: FormEvent) => {
+  return (
+    <Tarjeta titulo="Nueva liga" icono="emoji_events"
+      subtitulo="Lo que dejes en 0 no se usa. Las oficiales y las que dan pase al Nacional las aprueba el admin antes de verse.">
+      <FormLiga nombre="Nueva liga" inicial={VACIA} texto="Crear liga" ocupado={crear.isPending} error={crear.error}
+        enviar={(datos, listo) => crear.mutate({ crear: datos }, { onSuccess: listo })} />
+    </Tarjeta>
+  )
+}
+
+/** Crear o corregir una liga (B17: corregida, vuelve a revisión si la tiene que aprobar el admin). */
+function FormLiga({ nombre, inicial, texto, ocupado, error, enviar }: {
+  nombre: string; inicial: DatosLiga; texto: string; ocupado: boolean; error: unknown
+  enviar: (datos: DatosLiga, listo: () => void) => void
+}) {
+  const [datos, setDatos] = useState<DatosLiga>(inicial)
+  const mandar = (e: FormEvent) => {
     e.preventDefault()
-    crear.mutate({ crear: { ...datos, nombre: datos.nombre.trim() } }, { onSuccess: () => setDatos({ nombre: '', ...REGLAS_POR_DEFECTO }) })
+    enviar({ ...datos, nombre: datos.nombre.trim() }, () => setDatos(inicial))
   }
   return (
-    <Tarjeta titulo="Nueva liga" icono="emoji_events" subtitulo="Lo que dejes en 0 no se usa.">
-      <form onSubmit={enviar} aria-label="Nueva liga" className="flex flex-col gap-space-md">
-        {crear.error && <ErrorFormulario error={crear.error} />}
+      <form onSubmit={mandar} aria-label={nombre} className="flex flex-col gap-space-md">
+        {!!error && <ErrorFormulario error={error} />}
         <Campo etiqueta="Nombre">
           <input value={datos.nombre} onChange={(e) => setDatos({ ...datos, nombre: e.target.value })} required maxLength={80} className={claseCampo()} />
         </Campo>
@@ -57,11 +72,22 @@ function NuevaLiga() {
             </Campo>
           ))}
         </div>
-        <BotonPrincipal type="submit" icono="add" ocupado={crear.isPending}>Crear liga</BotonPrincipal>
+        <div className="flex flex-wrap gap-space-md font-body-md text-body-md text-on-surface">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={datos.oficial} onChange={(e) => setDatos({ ...datos, oficial: e.target.checked })} />
+            Oficial (8 fechas)
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={datos.paseNacional} onChange={(e) => setDatos({ ...datos, paseNacional: e.target.checked })} />
+            Da pase al Nacional
+          </label>
+        </div>
+        <BotonPrincipal type="submit" icono="send" ocupado={ocupado}>{texto}</BotonPrincipal>
       </form>
-    </Tarjeta>
   )
 }
+
+const ESTADO: Record<Liga['estado'], string> = { PENDIENTE: 'Esperando al admin', RECHAZADO: 'Rechazada', APROBADO: 'Aprobada' }
 
 function PanelLiga({ liga, todas }: { liga: Liga; todas: Liga[] }) {
   const cambiar = useCambioLigas()
@@ -69,14 +95,26 @@ function PanelLiga({ liga, todas }: { liga: Liga; todas: Liga[] }) {
   const enAlguna = new Set(todas.flatMap((l) => l.fechas.map((f) => f.id)))
   const libres = eventos.filter((e) => (e.tipo === 'TORNEO' || e.tipo === 'FECHA_LIGA') && !enAlguna.has(e.id) && e.estado !== 'NO_JUGADA')
   const [eventoId, setEventoId] = useState('')
+  const [editando, setEditando] = useState(false)
 
   return (
-    <Tarjeta titulo={liga.nombre} icono="emoji_events" subtitulo={textoReglas(liga.reglas).join(' · ')}
+    <Tarjeta titulo={liga.nombre} icono="emoji_events" subtitulo={`${tipoLiga(liga)} · ${textoReglas(liga.reglas).join(' · ')}`}
       acciones={<span className="flex gap-space-sm">
-        <Link to={`/ligas/${liga.id}`} className={botonChico}>Ver tabla</Link>
+        {liga.estado === 'APROBADO' && <Link to={`/ligas/${liga.id}`} className={botonChico}>Ver tabla</Link>}
+        {!liga.arrancada && <button type="button" className={botonChico} onClick={() => setEditando(!editando)}
+          aria-label={`Corregir ${liga.nombre}`}>Corregir</button>}
         {!liga.arrancada && <button type="button" className={botonChico} disabled={cambiar.isPending}
           aria-label={`Borrar ${liga.nombre}`} onClick={() => cambiar.mutate({ borrar: liga.id })}>Borrar</button>}
       </span>}>
+      <p className="font-label-sm text-label-sm uppercase tracking-widest text-secondary">
+        {ESTADO[liga.estado]}{liga.oficial && ` · ${liga.fechas.length}/8 fechas`}
+      </p>
+      {liga.motivoRechazo && <p className="font-body-md text-body-md text-error">El admin la rechazó: {liga.motivoRechazo}. Corregila y volvé a mandarla.</p>}
+      {editando && (
+        <FormLiga nombre={`Corregir ${liga.nombre}`} texto="Guardar y mandar" ocupado={cambiar.isPending} error={null}
+          inicial={{ nombre: liga.nombre, oficial: liga.oficial, paseNacional: liga.paseNacional, ...liga.reglas }}
+          enviar={(datos) => cambiar.mutate({ editar: liga.id, datos }, { onSuccess: () => setEditando(false) })} />
+      )}
       {cambiar.error && <ErrorFormulario error={cambiar.error} />}
       <ul aria-label={`Fechas de ${liga.nombre}`} className="flex flex-col divide-y divide-surface-container font-body-md text-body-md">
         {liga.fechas.map((f, i) => (
@@ -89,7 +127,7 @@ function PanelLiga({ liga, todas }: { liga: Liga; todas: Liga[] }) {
           </li>
         ))}
       </ul>
-      {libres.length > 0 && (
+      {libres.length > 0 && (!liga.oficial || liga.fechas.length < 8) && (
         <div className="flex gap-space-sm items-end">
           <Campo etiqueta="Sumar un torneo como fecha">
             <select value={eventoId} onChange={(e) => setEventoId(e.target.value)} className={claseCampo()}>

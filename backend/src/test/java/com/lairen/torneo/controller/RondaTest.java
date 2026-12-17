@@ -157,6 +157,7 @@ class RondaTest extends PruebaDeIntegracion {
         long liga = dato(pedir(dealers, post("/api/tienda/ligas")
                 .content("{\"nombre\":\"Liga de verano\",\"victoria\":2,\"asistencia\":1,\"extraGanador\":5}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.reglas.empate").value(1))
+                .andExpect(jsonPath("$.estado").value("APROBADO"))
                 .andExpect(jsonPath("$.arrancada").value(false)), "$.id");
         String base = "/api/tienda/ligas/" + liga;
         pedir(antigua, put(base).content("{\"nombre\":\"Mía\"}")).andExpect(status().isForbidden());
@@ -206,6 +207,47 @@ class RondaTest extends PruebaDeIntegracion {
         long tienda = jdbc.queryForObject("select tienda_id from liga where id = ?", Long.class, liga);
         mvc.perform(get("/api/tiendas/" + tienda + "/ligas")).andExpect(jsonPath("$[0].nombre").value("Liga 2027"));
         pedir(dealers, get("/api/tienda/ligas")).andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    @Test
+    void laOficialYLaQueDaPaseLasApruebaElAdminYLaOficialTieneOchoFechas() throws Exception {
+        long liga = dato(pedir(dealers, post("/api/tienda/ligas").content("{\"nombre\":\"Oficial 2027\",\"oficial\":true}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.estado").value("PENDIENTE")), "$.id");
+        long tienda = jdbc.queryForObject("select tienda_id from liga where id = ?", Long.class, liga);
+        // pendiente: no se ve en público
+        mvc.perform(get("/api/ligas/" + liga)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/tiendas/" + tienda + "/ligas")).andExpect(jsonPath("$", hasSize(0)));
+        pedir(dealers, post("/api/admin/ligas/" + liga + "/aprobar")).andExpect(status().isForbidden());
+        pedir(admin, get("/api/admin/ligas/pendientes")).andExpect(jsonPath("$[0].nombre").value("Oficial 2027"));
+
+        // rechazada: vuelve con el motivo; corregida, se vuelve a mandar
+        pedir(admin, post("/api/admin/ligas/" + liga + "/rechazar").content("{\"motivo\":\"Faltan los premios\"}"))
+                .andExpect(jsonPath("$.estado").value("RECHAZADO")).andExpect(jsonPath("$.motivoRechazo").value("Faltan los premios"));
+        pedir(dealers, get("/api/tienda/ligas")).andExpect(jsonPath("$[0].motivoRechazo").value("Faltan los premios"));
+        pedir(dealers, put("/api/tienda/ligas/" + liga).content("{\"nombre\":\"Oficial 2027\",\"oficial\":true}"))
+                .andExpect(jsonPath("$.estado").value("PENDIENTE")).andExpect(jsonPath("$.motivoRechazo").doesNotExist());
+        pedir(admin, post("/api/admin/ligas/" + liga + "/aprobar")).andExpect(jsonPath("$.estado").value("APROBADO"));
+        pedir(admin, post("/api/admin/ligas/" + liga + "/aprobar")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/ligas/" + liga)).andExpect(status().isOk());
+
+        // ocho fechas, ni una más
+        for (int semana = 1; semana <= 9; semana++) {
+            if (semana > 1) {
+                crearSemana(semana);
+            }
+            long evento = dato(pedir(dealers, post("/api/tienda/eventos")
+                    .content("{\"semana\":%d,\"inicio\":\"%s\",\"cupo\":8}".formatted(semana, MANANA))).andExpect(status().isCreated()), "$.id");
+            pedir(dealers, post("/api/tienda/ligas/" + liga + "/fechas/" + evento))
+                    .andExpect(semana <= 8 ? status().isOk() : status().isBadRequest());
+        }
+
+        // la de tienda con pase también pasa por el admin; sin pase, arranca sola
+        pedir(dealers, post("/api/tienda/ligas").content("{\"nombre\":\"Con pase\",\"paseNacional\":true}"))
+                .andExpect(jsonPath("$.estado").value("PENDIENTE"));
+        long suelta = dato(pedir(dealers, post("/api/tienda/ligas").content("{\"nombre\":\"Suelta\"}"))
+                .andExpect(jsonPath("$.estado").value("APROBADO")), "$.id");
+        pedir(dealers, put("/api/tienda/ligas/" + suelta).content("{\"nombre\":\"Suelta\",\"paseNacional\":true}"))
+                .andExpect(jsonPath("$.estado").value("PENDIENTE"));
     }
 
     @Test

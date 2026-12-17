@@ -179,6 +179,11 @@ export const api = {
   ligasDeTienda: (tiendaId: number, { signal }: Senal = {}) => pedir<Liga[]>(`/api/tiendas/${tiendaId}/ligas`, { signal }),
   misLigas: ({ signal }: Senal = {}) => pedir<Liga[]>('/api/tienda/ligas', { admin: true, signal }),
   crearLiga: (datos: DatosLiga) => pedir<Liga>('/api/tienda/ligas', { metodo: 'POST', cuerpo: datos, admin: true }),
+  editarLiga: (id: number, datos: DatosLiga) => pedir<Liga>(`/api/tienda/ligas/${id}`, { metodo: 'PUT', cuerpo: datos, admin: true }),
+  ligasPendientes: ({ signal }: Senal = {}) => pedir<Liga[]>('/api/admin/ligas/pendientes', { admin: true, signal }),
+  aprobarLiga: (id: number) => pedir<Liga>(`/api/admin/ligas/${id}/aprobar`, { metodo: 'POST', admin: true }),
+  rechazarLiga: (id: number, motivo: string) =>
+    pedir<Liga>(`/api/admin/ligas/${id}/rechazar`, { metodo: 'POST', cuerpo: { motivo }, admin: true }),
   borrarLiga: (id: number) => pedir<void>(`/api/tienda/ligas/${id}`, { metodo: 'DELETE', admin: true }),
   sumarFecha: (id: number, eventoId: number) =>
     pedir<Liga>(`/api/tienda/ligas/${id}/fechas/${eventoId}`, { metodo: 'POST', admin: true }),

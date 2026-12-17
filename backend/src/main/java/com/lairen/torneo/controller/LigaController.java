@@ -4,6 +4,7 @@ import com.lairen.torneo.config.OpenApiConfig;
 import com.lairen.torneo.dto.AjusteLigaRequest;
 import com.lairen.torneo.dto.LigaRequest;
 import com.lairen.torneo.dto.LigaResponse;
+import com.lairen.torneo.dto.RechazoRequest;
 import com.lairen.torneo.security.TokenService;
 import com.lairen.torneo.service.LigaService;
 import com.lairen.torneo.service.PanelTiendaService;
@@ -45,6 +46,24 @@ public class LigaController {
     @GetMapping("/api/tiendas/{tiendaId}/ligas")
     public List<LigaResponse> deTienda(@PathVariable long tiendaId) {
         return ligas.deTienda(tiendaId);
+    }
+
+    @Operation(summary = "Ligas esperando aprobación (B17)", description = "Las oficiales y las que dan pase al Nacional.")
+    @GetMapping("/api/admin/ligas/pendientes")
+    public List<LigaResponse> pendientes() {
+        return ligas.pendientes();
+    }
+
+    @Operation(summary = "Aprobar una liga (B17)", description = "Desde ahí se ve en público.")
+    @PostMapping("/api/admin/ligas/{id}/aprobar")
+    public LigaResponse aprobar(@PathVariable long id) {
+        return ligas.aprobar(id);
+    }
+
+    @Operation(summary = "Rechazar una liga (B17)", description = "Vuelve a la tienda con el motivo; la corrige y la vuelve a mandar.")
+    @PostMapping("/api/admin/ligas/{id}/rechazar")
+    public LigaResponse rechazar(@PathVariable long id, @Valid @RequestBody RechazoRequest pedido) {
+        return ligas.rechazar(id, pedido.motivo());
     }
 
     @Operation(summary = "Ligas de mi tienda")

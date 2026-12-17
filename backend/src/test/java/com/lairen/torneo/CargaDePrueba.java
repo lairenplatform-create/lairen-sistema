@@ -140,6 +140,7 @@ public class CargaDePrueba {
         jdbc.update("delete from resultado_evento");
         jdbc.update("delete from premio_evento");
         jdbc.update("delete from evento");
+        jdbc.update("delete from liga"); // B16: sus ajustes se van en cascada
         jdbc.update("delete from semana");
         jdbc.update("delete from miembro_tienda m using usuario u where m.usuario_id = u.id and u.email is not null");
         jdbc.update("delete from usuario where email is not null"); // cuentas de jugador (S3)

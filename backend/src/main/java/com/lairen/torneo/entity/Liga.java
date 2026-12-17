@@ -3,6 +3,8 @@ package com.lairen.torneo.entity;
 import com.lairen.torneo.service.tabla.ReglasLiga;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -33,6 +35,16 @@ public class Liga extends EntidadBase {
     private int puntosAsistencia;
     private int extraGanador;
 
+    /** B17: oficial = 8 fechas. Las oficiales y las que dan pase las aprueba el admin. */
+    private boolean oficial;
+    private boolean paseNacional;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 12)
+    private EstadoPedido estado = EstadoPedido.APROBADO;
+
+    private String motivoRechazo;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "creada_por_id")
     private Usuario creadaPor;
@@ -40,18 +52,48 @@ public class Liga extends EntidadBase {
     @Column(nullable = false, updatable = false)
     private Instant creadaEn = Instant.now();
 
-    public Liga(Tienda tienda, String nombre, ReglasLiga reglas, Usuario creadaPor) {
+    public Liga(Tienda tienda, String nombre, ReglasLiga reglas, boolean oficial, boolean paseNacional, Usuario creadaPor) {
         this.tienda = tienda;
         this.nombre = nombre;
         this.creadaPor = creadaPor;
-        cambiarReglas(reglas);
+        cambiarReglas(reglas, oficial, paseNacional);
+        mandar();
+    }
+
+    /** Las fechas que tiene una oficial. */
+    public static final int FECHAS_OFICIAL = 8;
+
+    public boolean necesitaAprobacion() {
+        return oficial || paseNacional;
+    }
+
+    /** Pendiente si la tiene que aprobar el admin; si no, arranca sola. */
+    public void mandar() {
+        estado = necesitaAprobacion() ? EstadoPedido.PENDIENTE : EstadoPedido.APROBADO;
+        motivoRechazo = null;
+    }
+
+    public boolean aprobada() {
+        return estado == EstadoPedido.APROBADO;
+    }
+
+    public void aprobar() {
+        estado = EstadoPedido.APROBADO;
+        motivoRechazo = null;
+    }
+
+    public void rechazar(String motivo) {
+        estado = EstadoPedido.RECHAZADO;
+        motivoRechazo = motivo;
     }
 
     public ReglasLiga reglas() {
         return new ReglasLiga(puntosVictoria, puntosEmpate, puntosDerrota, descartes, puntosAsistencia, extraGanador);
     }
 
-    public void cambiarReglas(ReglasLiga r) {
+    public void cambiarReglas(ReglasLiga r, boolean oficial, boolean paseNacional) {
+        this.oficial = oficial;
+        this.paseNacional = paseNacional;
         puntosVictoria = r.victoria();
         puntosEmpate = r.empate();
         puntosDerrota = r.derrota();

@@ -792,6 +792,12 @@ export interface Liga {
   /** Desde que una fecha empezó: las reglas ya no se cambian. */
   arrancada: boolean
   fechas: { id: number; nombre: string; inicio: Instante | null; estado: EstadoEvento }[]
+  /** B17: oficial = 8 fechas. Las oficiales y las que dan pase al Nacional las aprueba el admin. */
+  oficial: boolean
+  paseNacional: boolean
+  /** Solo las aprobadas se ven en público; una rechazada trae el motivo. */
+  estado: EstadoPedido
+  motivoRechazo: string | null
 }
 
 export interface FilaLiga {
@@ -818,4 +824,4 @@ export interface TablaLiga {
   ajustes: AjusteLiga[]
 }
 
-export type DatosLiga = { nombre: string } & ReglasLiga
+export type DatosLiga = { nombre: string; oficial: boolean; paseNacional: boolean } & ReglasLiga

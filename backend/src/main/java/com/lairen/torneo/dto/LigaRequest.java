@@ -13,11 +13,23 @@ import java.util.Objects;
  * @param descartes   cuántas peores fechas no cuentan
  * @param asistencia  puntos por jugar la fecha
  * @param extraGanador puntos extra para el primero de cada fecha
+ * @param oficial      B17: 8 fechas y la aprueba el admin
+ * @param paseNacional B17: da pase al Nacional; la aprueba el admin
  */
 public record LigaRequest(@NotBlank @Size(max = 80, message = "como mucho 80 letras") String nombre,
                           @Min(0) @Max(100) Integer victoria, @Min(0) @Max(100) Integer empate,
                           @Min(0) @Max(100) Integer derrota, @Min(0) @Max(50) Integer descartes,
-                          @Min(0) @Max(100) Integer asistencia, @Min(0) @Max(100) Integer extraGanador) {
+                          @Min(0) @Max(100) Integer asistencia, @Min(0) @Max(100) Integer extraGanador,
+                          Boolean oficial, Boolean paseNacional) {
+
+    /** B17: oficial = 8 fechas; las oficiales y las que dan pase las aprueba el admin. */
+    public boolean esOficial() {
+        return Boolean.TRUE.equals(oficial);
+    }
+
+    public boolean daPase() {
+        return Boolean.TRUE.equals(paseNacional);
+    }
 
     public ReglasLiga reglas() {
         return new ReglasLiga(Objects.requireNonNullElse(victoria, 3), Objects.requireNonNullElse(empate, 1),

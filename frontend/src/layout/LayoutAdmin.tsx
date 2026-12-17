@@ -16,6 +16,7 @@ const SECCIONES_ADMIN = [
   { ruta: '/admin/jugadores', etiqueta: 'Jugadores', icono: 'group', ayuda: 'Unir y separar cuentas' },
   { ruta: '/admin/usuarios', etiqueta: 'Equipos', icono: 'manage_accounts', ayuda: 'Quién maneja cada tienda' },
   { ruta: '/admin/tiendas', etiqueta: 'Tiendas', icono: 'storefront', ayuda: 'Pedidos de tiendas nuevas' },
+  { ruta: '/admin/ligas', etiqueta: 'Ligas', icono: 'emoji_events', ayuda: 'Oficiales y con pase para aprobar' },
 ]
 
 /**

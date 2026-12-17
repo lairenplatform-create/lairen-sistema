@@ -9,4 +9,8 @@ export function textoReglas(r: ReglasLiga): string[] {
   return t
 }
 
+/** B17: qué tipo de liga es, en pocas palabras. */
+export const tipoLiga = (l: { oficial: boolean; paseNacional: boolean }) =>
+  `${l.oficial ? 'Oficial · 8 fechas' : 'De tienda'}${l.paseNacional ? ' · da pase al Nacional' : ''}`
+
 export const REGLAS_POR_DEFECTO: ReglasLiga = { victoria: 3, empate: 1, derrota: 0, descartes: 0, asistencia: 0, extraGanador: 0 }

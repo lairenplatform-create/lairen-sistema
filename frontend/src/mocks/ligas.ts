@@ -29,8 +29,15 @@ export function reiniciarLigas() {
   estado = {
     siguiente: 100,
     ajustes: [],
-    ligas: [{ id: 1, tiendaId: 2, tienda: 'Antigua', nombre: 'Liga de verano', arrancada: true, fechas: [fecha(7)],
-      reglas: { victoria: 3, empate: 1, derrota: 0, descartes: 1, asistencia: 1, extraGanador: 2 } }],
+    ligas: [
+      { id: 1, tiendaId: 2, tienda: 'Antigua', nombre: 'Liga de verano', arrancada: true, fechas: [fecha(7)],
+        reglas: { victoria: 3, empate: 1, derrota: 0, descartes: 1, asistencia: 1, extraGanador: 2 },
+        oficial: false, paseNacional: false, estado: 'APROBADO', motivoRechazo: null },
+      // B17: una oficial esperando al admin
+      { id: 2, tiendaId: 2, tienda: 'Antigua', nombre: 'Oficial 2027', arrancada: false, fechas: [],
+        reglas: { victoria: 3, empate: 1, derrota: 0, descartes: 2, asistencia: 0, extraGanador: 0 },
+        oficial: true, paseNacional: true, estado: 'PENDIENTE', motivoRechazo: null },
+    ],
   }
 }
 reiniciarLigas()
@@ -49,11 +56,11 @@ export function handlersLigas(espera: number) {
     http.get(url('/api/ligas/:id'), async ({ params }) => {
       await esperar()
       const liga = buscar(params.id)
-      return liga ? HttpResponse.json(tabla(liga)) : noEncontrado(`No existe la liga ${params.id}`)
+      return liga?.estado === 'APROBADO' ? HttpResponse.json(tabla(liga)) : noEncontrado(`No existe la liga ${params.id}`)
     }),
     http.get(url('/api/tiendas/:tiendaId/ligas'), async ({ params }) => {
       await esperar()
-      return HttpResponse.json(estado.ligas.filter((l) => l.tiendaId === Number(params.tiendaId)))
+      return HttpResponse.json(estado.ligas.filter((l) => l.tiendaId === Number(params.tiendaId) && l.estado === 'APROBADO'))
     }),
     http.get(url('/api/tienda/ligas'), async () => {
       await esperar()
@@ -61,10 +68,33 @@ export function handlersLigas(espera: number) {
     }),
     http.post(url('/api/tienda/ligas'), async ({ request }) => {
       await esperar()
-      const { nombre, ...reglas } = (await request.json()) as DatosLiga
-      const liga: Liga = { id: estado.siguiente++, tiendaId: 2, tienda: 'Antigua', nombre, reglas, arrancada: false, fechas: [] }
+      const { nombre, oficial, paseNacional, ...reglas } = (await request.json()) as DatosLiga
+      const liga: Liga = { id: estado.siguiente++, tiendaId: 2, tienda: 'Antigua', nombre, reglas, arrancada: false, fechas: [],
+        oficial, paseNacional, estado: oficial || paseNacional ? 'PENDIENTE' : 'APROBADO', motivoRechazo: null }
       estado.ligas.unshift(liga)
       return HttpResponse.json(liga, { status: 201 })
+    }),
+    http.put(url('/api/tienda/ligas/:id'), async ({ params, request }) => {
+      await esperar()
+      const liga = buscar(params.id)
+      if (!liga) return noEncontrado(`No existe la liga ${params.id}`)
+      const { nombre, oficial, paseNacional, ...reglas } = (await request.json()) as DatosLiga
+      Object.assign(liga, { nombre, oficial, paseNacional, reglas, motivoRechazo: null,
+        estado: oficial || paseNacional ? 'PENDIENTE' : 'APROBADO' })
+      return HttpResponse.json(liga)
+    }),
+    http.get(url('/api/admin/ligas/pendientes'), async () => {
+      await esperar()
+      return HttpResponse.json(estado.ligas.filter((l) => l.estado === 'PENDIENTE'))
+    }),
+    http.post(url('/api/admin/ligas/:id/:accion'), async ({ params, request }) => {
+      await esperar()
+      const liga = buscar(params.id)
+      if (!liga) return noEncontrado(`No existe la liga ${params.id}`)
+      if (liga.estado !== 'PENDIENTE') return invalido('Esa liga no está esperando aprobación.')
+      if (params.accion === 'aprobar') Object.assign(liga, { estado: 'APROBADO', motivoRechazo: null })
+      else Object.assign(liga, { estado: 'RECHAZADO', motivoRechazo: ((await request.json()) as { motivo: string }).motivo })
+      return HttpResponse.json(liga)
     }),
     http.delete(url('/api/tienda/ligas/:id'), async ({ params }) => {
       await esperar()

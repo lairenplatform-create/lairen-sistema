@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderizarEn } from '../test/renderizar'
@@ -31,5 +31,32 @@ describe('B16 · ligas', () => {
     await userEvent.type(within(ajuste).getByRole('textbox', { name: 'Motivo' }), 'Llegó tarde')
     await userEvent.click(within(ajuste).getByRole('button', { name: 'Ajustar' }))
     await waitFor(() => expect(within(verano).getByRole('list', { name: 'Ajustes' })).toHaveTextContent('-2 Martina Ríos · Llegó tarde'))
+  })
+
+  it('B17: el admin rechaza una oficial, la tienda ve el motivo, la corrige y el admin la aprueba', async () => {
+    entrarComo('ADMIN', { token: 'token-de-ejemplo' })
+    renderizarEn('/admin/ligas')
+    const oficial = await screen.findByRole('region', { name: 'Oficial 2027 · Antigua' })
+    expect(oficial).toHaveTextContent('Oficial · 8 fechas · da pase al Nacional')
+    await userEvent.click(within(oficial).getByRole('button', { name: 'Rechazar Oficial 2027' }))
+    await userEvent.type(within(oficial).getByRole('textbox', { name: 'Motivo (lo ve la tienda)' }), 'Faltan los premios')
+    await userEvent.click(within(oficial).getByRole('button', { name: 'Mandar rechazo' }))
+    expect(await screen.findByText('No hay ligas esperando')).toBeInTheDocument()
+    cleanup()
+
+    entrarComo('TIENDA', { token: 'token-de-tienda' })
+    renderizarEn('/admin/tienda/ligas')
+    const suya = await screen.findByRole('region', { name: 'Oficial 2027' })
+    expect(suya).toHaveTextContent('El admin la rechazó: Faltan los premios')
+    expect(within(suya).queryByRole('link', { name: 'Ver tabla' })).not.toBeInTheDocument()
+    await userEvent.click(within(suya).getByRole('button', { name: 'Corregir Oficial 2027' }))
+    await userEvent.click(within(suya).getByRole('button', { name: 'Guardar y mandar' }))
+    await waitFor(() => expect(suya).toHaveTextContent('Esperando al admin'))
+    cleanup()
+
+    entrarComo('ADMIN', { token: 'token-de-ejemplo' })
+    renderizarEn('/admin/ligas')
+    await userEvent.click(await screen.findByRole('button', { name: 'Aprobar Oficial 2027' }))
+    expect(await screen.findByText('No hay ligas esperando')).toBeInTheDocument()
   })
 })

@@ -1,5 +1,6 @@
 package com.lairen.torneo.repository;
 
+import com.lairen.torneo.entity.EstadoPedido;
 import com.lairen.torneo.entity.Liga;
 import java.util.List;
 import java.util.Optional;
@@ -15,6 +16,12 @@ public class LigaRepository extends RepositorioBase<Liga> {
     public List<Liga> listarDeTienda(Long tiendaId) {
         return em.createQuery("from Liga l join fetch l.tienda where l.tienda.id = :tiendaId order by l.creadaEn desc, l.id desc", Liga.class)
                 .setParameter("tiendaId", tiendaId)
+                .getResultList();
+    }
+
+    public List<Liga> listarPorEstado(EstadoPedido estado) {
+        return em.createQuery("from Liga l join fetch l.tienda where l.estado = :estado order by l.creadaEn, l.id", Liga.class)
+                .setParameter("estado", estado)
                 .getResultList();
     }
 
