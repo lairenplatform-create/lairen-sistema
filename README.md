@@ -191,7 +191,8 @@ Partido         id, evento, ronda, etiquetaRonda, mesa, jugadorA, jugadorB (null
 PremioEvento     id, evento, desde, hasta, orden, descripcion, cargadoPor (juez), jugador (sorteo)
 Sancion          id, evento, inscripcion, tipo, motivo, cargadaPor, partido y cómo estaba antes
 JuezEvento       id, evento, usuario, aceptado, asignadoPor
-Liga             id, tienda, nombre, reglas (victoria, empate, derrota, descartes, asistencia, extraGanador), oficial, paseNacional, estado, motivoRechazo; sus fechas son eventos con liga
+Liga             id, tienda, nombre, reglas (victoria, empate, derrota, descartes, asistencia, extraGanador), oficial, paseNacional, estado, motivoRechazo, clasifican, cerradaEn; sus fechas son eventos con liga
+PosicionLiga     id, liga, posicion, jugador, nombre, total, fechasJugadas, clasificado (la tabla final, B18)
 AjusteLiga       id, liga, jugador, puntos, motivo, cargadoPor
 Usuario         id, username, passwordHash, nombre, email (null = sin modo jugador), admin, activo, versionToken
 MiembroTienda   id, usuario, tienda, rol (DUENO | ORGANIZADOR | JUEZ)
@@ -258,6 +259,7 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 - **Jueces asignados (B15):** el admin asigna a cualquier evento jueces que ya son juez de alguna tienda (puede ser otra). Les llega un mail y aceptan o rechazan desde Mi cuenta. Con alguno aceptado, los jueces de la tienda dejan de llevar ese evento; el dueño y los organizadores siguen pudiendo. Una asignación pendiente no cuenta.
 - **Ligas (B16):** cada tienda arma sus ligas; las fechas son sus torneos. Al crearla se eligen los puntos por partida (3/1/0 por defecto) y, si se quiere, cuántas peores fechas no cuentan (faltar vale 0 y sale primero), puntos por jugar la fecha y extra al primero de cada fecha. Las reglas no se cambian desde que arranca una fecha. Los puntos salen de las partidas del suizo. El dueño, los organizadores y el admin cargan ajustes con motivo, que se ven en la tabla pública (`/ligas/{id}`). Desempata como las otras tablas.
 - **Liga oficial o con pase (B17):** una liga es oficial (8 fechas, ni más ni menos) o de tienda, y puede dar pase al Nacional. Las oficiales y las que dan pase las aprueba el admin (Admin → Ligas); hasta entonces no se ven en público. Rechazada, vuelve a la tienda con el motivo: la corrige y se vuelve a mandar. Una de tienda sin pase arranca sola.
+- **Cerrar la liga (B18):** la de tienda sin pase la cierra el dueño o un organizador, sin fechas sin jugar; la oficial o con pase, el admin, que la puede cerrar aunque quede alguna. Se guarda la tabla final (no cambia aunque después se unan jugadores o se corrija un evento) y, si da pase, quedan marcados los primeros N (la liga dice cuántos clasifican). Cerrada no se suman fechas ni ajustes, y no se reabre.
 - **Drop en el top (B10):** si el juez marca el drop de alguien con la mesa del top en juego, la mesa queda ganada por el rival, que pasa. El jugador no puede irse con la mesa abierta.
 - **Resultados:** a 1 o al mejor de 3, según el evento (B7): el suizo y el top se eligen por separado y arrancan a 1. Los eventos jugados antes de B7 quedaron al mejor de 3. A 1 el resultado es 1-0 o empate 0-0 (en el top no hay empate). Cuando alguien gana el match (1 game a 1, 2 al mejor de 3) aparece "Reportar resultado" ya cargado; también se reporta a mano (empates, concesiones). Vale el primero que reporta; si el rival no está de acuerdo, habla con el juez. Si ninguno de los dos tiene cuenta, el resultado lo carga el juez. El juez carga, corrige o borra cualquier resultado desde el panel (en el top cut, solo la última ronda; con una ronda en borrador, no). Cada resultado recalcula el standing.
 - **Puntos y desempates del evento:** 3/1/0, el bye vale una victoria 2-0. Desempates: OMW% (mínimo 33 % por oponente), GW% y OGW%.
@@ -355,6 +357,7 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 | GET | `/api/admin/ligas/pendientes` | Las ligas oficiales o con pase que esperan aprobación (B17) |
 | POST | `/api/admin/ligas/{id}/aprobar` | Aprueba: desde ahí se ve en público |
 | POST | `/api/admin/ligas/{id}/rechazar` | Rechaza con `{motivo}`: vuelve a la tienda |
+| GET | `/api/admin/ligas/para-cerrar` | Las oficiales o con pase aprobadas y sin cerrar (B18) |
 | POST | `/api/admin/usuarios/{id}/clave` | Cambia su contraseña (`{password}`) |
 | POST | `/api/admin/usuarios/{id}/activar` | Lo vuelve a dejar entrar |
 | POST | `/api/admin/usuarios/{id}/desactivar` | No puede entrar más |
@@ -447,6 +450,7 @@ Lo mismo que el admin con los eventos, pero solo las de su tienda, y según su r
 | POST | `/api/tienda/ligas` | Crea una liga; lo no mandado vale 3/1/0 por partida y 0 el resto |
 | PUT | `/api/tienda/ligas/{id}` | Edita; arrancada, solo cambia el nombre |
 | DELETE | `/api/tienda/ligas/{id}` | Borra una liga que no arrancó |
+| POST | `/api/tienda/ligas/{id}/cerrar` | Cierra: guarda la tabla final y marca a los que clasifican (B18). La tienda, sin pase; el admin, la oficial o con pase |
 | POST / DELETE | `/api/tienda/ligas/{id}/fechas/{eventoId}` | Suma un torneo de la tienda como fecha / la saca si no se jugó |
 | POST | `/api/tienda/ligas/{id}/ajustes` | Suma o resta puntos a un jugador, con motivo |
 | DELETE | `/api/tienda/ligas/{id}/ajustes/{ajusteId}` | Saca un ajuste |

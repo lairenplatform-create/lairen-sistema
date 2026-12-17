@@ -798,6 +798,20 @@ export interface Liga {
   /** Solo las aprobadas se ven en público; una rechazada trae el motivo. */
   estado: EstadoPedido
   motivoRechazo: string | null
+  /** B18: cuántos clasifican al Nacional (solo si da pase). */
+  clasifican: number | null
+  /** B18: cerrada, manda la tabla final guardada y no se reabre. */
+  cerrada: boolean
+}
+
+/** B18: una fila de la tabla final guardada al cerrar la liga. */
+export interface FinalLiga {
+  posicion: number
+  jugadorId: number | null
+  nombre: string
+  total: number
+  fechasJugadas: number
+  clasificado: boolean
 }
 
 export interface FilaLiga {
@@ -822,6 +836,8 @@ export interface TablaLiga {
   liga: Liga
   filas: FilaLiga[]
   ajustes: AjusteLiga[]
+  /** Cerrada: la tabla final (las filas vienen vacías). */
+  finales: FinalLiga[]
 }
 
-export type DatosLiga = { nombre: string; oficial: boolean; paseNacional: boolean } & ReglasLiga
+export type DatosLiga = { nombre: string; oficial: boolean; paseNacional: boolean; clasifican: number | null } & ReglasLiga

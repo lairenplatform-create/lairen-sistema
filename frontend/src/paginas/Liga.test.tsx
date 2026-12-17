@@ -59,4 +59,32 @@ describe('B16 · ligas', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Aprobar Oficial 2027' }))
     expect(await screen.findByText('No hay ligas esperando')).toBeInTheDocument()
   })
+
+  it('B18: la tienda cierra su liga y queda la tabla final; la oficial la cierra el admin', async () => {
+    entrarComo('TIENDA', { token: 'token-de-tienda' })
+    renderizarEn('/admin/tienda/ligas')
+    const verano = await screen.findByRole('region', { name: 'Liga de verano' })
+    expect(within(await screen.findByRole('region', { name: 'Oficial 2027' })).queryByRole('button', { name: 'Cerrar Oficial 2027' }))
+      .not.toBeInTheDocument()
+    await userEvent.click(within(verano).getByRole('button', { name: 'Cerrar Liga de verano' }))
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cerrar liga' }))
+    await waitFor(() => expect(verano).toHaveTextContent('Cerrada'))
+    expect(within(verano).queryByRole('form', { name: 'Nuevo ajuste' })).not.toBeInTheDocument()
+    cleanup()
+
+    renderizarEn('/ligas/1')
+    const final = await screen.findByRole('table', { name: 'Tabla final' })
+    expect(within(final).getAllByRole('row')[1]).toHaveTextContent('Lucas Ferreyra')
+    expect(final).not.toHaveTextContent('Clasificado') // sin pase
+    cleanup()
+
+    entrarComo('ADMIN', { token: 'token-de-ejemplo' })
+    renderizarEn('/admin/ligas')
+    await userEvent.click(await screen.findByRole('button', { name: 'Aprobar Oficial 2027' }))
+    const paraCerrar = await screen.findByRole('list', { name: 'Ligas para cerrar' })
+    await userEvent.click(within(paraCerrar).getByRole('button', { name: 'Cerrar Oficial 2027' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('clasifican los primeros 4')
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cerrar liga' }))
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Ligas para cerrar' })).not.toBeInTheDocument())
+  })
 })

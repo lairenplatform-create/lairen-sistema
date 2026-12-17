@@ -54,6 +54,12 @@ public class LigaController {
         return ligas.pendientes();
     }
 
+    @Operation(summary = "Ligas oficiales o con pase para cerrar (B18)", description = "Aprobadas y sin cerrar.")
+    @GetMapping("/api/admin/ligas/para-cerrar")
+    public List<LigaResponse> paraCerrar() {
+        return ligas.paraCerrar();
+    }
+
     @Operation(summary = "Aprobar una liga (B17)", description = "Desde ahí se ve en público.")
     @PostMapping("/api/admin/ligas/{id}/aprobar")
     public LigaResponse aprobar(@PathVariable long id) {
@@ -92,6 +98,13 @@ public class LigaController {
     public ResponseEntity<Void> borrar(@AuthenticationPrincipal Jwt usuario, @PathVariable long id) {
         ligas.borrar(TokenService.usuarioId(usuario), id);
         return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Cerrar una liga (B18)", description = "Guarda la tabla final y marca a los que clasifican. "
+            + "La de tienda sin pase la cierra la tienda, sin fechas pendientes; la oficial o con pase, el admin. No se reabre.")
+    @PostMapping("/api/tienda/ligas/{id}/cerrar")
+    public LigaResponse.Tabla cerrar(@AuthenticationPrincipal Jwt usuario, @PathVariable long id) {
+        return ligas.cerrar(TokenService.usuarioId(usuario), id);
     }
 
     @Operation(summary = "Sumar un torneo de la tienda como fecha")

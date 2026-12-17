@@ -15,12 +15,18 @@ import java.util.Objects;
  * @param extraGanador puntos extra para el primero de cada fecha
  * @param oficial      B17: 8 fechas y la aprueba el admin
  * @param paseNacional B17: da pase al Nacional; la aprueba el admin
+ * @param clasifican   B18: cuántos clasifican; obligatorio si da pase
  */
 public record LigaRequest(@NotBlank @Size(max = 80, message = "como mucho 80 letras") String nombre,
                           @Min(0) @Max(100) Integer victoria, @Min(0) @Max(100) Integer empate,
                           @Min(0) @Max(100) Integer derrota, @Min(0) @Max(50) Integer descartes,
                           @Min(0) @Max(100) Integer asistencia, @Min(0) @Max(100) Integer extraGanador,
-                          Boolean oficial, Boolean paseNacional) {
+                          Boolean oficial, Boolean paseNacional, @Min(1) @Max(64) Integer clasifican) {
+
+    /** B18: cuántos clasifican; solo cuenta si da pase. */
+    public Integer clasificanSiDaPase() {
+        return daPase() ? clasifican : null;
+    }
 
     /** B17: oficial = 8 fechas; las oficiales y las que dan pase las aprueba el admin. */
     public boolean esOficial() {

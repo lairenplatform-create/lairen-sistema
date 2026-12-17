@@ -10,7 +10,7 @@ import { REGLAS_POR_DEFECTO, textoReglas, tipoLiga } from '../../torneo/liga'
 import { Cargando, MensajeError } from '../../ui/Estados'
 import { ErrorFormulario } from '../cuenta/piezas'
 import { botonChico, claseCampo } from './estilos'
-import { BotonPrincipal, CabeceraAdmin, Campo, Tarjeta } from './piezas'
+import { BotonPrincipal, CabeceraAdmin, Campo, Confirmar, Tarjeta } from './piezas'
 
 const CAMPOS: { clave: keyof ReglasLiga; etiqueta: string; max: number }[] = [
   { clave: 'victoria', etiqueta: 'Ganar', max: 100 },
@@ -35,7 +35,7 @@ export function TiendaLigas() {
   )
 }
 
-const VACIA: DatosLiga = { nombre: '', oficial: false, paseNacional: false, ...REGLAS_POR_DEFECTO }
+const VACIA: DatosLiga = { nombre: '', oficial: false, paseNacional: false, clasifican: null, ...REGLAS_POR_DEFECTO }
 
 function NuevaLiga() {
   const crear = useCambioLigas()
@@ -81,6 +81,13 @@ function FormLiga({ nombre, inicial, texto, ocupado, error, enviar }: {
             <input type="checkbox" checked={datos.paseNacional} onChange={(e) => setDatos({ ...datos, paseNacional: e.target.checked })} />
             Da pase al Nacional
           </label>
+          {datos.paseNacional && (
+            <label className="flex items-center gap-2">
+              Clasifican
+              <input type="number" min={1} max={64} required value={datos.clasifican ?? ''} className={`${claseCampo()} w-20`}
+                onChange={(e) => setDatos({ ...datos, clasifican: e.target.value ? Number(e.target.value) : null })} />
+            </label>
+          )}
         </div>
         <BotonPrincipal type="submit" icono="send" ocupado={ocupado}>{texto}</BotonPrincipal>
       </form>
@@ -96,23 +103,36 @@ function PanelLiga({ liga, todas }: { liga: Liga; todas: Liga[] }) {
   const libres = eventos.filter((e) => (e.tipo === 'TORNEO' || e.tipo === 'FECHA_LIGA') && !enAlguna.has(e.id) && e.estado !== 'NO_JUGADA')
   const [eventoId, setEventoId] = useState('')
   const [editando, setEditando] = useState(false)
+  const [cerrando, setCerrando] = useState(false)
+  const abierta = !liga.cerrada
+  const laCierraLaTienda = !liga.oficial && !liga.paseNacional && liga.estado === 'APROBADO'
 
   return (
     <Tarjeta titulo={liga.nombre} icono="emoji_events" subtitulo={`${tipoLiga(liga)} · ${textoReglas(liga.reglas).join(' · ')}`}
       acciones={<span className="flex gap-space-sm">
         {liga.estado === 'APROBADO' && <Link to={`/ligas/${liga.id}`} className={botonChico}>Ver tabla</Link>}
+        {abierta && laCierraLaTienda && <button type="button" className={botonChico} onClick={() => setCerrando(true)}
+          aria-label={`Cerrar ${liga.nombre}`}>Cerrar liga</button>}
         {!liga.arrancada && <button type="button" className={botonChico} onClick={() => setEditando(!editando)}
           aria-label={`Corregir ${liga.nombre}`}>Corregir</button>}
         {!liga.arrancada && <button type="button" className={botonChico} disabled={cambiar.isPending}
           aria-label={`Borrar ${liga.nombre}`} onClick={() => cambiar.mutate({ borrar: liga.id })}>Borrar</button>}
       </span>}>
       <p className="font-label-sm text-label-sm uppercase tracking-widest text-secondary">
-        {ESTADO[liga.estado]}{liga.oficial && ` · ${liga.fechas.length}/8 fechas`}
+        {liga.cerrada ? 'Cerrada' : ESTADO[liga.estado]}{liga.oficial && ` · ${liga.fechas.length}/8 fechas`}
+        {abierta && liga.estado === 'APROBADO' && !laCierraLaTienda && ' · La cierra el admin'}
       </p>
+      {cerrando && (
+        <Confirmar titulo={`¿Cerrar ${liga.nombre}?`} textoConfirmar="Cerrar liga" ocupado={cambiar.isPending}
+          confirmar={() => cambiar.mutate({ cerrar: liga.id }, { onSettled: () => setCerrando(false) })} cancelar={() => setCerrando(false)}>
+          <p>Se guarda la tabla final y ya no se suman fechas ni ajustes. No se puede reabrir.</p>
+          <p>Tienen que estar jugadas todas sus fechas: las que no se jueguen, sacalas antes.</p>
+        </Confirmar>
+      )}
       {liga.motivoRechazo && <p className="font-body-md text-body-md text-error">El admin la rechazó: {liga.motivoRechazo}. Corregila y volvé a mandarla.</p>}
       {editando && (
         <FormLiga nombre={`Corregir ${liga.nombre}`} texto="Guardar y mandar" ocupado={cambiar.isPending} error={null}
-          inicial={{ nombre: liga.nombre, oficial: liga.oficial, paseNacional: liga.paseNacional, ...liga.reglas }}
+          inicial={{ nombre: liga.nombre, oficial: liga.oficial, paseNacional: liga.paseNacional, clasifican: liga.clasifican, ...liga.reglas }}
           enviar={(datos) => cambiar.mutate({ editar: liga.id, datos }, { onSuccess: () => setEditando(false) })} />
       )}
       {cambiar.error && <ErrorFormulario error={cambiar.error} />}
@@ -120,14 +140,14 @@ function PanelLiga({ liga, todas }: { liga: Liga; todas: Liga[] }) {
         {liga.fechas.map((f, i) => (
           <li key={f.id} className="flex items-center justify-between gap-space-sm py-1.5">
             <span className="text-on-surface">Fecha {i + 1} · {f.nombre}</span>
-            {(f.estado === 'PROXIMA' || f.estado === 'NO_JUGADA') && (
+            {abierta && (f.estado === 'PROXIMA' || f.estado === 'NO_JUGADA') && (
               <button type="button" className={botonChico} disabled={cambiar.isPending} aria-label={`Sacar ${f.nombre}`}
                 onClick={() => cambiar.mutate({ liga: liga.id, sacar: f.id })}>Sacar</button>
             )}
           </li>
         ))}
       </ul>
-      {libres.length > 0 && (!liga.oficial || liga.fechas.length < 8) && (
+      {abierta && libres.length > 0 && (!liga.oficial || liga.fechas.length < 8) && (
         <div className="flex gap-space-sm items-end">
           <Campo etiqueta="Sumar un torneo como fecha">
             <select value={eventoId} onChange={(e) => setEventoId(e.target.value)} className={claseCampo()}>

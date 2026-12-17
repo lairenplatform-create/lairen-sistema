@@ -32,11 +32,11 @@ export function reiniciarLigas() {
     ligas: [
       { id: 1, tiendaId: 2, tienda: 'Antigua', nombre: 'Liga de verano', arrancada: true, fechas: [fecha(7)],
         reglas: { victoria: 3, empate: 1, derrota: 0, descartes: 1, asistencia: 1, extraGanador: 2 },
-        oficial: false, paseNacional: false, estado: 'APROBADO', motivoRechazo: null },
+        oficial: false, paseNacional: false, estado: 'APROBADO', motivoRechazo: null, clasifican: null, cerrada: false },
       // B17: una oficial esperando al admin
       { id: 2, tiendaId: 2, tienda: 'Antigua', nombre: 'Oficial 2027', arrancada: false, fechas: [],
         reglas: { victoria: 3, empate: 1, derrota: 0, descartes: 2, asistencia: 0, extraGanador: 0 },
-        oficial: true, paseNacional: true, estado: 'PENDIENTE', motivoRechazo: null },
+        oficial: true, paseNacional: true, estado: 'PENDIENTE', motivoRechazo: null, clasifican: 4, cerrada: false },
     ],
   }
 }
@@ -46,7 +46,10 @@ function tabla(liga: Liga): TablaLiga {
   const ajustes = estado.ajustes.filter((a) => (a as AjusteLiga & { ligaId: number }).ligaId === liga.id)
   const filas = liga.id === 1 ? FILAS.map((f) => ({ ...f, total: f.total + ajustes.filter((a) => a.jugadorId === f.jugadorId)
     .reduce((s, a) => s + a.puntos, 0) })) : []
-  return { liga, filas, ajustes: ajustes.map(({ id, jugadorId, jugador, puntos, motivo }) => ({ id, jugadorId, jugador, puntos, motivo })) }
+  const finales = liga.cerrada ? filas.map((f, i) => ({ posicion: f.posicion, jugadorId: f.jugadorId, nombre: f.nombre, total: f.total,
+    fechasJugadas: f.eventosJugados, clasificado: liga.paseNacional && i < (liga.clasifican ?? 0) })) : []
+  return { liga, filas: liga.cerrada ? [] : filas, finales,
+    ajustes: ajustes.map(({ id, jugadorId, jugador, puntos, motivo }) => ({ id, jugadorId, jugador, puntos, motivo })) }
 }
 
 export function handlersLigas(espera: number) {
@@ -68,9 +71,9 @@ export function handlersLigas(espera: number) {
     }),
     http.post(url('/api/tienda/ligas'), async ({ request }) => {
       await esperar()
-      const { nombre, oficial, paseNacional, ...reglas } = (await request.json()) as DatosLiga
+      const { nombre, oficial, paseNacional, clasifican, ...reglas } = (await request.json()) as DatosLiga
       const liga: Liga = { id: estado.siguiente++, tiendaId: 2, tienda: 'Antigua', nombre, reglas, arrancada: false, fechas: [],
-        oficial, paseNacional, estado: oficial || paseNacional ? 'PENDIENTE' : 'APROBADO', motivoRechazo: null }
+        oficial, paseNacional, estado: oficial || paseNacional ? 'PENDIENTE' : 'APROBADO', motivoRechazo: null, clasifican, cerrada: false }
       estado.ligas.unshift(liga)
       return HttpResponse.json(liga, { status: 201 })
     }),
@@ -78,10 +81,22 @@ export function handlersLigas(espera: number) {
       await esperar()
       const liga = buscar(params.id)
       if (!liga) return noEncontrado(`No existe la liga ${params.id}`)
-      const { nombre, oficial, paseNacional, ...reglas } = (await request.json()) as DatosLiga
-      Object.assign(liga, { nombre, oficial, paseNacional, reglas, motivoRechazo: null,
+      const { nombre, oficial, paseNacional, clasifican, ...reglas } = (await request.json()) as DatosLiga
+      Object.assign(liga, { nombre, oficial, paseNacional, clasifican, reglas, motivoRechazo: null,
         estado: oficial || paseNacional ? 'PENDIENTE' : 'APROBADO' })
       return HttpResponse.json(liga)
+    }),
+    http.post(url('/api/tienda/ligas/:id/cerrar'), async ({ params }) => {
+      await esperar()
+      const liga = buscar(params.id)
+      if (!liga) return noEncontrado(`No existe la liga ${params.id}`)
+      if (liga.cerrada) return invalido('La liga ya está cerrada.')
+      liga.cerrada = true
+      return HttpResponse.json(tabla(liga))
+    }),
+    http.get(url('/api/admin/ligas/para-cerrar'), async () => {
+      await esperar()
+      return HttpResponse.json(estado.ligas.filter((l) => l.estado === 'APROBADO' && (l.oficial || l.paseNacional) && !l.cerrada))
     }),
     http.get(url('/api/admin/ligas/pendientes'), async () => {
       await esperar()

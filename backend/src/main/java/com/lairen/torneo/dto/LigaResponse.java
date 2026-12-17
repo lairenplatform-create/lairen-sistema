@@ -5,6 +5,7 @@ import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.EstadoPedido;
 import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Liga;
+import com.lairen.torneo.entity.PosicionLiga;
 import com.lairen.torneo.service.tabla.FilaTabla;
 import com.lairen.torneo.service.tabla.ReglasLiga;
 import java.time.Instant;
@@ -18,7 +19,15 @@ import java.util.List;
  */
 public record LigaResponse(long id, long tiendaId, String tienda, String nombre, ReglasLiga reglas, boolean arrancada,
                            List<Fecha> fechas, boolean oficial, boolean paseNacional, EstadoPedido estado,
-                           String motivoRechazo) {
+                           String motivoRechazo, Integer clasifican, boolean cerrada) {
+
+    /** B18: una fila de la tabla final guardada al cerrar. */
+    public record Final(int posicion, Long jugadorId, String nombre, int total, int fechasJugadas, boolean clasificado) {
+
+        public static Final de(PosicionLiga p) {
+            return new Final(p.getPosicion(), p.getJugadorId(), p.getNombre(), p.getTotal(), p.getFechasJugadas(), p.isClasificado());
+        }
+    }
 
     public record Fecha(long id, String nombre, Instant inicio, EstadoEvento estado) {
     }
@@ -30,15 +39,19 @@ public record LigaResponse(long id, long tiendaId, String tienda, String nombre,
         }
     }
 
-    /** La tabla pública: las filas ya incluyen los ajustes, que además se listan con su motivo. */
-    public record Tabla(LigaResponse liga, List<FilaTabla> filas, List<Ajuste> ajustes) {
+    /**
+     * La tabla pública: las filas ya incluyen los ajustes, que además se listan con su motivo. Cerrada (B18), las
+     * filas vienen vacías y manda la tabla final guardada.
+     */
+    public record Tabla(LigaResponse liga, List<FilaTabla> filas, List<Ajuste> ajustes, List<Final> finales) {
     }
 
     public static LigaResponse de(Liga liga, List<Evento> fechas) {
         return new LigaResponse(liga.getId(), liga.getTienda().getId(), liga.getTienda().getNombre(), liga.getNombre(),
                 liga.reglas(), arrancada(fechas),
                 fechas.stream().map(f -> new Fecha(f.getId(), f.titulo(), f.getInicio(), f.getEstado())).toList(),
-                liga.isOficial(), liga.isPaseNacional(), liga.getEstado(), liga.getMotivoRechazo());
+                liga.isOficial(), liga.isPaseNacional(), liga.getEstado(), liga.getMotivoRechazo(), liga.getClasifican(),
+                liga.cerrada());
     }
 
     public static boolean arrancada(List<Evento> fechas) {

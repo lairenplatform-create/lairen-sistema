@@ -201,7 +201,7 @@ public class PanelTiendaService {
                 .orElseThrow(() -> new SinPermisoException("Eso es de " + tienda.getNombre() + " y no estás en su equipo")), tarea);
     }
 
-    private boolean esAdmin(Long usuarioId) {
+    public boolean esAdmin(Long usuarioId) {
         return usuarioId != null && usuarios.buscarPorId(usuarioId).map(Usuario::esAdmin).orElse(false);
     }
 

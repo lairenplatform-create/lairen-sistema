@@ -45,6 +45,21 @@ public class Liga extends EntidadBase {
 
     private String motivoRechazo;
 
+    /** B18: cuántos clasifican al Nacional (solo si da pase). */
+    @Setter
+    private Integer clasifican;
+
+    /** B18: cerrada, su tabla final queda guardada y no se reabre. */
+    private Instant cerradaEn;
+
+    public boolean cerrada() {
+        return cerradaEn != null;
+    }
+
+    public void cerrar() {
+        cerradaEn = Instant.now();
+    }
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "creada_por_id")
     private Usuario creadaPor;

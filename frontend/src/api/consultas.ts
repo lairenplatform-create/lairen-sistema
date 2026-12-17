@@ -551,17 +551,22 @@ export function useMisLigas() {
 export function useCambioLigas() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (p: { crear: DatosLiga } | { editar: number; datos: DatosLiga } | { borrar: number } | { liga: number; sumar: number }
-      | { liga: number; sacar: number }): Promise<unknown> =>
-      'crear' in p ? api.crearLiga(p.crear) : 'editar' in p ? api.editarLiga(p.editar, p.datos) : 'borrar' in p ? api.borrarLiga(p.borrar)
+    mutationFn: (p: { crear: DatosLiga } | { editar: number; datos: DatosLiga } | { borrar: number } | { cerrar: number }
+      | { liga: number; sumar: number } | { liga: number; sacar: number }): Promise<unknown> =>
+      'crear' in p ? api.crearLiga(p.crear) : 'cerrar' in p ? api.cerrarLiga(p.cerrar) : 'editar' in p ? api.editarLiga(p.editar, p.datos) : 'borrar' in p ? api.borrarLiga(p.borrar)
         : 'sumar' in p ? api.sumarFecha(p.liga, p.sumar) : api.sacarFecha(p.liga, p.sacar),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['miTienda', 'ligas'] }),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['miTienda', 'ligas'] }), qc.invalidateQueries({ queryKey: ['ligas'] })]),
   })
 }
 
 /** B17: las ligas que esperan la aprobación del admin. */
 export function useLigasPendientes() {
   return useQuery({ queryKey: ['ligas', 'pendientes'], queryFn: ({ signal }) => api.ligasPendientes({ signal }) })
+}
+
+/** B18: las oficiales o con pase aprobadas y sin cerrar; las cierra el admin. */
+export function useLigasParaCerrar() {
+  return useQuery({ queryKey: ['ligas', 'para-cerrar'], queryFn: ({ signal }) => api.ligasParaCerrar({ signal }) })
 }
 
 export function useRevisarLiga() {

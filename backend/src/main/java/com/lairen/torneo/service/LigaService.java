@@ -8,15 +8,19 @@ import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.EstadoPedido;
 import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Liga;
+import com.lairen.torneo.entity.PosicionLiga;
+import com.lairen.torneo.service.tabla.FilaTabla;
 import com.lairen.torneo.entity.Tarea;
 import com.lairen.torneo.entity.TipoEvento;
 import com.lairen.torneo.repository.AjusteLigaRepository;
 import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.LigaRepository;
+import com.lairen.torneo.repository.PosicionLigaRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -39,6 +43,7 @@ public class LigaService {
     private final UsuarioRepository usuarios;
     private final PanelTiendaService panel;
     private final TablaService tablas;
+    private final PosicionLigaRepository posiciones;
 
     // ------------------------------------------------------------------ público
 
@@ -61,11 +66,18 @@ public class LigaService {
         long ligaId = liga.getId();
         List<Evento> fechas = eventos.listarFechasDe(ligaId);
         List<AjusteLiga> suyos = ajustes.listarDeLiga(ligaId);
+        List<LigaResponse.Ajuste> conMotivo = suyos.stream().map(LigaResponse.Ajuste::de).toList();
+        if (liga.cerrada()) {
+            return new LigaResponse.Tabla(LigaResponse.de(liga, fechas), List.of(), conMotivo,
+                    posiciones.listarDeLiga(ligaId).stream().map(LigaResponse.Final::de).toList());
+        }
+        return new LigaResponse.Tabla(LigaResponse.de(liga, fechas), calcular(liga, fechas, suyos), conMotivo, List.of());
+    }
+
+    private List<FilaTabla> calcular(Liga liga, List<Evento> fechas, List<AjusteLiga> suyos) {
         List<Evento> terminadas = fechas.stream().filter(f -> f.getEstado() == EstadoEvento.TERMINADA).toList();
-        return new LigaResponse.Tabla(LigaResponse.de(liga, fechas),
-                tablas.tablaLiga(liga.reglas(), terminadas,
-                        suyos.stream().map(a -> Map.entry(a.getJugador().getId(), a.getPuntos())).toList()),
-                suyos.stream().map(LigaResponse.Ajuste::de).toList());
+        return tablas.tablaLiga(liga.reglas(), terminadas,
+                suyos.stream().map(a -> Map.entry(a.getJugador().getId(), a.getPuntos())).toList());
     }
 
     // ------------------------------------------------------------------ la tienda
@@ -79,14 +91,15 @@ public class LigaService {
     public LigaResponse crear(Long usuarioId, Long tiendaId, LigaRequest pedido) {
         Liga liga = ligas.guardar(new Liga(panel.tiendaDe(usuarioId, tiendaId, Tarea.EVENTOS), pedido.nombre().strip(),
                 pedido.reglas(), pedido.esOficial(), pedido.daPase(), usuarios.referencia(usuarioId)));
+        liga.setClasifican(clasifican(pedido));
         log.info("Liga {} creada en {}", liga.getNombre(), liga.getTienda().getNombre());
         return respuesta(liga);
     }
 
     public LigaResponse editar(Long usuarioId, long ligaId, LigaRequest pedido) {
-        Liga liga = propia(usuarioId, ligaId);
+        Liga liga = abierta(usuarioId, ligaId);
         boolean cambia = !pedido.reglas().equals(liga.reglas()) || pedido.esOficial() != liga.isOficial()
-                || pedido.daPase() != liga.isPaseNacional();
+                || pedido.daPase() != liga.isPaseNacional() || !Objects.equals(clasifican(pedido), liga.getClasifican());
         if (cambia) {
             List<Evento> fechas = eventos.listarFechasDe(ligaId);
             if (LigaResponse.arrancada(fechas)) {
@@ -96,6 +109,7 @@ public class LigaService {
                 throw new DatoInvalidoException("Una liga oficial tiene " + Liga.FECHAS_OFICIAL + " fechas: sacá las que sobran.");
             }
             liga.cambiarReglas(pedido.reglas(), pedido.esOficial(), pedido.daPase());
+            liga.setClasifican(clasifican(pedido));
         }
         liga.setNombre(pedido.nombre().strip());
         if (cambia || liga.getEstado() == EstadoPedido.RECHAZADO) {
@@ -105,7 +119,7 @@ public class LigaService {
     }
 
     public void borrar(Long usuarioId, long ligaId) {
-        Liga liga = propia(usuarioId, ligaId);
+        Liga liga = abierta(usuarioId, ligaId);
         List<Evento> fechas = eventos.listarFechasDe(ligaId);
         if (LigaResponse.arrancada(fechas)) {
             throw new DatoInvalidoException("La liga ya arrancó: no se puede borrar.");
@@ -116,7 +130,7 @@ public class LigaService {
 
     /** Suma un torneo de la tienda como fecha de la liga. */
     public LigaResponse sumarFecha(Long usuarioId, long ligaId, long eventoId) {
-        Liga liga = propia(usuarioId, ligaId);
+        Liga liga = abierta(usuarioId, ligaId);
         Evento evento = eventos.buscarPorId(eventoId).orElseThrow(() -> new NoEncontradoException("No existe el evento " + eventoId));
         if (!evento.getTienda().equals(liga.getTienda())
                 || (evento.getTipo() != TipoEvento.TORNEO && evento.getTipo() != TipoEvento.FECHA_LIGA)) {
@@ -134,7 +148,7 @@ public class LigaService {
     }
 
     public LigaResponse sacarFecha(Long usuarioId, long ligaId, long eventoId) {
-        Liga liga = propia(usuarioId, ligaId);
+        Liga liga = abierta(usuarioId, ligaId);
         Evento evento = eventos.listarFechasDe(ligaId).stream().filter(f -> f.getId() == eventoId).findFirst()
                 .orElseThrow(() -> new NoEncontradoException("Ese evento no es fecha de " + liga.getNombre()));
         if (evento.getEstado() == EstadoEvento.EN_CURSO || evento.getEstado() == EstadoEvento.TERMINADA) {
@@ -146,7 +160,7 @@ public class LigaService {
     }
 
     public LigaResponse.Tabla ajustar(Long usuarioId, long ligaId, AjusteLigaRequest pedido) {
-        Liga liga = propia(usuarioId, ligaId);
+        Liga liga = abierta(usuarioId, ligaId);
         if (pedido.puntos() == 0) {
             throw new DatoInvalidoException("El ajuste tiene que sumar o restar algo.");
         }
@@ -158,7 +172,7 @@ public class LigaService {
     }
 
     public LigaResponse.Tabla quitarAjuste(Long usuarioId, long ligaId, long ajusteId) {
-        Liga liga = propia(usuarioId, ligaId);
+        Liga liga = abierta(usuarioId, ligaId);
         AjusteLiga ajuste = ajustes.buscarPorId(ajusteId).filter(a -> a.getLiga().getId() == ligaId)
                 .orElseThrow(() -> new NoEncontradoException("No existe ese ajuste en la liga"));
         ajustes.borrar(ajuste);
@@ -166,7 +180,47 @@ public class LigaService {
         return tabla(liga);
     }
 
+    /**
+     * B18: guarda la tabla final y marca a los primeros N si da pase. La de tienda sin pase la cierra la tienda, sin
+     * fechas pendientes; la oficial o con pase, el admin, que la puede cerrar aunque quede alguna.
+     */
+    public LigaResponse.Tabla cerrar(Long usuarioId, long ligaId) {
+        Liga liga = liga(ligaId);
+        boolean admin = panel.esAdmin(usuarioId);
+        if (liga.necesitaAprobacion() && !admin) {
+            throw new SinPermisoException("Las ligas oficiales o con pase las cierra el admin.");
+        }
+        if (!admin) {
+            panel.controlarEnTienda(usuarioId, liga.getTienda(), Tarea.EVENTOS);
+        }
+        if (liga.cerrada() || !liga.aprobada()) {
+            throw new DatoInvalidoException(liga.cerrada() ? "La liga ya está cerrada." : "La liga todavía no está aprobada.");
+        }
+        List<Evento> fechas = eventos.listarFechasDe(ligaId);
+        boolean pendientes = fechas.stream().anyMatch(f -> f.getEstado() == EstadoEvento.PROXIMA || f.getEstado() == EstadoEvento.EN_CURSO);
+        if (pendientes && !admin) {
+            throw new DatoInvalidoException("Quedan fechas sin jugar: terminalas o sacalas antes de cerrar.");
+        }
+        List<FilaTabla> filas = calcular(liga, fechas, ajustes.listarDeLiga(ligaId));
+        for (int i = 0; i < filas.size(); i++) {
+            FilaTabla f = filas.get(i);
+            boolean clasificado = liga.isPaseNacional() && liga.getClasifican() != null && i < liga.getClasifican();
+            posiciones.guardar(new PosicionLiga(liga, f.posicion(), f.jugadorId(), f.nombre(), f.total(), f.eventosJugados(), clasificado));
+        }
+        liga.cerrar();
+        posiciones.flush();
+        log.info("Liga {} de {} cerrada", liga.getNombre(), liga.getTienda().getNombre());
+        return tabla(liga);
+    }
+
     // ------------------------------------------------------------------ el admin (B17)
+
+    /** B18: las oficiales o con pase aprobadas y sin cerrar: las cierra el admin. */
+    @Transactional(readOnly = true)
+    public List<LigaResponse> paraCerrar() {
+        return ligas.listarPorEstado(EstadoPedido.APROBADO).stream()
+                .filter(l -> l.necesitaAprobacion() && !l.cerrada()).map(this::respuesta).toList();
+    }
 
     @Transactional(readOnly = true)
     public List<LigaResponse> pendientes() {
@@ -201,6 +255,23 @@ public class LigaService {
 
     private Liga liga(long ligaId) {
         return ligas.buscarConTienda(ligaId).orElseThrow(() -> new NoEncontradoException("No existe la liga " + ligaId));
+    }
+
+    /** Cuántos clasifican: obligatorio si da pase (B18). */
+    private static Integer clasifican(LigaRequest pedido) {
+        if (pedido.daPase() && pedido.clasifican() == null) {
+            throw new DatoInvalidoException("Decí cuántos clasifican al Nacional.");
+        }
+        return pedido.clasificanSiDaPase();
+    }
+
+    /** La propia, si todavía no se cerró: cerrada no se toca (B18). */
+    private Liga abierta(Long usuarioId, long ligaId) {
+        Liga liga = propia(usuarioId, ligaId);
+        if (liga.cerrada()) {
+            throw new DatoInvalidoException("La liga está cerrada: ya no se cambia.");
+        }
+        return liga;
     }
 
     private Liga propia(Long usuarioId, long ligaId) {
