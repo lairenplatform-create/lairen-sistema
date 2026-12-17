@@ -83,9 +83,7 @@ class PaginaTiendaTest extends PruebaDeIntegracion {
                 .getContentAsString(), "$.id") + "/aprobar")).andReturn().getResponse().getContentAsString();
         long dragon = ((Number) JsonPath.read(aprobado, "$.tiendaId")).longValue();
 
-        pedir(null, get("/api/tiendas/todas")).andExpect(jsonPath("$.length()").value(4))
-                .andExpect(jsonPath("$[?(@.nombre == 'Dragon Shop')].enTorneo").value(false));
-        pedir(null, get("/api/tiendas")).andExpect(jsonPath("$.length()").value(3)); // las del torneo
+        pedir(null, get("/api/tiendas/todas")).andExpect(jsonPath("$.length()").value(4));
 
         pedir(admin, post("/api/admin/tiendas/" + dragon + "/pausar")).andExpect(status().isOk());
         pedir(null, get("/api/tiendas/todas")).andExpect(jsonPath("$.length()").value(3));

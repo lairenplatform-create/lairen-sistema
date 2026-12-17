@@ -90,21 +90,21 @@ class LimiteLoginTest {
     @Test
     void laApiTieneUnLimitePorIp() throws Exception {
         for (int i = 0; i < 5; i++) {
-            mvc.perform(get("/api/tiendas").header("X-Forwarded-For", "10.3.0.1")).andExpect(status().isOk());
+            mvc.perform(get("/api/tiendas/todas").header("X-Forwarded-For", "10.3.0.1")).andExpect(status().isOk());
         }
-        mvc.perform(get("/api/tiendas").header("X-Forwarded-For", "10.3.0.1"))
+        mvc.perform(get("/api/tiendas/todas").header("X-Forwarded-For", "10.3.0.1"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().exists("Retry-After"));
-        mvc.perform(get("/api/tiendas").header("X-Forwarded-For", "10.3.0.2")).andExpect(status().isOk());
+        mvc.perform(get("/api/tiendas/todas").header("X-Forwarded-For", "10.3.0.2")).andExpect(status().isOk());
     }
 
     @Test
     void unXForwardedForInventadoNoSirveParaSaltearElLimite() throws Exception {
         // el proxy agrega la IP real al final; lo que escribe el cliente adelante se ignora
         for (int i = 0; i < 5; i++) {
-            mvc.perform(get("/api/tiendas").header("X-Forwarded-For", "6.6.6." + i + ", 10.5.0.1")).andExpect(status().isOk());
+            mvc.perform(get("/api/tiendas/todas").header("X-Forwarded-For", "6.6.6." + i + ", 10.5.0.1")).andExpect(status().isOk());
         }
-        mvc.perform(get("/api/tiendas").header("X-Forwarded-For", "7.7.7.7, 10.5.0.1")).andExpect(status().isTooManyRequests());
+        mvc.perform(get("/api/tiendas/todas").header("X-Forwarded-For", "7.7.7.7, 10.5.0.1")).andExpect(status().isTooManyRequests());
     }
 
     @Test
@@ -114,15 +114,15 @@ class LimiteLoginTest {
 
         // los anónimos del mismo wifi agotan el límite de la IP...
         for (int i = 0; i < 4; i++) {
-            mvc.perform(get("/api/tiendas").header("X-Forwarded-For", "10.6.0.1")).andExpect(status().isOk());
+            mvc.perform(get("/api/tiendas/todas").header("X-Forwarded-For", "10.6.0.1")).andExpect(status().isOk());
         }
-        mvc.perform(get("/api/tiendas").header("X-Forwarded-For", "10.6.0.1")).andExpect(status().isTooManyRequests());
+        mvc.perform(get("/api/tiendas/todas").header("X-Forwarded-For", "10.6.0.1")).andExpect(status().isTooManyRequests());
         // ...pero el que tiene sesión cuenta aparte, con su propio límite, desde donde sea
         for (int i = 0; i < 5; i++) {
-            mvc.perform(get("/api/tiendas").header("X-Forwarded-For", "10.6.0." + (i % 2 + 1))
+            mvc.perform(get("/api/tiendas/todas").header("X-Forwarded-For", "10.6.0." + (i % 2 + 1))
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)).andExpect(status().isOk());
         }
-        mvc.perform(get("/api/tiendas").header("X-Forwarded-For", "10.6.0.9")
+        mvc.perform(get("/api/tiendas/todas").header("X-Forwarded-For", "10.6.0.9")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().exists("Retry-After"));

@@ -74,7 +74,7 @@ public class PedidoTiendaController {
     }
 
     @Operation(summary = "Aprobar una tienda",
-            description = "Crea la tienda (fuera del torneo Entretienda) y deja a quien la pidió de dueño.")
+            description = "Crea la tienda y deja a quien la pidió de dueño.")
     @PostMapping("/api/admin/pedidos-tienda/{id}/aprobar")
     public PedidoTiendaResponse aprobar(@PathVariable long id) {
         return pedidos.aprobar(id);
@@ -86,14 +86,13 @@ public class PedidoTiendaController {
         return pedidos.rechazar(id, rechazo.motivo());
     }
 
-    @Operation(summary = "Todas las tiendas", description = "Las del torneo y las que se registraron solas.")
+    @Operation(summary = "Todas las tiendas", description = "Por nombre.")
     @GetMapping("/api/admin/tiendas")
     public List<TiendaResponse> tiendas() {
         return pedidos.todasLasTiendas();
     }
 
-    @Operation(summary = "Pausar una tienda", description = "Su equipo pierde el modo tienda hasta que se reactive. "
-            + "Las del torneo Entretienda no se pausan.")
+    @Operation(summary = "Pausar una tienda", description = "Su equipo pierde el modo tienda hasta que se reactive. ")
     @PostMapping("/api/admin/tiendas/{id}/pausar")
     public TiendaResponse pausar(@PathVariable long id) {
         return pedidos.pausar(id, true);

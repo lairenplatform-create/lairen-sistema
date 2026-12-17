@@ -49,7 +49,7 @@ public record LigaResponse(long id, long tiendaId, String tienda, String nombre,
     public static LigaResponse de(Liga liga, List<Evento> fechas) {
         return new LigaResponse(liga.getId(), liga.getTienda().getId(), liga.getTienda().getNombre(), liga.getNombre(),
                 liga.reglas(), arrancada(fechas),
-                fechas.stream().map(f -> new Fecha(f.getId(), f.titulo(), f.getInicio(), f.getEstado())).toList(),
+                fechas.stream().map(f -> new Fecha(f.getId(), f.getNombre(), f.getInicio(), f.getEstado())).toList(),
                 liga.isOficial(), liga.isPaseNacional(), liga.getEstado(), liga.getMotivoRechazo(), liga.getClasifican(),
                 liga.cerrada());
     }

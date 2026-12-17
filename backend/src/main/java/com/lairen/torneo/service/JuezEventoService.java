@@ -56,7 +56,7 @@ public class JuezEventoService {
         }
         JuezEvento asignacion = jueces.guardar(new JuezEvento(evento, juez, usuarios.referencia(adminId)));
         publicador.publishEvent(new MailPendiente(correos.juezAsignado(asignacion)));
-        log.info("{} asignado como juez de {}", juez.getUsername(), evento.titulo());
+        log.info("{} asignado como juez de {}", juez.getUsername(), evento.getNombre());
         return deEvento(eventoId);
     }
 

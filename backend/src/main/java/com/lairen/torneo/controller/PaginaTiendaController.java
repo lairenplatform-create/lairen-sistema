@@ -35,7 +35,7 @@ public class PaginaTiendaController {
 
     private final PaginaTiendaService paginas;
 
-    @Operation(summary = "Todas las tiendas que se ven", description = "Las del torneo y las nuevas, menos las pausadas.")
+    @Operation(summary = "Todas las tiendas que se ven", description = "Menos las pausadas.")
     @GetMapping("/api/tiendas/todas")
     public List<TiendaResponse> activas() {
         return paginas.activas();

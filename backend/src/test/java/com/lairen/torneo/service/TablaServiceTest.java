@@ -11,18 +11,20 @@ import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.Partido;
 import com.lairen.torneo.entity.ReglaEnum;
 import com.lairen.torneo.entity.ResultadoEvento;
-import com.lairen.torneo.entity.Semana;
+import com.lairen.torneo.entity.TipoEvento;
+import com.lairen.torneo.entity.Entretienda;
+import com.lairen.torneo.entity.Liga;
+import com.lairen.torneo.service.tabla.ReglasLiga;
+import java.time.LocalDate;
+import java.util.List;
 import com.lairen.torneo.entity.Tienda;
 import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.PartidoRepository;
 import com.lairen.torneo.repository.ResultadoEventoRepository;
-import com.lairen.torneo.repository.SemanaRepository;
 import com.lairen.torneo.repository.TiendaRepository;
-import com.lairen.torneo.service.tabla.FilaTabla;
 import com.lairen.torneo.service.tabla.FilaTablaGeneral;
 import com.lairen.torneo.service.tabla.TablaGeneral;
-import com.lairen.torneo.service.tabla.TablaTienda;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,24 +35,27 @@ import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 /**
- * Arma las tablas desde la base (Postgres real con Testcontainers):
+ * Arma la tabla de un Entretienda desde la base (Postgres real con Testcontainers). Cada tienda tiene su liga y
+ * el Entretienda suma las tres (B19). Las semanas salen del día de cada fecha (lunes a domingo).
  *
- * Semana 1 (cerrada), ejemplo del README:
+ * Semana del 24/11/2025 (cerrada), ejemplo del README:
  *   Antigua  Carlos 12, Mateo 10
  *   Dealers  Mateo 15, Carlos 10
  *   Citadel  "Mateo (2da cuenta)" 15, Carlos 9   <- unido a Mateo
- * Semana 2 (abierta):
+ * Semana del 1/12/2025 (abierta):
  *   Dealers  EN CURSO: Carlos 6, Mateo 3 (provisorio)
- *   Antigua  NO JUGADA
+ *   Antigua  PRÓXIMA (todavía no se jugó)
  */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({
         TestcontainersConfiguration.class, TablaService.class,
-        TiendaRepository.class, SemanaRepository.class, EventoRepository.class, JugadorRepository.class,
+        TiendaRepository.class, EventoRepository.class, JugadorRepository.class,
         ResultadoEventoRepository.class, PartidoRepository.class
 })
 class TablaServiceTest {
+
+    static final LocalDate JUEVES = LocalDate.of(2025, 11, 27);
 
     @Autowired TablaService servicio;
     @Autowired TestEntityManager em;
@@ -58,12 +63,16 @@ class TablaServiceTest {
 
     Tienda dealers, antigua, citadel;
     Jugador mateo, carlos, mateoSegundaCuenta;
+    Entretienda temporada;
 
     @BeforeEach
     void setUp() {
         dealers = tiendas.buscarPorRegla(ReglaEnum.DEALERS).orElseThrow();
         antigua = tiendas.buscarPorRegla(ReglaEnum.ANTIGUA).orElseThrow();
         citadel = tiendas.buscarPorRegla(ReglaEnum.CITADEL).orElseThrow();
+        temporada = new Entretienda("Temporada I", null);
+        temporada.cambiarLigas(List.of(liga(dealers), liga(antigua), liga(citadel)));
+        em.persist(temporada);
 
         mateo = em.persist(new Jugador("Mateo"));
         carlos = em.persist(new Jugador("Carlos"));
@@ -71,31 +80,36 @@ class TablaServiceTest {
         mateoSegundaCuenta.setUnidoA(mateo);
         em.persist(mateoSegundaCuenta);
 
-        Semana s1 = em.persist(new Semana(1));
-        Evento antigua1 = terminado(antigua, s1);
+        Evento antigua1 = fecha(antigua, JUEVES.minusDays(1), EstadoEvento.TERMINADA);
         resultado(antigua1, carlos, 1, 12);
         resultado(antigua1, mateo, 2, 10);
-        Evento dealers1 = terminado(dealers, s1);
+        Evento dealers1 = fecha(dealers, JUEVES, EstadoEvento.TERMINADA);
         resultado(dealers1, mateo, 1, 15);
         resultado(dealers1, carlos, 2, 10);
         em.persist(new Partido(dealers1, 1, "1", mateo, carlos, mateo, false));
-        Evento citadel1 = terminado(citadel, s1);
+        Evento citadel1 = fecha(citadel, JUEVES.plusDays(2), EstadoEvento.TERMINADA);
         resultado(citadel1, mateoSegundaCuenta, 1, 15);
         resultado(citadel1, carlos, 2, 9);
 
-        Semana s2 = em.persist(new Semana(2));
-        Evento dealers2 = em.persist(new Evento(dealers, s2, EstadoEvento.EN_CURSO, null));
+        Evento dealers2 = fecha(dealers, JUEVES.plusWeeks(1), EstadoEvento.EN_CURSO);
         em.persist(new ResultadoEvento(dealers2, carlos, 1, 6, new BigDecimal("0.5"), true));
         em.persist(new ResultadoEvento(dealers2, mateo, 2, 3, new BigDecimal("0.5"), true));
-        em.persist(Evento.noJugado(antigua, s2, null));
+        fecha(antigua, JUEVES.plusWeeks(1).plusDays(1), EstadoEvento.PROXIMA);
 
         em.flush();
         em.clear();
     }
 
-    Evento terminado(Tienda tienda, Semana semana) {
-        Evento f = new Evento(tienda, semana, EstadoEvento.TERMINADA, null);
-        f.setDefinitiva(true);
+    Liga liga(Tienda tienda) {
+        return em.persist(new Liga(tienda, "Liga de " + tienda.getNombre(), new ReglasLiga(3, 1, 0, 0, 0, 0), false, false, null));
+    }
+
+    Evento fecha(Tienda tienda, LocalDate dia, EstadoEvento estado) {
+        Evento f = new Evento(tienda, TipoEvento.TORNEO, null, null);
+        f.setEstado(estado);
+        f.setDia(dia);
+        f.setDefinitiva(estado == EstadoEvento.TERMINADA);
+        f.setLiga(temporada.getLigas().stream().filter(l -> l.getTienda().equals(tienda)).findFirst().orElseThrow());
         return em.persist(f);
     }
 
@@ -103,9 +117,13 @@ class TablaServiceTest {
         em.persist(new ResultadoEvento(evento, jugador, posicion, puntos, new BigDecimal("0.5"), false));
     }
 
+    TablaGeneral tabla() {
+        return servicio.tablaGeneral(em.find(Entretienda.class, temporada.getId()));
+    }
+
     @Test
     void laGeneralSumaLaSemanaCerradaConDescarteYLaAbiertaConElEventoEnCurso() {
-        TablaGeneral tabla = servicio.tablaGeneral();
+        TablaGeneral tabla = tabla();
 
         assertThat(tabla.provisoria()).isTrue();
         // Mateo 30 (semana 1) + 3 (en curso) = 33; Carlos 22 + 6 = 28
@@ -120,44 +138,18 @@ class TablaServiceTest {
 
     @Test
     void elJugadorUnidoSeCuentaComoElDestinoYNoApareceSolo() {
-        TablaGeneral tabla = servicio.tablaGeneral();
-
-        assertThat(tabla.filas()).extracting(FilaTablaGeneral::jugadorId)
+        assertThat(tabla().filas()).extracting(FilaTablaGeneral::jugadorId)
                 .containsExactlyInAnyOrder(mateo.getId(), carlos.getId());
     }
 
     @Test
-    void laTablaDeTiendaUsaSoloLasTerminadasYAvisaSiHayUnaEnCurso() {
-        TablaTienda tabla = servicio.tablaTienda(dealers.getId());
+    void soloSumaLasLigasDelEntretiendaYSinEntretiendaEstaVacia() {
+        Entretienda soloAntigua = new Entretienda("Solo Antigua", null);
+        soloAntigua.cambiarLigas(List.of(em.find(Entretienda.class, temporada.getId()).getLigas().get(1)));
+        em.persist(soloAntigua);
 
-        assertThat(tabla.tienda()).isEqualTo("Magic Dealers");
-        assertThat(tabla.provisoria()).isTrue();
-        // solo el evento terminado: Mateo 15, Carlos 10
-        assertThat(tabla.filas()).extracting(FilaTabla::nombre, FilaTabla::total, FilaTabla::eventosJugados)
-                .containsExactly(tuple("Mateo", 15, 1), tuple("Carlos", 10, 1));
-    }
-
-    @Test
-    void unEventoNoJugadoNoCuentaEnLaTablaDeSuTienda() {
-        TablaTienda tabla = servicio.tablaTienda(antigua.getId());
-
-        assertThat(tabla.provisoria()).isFalse();
-        assertThat(tabla.filas()).extracting(FilaTabla::nombre, FilaTabla::total)
+        assertThat(servicio.tablaGeneral(soloAntigua).filas()).extracting(FilaTablaGeneral::nombre, FilaTablaGeneral::total)
                 .containsExactly(tuple("Carlos", 12), tuple("Mateo", 10));
-        assertThat(tabla.filas()).allSatisfy(f -> assertThat(f.eventos()).hasSize(1));
-    }
-
-    @Test
-    void laTablaDeTiendaTambienResuelveLosMerges() {
-        TablaTienda tabla = servicio.tablaTienda(citadel.getId());
-
-        assertThat(tabla.filas()).extracting(FilaTabla::jugadorId, FilaTabla::nombre, FilaTabla::total)
-                .containsExactly(tuple(mateo.getId(), "Mateo", 15), tuple(carlos.getId(), "Carlos", 9));
-    }
-
-    @Test
-    void unaTiendaInexistenteEsNoEncontrada() {
-        assertThatThrownBy(() -> servicio.tablaTienda(9999))
-                .isInstanceOf(NoEncontradoException.class);
+        assertThat(servicio.tablaGeneral(null).filas()).isEmpty();
     }
 }

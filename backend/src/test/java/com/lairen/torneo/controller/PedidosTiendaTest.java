@@ -64,36 +64,27 @@ class PedidosTiendaTest extends PruebaDeIntegracion {
         assertThat(aprobada.para()).isEqualTo("lucia@mail.com");
         assertThat(aprobada.texto()).contains("Dragon Shop", "/cuenta");
 
-        // ya es su dueña, con el modo tienda, en una tienda fuera del torneo
+        // ya es su dueña, con el modo tienda
         pedir(lucia, get("/api/auth/sesion")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.modos.jugador").value(true))
                 .andExpect(jsonPath("$.modos.tiendas[0].tienda").value("Dragon Shop"))
-                .andExpect(jsonPath("$.modos.tiendas[0].rol").value("DUENO"))
-                .andExpect(jsonPath("$.modos.tiendas[0].enTorneo").value(false));
+                .andExpect(jsonPath("$.modos.tiendas[0].rol").value("DUENO"));
         pedir(lucia, get("/api/tienda/equipo")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.tienda").value("Dragon Shop"))
                 .andExpect(jsonPath("$.miRol").value("DUENO"));
         pedir(lucia, get("/api/cuenta/tienda")).andExpect(jsonPath("$.estado").value("APROBADO"));
         pedir(admin, get("/api/admin/pedidos-tienda")).andExpect(jsonPath("$.length()").value(0));
         pedir(admin, get("/api/admin/tiendas")).andExpect(jsonPath("$.length()").value(4))
-                .andExpect(jsonPath("$[?(@.nombre == 'Dragon Shop')].diaJuego").value("Martes, Viernes"))
-                .andExpect(jsonPath("$[?(@.nombre == 'Dragon Shop')].enTorneo").value(false));
+                .andExpect(jsonPath("$[?(@.nombre == 'Dragon Shop')].diaJuego").value("Martes, Viernes"));
     }
 
     @Test
-    void laTiendaNuevaQuedaFueraDelTorneo() throws Exception {
+    void laTiendaNuevaArmaSusTorneosComoCualquiera() throws Exception {
         String lucia = jugador("lucia");
         long pedido = id(pedirTienda(lucia, DRAGON));
         pedir(admin, post("/api/admin/pedidos-tienda/" + pedido + "/aprobar")).andExpect(status().isOk());
-        crearSemana(1);
 
-        pedir(null, get("/api/tiendas")).andExpect(jsonPath("$.length()").value(3))
-                .andExpect(jsonPath("$[0].enTorneo").value(true));
-        pedir(lucia, get("/api/tienda/semanas")).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value(containsString("no juega el torneo Entretienda")));
-        pedir(lucia, post("/api/tienda/eventos").content("""
-                {"semana":1,"inicio":"2026-12-20T19:00","cupo":16,"topCut":null}""")).andExpect(status().isBadRequest());
-        pedir(lucia, post("/api/tienda/semanas/1/no-jugada")).andExpect(status().isBadRequest());
+        pedir(null, get("/api/tiendas/todas")).andExpect(jsonPath("$.length()").value(4));
         pedir(lucia, get("/api/tienda/eventos")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
     }
 
@@ -145,10 +136,6 @@ class PedidosTiendaTest extends PruebaDeIntegracion {
         pedir(admin, post("/api/admin/tiendas/" + tienda + "/reactivar")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.pausada").value(false));
         pedir(lucia, get("/api/tienda/equipo")).andExpect(status().isOk());
-
-        pedir(admin, post("/api/admin/tiendas/" + carga.tienda(ReglaEnum.ANTIGUA) + "/pausar"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value(containsString("no se puede pausar")));
     }
 
     @Test

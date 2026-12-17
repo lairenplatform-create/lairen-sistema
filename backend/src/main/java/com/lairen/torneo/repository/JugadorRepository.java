@@ -22,12 +22,12 @@ public class JugadorRepository extends RepositorioBase<Jugador> {
     }
 
     /**
-     * Un evento que jugaron (o en la que están anotados) jugadores de los dos grupos, con su tienda y su semana.
+     * Un evento que jugaron (o en la que están anotados) jugadores de los dos grupos, con su tienda.
      * Si hay una, no pueden ser la misma persona (B5).
      */
     public Optional<Evento> eventoEnComun(Collection<Long> unos, Collection<Long> otros) {
         return em.createQuery("""
-                        select f from Evento f join fetch f.tienda left join fetch f.semana
+                        select f from Evento f join fetch f.tienda
                         where (exists (select 1 from ResultadoEvento r where r.evento = f and r.jugador.id in :unos)
                                or exists (select 1 from Inscripcion i where i.evento = f and i.jugador.id in :unos))
                           and (exists (select 1 from ResultadoEvento r where r.evento = f and r.jugador.id in :otros)

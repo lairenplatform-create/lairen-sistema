@@ -7,8 +7,6 @@ import com.lairen.torneo.dto.publico.EventoDetalleResponse.Ronda;
 import com.lairen.torneo.dto.publico.EventoPublicaResponse;
 import com.lairen.torneo.dto.publico.JugadorRef;
 import com.lairen.torneo.dto.publico.PremioResponse;
-import com.lairen.torneo.dto.publico.TablaResponse;
-import com.lairen.torneo.dto.publico.TiendaResponse;
 import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Jugador;
@@ -22,11 +20,6 @@ import com.lairen.torneo.repository.PartidoRepository;
 import com.lairen.torneo.repository.PremioEventoRepository;
 import com.lairen.torneo.repository.SancionRepository;
 import com.lairen.torneo.repository.ResultadoEventoRepository;
-import com.lairen.torneo.repository.TiendaRepository;
-import com.lairen.torneo.service.tabla.FilaTabla;
-import com.lairen.torneo.service.tabla.FilaTablaGeneral;
-import com.lairen.torneo.service.tabla.TablaGeneral;
-import com.lairen.torneo.service.tabla.TablaTienda;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -51,8 +44,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class ConsultaService {
 
-    private final TablaService tablas;
-    private final TiendaRepository tiendas;
     private final EventoRepository eventos;
     private final JugadorRepository jugadores;
     private final ResultadoEventoRepository resultados;
@@ -61,48 +52,12 @@ public class ConsultaService {
     private final SancionRepository sanciones;
     private final InscripcionRepository inscripciones;
 
-    // ------------------------------------------------------------------ tablas
-
-    public List<TiendaResponse> tiendas() {
-        return tiendas.listarDelTorneo().stream()
-                .map(TiendaResponse::de)
-                .toList();
-    }
-
-    public TablaResponse tablaGeneral() {
-        TablaGeneral tabla = tablas.tablaGeneral();
-        return new TablaResponse(null, null, null, tabla.provisoria(),
-                tabla.filas().stream().map(ConsultaService::fila).toList());
-    }
-
-    public TablaResponse tablaTienda(long tiendaId) {
-        TablaTienda tabla = tablas.tablaTienda(tiendaId);
-        return new TablaResponse(tabla.tiendaId(), tabla.tienda(), tabla.regla(), tabla.provisoria(),
-                tabla.filas().stream().map(ConsultaService::fila).toList());
-    }
-
-    private static TablaResponse.Fila fila(FilaTablaGeneral f) {
-        return new TablaResponse.Fila(f.posicion(), new JugadorRef(f.jugadorId(), f.nombre()),
-                f.eventosJugados(), f.total(), f.promedioOponente());
-    }
-
-    private static TablaResponse.Fila fila(FilaTabla f) {
-        return new TablaResponse.Fila(f.posicion(), new JugadorRef(f.jugadorId(), f.nombre()),
-                f.eventosJugados(), f.total(), f.promedioOponente());
-    }
-
     // ------------------------------------------------------------------ eventos
 
     /** Eventos, del más reciente al más viejo. Los filtros son opcionales. */
-    public List<EventoPublicaResponse> eventos(Long tiendaId, Integer semana, EstadoEvento estado) {
-        List<Evento> todas = new ArrayList<>(eventos.listarDeLaLiga());
-        Collections.reverse(todas);
-        if (semana == null) {
-            todas.addAll(0, eventos.listarFueraDeLaLiga());
-        }
-        return todas.stream()
+    public List<EventoPublicaResponse> eventos(Long tiendaId, EstadoEvento estado) {
+        return eventos.listarRecientes().stream()
                 .filter(f -> tiendaId == null || f.getTienda().getId().equals(tiendaId))
-                .filter(f -> semana == null || semana.equals(f.numeroDeSemana()))
                 .filter(f -> estado == null || f.getEstado() == estado)
                 .map(EventoPublicaResponse::de)
                 .toList();

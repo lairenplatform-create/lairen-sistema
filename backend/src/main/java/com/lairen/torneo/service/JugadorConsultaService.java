@@ -10,7 +10,9 @@ import com.lairen.torneo.dto.publico.PerfilResponse.EventoJugado;
 import com.lairen.torneo.dto.publico.PerfilResponse.PorTienda;
 import com.lairen.torneo.dto.publico.ResultadoPartido;
 import com.lairen.torneo.entity.EstadoEvento;
+import com.lairen.torneo.entity.Entretienda;
 import com.lairen.torneo.entity.Evento;
+import com.lairen.torneo.entity.Liga;
 import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.Partido;
 import com.lairen.torneo.entity.Tienda;
@@ -18,7 +20,7 @@ import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.PartidoRepository;
 import com.lairen.torneo.repository.ResultadoEventoRepository;
-import com.lairen.torneo.repository.TiendaRepository;
+import com.lairen.torneo.repository.EntretiendaRepository;
 import com.lairen.torneo.service.tabla.FilaTabla;
 import com.lairen.torneo.service.tabla.FilaTabla.EventoDeJugador;
 import com.lairen.torneo.service.tabla.FilaTablaGeneral;
@@ -28,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -53,7 +56,7 @@ public class JugadorConsultaService {
     static final int MAXIMO_BUSQUEDA = 20;
 
     private final TablaService tablas;
-    private final TiendaRepository tiendas;
+    private final EntretiendaRepository entretiendas;
     private final EventoRepository eventos;
     private final JugadorRepository jugadores;
     private final PartidoRepository partidos;
@@ -63,7 +66,7 @@ public class JugadorConsultaService {
 
     /** Busca por nombre sin importar mayúsculas ni acentos. Sin texto, devuelve los primeros de la general. */
     public List<JugadorBusquedaResponse> buscar(String texto) {
-        List<FilaTablaGeneral> general = tablas.tablaGeneral().filas();
+        List<FilaTablaGeneral> general = tablas.tablaGeneral(entretiendas.ultimo().orElse(null)).filas();
         if (texto == null || texto.isBlank()) {
             return general.stream()
                     .limit(MAXIMO_BUSQUEDA)
@@ -96,43 +99,36 @@ public class JugadorConsultaService {
 
     // ------------------------------------------------------------------ perfil
 
-    /** Perfil del jugador; si la cuenta está unida a otra, el del principal. */
+    /** Perfil del jugador; si la cuenta está unida a otra, el del principal. La tabla es la del último Entretienda. */
     public PerfilResponse perfil(long jugadorId) {
         Unidos unidos = Unidos.de(jugadores.listarTodos());
         Jugador jugador = unidos.principalDe(jugadorId);
         Set<Long> cuentas = unidos.cuentasDe(jugador);
-        FilaTablaGeneral general = porJugador(tablas.tablaGeneral().filas()).get(jugador.getId());
-        Map<Long, Evento> eventoPorId = eventos.listarDeLaLiga().stream()
-                .collect(Collectors.toMap(Evento::getId, Function.identity()));
+        Entretienda entretienda = entretiendas.ultimo().orElse(null);
+        FilaTablaGeneral general = porJugador(tablas.tablaGeneral(entretienda).filas()).get(jugador.getId());
+        List<Evento> fechas = entretienda == null || entretienda.getLigas().isEmpty() ? List.of()
+                : eventos.listarFechasDeLigas(entretienda.getLigas().stream().map(Liga::getId).toList());
 
         List<Partido> suyos = partidos.listarDeJugadores(cuentas);
         Balance total = Balance.VACIO;
         for (Partido p : suyos) {
             total = total.sumar(VistaPartidos.resultadoPara(p, cuentas));
         }
-        Map<Long, Balance> balances = balancesPorEvento(suyos, cuentas);
-        List<EventoJugado> deLaLiga = historial(general, eventoPorId, balances);
-        List<EventoJugado> historial = new ArrayList<>(deLaLiga);
-        historial.addAll(fueraDeLaLiga(cuentas, balances));
+        List<EventoJugado> historial = historial(cuentas, balancesPorEvento(suyos, cuentas), descartadas(general));
         historial.sort(Comparator.comparing(EventoJugado::dia, Comparator.nullsFirst(Comparator.<LocalDate>naturalOrder())).reversed());
 
         return new PerfilResponse(jugador.getId(), jugador.getNombre(),
                 general == null ? null : general.posicion(),
                 general == null ? 0 : general.total(),
                 general == null ? null : general.promedioOponente(),
-                general == null ? 0 : general.eventosJugados(), disputadas(eventoPorId.values()),
-                total, total.porcentajeVictorias(), porTienda(jugador, deLaLiga), historial);
+                general == null ? 0 : general.eventosJugados(), disputadas(fechas),
+                total, total.porcentajeVictorias(), porTienda(fechas, historial), historial);
     }
 
-    /** Eventos que se jugaron en el torneo: terminados o en curso. */
-    private static int disputadas(Iterable<Evento> todas) {
-        int n = 0;
-        for (Evento f : todas) {
-            if (f.getEstado() == EstadoEvento.TERMINADA || f.getEstado() == EstadoEvento.EN_CURSO) {
-                n++;
-            }
-        }
-        return n;
+    /** Fechas del Entretienda que se jugaron: terminadas o en curso. */
+    private static int disputadas(List<Evento> fechas) {
+        return (int) fechas.stream()
+                .filter(f -> f.getEstado() == EstadoEvento.TERMINADA || f.getEstado() == EstadoEvento.EN_CURSO).count();
     }
 
     private static Map<Long, Balance> balancesPorEvento(List<Partido> suyos, Set<Long> cuentas) {
@@ -141,58 +137,35 @@ public class JugadorConsultaService {
         return porEvento;
     }
 
-    /** Los eventos que jugó (sin las ausencias), de la más reciente a la más vieja. */
-    private static List<EventoJugado> historial(FilaTablaGeneral general, Map<Long, Evento> eventoPorId,
-                                               Map<Long, Balance> balancePorEvento) {
-        if (general == null) {
-            return List.of();
-        }
-        List<EventoJugado> historial = new ArrayList<>();
-        for (FilaTablaGeneral.SemanaDeJugador semana : general.semanas()) {
-            for (EventoDeJugador fd : semana.eventos()) {
-                if (!fd.ausente()) {
-                    Evento f = eventoPorId.get(fd.eventoId());
-                    historial.add(new EventoJugado(f.getId(), f.getSemana().getNumero(), f.getTienda().getId(),
-                            f.getTienda().getNombre(), f.getDia(), f.getEstado(), fd.posicion(), fd.puntos(),
-                            balancePorEvento.getOrDefault(f.getId(), Balance.VACIO), fd.descartada(), f.getTipo(), null));
-                }
-            }
-        }
-        Collections.reverse(historial);
-        return historial;
+    /** Los eventos que se le descartan en la general. */
+    private static Set<Long> descartadas(FilaTablaGeneral general) {
+        return general == null ? Set.of() : general.semanas().stream().flatMap(s -> s.eventos().stream())
+                .filter(EventoDeJugador::descartada).map(EventoDeJugador::eventoId).collect(Collectors.toSet());
     }
 
-    /** Torneos y especiales que jugó (B6): no suman en las tablas, pero van al historial. */
-    private List<EventoJugado> fueraDeLaLiga(Set<Long> cuentas, Map<Long, Balance> balancePorEvento) {
-        return resultados.listarFueraDeLaLiga(cuentas).stream().map(r -> {
+    /** Todos los eventos que jugó, con el balance de sus partidas y si la general se lo descarta. */
+    private List<EventoJugado> historial(Set<Long> cuentas, Map<Long, Balance> balancePorEvento, Set<Long> descartadas) {
+        return new ArrayList<>(resultados.listarDeJugadores(cuentas).stream().map(r -> {
             Evento f = r.getEvento();
-            return new EventoJugado(f.getId(), null, f.getTienda().getId(), f.getTienda().getNombre(), f.getDia(),
+            return new EventoJugado(f.getId(), f.getTienda().getId(), f.getTienda().getNombre(), f.getDia(),
                     f.getEstado(), r.getPosicion(), r.getPuntos(), balancePorEvento.getOrDefault(f.getId(), Balance.VACIO),
-                    false, f.getTipo(), f.getNombre());
-        }).toList();
+                    descartadas.contains(f.getId()), f.getTipo(), f.getNombre());
+        }).toList());
     }
 
-    /** Puntos brutos en cada tienda, qué parte del total son, y su puesto en la tabla de esa tienda. */
-    private List<PorTienda> porTienda(Jugador jugador, List<EventoJugado> historial) {
-        Map<Long, Integer> brutos = historial.stream()
+    /** Puntos brutos en cada tienda del Entretienda y qué parte del total son. */
+    private static List<PorTienda> porTienda(List<Evento> fechas, List<EventoJugado> historial) {
+        Set<Long> delEntretienda = fechas.stream().map(Evento::getId).collect(Collectors.toSet());
+        Map<Long, Integer> brutos = historial.stream().filter(e -> delEntretienda.contains(e.eventoId()))
                 .collect(Collectors.groupingBy(EventoJugado::tiendaId, Collectors.summingInt(EventoJugado::puntos)));
         int totalBrutos = brutos.values().stream().mapToInt(Integer::intValue).sum();
-        return tiendas.listarDelTorneo().stream()
-                .map(t -> {
-                    int puntos = brutos.getOrDefault(t.getId(), 0);
-                    FilaTabla fila = filaEnTienda(t, jugador);
-                    return new PorTienda(t.getId(), t.getNombre(), puntos,
-                            totalBrutos == 0 ? null : Math.round(puntos * 1000.0 / totalBrutos) / 10.0,
-                            fila == null ? 0 : fila.total(), fila == null ? null : fila.posicion());
-                })
-                .toList();
-    }
-
-    private FilaTabla filaEnTienda(Tienda tienda, Jugador jugador) {
-        return tablas.tablaTienda(tienda.getId()).filas().stream()
-                .filter(f -> f.jugadorId() == jugador.getId())
-                .findFirst()
-                .orElse(null);
+        Map<Long, String> tiendas = new LinkedHashMap<>();
+        fechas.forEach(f -> tiendas.putIfAbsent(f.getTienda().getId(), f.getTienda().getNombre()));
+        return tiendas.entrySet().stream().map(t -> {
+            int puntos = brutos.getOrDefault(t.getKey(), 0);
+            return new PorTienda(t.getKey(), t.getValue(), puntos,
+                    totalBrutos == 0 ? null : Math.round(puntos * 1000.0 / totalBrutos) / 10.0);
+        }).toList();
     }
 
     // ---------------------------------------------------- partidos y cara a cara
@@ -227,7 +200,7 @@ public class JugadorConsultaService {
         Map<ResultadoPartido, Long> conteo = entreEllos.stream()
                 .collect(Collectors.groupingBy(p -> VistaPartidos.resultadoPara(p, cuentasJugador), Collectors.counting()));
 
-        Map<Long, FilaTablaGeneral> general = porJugador(tablas.tablaGeneral().filas());
+        Map<Long, FilaTablaGeneral> general = porJugador(tablas.tablaGeneral(entretiendas.ultimo().orElse(null)).filas());
         return new CaraACaraResponse(
                 lado(jugador, conteo.getOrDefault(ResultadoPartido.VICTORIA, 0L), general.get(jugador.getId())),
                 lado(rival, conteo.getOrDefault(ResultadoPartido.DERROTA, 0L), general.get(rival.getId())),

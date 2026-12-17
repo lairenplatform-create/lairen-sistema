@@ -2,13 +2,11 @@ package com.lairen.torneo.controller;
 
 import com.lairen.torneo.config.OpenApiConfig;
 import com.lairen.torneo.dto.AgregarJugadorRequest;
-import com.lairen.torneo.dto.CrearEventoRequest;
 import com.lairen.torneo.dto.CrearTorneoRequest;
 import com.lairen.torneo.dto.EditarEventoRequest;
 import com.lairen.torneo.dto.EventoResponse;
 import com.lairen.torneo.dto.InscripcionesTiendaResponse;
 import com.lairen.torneo.dto.PresenteRequest;
-import com.lairen.torneo.dto.SemanaTiendaResponse;
 import com.lairen.torneo.security.TokenService;
 import com.lairen.torneo.service.InscripcionService;
 import com.lairen.torneo.service.PanelTiendaService;
@@ -43,21 +41,7 @@ public class InscripcionTiendaController {
 
     private final InscripcionService inscripcion;
 
-    @Operation(summary = "Semanas del torneo", description = "Las que creó el admin, con el evento de la tienda en cada una.")
-    @GetMapping("/semanas")
-    public List<SemanaTiendaResponse> semanas(@AuthenticationPrincipal Jwt usuario, @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda) {
-        return inscripcion.semanas(id(usuario), tienda);
-    }
-
-    @Operation(summary = "Crear el evento", description = "Semana (de las del admin), día y hora de Argentina y cupo.")
-    @PostMapping("/eventos")
-    public ResponseEntity<EventoResponse> crear(@Valid @RequestBody CrearEventoRequest pedido, @AuthenticationPrincipal Jwt usuario,
-                                               @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda) {
-        EventoResponse evento = inscripcion.crear(id(usuario), tienda, pedido);
-        return ResponseEntity.created(URI.create("/api/tienda/eventos/" + evento.id())).body(evento);
-    }
-
-    @Operation(summary = "Crear un torneo", description = "Torneo propio de la tienda: sin semana, no suma en las tablas.")
+    @Operation(summary = "Crear un torneo", description = "Torneo propio de la tienda. Suma en una liga si la tienda lo agrega como fecha.")
     @PostMapping("/torneos")
     public ResponseEntity<EventoResponse> crearTorneo(@Valid @RequestBody CrearTorneoRequest pedido, @AuthenticationPrincipal Jwt usuario,
                                                       @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda) {

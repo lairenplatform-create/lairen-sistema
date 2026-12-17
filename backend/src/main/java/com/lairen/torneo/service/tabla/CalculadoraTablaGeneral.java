@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Calcula la tabla general: suma de todas las semanas con el descarte semanal.
+ * Calcula la tabla general de un Entretienda: suma de todas las semanas con el descarte semanal.
  * Es lógica pura (sin base de datos): la tabla no se guarda, se recalcula en cada consulta.
  *
  * - Semana abierta: se suman sus eventos sin descarte (es provisorio).

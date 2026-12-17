@@ -27,8 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Lo que puede hacer el equipo de una tienda (dueños, organizadores y jueces): lo mismo que el admin con
- * los eventos, pero solo con las de su tienda. Además, una vez que la semana cierra (las tres tiendas con
- * su evento definitivo), ya no puede borrar su evento: eso queda para el admin.
+ * los eventos, pero solo con los de su tienda.
  *
  * Una persona puede estar en varios equipos (B1). En los pedidos de un evento manda la tienda del evento;
  * en los demás, la que eligió en el front (header X-Tienda), o la única si está en un solo equipo.
@@ -91,15 +90,11 @@ public class PanelTiendaService {
     }
 
     public void borrar(Long usuarioId, long eventoId) {
-        Evento evento = propio(usuarioId, eventoId, Tarea.EVENTOS);
-        if (evento.getSemana() != null && semanaCerrada(evento)) {
-            throw new SinPermisoException("La semana " + evento.getSemana().getNumero()
-                    + " ya cerró: para borrar este evento hablá con el admin");
-        }
+        propio(usuarioId, eventoId, Tarea.EVENTOS);
         eventoService.borrar(eventoId);
     }
 
-    /** Los premios se pueden cargar o corregir siempre, aun con la semana cerrada: no cambian ninguna tabla. */
+    /** Los premios se pueden cargar o corregir siempre: no cambian ninguna tabla. */
     public List<PremioResponse> guardarPremios(Long usuarioId, long eventoId, List<Premio> premios) {
         propio(usuarioId, eventoId, Tarea.EVENTOS);
         return premioService.guardar(eventoId, premios);
@@ -146,17 +141,7 @@ public class PanelTiendaService {
         }
     }
 
-    /** @return id del evento no jugado */
-    public long marcarNoJugada(Long usuarioId, Long tiendaId, int semana) {
-        return eventoService.marcarNoJugada(delTorneo(usuarioId, tiendaId, Tarea.EVENTOS).getId(), semana, usuarioId);
-    }
-
-    /** Su tienda, si juega el torneo Entretienda: los eventos y las semanas son del torneo (B3). */
-    public Tienda delTorneo(Long usuarioId, Long tiendaId, Tarea tarea) {
-        return EventoService.delTorneo(tiendaDe(usuarioId, tiendaId, tarea));
-    }
-
-    /** El evento, si es de una tienda en cuyo equipo está y su rol puede esa tarea (con tienda, semana y quién la cargó). */
+    /** El evento, si es de una tienda en cuyo equipo está y su rol puede esa tarea (con tienda y quién lo cargó). */
     public Evento propio(Long usuarioId, long eventoId, Tarea tarea) {
         return deSuTienda(usuarioId, eventos.buscarConDetalle(eventoId), eventoId, tarea);
     }
@@ -220,11 +205,5 @@ public class PanelTiendaService {
             });
         }
         return miembro;
-    }
-
-    /** Igual que en las tablas: un evento por tienda y todas definitivas. */
-    private boolean semanaCerrada(Evento evento) {
-        List<Evento> deLaSemana = eventos.listarPorSemana(evento.getSemana().getId());
-        return deLaSemana.size() == tiendas.contarDelTorneo() && deLaSemana.stream().allMatch(Evento::isDefinitiva);
     }
 }

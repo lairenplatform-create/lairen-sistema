@@ -11,7 +11,7 @@ import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.Partido;
 import com.lairen.torneo.entity.ReglaEnum;
 import com.lairen.torneo.entity.ResultadoEvento;
-import com.lairen.torneo.entity.Semana;
+import com.lairen.torneo.entity.TipoEvento;
 import com.lairen.torneo.entity.Tienda;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,7 +37,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 @Import({
         TestcontainersConfiguration.class,
         TiendaRepository.class,
-        SemanaRepository.class,
         JugadorRepository.class,
         EventoRepository.class,
         ResultadoEventoRepository.class,
@@ -47,7 +46,6 @@ class EsquemaTest {
 
     @Autowired TestEntityManager em;
     @Autowired TiendaRepository tiendas;
-    @Autowired SemanaRepository semanas;
     @Autowired JugadorRepository jugadores;
     @Autowired EventoRepository eventos;
     @Autowired ResultadoEventoRepository resultados;
@@ -55,7 +53,6 @@ class EsquemaTest {
 
     Tienda dealers;
     Tienda antigua;
-    Semana semana1;
     Jugador mateo;
     Jugador carlos;
 
@@ -63,7 +60,6 @@ class EsquemaTest {
     void setUp() {
         dealers = tiendas.buscarPorRegla(ReglaEnum.DEALERS).orElseThrow();
         antigua = tiendas.buscarPorRegla(ReglaEnum.ANTIGUA).orElseThrow();
-        semana1 = semanas.guardar(new Semana(1));
         mateo = jugadores.guardar(new Jugador("Mateo"));
         carlos = jugadores.guardar(new Jugador("Carlos"));
     }
@@ -79,14 +75,8 @@ class EsquemaTest {
     }
 
     @Test
-    void buscaPorNumeroDeSemana() {
-        assertThat(semanas.buscarPorNumero(1)).contains(semana1);
-        assertThat(semanas.buscarPorNumero(2)).isEmpty();
-    }
-
-    @Test
     void guardaUnEventoConResultadosYPartidos() {
-        Evento evento = eventos.guardar(new Evento(dealers, semana1, EstadoEvento.TERMINADA, null));
+        Evento evento = eventos.guardar(evento(dealers, EstadoEvento.TERMINADA));
         resultados.guardar(new ResultadoEvento(evento, carlos, 2, 6, new BigDecimal("0.5000"), false));
         resultados.guardar(new ResultadoEvento(evento, mateo, 1, 9, new BigDecimal("0.6250"), false));
         partidos.guardar(new Partido(evento, 2, "2", carlos, null, carlos, false)); // bye
@@ -105,28 +95,9 @@ class EsquemaTest {
     }
 
     @Test
-    void unEventoNoJugadoNaceDefinitiva() {
-        Evento noJugado = eventos.guardar(Evento.noJugado(antigua, semana1, null));
-        eventos.flush();
-
-        assertThat(noJugado.getEstado()).isEqualTo(EstadoEvento.NO_JUGADA);
-        assertThat(noJugado.isDefinitiva()).isTrue();
-        assertThat(eventos.listarPorSemana(semana1.getId())).containsExactly(noJugado);
-    }
-
-    @Test
-    void noPuedeHaberDosEventosDeLaMismaTiendaEnUnaSemana() {
-        eventos.guardar(new Evento(dealers, semana1, EstadoEvento.TERMINADA, null));
-
-        // con IDs IDENTITY, Hibernate hace el INSERT en el persist: el error salta en guardar()
-        assertThatThrownBy(() -> eventos.guardar(new Evento(dealers, semana1, EstadoEvento.PROXIMA, null)))
-                .isInstanceOf(DataIntegrityViolationException.class);
-    }
-
-    @Test
     void elGanadorTieneQueSerUnoDeLosDosJugadores() {
         Jugador otro = jugadores.guardar(new Jugador("Otro"));
-        Evento evento = eventos.guardar(new Evento(dealers, semana1, EstadoEvento.EN_CURSO, null));
+        Evento evento = eventos.guardar(evento(dealers, EstadoEvento.EN_CURSO));
 
         assertThatThrownBy(() -> partidos.guardar(new Partido(evento, 1, "1", mateo, carlos, otro, true)))
                 .isInstanceOf(DataIntegrityViolationException.class);
@@ -134,7 +105,7 @@ class EsquemaTest {
 
     @Test
     void borrarPorEventoReemplazaLosResultadosDeEsaEvento() {
-        Evento evento = eventos.guardar(new Evento(dealers, semana1, EstadoEvento.EN_CURSO, null));
+        Evento evento = eventos.guardar(evento(dealers, EstadoEvento.EN_CURSO));
         resultados.guardar(new ResultadoEvento(evento, mateo, 1, 3, null, true));
         partidos.guardar(new Partido(evento, 1, "1", mateo, carlos, mateo, true));
         em.flush();
@@ -147,7 +118,7 @@ class EsquemaTest {
 
     @Test
     void borrarUnEventoBorraSusResultadosYPartidos() {
-        Evento evento = eventos.guardar(new Evento(dealers, semana1, EstadoEvento.TERMINADA, null));
+        Evento evento = eventos.guardar(evento(dealers, EstadoEvento.TERMINADA));
         resultados.guardar(new ResultadoEvento(evento, mateo, 1, 9, null, false));
         partidos.guardar(new Partido(evento, 1, "1", mateo, carlos, null, false)); // empate
         em.flush();
@@ -159,5 +130,11 @@ class EsquemaTest {
         assertThat(eventos.contar()).isZero();
         assertThat(resultados.contar()).isZero();
         assertThat(partidos.contar()).isZero();
+    }
+
+    private static Evento evento(Tienda tienda, EstadoEvento estado) {
+        Evento evento = new Evento(tienda, TipoEvento.TORNEO, null, null);
+        evento.setEstado(estado);
+        return evento;
     }
 }

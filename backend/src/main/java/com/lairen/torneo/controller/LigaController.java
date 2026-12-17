@@ -54,6 +54,12 @@ public class LigaController {
         return ligas.pendientes();
     }
 
+    @Operation(summary = "Ligas aprobadas (B19)", description = "Para elegir las que suma un Entretienda.")
+    @GetMapping("/api/admin/ligas")
+    public List<LigaResponse> aprobadas() {
+        return ligas.aprobadas();
+    }
+
     @Operation(summary = "Ligas oficiales o con pase para cerrar (B18)", description = "Aprobadas y sin cerrar.")
     @GetMapping("/api/admin/ligas/para-cerrar")
     public List<LigaResponse> paraCerrar() {

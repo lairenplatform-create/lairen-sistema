@@ -188,7 +188,7 @@ class TiendaPanelControllerTest {
     @Test
     void cadaRolSoloEntraASuPanel() throws Exception {
         pedir(deDealers, get("/api/admin/usuarios")).andExpect(status().isForbidden());
-        pedir(deDealers, post("/api/admin/semanas").content("{\"numero\":9}")).andExpect(status().isForbidden());
+        pedir(deDealers, post("/api/admin/entretiendas").content("{}")).andExpect(status().isForbidden());
         pedir(admin, get("/api/tienda/eventos")).andExpect(status().isForbidden());
         mvc.perform(get("/api/tienda/eventos")).andExpect(status().isUnauthorized());
         pedir(deDealers, get("/api/tienda")).andExpect(status().isOk())
@@ -209,23 +209,7 @@ class TiendaPanelControllerTest {
 
         pedir(deDealers, delete("/api/tienda/eventos/" + ajena)).andExpect(status().isForbidden());
 
-        // no jugada: siempre en su tienda
-        pedir(deDealers, post("/api/tienda/semanas/2/no-jugada")).andExpect(status().isCreated())
-                .andExpect(jsonPath("$.tienda").value("Magic Dealers"))
-                .andExpect(jsonPath("$.estado").value("NO_JUGADA"));
-
         pedir(deDealers, delete("/api/tienda/eventos/" + propia)).andExpect(status().isNoContent());
-    }
-
-    @Test
-    void conLaSemanaCerradaSoloElAdminBorra() throws Exception {
-        long propia = altaDealers(1);
-        altaAdmin(antigua, 1, false);
-        altaAdmin(citadel, 1, false); // las tres terminadas: la semana 1 cerró
-
-        pedir(deDealers, delete("/api/tienda/eventos/" + propia)).andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("ya cerró")));
-        pedir(admin, delete("/api/admin/eventos/" + propia)).andExpect(status().isNoContent());
     }
 
     // ----------------------------------------------------------------- premios
@@ -275,10 +259,6 @@ class TiendaPanelControllerTest {
         pedir(deDealers, post("/api/tienda/eventos/" + propia + "/premios").content(
                 "{\"premios\":[{\"desde\":1,\"descripcion\":\"  \"}]}")).andExpect(status().isBadRequest());
 
-        String r = pedir(deDealers, post("/api/tienda/semanas/2/no-jugada")).andReturn().getResponse().getContentAsString();
-        long noJugada = ((Number) JsonPath.read(r, "$.id")).longValue();
-        pedir(deDealers, post("/api/tienda/eventos/" + noJugada + "/premios").content(uno)).andExpect(status().isBadRequest());
-
         // al borrar el evento se van sus premios
         pedir(admin, delete("/api/admin/eventos/" + ajena)).andExpect(status().isNoContent());
     }
@@ -289,12 +269,10 @@ class TiendaPanelControllerTest {
     void lasEstadisticasCuentanAsistenciaNuevosYHabituales() throws Exception {
         altaDealers(1);                // Mateo y Carlos
         altaAdmin(dealers, 2, true);   // Mateo, Carlos y Lucía (nueva)
-        pedir(deDealers, post("/api/tienda/semanas/3/no-jugada")).andExpect(status().isCreated());
         altaAdmin(antigua, 1, true);   // de otra tienda: no cuenta
 
         pedir(deDealers, get("/api/tienda/estadisticas")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.eventosJugados").value(2))
-                .andExpect(jsonPath("$.eventosNoJugados").value(1))
                 .andExpect(jsonPath("$.jugadoresDistintos").value(3))
                 .andExpect(jsonPath("$.asistenciaPromedio").value(2.5))
                 .andExpect(jsonPath("$.asistenciaMaxima").value(3))

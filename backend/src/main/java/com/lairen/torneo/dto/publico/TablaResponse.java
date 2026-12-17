@@ -1,16 +1,15 @@
 package com.lairen.torneo.dto.publico;
 
-import com.lairen.torneo.entity.ReglaEnum;
 import java.math.BigDecimal;
 import java.util.List;
 
 /**
- * Una tabla (general o de una tienda).
+ * La tabla general de un Entretienda (B19).
  *
- * @param provisoria true si puede cambiar (evento en curso o semana abierta)
- * @param tiendaId   null en la tabla general
+ * @param entretienda null si todavía no hay ninguno
+ * @param provisoria  true si puede cambiar (evento en curso o semana abierta)
  */
-public record TablaResponse(Long tiendaId, String tienda, ReglaEnum regla, boolean provisoria, List<Fila> filas) {
+public record TablaResponse(EntretiendaResponse entretienda, boolean provisoria, List<Fila> filas) {
 
     /**
      * @param posicion         los empatados comparten posición (1, 2, 2, 4)

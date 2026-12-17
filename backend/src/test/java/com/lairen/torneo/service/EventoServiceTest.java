@@ -15,7 +15,8 @@ import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.MiembroTiendaRepository;
 import com.lairen.torneo.repository.PartidoRepository;
 import com.lairen.torneo.repository.ResultadoEventoRepository;
-import com.lairen.torneo.repository.SemanaRepository;
+import com.lairen.torneo.repository.EntretiendaRepository;
+import com.lairen.torneo.repository.LigaRepository;
 import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,7 +32,7 @@ import org.springframework.context.annotation.Import;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({
         TestcontainersConfiguration.class, CargaDePrueba.class, EventoService.class,
-        TiendaRepository.class, SemanaRepository.class, EventoRepository.class, JugadorRepository.class,
+        TiendaRepository.class, LigaRepository.class, EntretiendaRepository.class, EventoRepository.class, JugadorRepository.class,
         ResultadoEventoRepository.class, PartidoRepository.class, UsuarioRepository.class, MiembroTiendaRepository.class
 })
 class EventoServiceTest {
@@ -40,7 +41,6 @@ class EventoServiceTest {
     @Autowired CargaDePrueba carga;
     @Autowired TestEntityManager em;
     @Autowired EventoRepository eventos;
-    @Autowired SemanaRepository semanas;
     @Autowired JugadorRepository jugadores;
     @Autowired ResultadoEventoRepository resultados;
     @Autowired PartidoRepository partidos;
@@ -67,36 +67,12 @@ class EventoServiceTest {
     }
 
     @Test
-    void marcarNoJugadaCreaLaSemanaYElEvento() {
-        long id = servicio.marcarNoJugada(antigua, 2, null);
-
-        Evento evento = eventos.buscarPorId(id).orElseThrow();
-        assertThat(evento.getEstado()).isEqualTo(EstadoEvento.NO_JUGADA);
-        assertThat(evento.isDefinitiva()).isTrue();
-        assertThat(semanas.buscarPorNumero(2)).isPresent();
-    }
-
-    @Test
-    void noSePuedeMarcarNoJugadaSiLaTiendaYaTieneEventoEsaSemana() {
-        servicio.marcarNoJugada(antigua, 2, null);
-
-        assertThatThrownBy(() -> servicio.marcarNoJugada(antigua, 2, null))
-                .isInstanceOf(DatoInvalidoException.class)
-                .hasMessageContaining("ya tiene un evento de Antigua");
-        assertThatThrownBy(() -> servicio.marcarNoJugada(antigua, 0, null))
-                .isInstanceOf(DatoInvalidoException.class);
-        assertThatThrownBy(() -> servicio.marcarNoJugada(9999, 3, null))
-                .isInstanceOf(NoEncontradoException.class);
-    }
-
-    @Test
-    void elResumenTraeTiendaSemanaYEstado() {
+    void elResumenTraeTiendaYEstado() {
         long id = eventoDeDealers();
 
         EventoResponse resumen = servicio.resumen(id);
 
         assertThat(resumen.tienda()).isEqualTo("Magic Dealers");
-        assertThat(resumen.semana()).isEqualTo(1);
         assertThat(resumen.estado()).isEqualTo(EstadoEvento.TERMINADA);
         assertThat(resumen.definitiva()).isTrue();
         assertThat(resumen.dia()).isEqualTo(CargaDePrueba.DIA);

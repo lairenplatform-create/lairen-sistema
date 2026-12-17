@@ -85,19 +85,11 @@ public class TiendaPanelController {
     }
 
     @Operation(summary = "Borrar un evento de la tienda",
-            description = "403 si es de otra tienda o si su semana ya cerró (eso lo hace el admin).")
+            description = "403 si es de otra tienda.")
     @DeleteMapping("/eventos/{id}")
     public ResponseEntity<Void> borrar(@PathVariable long id, @AuthenticationPrincipal Jwt usuario) {
         panel.borrar(usuarioId(usuario), id);
         return ResponseEntity.noContent().build();
-    }
-
-    @Operation(summary = "Marcar que la tienda no hizo su evento esa semana",
-            description = "Vale 0 para todos en la general. Si se va a recuperar, no hay que marcarla.")
-    @PostMapping("/semanas/{numero}/no-jugada")
-    public ResponseEntity<EventoResponse> noJugada(@PathVariable int numero, @AuthenticationPrincipal Jwt usuario,
-                                                  @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda) {
-        return creada(panel.marcarNoJugada(usuarioId(usuario), tienda, numero));
     }
 
     @Operation(summary = "Estadísticas de la tienda", description = "Asistencia por evento, jugadores nuevos y habituales.")

@@ -84,9 +84,6 @@ abstract class PruebaDeIntegracion {
         return token(usuario, CLAVE_TIENDA);
     }
 
-    void crearSemana(int numero) throws Exception {
-        pedir(admin, post("/api/admin/semanas").content("{\"numero\":" + numero + "}")).andExpect(status().isCreated());
-    }
 
     /** Una cuenta de jugador confirmada con el código del mail; devuelve su token. */
     String jugador(String usuario) throws Exception {

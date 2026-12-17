@@ -29,7 +29,6 @@ class EventosTest extends PruebaDeIntegracion {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.tipo").value("TORNEO"))
                 .andExpect(jsonPath("$.nombre").value("Torneo de Dragon Shop"))
-                .andExpect(jsonPath("$.semana").doesNotExist())
                 .andExpect(jsonPath("$.mejorDeSuizo").value(1)) // B7: a 1 salvo que digan otra cosa
                 .andExpect(jsonPath("$.mejorDeTop").value(1)));
         // B7: el top se elige aparte, el formato es texto libre y solo se juega a 1 o a 3
@@ -43,9 +42,6 @@ class EventosTest extends PruebaDeIntegracion {
                         "{\"inicio\":\"%s\",\"cupo\":16,\"mejorDeSuizo\":2}".formatted(MANANA)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Se juega a 1 o al mejor de 3."));
-        // una tienda nueva no tiene fechas de liga: esas siguen siendo del torneo Entretienda
-        pedir(lucia, post("/api/tienda/eventos").content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":16}".formatted(MANANA)))
-                .andExpect(status().isBadRequest());
 
         // van antes que la liga; el de Sealed es a la misma hora y se creó después
         pedir(null, get("/api/eventos")).andExpect(jsonPath("$[1].id").value(torneo))
@@ -85,13 +81,13 @@ class EventosTest extends PruebaDeIntegracion {
         long mateo = carga.jugador("Mateo");
         long liga = carga.evento(antigua, 1, EstadoEvento.TERMINADA).resultado(mateo, 1, 9).guardar();
         long copa = carga.evento(antigua, 2, EstadoEvento.TERMINADA).resultado(mateo, 2, 6).guardar();
-        jdbc.update("update evento set semana_id = null, tipo = 'COPA', nombre = 'Copa Antigua' where id = ?", copa);
+        jdbc.update("update evento set liga_id = null, tipo = 'COPA', nombre = 'Copa Antigua' where id = ?", copa);
 
         pedir(null, get("/api/tablas/general")).andExpect(jsonPath("$.filas[0].total").value(9));
         pedir(null, get("/api/jugadores/" + mateo))
                 .andExpect(jsonPath("$.historial.length()").value(2))
                 .andExpect(jsonPath("$.historial[?(@.eventoId == " + copa + ")].nombre").value("Copa Antigua"))
-                .andExpect(jsonPath("$.historial[?(@.eventoId == " + liga + ")].tipo").value("FECHA_LIGA"))
+                .andExpect(jsonPath("$.historial[?(@.eventoId == " + liga + ")].tipo").value("TORNEO"))
                 .andExpect(jsonPath("$.porTienda[?(@.tiendaId == " + antigua + ")].puntosBrutos").value(9));
     }
 }

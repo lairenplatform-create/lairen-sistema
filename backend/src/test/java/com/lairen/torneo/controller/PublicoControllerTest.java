@@ -1,8 +1,8 @@
 package com.lairen.torneo.controller;
 
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
-import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -79,11 +79,11 @@ class PublicoControllerTest {
 
     @Test
     void listaLasTiendas() throws Exception {
-        mvc.perform(get("/api/tiendas"))
+        mvc.perform(get("/api/tiendas/todas"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].nombre", contains("Magic Dealers", "Antigua", "Card Citadel")))
-                .andExpect(jsonPath("$[*].diaJuego", contains("Lunes", "Martes", "Viernes")))
-                .andExpect(jsonPath("$[1].direccion").value("Av. Cabildo 3652, C1429AAU Cdad. Autónoma de Buenos Aires"));
+                .andExpect(jsonPath("$[*].nombre", contains("Antigua", "Card Citadel", "Magic Dealers")))
+                .andExpect(jsonPath("$[*].diaJuego", contains("Martes", "Viernes", "Lunes")))
+                .andExpect(jsonPath("$[0].direccion").value("Av. Cabildo 3652, C1429AAU Cdad. Autónoma de Buenos Aires"));
     }
 
     @Test
@@ -95,18 +95,6 @@ class PublicoControllerTest {
                 .andExpect(jsonPath("$.filas[*].jugador.nombre", contains("Mateo", "Carlos", "Lucía")))
                 .andExpect(jsonPath("$.filas[*].total", contains(15, 12, 3)))
                 .andExpect(jsonPath("$.filas[0].jugador.id").value(mateo));
-    }
-
-    @Test
-    void laTablaDeTiendaSumaSusEventos() throws Exception {
-        mvc.perform(get("/api/tablas/tiendas/" + dealers))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.tienda").value("Magic Dealers"))
-                .andExpect(jsonPath("$.regla").value("DEALERS"))
-                .andExpect(jsonPath("$.provisoria").value(false))
-                .andExpect(jsonPath("$.filas[*].total", contains(9, 6, 3))); // todas las tiendas suman igual, sin extras
-
-        mvc.perform(get("/api/tablas/tiendas/9999")).andExpect(status().isNotFound());
     }
 
     @Test
@@ -176,11 +164,8 @@ class PublicoControllerTest {
                 .andExpect(jsonPath("$.record.derrotas").value(1))
                 .andExpect(jsonPath("$.porcentajeVictorias").value(75.0))
                 // puntos brutos: Dealers 9 (60 %), Antigua 0, Citadel 6 (40 %)
-                .andExpect(jsonPath("$.porTienda[*].puntosBrutos", contains(9, 0, 6)))
-                .andExpect(jsonPath("$.porTienda[0].porcentaje").value(60.0))
-                .andExpect(jsonPath("$.porTienda[0].totalTabla").value(9))
-                .andExpect(jsonPath("$.porTienda[0].posicionTabla").value(1))
-                .andExpect(jsonPath("$.porTienda[1].posicionTabla", nullValue())) // Antigua en curso: no entra
+                .andExpect(jsonPath("$.porTienda[*].puntosBrutos", containsInAnyOrder(9, 0, 6)))
+                .andExpect(jsonPath("$.porTienda[?(@.tiendaId == " + dealers + ")].porcentaje").value(60.0))
                 .andExpect(jsonPath("$.historial", hasSize(3)));
 
         mvc.perform(get("/api/jugadores/999999")).andExpect(status().isNotFound());

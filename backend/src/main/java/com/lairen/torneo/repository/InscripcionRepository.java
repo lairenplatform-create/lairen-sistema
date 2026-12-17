@@ -53,7 +53,7 @@ public class InscripcionRepository extends RepositorioBase<Inscripcion> {
     public List<Inscripcion> listarVigentesDeJugador(Long jugadorId) {
         return em.createQuery("""
                         from Inscripcion i
-                        join fetch i.evento f join fetch f.tienda left join fetch f.semana
+                        join fetch i.evento f join fetch f.tienda
                         where i.jugador.id = :jugador and f.estado in (:estados)
                         order by f.inicio, f.id""", Inscripcion.class)
                 .setParameter("jugador", jugadorId)

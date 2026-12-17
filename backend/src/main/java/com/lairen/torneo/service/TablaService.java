@@ -1,28 +1,30 @@
 package com.lairen.torneo.service;
 
 import com.lairen.torneo.entity.EstadoEvento;
+import com.lairen.torneo.entity.Entretienda;
 import com.lairen.torneo.entity.Evento;
+import com.lairen.torneo.entity.Liga;
 import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.Partido;
 import com.lairen.torneo.entity.ResultadoEvento;
-import com.lairen.torneo.entity.Tienda;
 import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.PartidoRepository;
 import com.lairen.torneo.repository.ResultadoEventoRepository;
-import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.service.tabla.CalculadoraTablaGeneral;
 import com.lairen.torneo.service.tabla.CalculadoraTablaLiga;
 import com.lairen.torneo.service.tabla.FilaTabla;
 import com.lairen.torneo.service.tabla.ReglasLiga;
-import com.lairen.torneo.service.tabla.CalculadoraTablaTienda;
 import com.lairen.torneo.service.tabla.EventoParaTabla;
 import com.lairen.torneo.service.tabla.PartidoParaTabla;
 import com.lairen.torneo.service.tabla.ResultadoEnEvento;
 import com.lairen.torneo.service.tabla.SemanaParaTabla;
 import com.lairen.torneo.service.tabla.TablaGeneral;
-import com.lairen.torneo.service.tabla.TablaTienda;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.TreeMap;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -39,9 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Arma las tablas a partir de lo guardado en la base. Las tablas no se guardan: se calculan en
  * cada consulta, así una re-sincronización o un borrado se reflejan solos.
  *
- * Qué eventos entran:
- * - General: terminadas, en curso (con resultados provisorios) y no jugadas (0 para todos).
- * - Tienda: solo las terminadas de esa tienda; una no jugada no cuenta.
+ * Qué eventos entran en la general: terminados y en curso (con resultados provisorios).
  *
  * Los jugadores unidos (unidoA) se cuentan como el jugador destino.
  */
@@ -50,55 +50,41 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class TablaService {
 
-    private static final Set<EstadoEvento> ENTRAN_EN_GENERAL =
-            Set.of(EstadoEvento.TERMINADA, EstadoEvento.EN_CURSO, EstadoEvento.NO_JUGADA);
+    private static final Set<EstadoEvento> ENTRAN_EN_GENERAL = Set.of(EstadoEvento.TERMINADA, EstadoEvento.EN_CURSO);
 
-    private final TiendaRepository tiendas;
     private final EventoRepository eventos;
     private final JugadorRepository jugadores;
     private final ResultadoEventoRepository resultados;
     private final PartidoRepository partidos;
 
-    public TablaGeneral tablaGeneral() {
-        long cantidadTiendas = tiendas.contarDelTorneo();
-        List<Evento> incluidas = eventos.listarDeLaLiga().stream()
-                .filter(f -> ENTRAN_EN_GENERAL.contains(f.getEstado()))
-                .toList();
+    /**
+     * B19: la tabla de un Entretienda. Suma las fechas de sus ligas agrupadas por semana de calendario (lunes a
+     * domingo, por el día de la fecha); una semana cierra cuando terminaron todas sus fechas y ahí se descarta la
+     * peor de cada jugador. Sin Entretienda, la tabla queda vacía.
+     */
+    public TablaGeneral tablaGeneral(Entretienda entretienda) {
+        List<Evento> fechas = entretienda == null || entretienda.getLigas().isEmpty() ? List.of()
+                : eventos.listarFechasDeLigas(entretienda.getLigas().stream().map(Liga::getId).toList());
+        Map<LocalDate, List<Evento>> porSemana = new TreeMap<>();
+        // shortcut: una fecha sin día no entra en ninguna semana; hoy todos los eventos tienen día
+        fechas.stream().filter(f -> f.getDia() != null)
+                .forEach(f -> porSemana.computeIfAbsent(f.getDia().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)),
+                        d -> new ArrayList<>()).add(f));
+        List<Evento> incluidas = fechas.stream().filter(f -> ENTRAN_EN_GENERAL.contains(f.getEstado())).toList();
         Datos datos = cargar(incluidas);
-
-        // agrupar por semana, respetando el orden
-        Map<Integer, List<Evento>> porSemana = new LinkedHashMap<>();
-        incluidas.forEach(f -> porSemana.computeIfAbsent(f.getSemana().getNumero(), n -> new ArrayList<>()).add(f));
-
         List<SemanaParaTabla> semanas = new ArrayList<>();
         boolean provisoria = false;
-        for (Map.Entry<Integer, List<Evento>> semana : porSemana.entrySet()) {
-            List<Evento> suyas = semana.getValue();
-            boolean cerrada = suyas.size() == cantidadTiendas && suyas.stream().allMatch(Evento::isDefinitiva);
+        for (List<Evento> suyas : porSemana.values()) {
+            List<Evento> jugadas = suyas.stream().filter(incluidas::contains).toList();
+            if (jugadas.isEmpty()) {
+                continue;
+            }
+            boolean cerrada = suyas.stream().allMatch(Evento::isDefinitiva);
             provisoria |= !cerrada;
-            semanas.add(new SemanaParaTabla(semana.getKey(), cerrada,
-                    suyas.stream().map(f -> datos.paraTabla(f.getId())).toList()));
+            semanas.add(new SemanaParaTabla(semanas.size() + 1, cerrada,
+                    jugadas.stream().map(f -> datos.paraTabla(f.getId())).toList()));
         }
-
-        return new TablaGeneral(provisoria,
-                CalculadoraTablaGeneral.calcular(semanas, datos.partidos(), datos.nombres()));
-    }
-
-    public TablaTienda tablaTienda(long tiendaId) {
-        Tienda tienda = tiendas.buscarPorId(tiendaId)
-                .orElseThrow(() -> new NoEncontradoException("No existe la tienda " + tiendaId));
-
-        List<Evento> deLaTienda = eventos.listarDeLaLiga().stream()
-                .filter(f -> f.getTienda().getId() == tiendaId)
-                .toList();
-        List<Evento> terminadas = deLaTienda.stream().filter(f -> f.getEstado() == EstadoEvento.TERMINADA).toList();
-        boolean provisoria = deLaTienda.stream().anyMatch(f -> f.getEstado() == EstadoEvento.EN_CURSO);
-        Datos datos = cargar(terminadas);
-
-        return new TablaTienda(tienda.getId(), tienda.getNombre(), tienda.getRegla(), provisoria,
-                CalculadoraTablaTienda.calcular(
-                        terminadas.stream().map(f -> datos.paraTabla(f.getId())).toList(),
-                        datos.partidos(), datos.nombres()));
+        return new TablaGeneral(provisoria, CalculadoraTablaGeneral.calcular(semanas, datos.partidos(), datos.nombres()));
     }
 
     /**

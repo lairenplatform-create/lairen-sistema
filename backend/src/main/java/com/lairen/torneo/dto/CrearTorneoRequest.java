@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 
 /**
- * Un torneo propio de la tienda (B6): sin semana, no suma en las tablas del Entretienda.
+ * Un torneo propio de la tienda (B6). Suma en una liga si la tienda lo agrega como fecha (B16).
  *
  * @param nombre opcional; sin nombre se llama "Torneo de la tienda"
  */

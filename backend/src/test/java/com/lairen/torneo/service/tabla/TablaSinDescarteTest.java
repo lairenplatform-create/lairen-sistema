@@ -10,7 +10,13 @@ import java.util.Map;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class CalculadoraTablaTiendaTest {
+/** Una liga sin descartes ni ajustes (lo que era la tabla de tienda, B19): suma y desempates. */
+class TablaSinDescarteTest {
+
+    static List<FilaTabla> sinDescarte(List<EventoParaTabla> eventos, List<PartidoParaTabla> partidos, Map<Long, String> nombres) {
+        return CalculadoraTablaLiga.calcular(eventos, partidos, nombres, 0, Map.of());
+    }
+
 
     static final long MATEO = 1, CARLOS = 2, ANA = 3, BETO = 4, LUCIA = 5;
     static final Map<Long, String> NOMBRES = Map.of(
@@ -40,7 +46,7 @@ class CalculadoraTablaTiendaTest {
 
         @Test
         void armaLaTablaConPosicionEventosJugadosYTotal() {
-            List<FilaTabla> tabla = CalculadoraTablaTienda.calcular(eventos, List.of(), NOMBRES);
+            List<FilaTabla> tabla = sinDescarte(eventos, List.of(), NOMBRES);
 
             assertThat(tabla)
                     .extracting(FilaTabla::posicion, FilaTabla::nombre, FilaTabla::eventosJugados, FilaTabla::total)
@@ -51,7 +57,7 @@ class CalculadoraTablaTiendaTest {
 
         @Test
         void elDetalleMarcaLaAusenciaYNoDescartaNinguna() {
-            FilaTabla mateo = CalculadoraTablaTienda.calcular(eventos, List.of(), NOMBRES).get(1);
+            FilaTabla mateo = sinDescarte(eventos, List.of(), NOMBRES).get(1);
 
             assertThat(mateo.eventos())
                     .extracting(EventoDeJugador::eventoId, EventoDeJugador::puntos, EventoDeJugador::valor,
@@ -65,7 +71,7 @@ class CalculadoraTablaTiendaTest {
 
         @Test
         void soloParticipanLosQueJugaronAlgunaEvento() {
-            List<FilaTabla> tabla = CalculadoraTablaTienda.calcular(eventos, List.of(), NOMBRES);
+            List<FilaTabla> tabla = sinDescarte(eventos, List.of(), NOMBRES);
 
             assertThat(tabla).extracting(FilaTabla::jugadorId).containsExactlyInAnyOrder(MATEO, CARLOS);
         }
@@ -79,7 +85,7 @@ class CalculadoraTablaTiendaTest {
             List<EventoParaTabla> eventos = List.of(
                     evento(10, r(MATEO, 1, 6, "0.5000000000"), r(CARLOS, 2, 6, "0.6000000000")));
 
-            List<FilaTabla> tabla = CalculadoraTablaTienda.calcular(eventos, List.of(), NOMBRES);
+            List<FilaTabla> tabla = sinDescarte(eventos, List.of(), NOMBRES);
 
             assertThat(tabla).extracting(FilaTabla::posicion, FilaTabla::nombre)
                     .containsExactly(tuple(1, "Carlos"), tuple(2, "Mateo"));
@@ -89,7 +95,7 @@ class CalculadoraTablaTiendaTest {
         void sinDatoDeOponenteQuedaUltimoEntreLosEmpatados() {
             List<EventoParaTabla> eventos = List.of(evento(10, r(MATEO, 1, 6, null), r(CARLOS, 2, 6, "0.1")));
 
-            List<FilaTabla> tabla = CalculadoraTablaTienda.calcular(eventos, List.of(), NOMBRES);
+            List<FilaTabla> tabla = sinDescarte(eventos, List.of(), NOMBRES);
 
             assertThat(tabla).extracting(FilaTabla::nombre).containsExactly("Carlos", "Mateo");
         }
@@ -98,7 +104,7 @@ class CalculadoraTablaTiendaTest {
         void despuesDesempataElCaraACara() {
             List<EventoParaTabla> eventos = List.of(evento(10, r(MATEO, 1, 6, "0.5"), r(CARLOS, 2, 6, "0.5")));
 
-            List<FilaTabla> tabla = CalculadoraTablaTienda.calcular(eventos,
+            List<FilaTabla> tabla = sinDescarte(eventos,
                     List.of(gano(CARLOS, MATEO)), NOMBRES);
 
             assertThat(tabla).extracting(FilaTabla::posicion, FilaTabla::nombre)
@@ -113,7 +119,7 @@ class CalculadoraTablaTiendaTest {
                     gano(LUCIA, MATEO), gano(LUCIA, CARLOS), gano(MATEO, CARLOS),
                     new PartidoParaTabla(CARLOS, null, CARLOS)); // un bye no suma en el cara a cara
 
-            List<FilaTabla> tabla = CalculadoraTablaTienda.calcular(eventos, partidos, NOMBRES);
+            List<FilaTabla> tabla = sinDescarte(eventos, partidos, NOMBRES);
 
             assertThat(tabla).extracting(FilaTabla::posicion, FilaTabla::nombre)
                     .containsExactly(tuple(1, "Lucía"), tuple(2, "Mateo"), tuple(3, "Carlos"));
@@ -123,7 +129,7 @@ class CalculadoraTablaTiendaTest {
         void unEmpateEnElPartidoNoCuentaComoVictoria() {
             List<EventoParaTabla> eventos = List.of(evento(10, r(MATEO, 2, 6, "0.5"), r(CARLOS, 1, 6, "0.5")));
 
-            List<FilaTabla> tabla = CalculadoraTablaTienda.calcular(eventos,
+            List<FilaTabla> tabla = sinDescarte(eventos,
                     List.of(new PartidoParaTabla(MATEO, CARLOS, null)), NOMBRES);
 
             // sigue empatado en el cara a cara: desempata el mejor puesto (Carlos salió 1º)
@@ -136,7 +142,7 @@ class CalculadoraTablaTiendaTest {
                     evento(10, r(MATEO, 3, 6, "0.5"), r(CARLOS, 4, 3, "0.5")),
                     evento(11, r(CARLOS, 2, 6, "0.5"), r(MATEO, 5, 3, "0.5")));
 
-            List<FilaTabla> tabla = CalculadoraTablaTienda.calcular(eventos, List.of(), NOMBRES);
+            List<FilaTabla> tabla = sinDescarte(eventos, List.of(), NOMBRES);
 
             // los dos suman 9; el mejor puesto de Carlos es 2º y el de Mateo 3º
             assertThat(tabla).extracting(FilaTabla::nombre, FilaTabla::total)
@@ -149,7 +155,7 @@ class CalculadoraTablaTiendaTest {
                     evento(10, r(BETO, 1, 6, "0.5"), r(MATEO, 3, 3, "0.5")),
                     evento(11, r(ANA, 1, 6, "0.5")));
 
-            List<FilaTabla> tabla = CalculadoraTablaTienda.calcular(eventos, List.of(), NOMBRES);
+            List<FilaTabla> tabla = sinDescarte(eventos, List.of(), NOMBRES);
 
             // Ana y beto: mismo total, promedio y mejor puesto -> comparten el 1º (sin importar mayúsculas)
             assertThat(tabla).extracting(FilaTabla::posicion, FilaTabla::nombre)

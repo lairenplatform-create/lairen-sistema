@@ -38,7 +38,7 @@ class EquiposTest extends PruebaDeIntegracion {
     }
 
     long crearEvento(String token) throws Exception {
-        Number id = JsonPath.read(pedir(token, post("/api/tienda/eventos")
+        Number id = JsonPath.read(pedir(token, post("/api/tienda/torneos")
                         .content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":8}".formatted(MANANA)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
         return id.longValue();
@@ -46,7 +46,6 @@ class EquiposTest extends PruebaDeIntegracion {
 
     @Test
     void losJuecesDelEquipoEntranTodosYSoloTocanLosEventosDeSuTienda() throws Exception {
-        crearSemana(1);
         String dueno = crearTienda("dealers", dealers);
         long evento = crearEvento(dueno);
         cuentaDeEquipo("JUEZ", "juez-uno", dealers);

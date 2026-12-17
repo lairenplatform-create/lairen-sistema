@@ -34,7 +34,7 @@ public class JugadorService {
         }
         jugadores.eventoEnComun(conSusUnidos(origen), conSusUnidos(principal)).ifPresent(f -> {
             throw new DatoInvalidoException("%s y %s jugaron los dos %s: no pueden ser la misma persona."
-                    .formatted(origen.getNombre(), principal.getNombre(), f.titulo()));
+                    .formatted(origen.getNombre(), principal.getNombre(), f.getNombre()));
         });
 
         origen.setUnidoA(principal);

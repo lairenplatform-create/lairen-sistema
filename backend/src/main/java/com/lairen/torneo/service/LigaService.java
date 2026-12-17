@@ -133,7 +133,7 @@ public class LigaService {
         Liga liga = abierta(usuarioId, ligaId);
         Evento evento = eventos.buscarPorId(eventoId).orElseThrow(() -> new NoEncontradoException("No existe el evento " + eventoId));
         if (!evento.getTienda().equals(liga.getTienda())
-                || (evento.getTipo() != TipoEvento.TORNEO && evento.getTipo() != TipoEvento.FECHA_LIGA)) {
+                || evento.getTipo() != TipoEvento.TORNEO) {
             throw new DatoInvalidoException("Solo los torneos de " + liga.getTienda().getNombre() + " pueden ser fechas de su liga.");
         }
         if (liga.isOficial() && evento.getLiga() == null && eventos.listarFechasDe(ligaId).size() >= Liga.FECHAS_OFICIAL) {
@@ -214,6 +214,12 @@ public class LigaService {
     }
 
     // ------------------------------------------------------------------ el admin (B17)
+
+    /** B19: todas las aprobadas, para armar un Entretienda. */
+    @Transactional(readOnly = true)
+    public List<LigaResponse> aprobadas() {
+        return ligas.listarPorEstado(EstadoPedido.APROBADO).stream().map(this::respuesta).toList();
+    }
 
     /** B18: las oficiales o con pase aprobadas y sin cerrar: las cierra el admin. */
     @Transactional(readOnly = true)

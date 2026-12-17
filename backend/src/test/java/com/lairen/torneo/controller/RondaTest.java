@@ -31,14 +31,13 @@ class RondaTest extends PruebaDeIntegracion {
     void setUp() throws Exception {
         dealers = crearTienda("dealers", carga.tienda(ReglaEnum.DEALERS));
         antigua = crearTienda("antigua", carga.tienda(ReglaEnum.ANTIGUA));
-        crearSemana(1);
     }
 
     // ------------------------------------------------------------------ ayudas
 
     /** Evento con esos jugadores, todos presentes y empezada. */
     long eventoEmpezado(String topCut, String... nombres) throws Exception {
-        Number id = JsonPath.read(pedir(dealers, post("/api/tienda/eventos")
+        Number id = JsonPath.read(pedir(dealers, post("/api/tienda/torneos")
                         .content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":64,\"topCut\":%s}".formatted(MANANA, topCut)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
         long evento = id.longValue();
@@ -256,9 +255,8 @@ class RondaTest extends PruebaDeIntegracion {
         long novena = 0;
         for (int semana = 1; semana <= 9; semana++) {
             if (semana > 1) {
-                crearSemana(semana);
             }
-            long evento = dato(pedir(dealers, post("/api/tienda/eventos")
+            long evento = dato(pedir(dealers, post("/api/tienda/torneos")
                     .content("{\"semana\":%d,\"inicio\":\"%s\",\"cupo\":8}".formatted(semana, MANANA))).andExpect(status().isCreated()), "$.id");
             pedir(dealers, post("/api/tienda/ligas/" + liga + "/fechas/" + evento))
                     .andExpect(semana <= 8 ? status().isOk() : status().isBadRequest());
@@ -465,13 +463,12 @@ class RondaTest extends PruebaDeIntegracion {
         accion(evento, "/rondas/publicar").andExpect(status().isBadRequest());
 
         // un evento que todavía no empezó
-        jdbc.update("insert into semana(numero) values (2)");
-        Number otra = JsonPath.read(pedir(dealers, post("/api/tienda/eventos")
+        Number otra = JsonPath.read(pedir(dealers, post("/api/tienda/torneos")
                         .content("{\"semana\":2,\"inicio\":\"%s\",\"cupo\":8,\"topCut\":16}".formatted(MANANA)))
                 .andReturn().getResponse().getContentAsString(), "$.id");
         accion(otra.longValue(), "/rondas/generar").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("todavía no empezó")));
-        pedir(dealers, post("/api/tienda/eventos").content("{\"semana\":2,\"inicio\":\"%s\",\"cupo\":8,\"topCut\":6}".formatted(MANANA)))
+        pedir(dealers, post("/api/tienda/torneos").content("{\"semana\":2,\"inicio\":\"%s\",\"cupo\":8,\"topCut\":6}".formatted(MANANA)))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errores.topCut").exists());
     }
 }

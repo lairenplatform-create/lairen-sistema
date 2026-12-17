@@ -186,13 +186,12 @@ class InvitacionesTest extends PruebaDeIntegracion {
 
     @Test
     void elAdminAsignaJuecesYDesplazanALosDeLaTienda() throws Exception {
-        crearSemana(1);
         String deLaTienda = delEquipo("rafael", RolTienda.JUEZ);
         String organizador = delEquipo("tomas", RolTienda.ORGANIZADOR);
         String deAntigua = jugador("lucia");
         carga.sumarAlEquipo(carga.usuarioId("lucia"), antigua, RolTienda.JUEZ);
         String noJuez = jugador("pepe");
-        long evento = id(pedir(dueno, post("/api/tienda/eventos")
+        long evento = id(pedir(dueno, post("/api/tienda/torneos")
                 .content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":8}".formatted(MANANA))).andExpect(status().isCreated()));
         String lista = "/api/tienda/eventos/" + evento + "/inscripciones";
         String jueces = "/api/admin/eventos/" + evento + "/jueces";
@@ -230,9 +229,8 @@ class InvitacionesTest extends PruebaDeIntegracion {
 
     @Test
     void elQueJuegaUnEventoNoLoArbitra() throws Exception {
-        crearSemana(1);
         String juez = delEquipo("rafael", RolTienda.JUEZ);
-        long evento = id(pedir(dueno, post("/api/tienda/eventos")
+        long evento = id(pedir(dueno, post("/api/tienda/torneos")
                 .content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":8}".formatted(MANANA))).andExpect(status().isCreated()));
         String base = "/api/tienda/eventos/" + evento;
         pedir(juez, get(base + "/inscripciones")).andExpect(status().isOk());
@@ -249,11 +247,10 @@ class InvitacionesTest extends PruebaDeIntegracion {
 
     @Test
     void elJuezSumaPremiosConElEventoEnCursoYSoloSacaLosSuyos() throws Exception {
-        crearSemana(1);
         String juez = delEquipo("rafael", RolTienda.JUEZ);
         String otroJuez = delEquipo("lucia", RolTienda.JUEZ);
         String organizador = delEquipo("tomas", RolTienda.ORGANIZADOR);
-        long evento = id(pedir(organizador, post("/api/tienda/eventos")
+        long evento = id(pedir(organizador, post("/api/tienda/torneos")
                 .content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":8}".formatted(MANANA))).andExpect(status().isCreated()));
         String base = "/api/tienda/eventos/" + evento;
         pedir(juez, post(base + "/inscripciones").content("{\"nombre\":\"Ana Gómez\"}")).andExpect(status().isOk());
@@ -285,23 +282,19 @@ class InvitacionesTest extends PruebaDeIntegracion {
 
     @Test
     void elJuezLlevaElDiaPeroNoManejaLosEventosYElOrganizadorSi() throws Exception {
-        crearSemana(1);
-        crearSemana(2);
         String juez = delEquipo("rafael", RolTienda.JUEZ);
         String organizador = delEquipo("tomas", RolTienda.ORGANIZADOR);
         String nueva = "{\"semana\":%d,\"inicio\":\"%s\",\"cupo\":8}";
 
-        pedir(juez, post("/api/tienda/eventos").content(nueva.formatted(1, MANANA))).andExpect(status().isForbidden())
+        pedir(juez, post("/api/tienda/torneos").content(nueva.formatted(1, MANANA))).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.detail").value(containsString("su dueño y los organizadores")));
-        long evento = id(pedir(organizador, post("/api/tienda/eventos").content(nueva.formatted(1, MANANA)))
+        long evento = id(pedir(organizador, post("/api/tienda/torneos").content(nueva.formatted(1, MANANA)))
                 .andExpect(status().isCreated()));
 
         String base = "/api/tienda/eventos/" + evento;
         pedir(juez, patch(base).content("{\"inicio\":\"%s\",\"cupo\":10}".formatted(MANANA))).andExpect(status().isForbidden());
         pedir(juez, post(base + "/premios").content("{\"premios\":[]}")).andExpect(status().isForbidden());
         pedir(juez, delete(base)).andExpect(status().isForbidden());
-        pedir(juez, post("/api/tienda/semanas/2/no-jugada")).andExpect(status().isForbidden());
-        pedir(juez, get("/api/tienda/semanas")).andExpect(status().isForbidden());
 
         // el día del evento, sí
         pedir(juez, get("/api/tienda/eventos")).andExpect(status().isOk());

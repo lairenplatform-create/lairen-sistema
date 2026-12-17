@@ -36,9 +36,6 @@ public class PremioService {
     public List<PremioResponse> guardar(long eventoId, List<Premio> nuevos) {
         Evento evento = eventos.buscarPorId(eventoId)
                 .orElseThrow(() -> new NoEncontradoException("No existe el evento " + eventoId));
-        if (evento.getEstado() == EstadoEvento.NO_JUGADA) {
-            throw new DatoInvalidoException("Un evento no jugado no tiene premios");
-        }
         Set<String> rangos = new HashSet<>();
         for (Premio p : nuevos) {
             int hasta = hastaDe(p);

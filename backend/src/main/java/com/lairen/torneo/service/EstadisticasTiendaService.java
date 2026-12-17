@@ -38,12 +38,10 @@ public class EstadisticasTiendaService {
     private final JugadorRepository jugadores;
 
     public EstadisticasTiendaResponse de(long tiendaId) {
-        // de la más vieja a la más nueva, para saber quién vino por primera vez; solo las fechas de liga (B6)
-        List<Evento> todas = eventos.listarDeTienda(tiendaId).reversed().stream().filter(f -> f.getSemana() != null).toList();
-        List<Evento> jugadas = todas.stream()
+        // del más viejo al más nuevo, para saber quién vino por primera vez
+        List<Evento> jugadas = eventos.listarDeTienda(tiendaId).reversed().stream()
                 .filter(f -> f.getEstado() == EstadoEvento.TERMINADA || f.getEstado() == EstadoEvento.EN_CURSO)
                 .toList();
-        int noJugadas = (int) todas.stream().filter(f -> f.getEstado() == EstadoEvento.NO_JUGADA).count();
 
         Unidos unidos = Unidos.de(jugadores.listarTodos());
         Map<Long, Set<Long>> personasPorEvento = personasPorEvento(jugadas, unidos);
@@ -60,11 +58,11 @@ public class EstadisticasTiendaService {
                 }
                 eventosPorPersona.merge(persona, 1, Integer::sum);
             }
-            asistencia.add(new AsistenciaEvento(f.getId(), f.numeroDeSemana(), f.getDia(), personas.size(), nuevos));
+            asistencia.add(new AsistenciaEvento(f.getId(), f.getNombre(), f.getDia(), personas.size(), nuevos));
         }
 
         int maxima = asistencia.stream().mapToInt(AsistenciaEvento::jugadores).max().orElse(0);
-        return new EstadisticasTiendaResponse(jugadas.size(), noJugadas, yaVinieron.size(), promedio(asistencia),
+        return new EstadisticasTiendaResponse(jugadas.size(), yaVinieron.size(), promedio(asistencia),
                 maxima, asistencia, habituales(eventosPorPersona, unidos));
     }
 

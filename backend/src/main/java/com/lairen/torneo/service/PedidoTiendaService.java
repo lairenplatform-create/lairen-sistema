@@ -26,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Las tiendas que se registran solas (B3). Una persona con cuenta pide su tienda; el admin la aprueba (se crea
- * la tienda, fuera del torneo Entretienda, y esa persona queda de dueña) o la rechaza con un motivo. Un pedido
+ * la tienda y esa persona queda de dueña) o la rechaza con un motivo. Un pedido
  * rechazado se corrige y vuelve a esperar. Cada persona tiene a lo sumo un pedido sin aprobar.
  */
 @Slf4j
@@ -90,7 +90,7 @@ public class PedidoTiendaService {
         return pedidos.listarAbiertos().stream().map(PedidoTiendaResponse::de).toList();
     }
 
-    /** Crea la tienda (fuera del torneo) y deja a quien la pidió de dueño. */
+    /** Crea la tienda y deja a quien la pidió de dueño. */
     public PedidoTiendaResponse aprobar(long pedidoId) {
         PedidoTienda pedido = pendiente(pedidoId);
         if (tiendas.existeConNombre(pedido.getNombre())) {
@@ -114,19 +114,16 @@ public class PedidoTiendaService {
         return PedidoTiendaResponse.de(pedido);
     }
 
-    /** Todas las tiendas, las del torneo y las nuevas, por nombre. */
+    /** Todas las tiendas, por nombre. */
     @Transactional(readOnly = true)
     public List<TiendaResponse> todasLasTiendas() {
         return tiendas.listarPorNombre().stream().map(TiendaResponse::de).toList();
     }
 
-    /** Pausa o reactiva una tienda que se registró sola; las del torneo no se pausan. */
+    /** Pausa o reactiva una tienda. */
     public TiendaResponse pausar(long tiendaId, boolean pausar) {
         Tienda tienda = tiendas.buscarPorId(tiendaId)
                 .orElseThrow(() -> new NoEncontradoException("No existe la tienda " + tiendaId));
-        if (tienda.isEnTorneo()) {
-            throw new DatoInvalidoException(tienda.getNombre() + " juega el torneo Entretienda: no se puede pausar.");
-        }
         tienda.pausar(pausar);
         log.info("{} la tienda {} ({})", pausar ? "Pausada" : "Reactivada", tienda.getNombre(), tienda.getId());
         return TiendaResponse.de(tienda);

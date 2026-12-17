@@ -69,9 +69,9 @@ public class CorreosCuenta {
         var evento = asignacion.getEvento();
         String cuando = java.time.format.DateTimeFormatter.ofPattern("EEEE d/M 'a las' HH:mm", java.util.Locale.of("es", "AR"))
                 .format(evento.getInicio().atZone(com.lairen.torneo.service.InscripcionService.ZONA));
-        return armar(asignacion.getUsuario(), "Te asignaron como juez de " + evento.titulo(),
+        return armar(asignacion.getUsuario(), "Te asignaron como juez de " + evento.getNombre(),
                 "El admin te asignó como juez de %s, en %s (%s). Aceptá o rechazá desde tu cuenta:"
-                        .formatted(evento.titulo(), evento.getTienda().getNombre(), cuando),
+                        .formatted(evento.getNombre(), evento.getTienda().getNombre(), cuando),
                 "Ver la asignación", front + "/cuenta",
                 "Si aceptás, vas a llevar ese evento en lugar de los jueces de la tienda.");
     }

@@ -37,14 +37,13 @@ class InscripcionTest extends PruebaDeIntegracion {
     void setUp() throws Exception {
         dealers = crearTienda("dealers", carga.tienda(ReglaEnum.DEALERS));
         antigua = crearTienda("antigua", carga.tienda(ReglaEnum.ANTIGUA));
-        crearSemana(1);
     }
 
     // ------------------------------------------------------------------ ayudas
 
     /** Una cuenta de jugador confirmada; devuelve su token. */
     long crearEvento(String tienda, int cupo) throws Exception {
-        Number id = JsonPath.read(pedir(tienda, post("/api/tienda/eventos")
+        Number id = JsonPath.read(pedir(tienda, post("/api/tienda/torneos")
                         .content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":%d}".formatted(MANANA, cupo)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
         return id.longValue();
@@ -67,23 +66,15 @@ class InscripcionTest extends PruebaDeIntegracion {
     // ------------------------------------------------------------------ tests
 
     @Test
-    void laTiendaCreaSuEventoEnUnaSemanaDelAdmin() throws Exception {
-        pedir(dealers, get("/api/tienda/semanas")).andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].numero").value(1)).andExpect(jsonPath("$[0].eventoId").doesNotExist());
-
-        pedir(dealers, post("/api/tienda/eventos").content("{\"semana\":2,\"inicio\":\"%s\",\"cupo\":8}".formatted(MANANA)))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value(containsString("Pedile al admin")));
-        pedir(dealers, post("/api/tienda/eventos").content("{\"semana\":1,\"inicio\":\"%s\"}".formatted(MANANA)))
+    void laTiendaCreaSuTorneo() throws Exception {
+        pedir(dealers, post("/api/tienda/torneos").content("{\"inicio\":\"%s\"}".formatted(MANANA)))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errores.cupo").value("poné cuántos lugares hay"));
-        pedir(dealers, post("/api/tienda/eventos").content("{\"semana\":1,\"inicio\":\"2020-01-01T19:00:00\",\"cupo\":8}"))
+        pedir(dealers, post("/api/tienda/torneos").content("{\"inicio\":\"2020-01-01T19:00:00\",\"cupo\":8}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value(containsString("de hoy en adelante")));
 
         long evento = crearEvento(dealers, 8);
-        pedir(dealers, get("/api/tienda/semanas")).andExpect(jsonPath("$[0].eventoId").value(evento));
         pedir(dealers, get("/api/tienda/eventos")).andExpect(jsonPath("$[0].estado").value("PROXIMA"))
                 .andExpect(jsonPath("$[0].cupo").value(8)).andExpect(jsonPath("$[0].dia").value(MANANA.substring(0, 10)));
-        pedir(dealers, post("/api/tienda/eventos").content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":8}".formatted(MANANA)))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("Ya tenés un evento en la semana 1."));
 
         // otra tienda no puede tocarla
         lista(antigua, evento).andExpect(status().isForbidden());
@@ -198,8 +189,8 @@ class InscripcionTest extends PruebaDeIntegracion {
         pedir(ana, get("/api/tienda/eventos/" + evento + "/inscripciones")).andExpect(status().isForbidden());
         anotarme(ana, 999_999).andExpect(status().isNotFound());
 
-        // un evento no jugado no tiene inscripción
-        long noJugada = carga.evento(carga.tienda(ReglaEnum.CITADEL), 1, EstadoEvento.NO_JUGADA).guardar();
+        // un evento sin cupo no tiene inscripción
+        long noJugada = carga.evento(carga.tienda(ReglaEnum.CITADEL), 1, EstadoEvento.TERMINADA).guardar();
         anotarme(ana, noJugada).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("En este evento no hay inscripción."));
     }

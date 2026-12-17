@@ -51,14 +51,14 @@ class CorsTest {
 
     @Test
     void elSegundoDominioDeLaListaTambienPuede() throws Exception {
-        mvc.perform(get("/api/tiendas").header(HttpHeaders.ORIGIN, "https://otro.ejemplo.com.ar"))
+        mvc.perform(get("/api/tiendas/todas").header(HttpHeaders.ORIGIN, "https://otro.ejemplo.com.ar"))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "https://otro.ejemplo.com.ar"));
     }
 
     @Test
     void otroSitioNoPuede() throws Exception {
-        mvc.perform(get("/api/tiendas").header(HttpHeaders.ORIGIN, "https://sitio-malo.com"))
+        mvc.perform(get("/api/tiendas/todas").header(HttpHeaders.ORIGIN, "https://sitio-malo.com"))
                 .andExpect(status().isForbidden())
                 .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
     }

@@ -1,24 +1,29 @@
 package com.lairen.torneo;
 
+import com.lairen.torneo.entity.Entretienda;
 import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Jugador;
+import com.lairen.torneo.entity.Liga;
+import com.lairen.torneo.entity.TipoEvento;
+import com.lairen.torneo.service.tabla.ReglasLiga;
 import com.lairen.torneo.entity.MiembroTienda;
 import com.lairen.torneo.entity.Partido;
 import com.lairen.torneo.entity.ReglaEnum;
 import com.lairen.torneo.entity.ResultadoEvento;
 import com.lairen.torneo.entity.RolTienda;
-import com.lairen.torneo.entity.Semana;
 import com.lairen.torneo.entity.Usuario;
+import com.lairen.torneo.repository.EntretiendaRepository;
 import com.lairen.torneo.repository.EventoRepository;
+import com.lairen.torneo.repository.LigaRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.MiembroTiendaRepository;
 import com.lairen.torneo.repository.PartidoRepository;
 import com.lairen.torneo.repository.ResultadoEventoRepository;
-import com.lairen.torneo.repository.SemanaRepository;
 import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -52,7 +57,8 @@ public class CargaDePrueba {
     private final TransactionTemplate tx;
     private final JdbcTemplate jdbc;
     private final TiendaRepository tiendas;
-    private final SemanaRepository semanas;
+    private final LigaRepository ligas;
+    private final EntretiendaRepository entretiendas;
     private final EventoRepository eventos;
     private final JugadorRepository jugadores;
     private final ResultadoEventoRepository resultados;
@@ -61,13 +67,14 @@ public class CargaDePrueba {
     private final MiembroTiendaRepository miembros;
 
     public CargaDePrueba(PlatformTransactionManager tm, JdbcTemplate jdbc, TiendaRepository tiendas,
-                         SemanaRepository semanas, EventoRepository eventos, JugadorRepository jugadores,
+                         LigaRepository ligas, EntretiendaRepository entretiendas, EventoRepository eventos, JugadorRepository jugadores,
                          ResultadoEventoRepository resultados, PartidoRepository partidos,
                          UsuarioRepository usuarios, MiembroTiendaRepository miembros) {
         this.tx = new TransactionTemplate(tm);
         this.jdbc = jdbc;
         this.tiendas = tiendas;
-        this.semanas = semanas;
+        this.ligas = ligas;
+        this.entretiendas = entretiendas;
         this.eventos = eventos;
         this.jugadores = jugadores;
         this.resultados = resultados;
@@ -90,14 +97,14 @@ public class CargaDePrueba {
     }
 
     /**
-     * Borra los equipos de las tiendas, las invitaciones, los pedidos de tienda y las tiendas que no son del
-     * torneo, y las cuentas sin email que no son del admin.
+     * Borra los equipos de las tiendas, las invitaciones, los pedidos de tienda y las tiendas que se registraron
+     * solas, y las cuentas sin email que no son del admin.
      */
     public void limpiarEquipos() {
         jdbc.update("delete from pedido_tienda");
         jdbc.update("delete from invitacion_tienda");
         jdbc.update("delete from miembro_tienda");
-        jdbc.update("delete from tienda where not en_torneo");
+        jdbc.update("delete from tienda where regla is null");
         jdbc.update("delete from usuario where email is null and username <> ?", ADMIN);
     }
 
@@ -134,14 +141,14 @@ public class CargaDePrueba {
         return tx.execute(s -> usuarios.buscarPorUsername(username).orElseThrow().getId());
     }
 
-    /** Borra eventos, semanas, jugadores y sus cuentas (quedan las tiendas y las cuentas sin email), y deja al admin. */
+    /** Borra eventos, ligas, Entretienda, jugadores y sus cuentas (quedan las tiendas y las cuentas sin email), y deja al admin. */
     public void limpiar() {
         jdbc.update("delete from partido");
         jdbc.update("delete from resultado_evento");
         jdbc.update("delete from premio_evento");
         jdbc.update("delete from evento");
         jdbc.update("delete from liga"); // B16: sus ajustes se van en cascada
-        jdbc.update("delete from semana");
+        jdbc.update("delete from entretienda");
         jdbc.update("delete from miembro_tienda m using usuario u where m.usuario_id = u.id and u.email is not null");
         jdbc.update("delete from usuario where email is not null"); // cuentas de jugador (S3)
         jdbc.update("delete from jugador");
@@ -156,7 +163,10 @@ public class CargaDePrueba {
         return tx.execute(s -> jugadores.guardar(new Jugador(nombre)).getId());
     }
 
-    /** Un evento nuevo de esa tienda y semana (la semana se crea si no existe). */
+    /**
+     * Un torneo de esa tienda en esa semana (la 1 es la de {@link #DIA}), como fecha de la "Liga de prueba" de la
+     * tienda, que va al Entretienda "Temporada de prueba" (B19). Los dos se crean si no existen.
+     */
     public EventoDePrueba evento(long tiendaId, int semana, EstadoEvento estado) {
         return new EventoDePrueba(tiendaId, semana, estado);
     }
@@ -234,17 +244,30 @@ public class CargaDePrueba {
         /** @return id del evento */
         public long guardar() {
             return tx.execute(s -> {
-                Semana semana = semanas.buscarPorNumero(numeroSemana)
-                        .orElseGet(() -> semanas.guardar(new Semana(numeroSemana)));
-                Evento evento = new Evento(tiendas.referencia(tiendaId), semana, estado,
+                Evento evento = new Evento(tiendas.referencia(tiendaId), TipoEvento.TORNEO, "Semana " + numeroSemana,
                         cargadaPor == null ? null : usuarios.buscarPorUsername(cargadaPor).orElseThrow());
-                evento.setInicio(INICIO);
-                evento.setDia(DIA);
-                evento.setDefinitiva(estado == EstadoEvento.TERMINADA || estado == EstadoEvento.NO_JUGADA);
+                evento.setEstado(estado);
+                evento.setInicio(INICIO.plus(Duration.ofDays(7L * (numeroSemana - 1))));
+                evento.setDia(DIA.plusWeeks(numeroSemana - 1));
+                evento.setLiga(ligaDePrueba(tiendaId));
+                evento.setDefinitiva(estado == EstadoEvento.TERMINADA);
                 eventos.guardar(evento);
                 pasos.forEach(paso -> paso.accept(evento));
                 return evento.getId();
             });
         }
+    }
+
+    private Liga ligaDePrueba(long tiendaId) {
+        Liga liga = ligas.listarDeTienda(tiendaId).stream().filter(l -> l.getNombre().equals("Liga de prueba")).findFirst()
+                .orElseGet(() -> ligas.guardar(new Liga(tiendas.referencia(tiendaId), "Liga de prueba",
+                        new ReglasLiga(3, 1, 0, 0, 0, 0), false, false, null)));
+        Entretienda temporada = entretiendas.ultimo().orElseGet(() -> entretiendas.guardar(new Entretienda("Temporada de prueba", null)));
+        if (!temporada.getLigas().contains(liga)) {
+            List<Liga> nuevas = new ArrayList<>(temporada.getLigas());
+            nuevas.add(liga);
+            temporada.cambiarLigas(nuevas);
+        }
+        return liga;
     }
 }

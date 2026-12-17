@@ -33,10 +33,9 @@ class MesaTest extends PruebaDeIntegracion {
     @BeforeEach
     void setUp() throws Exception {
         dealers = crearTienda("dealers", carga.tienda(ReglaEnum.DEALERS));
-        crearSemana(1);
 
         // Ana, Beto y Caro con cuenta; Dani la anota la tienda
-        Number id = JsonPath.read(pedir(dealers, post("/api/tienda/eventos")
+        Number id = JsonPath.read(pedir(dealers, post("/api/tienda/torneos")
                         .content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":16,\"topCut\":null,\"mejorDeSuizo\":3}".formatted(MANANA)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
         evento = id.longValue();

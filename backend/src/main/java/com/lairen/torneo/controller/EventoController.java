@@ -23,13 +23,12 @@ public class EventoController {
     private final ConsultaService consultas;
 
     @Operation(summary = "Listado de eventos",
-            description = "De la más reciente a la más vieja. Filtros opcionales: tienda (id), semana (número) "
+            description = "De la más reciente a la más vieja. Filtros opcionales: tienda (id) "
                     + "y estado (con estado=EN_CURSO, los eventos en vivo).")
     @GetMapping
     public List<EventoPublicaResponse> listar(@RequestParam(required = false) Long tienda,
-                                             @RequestParam(required = false) Integer semana,
                                              @RequestParam(required = false) EstadoEvento estado) {
-        return consultas.eventos(tienda, semana, estado);
+        return consultas.eventos(tienda, estado);
     }
 
     @Operation(summary = "Standing y rondas de un evento",

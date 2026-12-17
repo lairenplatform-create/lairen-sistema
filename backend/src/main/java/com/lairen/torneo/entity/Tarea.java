@@ -4,7 +4,7 @@ package com.lairen.torneo.entity;
 public enum Tarea {
     /** Llevar el evento el día que se juega: anotar, presentes, mesas, reloj, resultados, drops y terminar. */
     EL_DIA,
-    /** Crear, editar y borrar eventos, cargar premios y marcar semanas no jugadas. */
+    /** Crear, editar y borrar eventos, cargar premios y armar ligas. */
     EVENTOS,
     /** Invitar gente, cambiar roles y sacar a alguien del equipo. */
     EQUIPO,

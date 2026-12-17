@@ -50,7 +50,7 @@ public class PartidoRepository extends RepositorioBase<Partido> {
 
     /**
      * Todos los partidos en los que jugó alguna de estas cuentas (un jugador y las unidas a él),
-     * con evento, tienda, semana y jugadores ya cargados. Lo más reciente primero.
+     * con evento, tienda y jugadores ya cargados. Lo más reciente primero.
      */
     public List<Partido> listarDeJugadores(Collection<Long> jugadorIds) {
         if (jugadorIds.isEmpty()) {
@@ -60,12 +60,11 @@ public class PartidoRepository extends RepositorioBase<Partido> {
                         from Partido p
                         join fetch p.evento f
                         join fetch f.tienda
-                        left join fetch f.semana s
                         join fetch p.jugadorA a
                         left join fetch p.jugadorB b
                         left join fetch p.ganador
                         where a.id in :ids or b.id in :ids
-                        order by f.dia desc nulls last, s.numero desc, f.id desc, p.ronda desc, p.id""", Partido.class)
+                        order by f.dia desc nulls last, f.id desc, p.ronda desc, p.id""", Partido.class)
                 .setParameter("ids", jugadorIds)
                 .getResultList();
     }

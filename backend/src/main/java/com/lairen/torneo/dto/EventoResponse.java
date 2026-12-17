@@ -14,13 +14,13 @@ import java.time.LocalDate;
  * @param cargadaPor usuario que la cargó (null si no se sabe); a un usuario de tienda, en lugar del
  *                   nombre de un admin se le muestra "Admin" (ver {@link #paraTienda})
  */
-public record EventoResponse(long id, long tiendaId, String tienda, Integer semana, LocalDate dia,
+public record EventoResponse(long id, long tiendaId, String tienda, LocalDate dia,
                             Instant inicio, EstadoEvento estado, boolean definitiva, String cargadaPor,
                             Integer cupo, Integer topCut, Integer rondasSuizas, Integer corte,
                             TipoEvento tipo, String nombre, int mejorDeSuizo, int mejorDeTop, String formato,
                             boolean pideLista, Instant listaHasta, boolean verMazo) {
 
-    /** El evento tiene que venir con tienda, semana y cargadaPor ya cargados (EventoRepository.buscarConDetalle). */
+    /** El evento tiene que venir con tienda y cargadaPor ya cargados (EventoRepository.buscarConDetalle). */
     public static EventoResponse de(Evento f) {
         return de(f, f.getCargadaPor() == null ? null : f.getCargadaPor().getUsername());
     }
@@ -39,7 +39,7 @@ public record EventoResponse(long id, long tiendaId, String tienda, Integer sema
 
     private static EventoResponse de(Evento f, String cargadaPor) {
         return new EventoResponse(f.getId(), f.getTienda().getId(), f.getTienda().getNombre(),
-                f.numeroDeSemana(), f.getDia(), f.getInicio(), f.getEstado(), f.isDefinitiva(), cargadaPor,
+                f.getDia(), f.getInicio(), f.getEstado(), f.isDefinitiva(), cargadaPor,
                 f.getCupo(), f.getTopCut(), f.getRondasSuizas(), f.getCorte(), f.getTipo(), f.getNombre(),
                 f.getMejorDeSuizo(), f.getMejorDeTop(), f.getFormato(), f.isPideLista(), f.getListaHasta(), f.isVerMazo());
     }
