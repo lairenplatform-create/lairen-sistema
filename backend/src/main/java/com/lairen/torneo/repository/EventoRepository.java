@@ -33,6 +33,13 @@ public class EventoRepository extends RepositorioBase<Evento> {
     }
 
     /** Las fechas de liga del Torneo Entretienda en orden cronológico (semana, día, alta), con tienda y semana. */
+    /** B16: las fechas de una liga, de la primera a la última. */
+    public List<Evento> listarFechasDe(Long ligaId) {
+        return em.createQuery("from Evento f where f.liga.id = :ligaId order by f.inicio nulls last, f.id", Evento.class)
+                .setParameter("ligaId", ligaId)
+                .getResultList();
+    }
+
     public List<Evento> listarDeLaLiga() {
         return em.createQuery("""
                         from Evento f

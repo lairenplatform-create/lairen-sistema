@@ -12,6 +12,9 @@ import com.lairen.torneo.repository.PartidoRepository;
 import com.lairen.torneo.repository.ResultadoEventoRepository;
 import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.service.tabla.CalculadoraTablaGeneral;
+import com.lairen.torneo.service.tabla.CalculadoraTablaLiga;
+import com.lairen.torneo.service.tabla.FilaTabla;
+import com.lairen.torneo.service.tabla.ReglasLiga;
 import com.lairen.torneo.service.tabla.CalculadoraTablaTienda;
 import com.lairen.torneo.service.tabla.EventoParaTabla;
 import com.lairen.torneo.service.tabla.PartidoParaTabla;
@@ -98,9 +101,35 @@ public class TablaService {
                         datos.partidos(), datos.nombres()));
     }
 
+    /**
+     * B16: la tabla de una liga. Los puntos de cada fecha salen de sus partidas del suizo con las reglas de la
+     * liga (no del standing, que es 3/1/0); los ajustes se suman al final.
+     *
+     * @param fechas  las terminadas, en orden
+     * @param ajustes jugadorId → puntos de cada ajuste (se suman los del mismo jugador)
+     */
+    public List<FilaTabla> tablaLiga(ReglasLiga reglas, List<Evento> fechas, List<Map.Entry<Long, Integer>> ajustes) {
+        Datos datos = cargar(fechas);
+        Map<Long, List<PartidoParaTabla>> suizo = partidos.listarPorEventos(fechas.stream().map(Evento::getId).toList())
+                .stream()
+                .filter(p -> p.getEvento().getRondasSuizas() == null || p.getRonda() == null
+                        || p.getRonda() <= p.getEvento().getRondasSuizas())
+                .collect(Collectors.groupingBy(p -> p.getEvento().getId(),
+                        Collectors.mapping(p -> aCalculo(p, datos.destino()), Collectors.toList())));
+        List<EventoParaTabla> conPuntos = fechas.stream().map(f -> new EventoParaTabla(f.getId(),
+                datos.porEvento().getOrDefault(f.getId(), List.of()).stream()
+                        .map(r -> new ResultadoEnEvento(r.jugadorId(), r.posicion(),
+                                reglas.puntos(r.jugadorId(), suizo.getOrDefault(f.getId(), List.of()), r.posicion()),
+                                r.datoOponente()))
+                        .toList())).toList();
+        Map<Long, Integer> porJugador = new HashMap<>();
+        ajustes.forEach(a -> porJugador.merge(datos.destino().get(a.getKey()), a.getValue(), Integer::sum));
+        return CalculadoraTablaLiga.calcular(conPuntos, datos.partidos(), datos.nombres(), reglas.descartes(), porJugador);
+    }
+
     /** Lo necesario para calcular una tabla, con los merges ya resueltos. */
     private record Datos(Map<Long, List<ResultadoEnEvento>> porEvento, List<PartidoParaTabla> partidos,
-                         Map<Long, String> nombres) {
+                         Map<Long, String> nombres, Map<Long, Long> destino) {
 
         EventoParaTabla paraTabla(long eventoId) {
             return new EventoParaTabla(eventoId, porEvento.getOrDefault(eventoId, List.of()));
@@ -134,7 +163,7 @@ public class TablaService {
                 .map(p -> aCalculo(p, destino))
                 .toList();
 
-        return new Datos(porEvento, partidosParaTabla, nombres);
+        return new Datos(porEvento, partidosParaTabla, nombres, destino);
     }
 
     /** Para cada jugador, el id del jugador que lo representa (él mismo, o el destino de su merge). */

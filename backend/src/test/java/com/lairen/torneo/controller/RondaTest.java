@@ -153,6 +153,62 @@ class RondaTest extends PruebaDeIntegracion {
     }
 
     @Test
+    void laLigaSumaSusFechasConSusReglasYLosAjustes() throws Exception {
+        long liga = dato(pedir(dealers, post("/api/tienda/ligas")
+                .content("{\"nombre\":\"Liga de verano\",\"victoria\":2,\"asistencia\":1,\"extraGanador\":5}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.reglas.empate").value(1))
+                .andExpect(jsonPath("$.arrancada").value(false)), "$.id");
+        String base = "/api/tienda/ligas/" + liga;
+        pedir(antigua, put(base).content("{\"nombre\":\"Mía\"}")).andExpect(status().isForbidden());
+
+        long evento = eventoEmpezado("null", "Ana", "Beto", "Caro", "Dani");
+        pedir(antigua, post(base + "/fechas/" + evento)).andExpect(status().isForbidden());
+        pedir(dealers, post(base + "/fechas/" + evento)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.arrancada").value(true)).andExpect(jsonPath("$.fechas", hasSize(1)));
+        // arrancada: las reglas no se cambian, el nombre sí
+        pedir(dealers, put(base).content("{\"nombre\":\"Liga de verano\",\"victoria\":3}")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("ya arrancó")));
+        pedir(dealers, put(base).content("{\"nombre\":\"Liga 2027\",\"victoria\":2,\"asistencia\":1,\"extraGanador\":5}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.nombre").value("Liga 2027"));
+
+        int suizas = (int) dato(rondas(evento), "$.evento.rondasSuizas");
+        for (int r = 1; r <= suizas; r++) {
+            accion(evento, "/rondas/generar");
+            accion(evento, "/rondas/publicar");
+            resolver(evento);
+        }
+        accion(evento, "/terminar").andExpect(status().isOk());
+        String standing = rondas(evento).andReturn().getResponse().getContentAsString();
+        List<Number> ids = JsonPath.read(standing, "$.jugadores[*].jugadorId");
+        List<Integer> victorias = JsonPath.read(standing, "$.jugadores[*].victorias");
+
+        // 2 por victoria + 1 por asistir + 5 al primero
+        mvc.perform(get("/api/ligas/" + liga)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.filas", hasSize(4)))
+                .andExpect(jsonPath("$.filas[0].jugadorId").value(ids.get(0)))
+                .andExpect(jsonPath("$.filas[0].total").value(2 * victorias.get(0) + 1 + 5))
+                .andExpect(jsonPath("$.filas[3].total").value(2 * victorias.get(3) + 1));
+
+        String ajuste = "{\"jugadorId\":%d,\"puntos\":%d,\"motivo\":\"Llegó tarde\"}";
+        pedir(dealers, post(base + "/ajustes").content(ajuste.formatted(ids.get(0).longValue(), 0))).andExpect(status().isBadRequest());
+        long ajusteId = dato(pedir(dealers, post(base + "/ajustes").content(ajuste.formatted(ids.get(0).longValue(), -100)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.filas[3].jugadorId").value(ids.get(0)))
+                .andExpect(jsonPath("$.ajustes[0].motivo").value("Llegó tarde"))
+                .andExpect(jsonPath("$.ajustes[0].puntos").value(-100)), "$.ajustes[0].id");
+        mvc.perform(get("/api/ligas/" + liga)).andExpect(jsonPath("$.ajustes[0].jugador").exists());
+        pedir(dealers, delete(base + "/ajustes/" + ajusteId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.filas[0].jugadorId").value(ids.get(0))).andExpect(jsonPath("$.ajustes", hasSize(0)));
+
+        // jugada: la fecha no se saca y la liga no se borra
+        pedir(dealers, delete(base + "/fechas/" + evento)).andExpect(status().isBadRequest());
+        pedir(dealers, delete(base)).andExpect(status().isBadRequest());
+        long tienda = jdbc.queryForObject("select tienda_id from liga where id = ?", Long.class, liga);
+        mvc.perform(get("/api/tiendas/" + tienda + "/ligas")).andExpect(jsonPath("$[0].nombre").value("Liga 2027"));
+        pedir(dealers, get("/api/tienda/ligas")).andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    @Test
     void conImparesHayByeYCuentaComoVictoria() throws Exception {
         long evento = eventoEmpezado("null", "Ana", "Beto", "Caro");
         accion(evento, "/rondas/generar").andExpect(jsonPath("$.borrador.mesas", hasSize(2)))

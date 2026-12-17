@@ -28,6 +28,12 @@ public class Evento extends EntidadBase {
     @JoinColumn(name = "tienda_id")
     private Tienda tienda;
 
+    /** B16: la liga de la que es fecha; null si no es de ninguna. */
+    @Setter
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "liga_id")
+    private Liga liga;
+
     /** Solo las fechas de liga tienen semana. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "semana_id")

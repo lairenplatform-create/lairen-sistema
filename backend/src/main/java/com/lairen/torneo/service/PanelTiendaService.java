@@ -192,6 +192,15 @@ public class PanelTiendaService {
         return evento;
     }
 
+    /** B16: que pueda hacer la tarea en esa tienda (las ligas); el admin puede siempre. */
+    public void controlarEnTienda(Long usuarioId, Tienda tienda, Tarea tarea) {
+        if (esAdmin(usuarioId)) {
+            return;
+        }
+        controlar((usuarioId == null ? Optional.<MiembroTienda>empty() : miembros.buscar(usuarioId, tienda.getId()))
+                .orElseThrow(() -> new SinPermisoException("Eso es de " + tienda.getNombre() + " y no estás en su equipo")), tarea);
+    }
+
     private boolean esAdmin(Long usuarioId) {
         return usuarioId != null && usuarios.buscarPorId(usuarioId).map(Usuario::esAdmin).orElse(false);
     }
