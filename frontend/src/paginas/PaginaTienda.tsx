@@ -8,6 +8,7 @@ import { InfoTienda } from '../componentes/InfoTienda'
 import { SobreLaTienda } from '../componentes/SobreLaTienda'
 import { useIdParam, useTitulo } from '../layout/useTitulo'
 import { Cargando, MensajeError } from '../ui/Estados'
+import { LigasDeTienda } from '../componentes/LigasDeTienda'
 import { ProximosEventos } from '../componentes/ProximosEventos'
 import { LogoTienda } from '../ui/LogoTienda'
 import { heraldica, urlLogo } from '../ui/tiendas'
@@ -43,6 +44,7 @@ function TiendaNueva({ tienda: t }: { tienda: TiendaDetalle }) {
       <InfoTienda tienda={t} h={heraldica(t.regla)} />
       <SobreLaTienda tienda={t} />
       <ProximosEventos tiendaId={t.id} />
+      <LigasDeTienda tiendaId={t.id} />
     </section>
   )
 }

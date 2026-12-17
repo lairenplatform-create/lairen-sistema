@@ -191,6 +191,8 @@ Partido         id, evento, ronda, etiquetaRonda, mesa, jugadorA, jugadorB (null
 PremioEvento     id, evento, desde, hasta, orden, descripcion, cargadoPor (juez), jugador (sorteo)
 Sancion          id, evento, inscripcion, tipo, motivo, cargadaPor, partido y cómo estaba antes
 JuezEvento       id, evento, usuario, aceptado, asignadoPor
+Liga             id, tienda, nombre, reglas (victoria, empate, derrota, descartes, asistencia, extraGanador); sus fechas son eventos con liga
+AjusteLiga       id, liga, jugador, puntos, motivo, cargadoPor
 Usuario         id, username, passwordHash, nombre, email (null = sin modo jugador), admin, activo, versionToken
 MiembroTienda   id, usuario, tienda, rol (DUENO | ORGANIZADOR | JUEZ)
 Tienda          (además) presentacion, whatsapp, web, logoVersion, horarios [{dia, desde, hasta}]
@@ -254,6 +256,7 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 - **Sanciones (B13):** el juez las pone con motivo: advertencia (queda anotada), pierde la partida (el rival gana su mesa de la ronda en juego) o descalificación (además, drop, "Descalificado" en el standing y sin premios). Al sacarla, la mesa vuelve a como estaba, mientras su ronda sea la última. Las ven el juez, la tienda, el admin y el jugador sancionado (en Mi mesa).
 - **El que juega no arbitra (B14):** si alguien del equipo de la tienda está anotado en un evento, no puede llevar el día de ese evento (lista, mesas, resultados, sanciones, premios del juez): recibe 403. Si se baja, vuelve a poder.
 - **Jueces asignados (B15):** el admin asigna a cualquier evento jueces que ya son juez de alguna tienda (puede ser otra). Les llega un mail y aceptan o rechazan desde Mi cuenta. Con alguno aceptado, los jueces de la tienda dejan de llevar ese evento; el dueño y los organizadores siguen pudiendo. Una asignación pendiente no cuenta.
+- **Ligas (B16):** cada tienda arma sus ligas; las fechas son sus torneos. Al crearla se eligen los puntos por partida (3/1/0 por defecto) y, si se quiere, cuántas peores fechas no cuentan (faltar vale 0 y sale primero), puntos por jugar la fecha y extra al primero de cada fecha. Las reglas no se cambian desde que arranca una fecha. Los puntos salen de las partidas del suizo. El dueño, los organizadores y el admin cargan ajustes con motivo, que se ven en la tabla pública (`/ligas/{id}`). Desempata como las otras tablas.
 - **Drop en el top (B10):** si el juez marca el drop de alguien con la mesa del top en juego, la mesa queda ganada por el rival, que pasa. El jugador no puede irse con la mesa abierta.
 - **Resultados:** a 1 o al mejor de 3, según el evento (B7): el suizo y el top se eligen por separado y arrancan a 1. Los eventos jugados antes de B7 quedaron al mejor de 3. A 1 el resultado es 1-0 o empate 0-0 (en el top no hay empate). Cuando alguien gana el match (1 game a 1, 2 al mejor de 3) aparece "Reportar resultado" ya cargado; también se reporta a mano (empates, concesiones). Vale el primero que reporta; si el rival no está de acuerdo, habla con el juez. Si ninguno de los dos tiene cuenta, el resultado lo carga el juez. El juez carga, corrige o borra cualquier resultado desde el panel (en el top cut, solo la última ronda; con una ronda en borrador, no). Cada resultado recalcula el standing.
 - **Puntos y desempates del evento:** 3/1/0, el bye vale una victoria 2-0. Desempates: OMW% (mínimo 33 % por oponente), GW% y OGW%.
@@ -300,6 +303,8 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 |---|---|---|
 | GET | `/api/tiendas/todas` | Todas las tiendas que se ven: las del torneo y las nuevas, menos las pausadas |
 | GET | `/api/tiendas/{id}` | La página de una tienda (horarios, presentación, contacto, `logo`); 404 si está pausada |
+| GET | `/api/tiendas/{id}/ligas` | Las ligas de la tienda (B16) |
+| GET | `/api/ligas/{id}` | La tabla de una liga: reglas, fechas, filas (con descartes) y ajustes |
 | GET | `/api/tiendas/{id}/logo` | El logo (la dirección lleva `?v=` con la versión, así se guarda en caché) |
 | GET | `/api/tiendas` | Las tiendas del torneo Entretienda, con los días en que juegan y su dirección (las nuevas no aparecen) |
 | GET | `/api/tablas/general` | Tabla general con descartes y desempates (incluye el evento en curso, marcado como provisorio) |
@@ -434,6 +439,13 @@ Lo mismo que el admin con los eventos, pero solo las de su tienda, y según su r
 | GET | `/api/tienda/estadisticas` | Asistencia por evento, jugadores nuevos y habituales |
 | GET | `/api/tienda/pagina` | Mi página: la de la tienda en la que trabaja (solo el dueño) |
 | PUT | `/api/tienda/pagina` | La guarda (`{presentacion, horarios: [{dia, desde, hasta}], direccion, provincia, ciudad, instagram, whatsapp, web}`); `diaJuego` sigue a los horarios |
+| GET | `/api/tienda/ligas` | Las ligas de su tienda (B16) |
+| POST | `/api/tienda/ligas` | Crea una liga; lo no mandado vale 3/1/0 por partida y 0 el resto |
+| PUT | `/api/tienda/ligas/{id}` | Edita; arrancada, solo cambia el nombre |
+| DELETE | `/api/tienda/ligas/{id}` | Borra una liga que no arrancó |
+| POST / DELETE | `/api/tienda/ligas/{id}/fechas/{eventoId}` | Suma un torneo de la tienda como fecha / la saca si no se jugó |
+| POST | `/api/tienda/ligas/{id}/ajustes` | Suma o resta puntos a un jugador, con motivo |
+| DELETE | `/api/tienda/ligas/{id}/ajustes/{ajusteId}` | Saca un ajuste |
 | GET | `/api/tienda/equipo` | Su equipo: cada uno con su rol (`yo` = quien pregunta), su propio rol y las invitaciones pendientes |
 | POST | `/api/tienda/equipo/invitaciones` | Invita (solo el dueño): `{usuario, rol}`, con el mail o el nombre de usuario; 201 y le manda un mail |
 | DELETE | `/api/tienda/equipo/invitaciones/{id}` | Cancela una invitación (solo el dueño) |

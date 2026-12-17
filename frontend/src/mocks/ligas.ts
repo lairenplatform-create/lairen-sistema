@@ -1,0 +1,110 @@
+// B16: las ligas de Antigua (la tienda del mock). Guarda estado entre pedidos; los tests lo vuelven a cero con
+// reiniciarLigas(). La tabla no se calcula: los totales de ejemplo más los ajustes.
+
+import { delay, http, HttpResponse } from 'msw'
+import { API_URL } from '../api/cliente'
+import type { AjusteLiga, DatosLiga, FilaLiga, Liga, TablaLiga } from '../api/tipos'
+import { EVENTOS } from './datos'
+
+const url = (ruta: string) => API_URL + ruta
+const invalido = (detail: string) => HttpResponse.json({ title: 'Dato inválido', status: 400, detail }, { status: 400 })
+const noEncontrado = (detail: string) => HttpResponse.json({ title: 'No encontrado', status: 404, detail }, { status: 404 })
+
+const FILAS: FilaLiga[] = [
+  { posicion: 1, jugadorId: 1, nombre: 'Lucas Ferreyra', eventosJugados: 1, total: 14,
+    eventos: [{ eventoId: 7, puntos: 14, posicion: 1, valor: 14, descartada: false }] },
+  { posicion: 2, jugadorId: 2, nombre: 'Martina Ríos', eventosJugados: 1, total: 7,
+    eventos: [{ eventoId: 7, puntos: 7, posicion: 2, valor: 7, descartada: false }] },
+]
+
+interface Estado { ligas: Liga[]; ajustes: AjusteLiga[]; siguiente: number }
+let estado: Estado
+
+const fecha = (id: number): Liga['fechas'][number] => {
+  const e = EVENTOS.find((x) => x.id === id)!
+  return { id, nombre: e.nombre ?? `el evento de Antigua de la semana ${e.semana}`, inicio: e.inicio, estado: e.estado }
+}
+
+export function reiniciarLigas() {
+  estado = {
+    siguiente: 100,
+    ajustes: [],
+    ligas: [{ id: 1, tiendaId: 2, tienda: 'Antigua', nombre: 'Liga de verano', arrancada: true, fechas: [fecha(7)],
+      reglas: { victoria: 3, empate: 1, derrota: 0, descartes: 1, asistencia: 1, extraGanador: 2 } }],
+  }
+}
+reiniciarLigas()
+
+function tabla(liga: Liga): TablaLiga {
+  const ajustes = estado.ajustes.filter((a) => (a as AjusteLiga & { ligaId: number }).ligaId === liga.id)
+  const filas = liga.id === 1 ? FILAS.map((f) => ({ ...f, total: f.total + ajustes.filter((a) => a.jugadorId === f.jugadorId)
+    .reduce((s, a) => s + a.puntos, 0) })) : []
+  return { liga, filas, ajustes: ajustes.map(({ id, jugadorId, jugador, puntos, motivo }) => ({ id, jugadorId, jugador, puntos, motivo })) }
+}
+
+export function handlersLigas(espera: number) {
+  const esperar = () => (espera > 0 ? delay(espera) : undefined)
+  const buscar = (id: unknown) => estado.ligas.find((l) => l.id === Number(id))
+  return [
+    http.get(url('/api/ligas/:id'), async ({ params }) => {
+      await esperar()
+      const liga = buscar(params.id)
+      return liga ? HttpResponse.json(tabla(liga)) : noEncontrado(`No existe la liga ${params.id}`)
+    }),
+    http.get(url('/api/tiendas/:tiendaId/ligas'), async ({ params }) => {
+      await esperar()
+      return HttpResponse.json(estado.ligas.filter((l) => l.tiendaId === Number(params.tiendaId)))
+    }),
+    http.get(url('/api/tienda/ligas'), async () => {
+      await esperar()
+      return HttpResponse.json(estado.ligas)
+    }),
+    http.post(url('/api/tienda/ligas'), async ({ request }) => {
+      await esperar()
+      const { nombre, ...reglas } = (await request.json()) as DatosLiga
+      const liga: Liga = { id: estado.siguiente++, tiendaId: 2, tienda: 'Antigua', nombre, reglas, arrancada: false, fechas: [] }
+      estado.ligas.unshift(liga)
+      return HttpResponse.json(liga, { status: 201 })
+    }),
+    http.delete(url('/api/tienda/ligas/:id'), async ({ params }) => {
+      await esperar()
+      const liga = buscar(params.id)
+      if (!liga) return noEncontrado(`No existe la liga ${params.id}`)
+      if (liga.arrancada) return invalido('La liga ya arrancó: no se puede borrar.')
+      estado.ligas = estado.ligas.filter((l) => l !== liga)
+      return new HttpResponse(null, { status: 204 })
+    }),
+    http.post(url('/api/tienda/ligas/:id/fechas/:eventoId'), async ({ params }) => {
+      await esperar()
+      const liga = buscar(params.id)
+      if (!liga) return noEncontrado(`No existe la liga ${params.id}`)
+      liga.fechas.push(fecha(Number(params.eventoId)))
+      liga.arrancada = liga.fechas.some((f) => f.estado === 'EN_CURSO' || f.estado === 'TERMINADA')
+      return HttpResponse.json(liga)
+    }),
+    http.delete(url('/api/tienda/ligas/:id/fechas/:eventoId'), async ({ params }) => {
+      await esperar()
+      const liga = buscar(params.id)
+      if (!liga) return noEncontrado(`No existe la liga ${params.id}`)
+      liga.fechas = liga.fechas.filter((f) => f.id !== Number(params.eventoId))
+      return HttpResponse.json(liga)
+    }),
+    http.post(url('/api/tienda/ligas/:id/ajustes'), async ({ params, request }) => {
+      await esperar()
+      const liga = buscar(params.id)
+      if (!liga) return noEncontrado(`No existe la liga ${params.id}`)
+      const { jugadorId, puntos, motivo } = (await request.json()) as { jugadorId: number; puntos: number; motivo: string }
+      if (!puntos) return invalido('El ajuste tiene que sumar o restar algo.')
+      const jugador = FILAS.find((f) => f.jugadorId === jugadorId)?.nombre ?? `#${jugadorId}`
+      estado.ajustes.push({ id: estado.siguiente++, jugadorId, jugador, puntos, motivo, ligaId: liga.id } as AjusteLiga)
+      return HttpResponse.json(tabla(liga))
+    }),
+    http.delete(url('/api/tienda/ligas/:id/ajustes/:ajusteId'), async ({ params }) => {
+      await esperar()
+      const liga = buscar(params.id)
+      if (!liga) return noEncontrado(`No existe la liga ${params.id}`)
+      estado.ajustes = estado.ajustes.filter((a) => a.id !== Number(params.ajusteId))
+      return HttpResponse.json(tabla(liga))
+    }),
+  ]
+}

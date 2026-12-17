@@ -8,6 +8,7 @@ import { ApiError } from '../api/cliente'
 import { useEventos, useTablaTienda, useTienda, useTiendas } from '../api/consultas'
 import type { Evento, FilaTabla, Tabla, Tienda } from '../api/tipos'
 import { InfoTienda } from '../componentes/InfoTienda'
+import { LigasDeTienda } from '../componentes/LigasDeTienda'
 import { ProximosEventos } from '../componentes/ProximosEventos'
 import { SobreLaTienda } from '../componentes/SobreLaTienda'
 import { useIdParam, useTitulo } from '../layout/useTitulo'
@@ -55,6 +56,7 @@ export function TablaTienda() {
         <InfoTienda tienda={tienda} h={h} />
         {pagina && <SobreLaTienda tienda={pagina} />}
         <ProximosEventos tiendaId={tienda.id} vacio={false} />
+        <LigasDeTienda tiendaId={tienda.id} />
       </section>
 
       <section className="contenedor py-space-xl">

@@ -6,7 +6,7 @@ import type {
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Semana, Tabla, Tienda,
   Cuenta, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosEspecial, DatosEvento, Inscriptos, InscripcionesTienda,
   MiInscripcion, MiMesa, SemanaTienda, Rondas, Vivo, NuevaCuenta, NuevaInvitacion, Premio, PremioJuez, PremioTienda, SesionRespuesta, TipoSancion, UsuarioPanel,
-  EquipoTienda, InvitacionEquipo, JuezEvento, MiembroEquipo, RolTienda, DatosTiendaNueva, PedidoTienda, TiendaDetalle, DatosPagina,
+  EquipoTienda, InvitacionEquipo, JuezEvento, Liga, TablaLiga, DatosLiga, MiembroEquipo, RolTienda, DatosTiendaNueva, PedidoTienda, TiendaDetalle, DatosPagina,
 } from './tipos'
 
 type Senal = { signal?: AbortSignal }
@@ -173,6 +173,21 @@ export const api = {
     pedir<Rondas>(`/api/tienda/eventos/${id}/sanciones`, { metodo: 'POST', cuerpo: sancion, admin: true }),
   sacarSancion: (id: number, sancionId: number) =>
     pedir<Rondas>(`/api/tienda/eventos/${id}/sanciones/${sancionId}`, { metodo: 'DELETE', admin: true }),
+
+  // ligas (B16)
+  tablaLiga: (id: number, { signal }: Senal = {}) => pedir<TablaLiga>(`/api/ligas/${id}`, { signal }),
+  ligasDeTienda: (tiendaId: number, { signal }: Senal = {}) => pedir<Liga[]>(`/api/tiendas/${tiendaId}/ligas`, { signal }),
+  misLigas: ({ signal }: Senal = {}) => pedir<Liga[]>('/api/tienda/ligas', { admin: true, signal }),
+  crearLiga: (datos: DatosLiga) => pedir<Liga>('/api/tienda/ligas', { metodo: 'POST', cuerpo: datos, admin: true }),
+  borrarLiga: (id: number) => pedir<void>(`/api/tienda/ligas/${id}`, { metodo: 'DELETE', admin: true }),
+  sumarFecha: (id: number, eventoId: number) =>
+    pedir<Liga>(`/api/tienda/ligas/${id}/fechas/${eventoId}`, { metodo: 'POST', admin: true }),
+  sacarFecha: (id: number, eventoId: number) =>
+    pedir<Liga>(`/api/tienda/ligas/${id}/fechas/${eventoId}`, { metodo: 'DELETE', admin: true }),
+  ajustarLiga: (id: number, ajuste: { jugadorId: number; puntos: number; motivo: string }) =>
+    pedir<TablaLiga>(`/api/tienda/ligas/${id}/ajustes`, { metodo: 'POST', cuerpo: ajuste, admin: true }),
+  quitarAjuste: (id: number, ajusteId: number) =>
+    pedir<TablaLiga>(`/api/tienda/ligas/${id}/ajustes/${ajusteId}`, { metodo: 'DELETE', admin: true }),
 
   // jueces asignados por el admin (B15)
   juecesDelEvento: (id: number, { signal }: Senal = {}) => pedir<JuezEvento[]>(`/api/admin/eventos/${id}/jueces`, { admin: true, signal }),

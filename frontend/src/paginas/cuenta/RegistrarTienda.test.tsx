@@ -161,7 +161,7 @@ describe('Una tienda fuera del torneo', () => {
     const { router } = renderizarEn('/admin/tienda/eventos')
     const nav = (await screen.findAllByRole('navigation', { name: 'Tienda' }))[0]
     expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      expect.stringContaining('Eventos'), expect.stringContaining('Mi página'), expect.stringContaining('Equipo'),
+      expect.stringContaining('Eventos'), expect.stringContaining('Ligas'), expect.stringContaining('Mi página'), expect.stringContaining('Equipo'),
     ])
     // solo torneos: las fechas de liga son del Entretienda
     const nuevo = await screen.findByRole('region', { name: 'Nuevo evento' })

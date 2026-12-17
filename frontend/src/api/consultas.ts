@@ -5,7 +5,7 @@ import { ApiError } from './cliente'
 import { api } from './endpoints'
 import { actualizarModos, guardarSesion } from './sesion'
 import type {
-  AgregarJugador, DatosEvento, DatosTiendaNueva, FiltrosEventos, FiltrosPartidos, NuevaCuenta, NuevaInvitacion, PremioJuez, PremioTienda, RolTienda, TipoSancion,
+  AgregarJugador, DatosEvento, DatosLiga, DatosTiendaNueva, FiltrosEventos, FiltrosPartidos, NuevaCuenta, NuevaInvitacion, PremioJuez, PremioTienda, RolTienda, TipoSancion,
 } from './tipos'
 
 /** Cada cuánto se refresca lo que está en vivo. */
@@ -48,6 +48,9 @@ export const claves = {
   equipo: ['mi-tienda', 'equipo'] as const,
   misInvitaciones: ['miCuenta', 'invitaciones'] as const,
   misArbitrajes: ['miCuenta', 'jueces'] as const,
+  misLigas: ['miTienda', 'ligas'] as const,
+  tablaLiga: (id: number) => ['ligas', id] as const,
+  ligasDeTienda: (tiendaId: number) => ['ligas', 'tienda', tiendaId] as const,
   jueces: (id: number) => ['jueces', id] as const,
   miPedidoTienda: ['miCuenta', 'tienda'] as const,
   pedidosTienda: ['pedidos-tienda'] as const,
@@ -529,6 +532,41 @@ export const useResultadoJuez = (id: number) =>
 export const useSancion = (id: number) =>
   useCambioRondas(id, (p: { inscripcionId: number; tipo: TipoSancion; motivo: string } | { sacar: number }) =>
     'sacar' in p ? api.sacarSancion(id, p.sacar) : api.sancionar(id, p))
+
+// -------------------------------------------------------------- ligas (B16)
+
+export function useTablaLiga(id: number | undefined) {
+  return useQuery({ queryKey: claves.tablaLiga(id ?? 0), queryFn: ({ signal }) => api.tablaLiga(id!, { signal }), enabled: id !== undefined })
+}
+
+export function useLigasDeTienda(tiendaId: number) {
+  return useQuery({ queryKey: claves.ligasDeTienda(tiendaId), queryFn: ({ signal }) => api.ligasDeTienda(tiendaId, { signal }) })
+}
+
+export function useMisLigas() {
+  return useQuery({ queryKey: claves.misLigas, queryFn: ({ signal }) => api.misLigas({ signal }) })
+}
+
+/** Crear, borrar o cambiar las fechas de una liga de mi tienda: después se vuelven a pedir las ligas. */
+export function useCambioLigas() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (p: { crear: DatosLiga } | { borrar: number } | { liga: number; sumar: number } | { liga: number; sacar: number }): Promise<unknown> =>
+      'crear' in p ? api.crearLiga(p.crear) : 'borrar' in p ? api.borrarLiga(p.borrar)
+        : 'sumar' in p ? api.sumarFecha(p.liga, p.sumar) : api.sacarFecha(p.liga, p.sacar),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['miTienda', 'ligas'] }),
+  })
+}
+
+/** Sumar o sacar un ajuste: el back devuelve la tabla nueva. */
+export function useAjusteLiga(id: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (p: { jugadorId: number; puntos: number; motivo: string } | { quitar: number }) =>
+      'quitar' in p ? api.quitarAjuste(id, p.quitar) : api.ajustarLiga(id, p),
+    onSuccess: (tabla) => qc.setQueryData(claves.tablaLiga(id), tabla),
+  })
+}
 
 // -------------------------------------------------------------- jueces asignados (B15)
 

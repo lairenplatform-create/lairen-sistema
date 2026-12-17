@@ -9,6 +9,7 @@ import type {
 import { detalleDeEvento, EVENTOS, NOMBRES, TABLA_GENERAL, TABLAS_TIENDA, TIENDAS } from './datos'
 import { buscarJugadores, caraACara, existeJugador, partidosDe, perfilDe } from './jugadores'
 import { handlersEquipo } from './equipo'
+import { handlersLigas } from './ligas'
 import { handlersPedidos } from './pedidos'
 import { handlersInscripcion } from './inscripcion'
 import { handlersMesa } from './mesa'
@@ -80,6 +81,7 @@ export function crearHandlers(espera = 0) {
     ...handlersRondas(espera),
     ...handlersMesa(espera),
     ...handlersEquipo(espera),
+    ...handlersLigas(espera),
     ...handlersPedidos(espera),
     ...handlersAdmin(esperar),
   ]

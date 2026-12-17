@@ -26,6 +26,7 @@ const SECCIONES_TIENDA: { ruta: string; etiqueta: string; icono: string; ayuda: 
   { ruta: '/admin/tienda/eventos', etiqueta: 'Eventos', icono: 'event_available', ayuda: 'Lista, rondas y premios', tarea: 'EL_DIA' },
   { ruta: '/admin/tienda/semanas', etiqueta: 'Semanas', icono: 'date_range', ayuda: 'Pendientes y no jugados', tarea: 'EVENTOS', torneo: true },
   { ruta: '/admin/tienda/estadisticas', etiqueta: 'Estadísticas', icono: 'monitoring', ayuda: 'Asistencia y jugadores', tarea: 'EL_DIA', torneo: true },
+  { ruta: '/admin/tienda/ligas', etiqueta: 'Ligas', icono: 'emoji_events', ayuda: 'Fechas, reglas y ajustes', tarea: 'EVENTOS' },
   { ruta: '/admin/tienda/pagina', etiqueta: 'Mi página', icono: 'storefront', ayuda: 'Lo que ven los jugadores', tarea: 'PAGINA' },
   { ruta: '/admin/tienda/equipo', etiqueta: 'Equipo', icono: 'groups', ayuda: 'Quiénes manejan la tienda', tarea: 'EL_DIA' },
 ]

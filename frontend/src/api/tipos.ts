@@ -768,3 +768,54 @@ export interface JuezEvento {
   juez: string
   aceptado: boolean
 }
+
+/** B16: las reglas de una liga; 0 = esa regla no se usa (salvo los puntos por partida). */
+export interface ReglasLiga {
+  victoria: number
+  empate: number
+  derrota: number
+  /** Cuántas peores fechas no cuentan. */
+  descartes: number
+  /** Puntos por jugar la fecha. */
+  asistencia: number
+  /** Puntos extra para el primero de cada fecha. */
+  extraGanador: number
+}
+
+/** B16: la liga de una tienda; sus fechas son torneos de la tienda. */
+export interface Liga {
+  id: number
+  tiendaId: number
+  tienda: string
+  nombre: string
+  reglas: ReglasLiga
+  /** Desde que una fecha empezó: las reglas ya no se cambian. */
+  arrancada: boolean
+  fechas: { id: number; nombre: string; inicio: Instante | null; estado: EstadoEvento }[]
+}
+
+export interface FilaLiga {
+  posicion: number
+  jugadorId: number
+  nombre: string
+  eventosJugados: number
+  /** Con los ajustes ya sumados. */
+  total: number
+  eventos: { eventoId: number; puntos: number | null; posicion: number | null; valor: number; descartada: boolean }[]
+}
+
+export interface AjusteLiga {
+  id: number
+  jugadorId: number
+  jugador: string
+  puntos: number
+  motivo: string
+}
+
+export interface TablaLiga {
+  liga: Liga
+  filas: FilaLiga[]
+  ajustes: AjusteLiga[]
+}
+
+export type DatosLiga = { nombre: string } & ReglasLiga

@@ -1,0 +1,12 @@
+import type { ReglasLiga } from '../api/tipos'
+
+/** B16: las reglas de la liga en palabras, una por línea. Las que valen 0 no se usan y no se nombran. */
+export function textoReglas(r: ReglasLiga): string[] {
+  const t = [`Ganar ${r.victoria}, empatar ${r.empate} y perder ${r.derrota} por partida`]
+  if (r.asistencia) t.push(`${r.asistencia} por jugar la fecha`)
+  if (r.extraGanador) t.push(`${r.extraGanador} extra al primero de cada fecha`)
+  if (r.descartes) t.push(r.descartes === 1 ? 'No cuenta la peor fecha' : `No cuentan las ${r.descartes} peores fechas`)
+  return t
+}
+
+export const REGLAS_POR_DEFECTO: ReglasLiga = { victoria: 3, empate: 1, derrota: 0, descartes: 0, asistencia: 0, extraGanador: 0 }

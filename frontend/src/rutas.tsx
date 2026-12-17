@@ -2,7 +2,7 @@ import { Navigate, type RouteObject } from 'react-router'
 import { InicioPanel, RutaProtegida, SoloDelTorneo, SoloRol, SoloSiPuede } from './layout/LayoutAdmin'
 import { LayoutPublico } from './layout/LayoutPublico'
 import {
-  AdminEventos, AdminJugadores, AdminSemanas, AdminTiendas, AdminUsuarios, TiendaEquipo, TiendaEstadisticas, TiendaEventos, TiendaPagina, TiendaSemanas,
+  AdminEventos, AdminJugadores, AdminSemanas, AdminTiendas, AdminUsuarios, TiendaEquipo, TiendaEstadisticas, TiendaEventos, TiendaPagina, TiendaSemanas, TiendaLigas,
   ListaEvento, TiendaRondas,
 } from './paginas/admin/secciones'
 import { Login } from './paginas/admin/Login'
@@ -24,6 +24,7 @@ import { Perfil } from './paginas/Perfil'
 import { Buscar } from './paginas/Buscar'
 import { CaraACara } from './paginas/CaraACara'
 import { PaginaTienda } from './paginas/PaginaTienda'
+import { Liga } from './paginas/Liga'
 
 /**
  * Mapa de pantallas → rutas:
@@ -45,6 +46,7 @@ export const rutas: RouteObject[] = [
       { path: 'en-vivo', element: <EnVivo /> },
       { path: 'eventos', element: <Eventos /> },
       { path: 'eventos/:eventoId', element: <DetalleEvento /> },
+      { path: 'ligas/:ligaId', element: <Liga /> },
       { path: 'buscar', element: <Buscar /> },
       { path: 'jugadores/:jugadorId', element: <Perfil /> },
       { path: 'jugadores/:jugadorId/vs/:rivalId', element: <CaraACara /> },
@@ -94,6 +96,7 @@ export const rutas: RouteObject[] = [
               { path: 'estadisticas', element: <TiendaEstadisticas /> },
             ],
           },
+          { path: 'ligas', element: <SoloSiPuede tarea="EVENTOS"><TiendaLigas /></SoloSiPuede> },
           { path: 'equipo', element: <TiendaEquipo /> },
           { path: 'pagina', element: <SoloSiPuede tarea="PAGINA"><TiendaPagina /></SoloSiPuede> },
         ],
