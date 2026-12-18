@@ -179,7 +179,7 @@ Sancion          id, evento, inscripcion, tipo, motivo, cargadaPor, partido y c�
 JuezEvento       id, evento, usuario, aceptado, asignadoPor
 Liga             id, tienda, nombre, reglas (victoria, empate, derrota, descartes, asistencia, extraGanador), oficial, paseNacional, estado, motivoRechazo, clasifican, cerradaEn; sus fechas son eventos con liga
 PosicionLiga     id, liga, posicion, jugador, nombre, total, fechasJugadas, clasificado (la tabla final, B18)
-PaseNacional     id, jugador, origen (LIGA, REPECHAJE), liga, evento, motivo, creadoEn (B20)
+PaseNacional     id, jugador, origen (LIGA, REPECHAJE, EVENTO), liga, evento, motivo, creadoEn (B20, B21)
 AjusteLiga       id, liga, jugador, puntos, motivo, cargadoPor
 Usuario         id, username, passwordHash, nombre, email (null = sin modo jugador), admin, activo, versionToken
 MiembroTienda   id, usuario, tienda, rol (DUENO | ORGANIZADOR | JUEZ)
@@ -247,6 +247,7 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 - **Ligas (B16):** cada tienda arma sus ligas; las fechas son sus torneos. Al crearla se eligen los puntos por partida (3/1/0 por defecto) y, si se quiere, cuántas peores fechas no cuentan (faltar vale 0 y sale primero), puntos por jugar la fecha y extra al primero de cada fecha. Las reglas no se cambian desde que arranca una fecha. Los puntos salen de las partidas del suizo. El dueño, los organizadores y el admin cargan ajustes con motivo, que se ven en la tabla pública (`/ligas/{id}`). Desempata como las otras tablas.
 - **Liga oficial o con pase (B17):** una liga es oficial (8 fechas, ni más ni menos) o de tienda, y puede dar pase al Nacional. Las oficiales y las que dan pase las aprueba el admin (Admin → Ligas); hasta entonces no se ven en público. Rechazada, vuelve a la tienda con el motivo: la corrige y se vuelve a mandar. Una de tienda sin pase arranca sola.
 - **Entretienda (B19):** el admin arma la tabla general eligiendo ligas aprobadas (Admin → Entretienda): las fechas se agrupan por semana de lunes a domingo y, al cerrar la semana, a cada jugador se le descarta su peor fecha. Se puede cambiar el nombre y las ligas, o borrarlo; el inicio muestra el último creado. Arrancó vacío: se borraron las semanas viejas y sus fechas de prueba.
+- **Pases de regionales y Cups (B21):** un regional da pases según los que jugaron (hasta 8: 1; 9 a 16: 2; 17 a 50: 4; 51 a 100: 8; 101 o más: 16) y la Winter Cup y la Summer Cup dan 4. Al terminar, el admin ve la propuesta en Admin → Ligas: los primeros del orden final (top y después suizo), saltando a los que ya tienen pase por cualquier vía y a los descalificados (cascada). Los confirma una sola vez y quedan en la tabla de pases.
 - **Repechaje (B20):** al cerrar una liga con pase, sus clasificados quedan en la tabla de pases al Nacional y la tienda arma el repechaje (en ese momento o más tarde, una sola vez) eligiendo solo el día. Juegan los 4 mejores de la tabla final que no tienen pase por ninguna vía (8 si la liga la jugaron 16 o más); no se anota nadie más. Es eliminación directa sin suizo, con cruces y byes al azar (la llave es la potencia de 2 que entra a todos los presentes). Al terminar, el pase va al campeón o, si ya sacó otro, al siguiente sin pase (cascada). Si queda uno solo sin pase va directo; si no queda nadie, no hay repechaje.
 - **Cerrar la liga (B18):** la de tienda sin pase la cierra el dueño o un organizador, sin fechas sin jugar; la oficial o con pase, el admin, que la puede cerrar aunque quede alguna. Se guarda la tabla final (no cambia aunque después se unan jugadores o se corrija un evento) y, si da pase, quedan marcados los primeros N (la liga dice cuántos clasifican). Cerrada no se suman fechas ni ajustes, y no se reabre.
 - **Drop en el top (B10):** si el juez marca el drop de alguien con la mesa del top en juego, la mesa queda ganada por el rival, que pasa. El jugador no puede irse con la mesa abierta.
@@ -346,6 +347,8 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 | POST | `/api/admin/ligas/{id}/aprobar` | Aprueba: desde ahí se ve en público |
 | POST | `/api/admin/ligas/{id}/rechazar` | Rechaza con `{motivo}`: vuelve a la tienda |
 | GET | `/api/admin/ligas` | Las ligas aprobadas, para armar un Entretienda (B19) |
+| GET | `/api/admin/pases/para-confirmar` | Regionales y Winter/Summer Cup terminados con la propuesta de pases al Nacional (B21) |
+| POST | `/api/admin/eventos/{id}/pases` | Confirma los pases de la propuesta, una sola vez (B21) |
 | GET | `/api/admin/ligas/para-cerrar` | Las oficiales o con pase aprobadas y sin cerrar (B18) |
 | POST | `/api/admin/usuarios/{id}/clave` | Cambia su contraseña (`{password}`) |
 | POST | `/api/admin/usuarios/{id}/activar` | Lo vuelve a dejar entrar |

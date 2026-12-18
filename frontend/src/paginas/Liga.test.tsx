@@ -86,6 +86,15 @@ describe('B16 · ligas', () => {
     expect(screen.getByRole('alertdialog')).toHaveTextContent('clasifican los primeros 4')
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cerrar liga' }))
     await waitFor(() => expect(screen.queryByRole('list', { name: 'Ligas para cerrar' })).not.toBeInTheDocument())
+
+    // B21: el admin confirma los pases del regional
+    const pases = await screen.findByRole('list', { name: 'Pases para confirmar' })
+    expect(pases).toHaveTextContent('Regional Córdoba')
+    expect(pases).toHaveTextContent('jugaron 12 · 2 pases')
+    expect(pases).toHaveTextContent('1° Lucas Ferreyra, 3° Tomás Gil')
+    await userEvent.click(within(pases).getByRole('button', { name: 'Confirmar pases de Regional Córdoba' }))
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Confirmar pases' }))
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Pases para confirmar' })).not.toBeInTheDocument())
     cleanup()
 
     // B20: cerrada con pase, la tienda elige el día del repechaje

@@ -789,6 +789,20 @@ export interface Liga {
   repechajePendiente: boolean
 }
 
+/** B21: los pases al Nacional de un regional o una Winter/Summer Cup terminados, que confirma el admin. */
+export interface PasesEvento {
+  eventoId: number
+  evento: string
+  tienda: string
+  tipo: TipoEvento
+  /** Los que jugaron: definen cuántos pases da un regional. */
+  jugaron: number
+  cupos: number
+  /** En el orden final, sin los que ya tienen pase ni los descalificados (cascada). */
+  propuestos: { posicion: number; jugadorId: number; nombre: string }[]
+  confirmados: boolean
+}
+
 /** B20: qué pasó al armar el repechaje; sin evento si quedaba uno solo o nadie sin pase. */
 export interface Repechaje {
   eventoId: number | null

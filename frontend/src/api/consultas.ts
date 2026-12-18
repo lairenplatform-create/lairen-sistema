@@ -560,6 +560,19 @@ export function useLigasPendientes() {
 }
 
 /** B18: las oficiales o con pase aprobadas y sin cerrar; las cierra el admin. */
+/** B21: regionales y Winter/Summer Cup terminados con la propuesta de pases al Nacional. */
+export function usePasesParaConfirmar() {
+  return useQuery({ queryKey: ['pases', 'para-confirmar'], queryFn: ({ signal }) => api.pasesParaConfirmar({ signal }) })
+}
+
+export function useConfirmarPases() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (eventoId: number) => api.confirmarPases(eventoId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['pases'] }),
+  })
+}
+
 export function useLigasParaCerrar() {
   return useQuery({ queryKey: ['ligas', 'para-cerrar'], queryFn: ({ signal }) => api.ligasParaCerrar({ signal }) })
 }

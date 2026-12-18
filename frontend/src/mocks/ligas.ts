@@ -3,7 +3,7 @@
 
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
-import type { AjusteLiga, DatosLiga, FilaLiga, Liga, TablaLiga } from '../api/tipos'
+import type { AjusteLiga, DatosLiga, FilaLiga, Liga, PasesEvento, TablaLiga } from '../api/tipos'
 import { EVENTOS } from './datos'
 
 const url = (ruta: string) => API_URL + ruta
@@ -17,7 +17,7 @@ const FILAS: FilaLiga[] = [
     eventos: [{ eventoId: 7, puntos: 7, posicion: 2, valor: 7, descartada: false }] },
 ]
 
-interface Estado { ligas: Liga[]; ajustes: AjusteLiga[]; siguiente: number }
+interface Estado { ligas: Liga[]; ajustes: AjusteLiga[]; siguiente: number; pases: PasesEvento[] }
 let estado: Estado
 
 const fecha = (id: number): Liga['fechas'][number] => {
@@ -29,6 +29,9 @@ export function reiniciarLigas() {
   estado = {
     siguiente: 100,
     ajustes: [],
+    // B21: un regional terminado con 12 jugadores: 2 pases para confirmar
+    pases: [{ eventoId: 50, evento: 'Regional Córdoba', tienda: 'Antigua', tipo: 'REGIONAL', jugaron: 12, cupos: 2, confirmados: false,
+      propuestos: [{ posicion: 1, jugadorId: 1, nombre: 'Lucas Ferreyra' }, { posicion: 3, jugadorId: 3, nombre: 'Tomás Gil' }] }],
     ligas: [
       { id: 1, tiendaId: 2, tienda: 'Antigua', nombre: 'Liga de verano', arrancada: true, fechas: [fecha(7)],
         reglas: { victoria: 3, empate: 1, derrota: 0, descartes: 1, asistencia: 1, extraGanador: 2 },
@@ -107,6 +110,18 @@ export function handlersLigas(espera: number) {
       liga.repechajePendiente = false
       liga.repechajeId = 1
       return HttpResponse.json({ eventoId: 1, mensaje: 'Repechaje armado con 4 jugadores.' })
+    }),
+    http.get(url('/api/admin/pases/para-confirmar'), async () => {
+      await esperar()
+      return HttpResponse.json(estado.pases.filter((p) => !p.confirmados))
+    }),
+    http.post(url('/api/admin/eventos/:id/pases'), async ({ params }) => {
+      await esperar()
+      const pases = estado.pases.find((p) => p.eventoId === Number(params.id))
+      if (!pases) return noEncontrado(`No existe el evento ${params.id}`)
+      if (pases.confirmados) return invalido('Los pases de este evento ya están confirmados.')
+      pases.confirmados = true
+      return HttpResponse.json(pases)
     }),
     http.get(url('/api/admin/ligas/para-cerrar'), async () => {
       await esperar()

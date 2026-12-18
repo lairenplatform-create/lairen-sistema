@@ -26,10 +26,12 @@ import org.springframework.test.web.servlet.ResultActions;
 class RondaTest extends PruebaDeIntegracion {
 
     String dealers, antigua;
+    long dealersId;
 
     @BeforeEach
     void setUp() throws Exception {
-        dealers = crearTienda("dealers", carga.tienda(ReglaEnum.DEALERS));
+        dealersId = carga.tienda(ReglaEnum.DEALERS);
+        dealers = crearTienda("dealers", dealersId);
         antigua = crearTienda("antigua", carga.tienda(ReglaEnum.ANTIGUA));
     }
 
@@ -289,6 +291,44 @@ class RondaTest extends PruebaDeIntegracion {
                 Long.class, liga)).containsExactly(campeon);
         assertThat(jdbc.queryForList("select jugador_id from pase_nacional where origen = 'LIGA' and liga_id = ?",
                 Long.class, liga)).containsExactly(tabla.get(0).longValue());
+    }
+
+    @Test
+    void elAdminConfirmaLosPasesDelRegionalEnCascadaYSinDescalificados() throws Exception {
+        long evento = dato(pedir(admin, post("/api/admin/eventos").content(
+                "{\"tiendaId\":%d,\"tipo\":\"REGIONAL\",\"nombre\":\"Regional Sur\",\"inicio\":\"%s\",\"cupo\":32}"
+                        .formatted(dealersId, MANANA))).andExpect(status().isCreated()), "$.id");
+        for (String n : List.of("Ana", "Beto", "Caro", "Dani", "Eze", "Fede", "Gabi", "Hugo", "Ines", "Juan")) {
+            pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content("{\"nombre\":\"" + n + "\"}"));
+        }
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/presentes")).andExpect(status().isOk());
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/empezar")).andExpect(status().isOk());
+        int suizas = (int) dato(rondas(evento), "$.evento.rondasSuizas");
+        for (int r = 1; r <= suizas; r++) {
+            accion(evento, "/rondas/generar");
+            accion(evento, "/rondas/publicar");
+            resolver(evento);
+        }
+        pedir(admin, get("/api/admin/pases/para-confirmar")).andExpect(jsonPath("$", hasSize(0))); // sin terminar
+        accion(evento, "/terminar").andExpect(status().isOk());
+        List<Number> orden = JsonPath.read(rondas(evento).andReturn().getResponse().getContentAsString(), "$.jugadores[*].jugadorId");
+
+        // el 1 ya tenía pase y el 2 fue descalificado: con 10 jugadores hay 2 pases y van al 3 y al 4
+        jdbc.update("insert into pase_nacional (jugador_id, origen, motivo) values (?, 'LIGA', 'Otra liga')", orden.get(0).longValue());
+        jdbc.update("""
+                insert into sancion (evento_id, inscripcion_id, tipo, motivo)
+                select evento_id, id, 'DESCALIFICACION', 'Conducta' from inscripcion where evento_id = ? and jugador_id = ?""",
+                evento, orden.get(1).longValue());
+        pedir(dealers, get("/api/admin/pases/para-confirmar")).andExpect(status().isForbidden());
+        pedir(admin, get("/api/admin/pases/para-confirmar")).andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].jugaron").value(10)).andExpect(jsonPath("$[0].cupos").value(2))
+                .andExpect(jsonPath("$[0].propuestos[*].posicion", contains(3, 4)));
+        pedir(admin, post("/api/admin/eventos/" + evento + "/pases")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.confirmados").value(true));
+        pedir(admin, post("/api/admin/eventos/" + evento + "/pases")).andExpect(status().isBadRequest());
+        pedir(admin, get("/api/admin/pases/para-confirmar")).andExpect(jsonPath("$", hasSize(0)));
+        assertThat(jdbc.queryForList("select jugador_id from pase_nacional where evento_id = ? order by id", Long.class, evento))
+                .containsExactly(orden.get(2).longValue(), orden.get(3).longValue());
     }
 
     @Test

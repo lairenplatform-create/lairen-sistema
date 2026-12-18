@@ -100,6 +100,10 @@ public class Evento extends EntidadBase {
     @Column(name = "ver_mazo", nullable = false)
     private boolean verMazo;
 
+    /** B21: el admin ya confirmó los pases al Nacional de este regional o Cup. */
+    @Column(name = "pases_confirmados", nullable = false)
+    private boolean pasesConfirmados;
+
     /** Se puede cargar o cambiar la deck list: antes de empezar y antes del plazo. */
     public boolean listaAbierta(Instant ahora) {
         return inscripcionAbierta() && (listaHasta == null || ahora.isBefore(listaHasta));

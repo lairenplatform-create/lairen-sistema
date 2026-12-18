@@ -2,8 +2,9 @@
 // Rechazada, vuelve a la tienda con el motivo; la corrige y la vuelve a mandar.
 
 import { useState, type FormEvent } from 'react'
-import { useCambioLigas, useLigasParaCerrar, useLigasPendientes, useRevisarLiga } from '../../api/consultas'
-import type { Liga } from '../../api/tipos'
+import { useCambioLigas, useConfirmarPases, useLigasParaCerrar, useLigasPendientes, usePasesParaConfirmar, useRevisarLiga } from '../../api/consultas'
+import type { Liga, PasesEvento } from '../../api/tipos'
+import { TIPOS_EVENTO } from '../../torneo/evento'
 import { useTitulo } from '../../layout/useTitulo'
 import { textoReglas, tipoLiga } from '../../torneo/liga'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
@@ -23,6 +24,7 @@ export function AdminLigas() {
         : pendientes.data.length === 0 ? <Vacio titulo="No hay ligas esperando" />
         : pendientes.data.map((l) => <Pendiente key={l.id} liga={l} />)}
       <ParaCerrar />
+      <PasesParaConfirmar />
     </div>
   )
 }
@@ -49,6 +51,40 @@ function ParaCerrar() {
           confirmar={() => cambiar.mutate({ cerrar: aCerrar.id }, { onSettled: () => setACerrar(null) })} cancelar={() => setACerrar(null)}>
           <p>Se guarda la tabla final{aCerrar.paseNacional && ` y clasifican los primeros ${aCerrar.clasifican}`}. No se puede reabrir.</p>
           {aCerrar.fechas.some((f) => f.estado === 'PROXIMA' || f.estado === 'EN_CURSO') && <p>Quedan fechas sin jugar: no van a contar.</p>}
+        </Confirmar>
+      )}
+    </Tarjeta>
+  )
+}
+
+/** B21: regionales (pases según los que jugaron) y Winter/Summer Cup (4) terminados: el admin confirma la propuesta. */
+function PasesParaConfirmar() {
+  const eventos = usePasesParaConfirmar().data ?? []
+  const confirmar = useConfirmarPases()
+  const [aConfirmar, setAConfirmar] = useState<PasesEvento | null>(null)
+  if (eventos.length === 0) return null
+  return (
+    <Tarjeta titulo="Pases al Nacional para confirmar" icono="verified"
+      subtitulo="En el orden final; si alguno ya tiene pase o fue descalificado, baja al siguiente.">
+      {confirmar.error && <ErrorFormulario error={confirmar.error} />}
+      <ul aria-label="Pases para confirmar" className="flex flex-col divide-y divide-surface-container font-body-md text-body-md">
+        {eventos.map((e) => (
+          <li key={e.eventoId} className="flex items-start justify-between gap-space-sm py-1.5">
+            <span className="text-on-surface">
+              {e.evento} · {e.tienda}
+              <span className="text-outline"> · {TIPOS_EVENTO[e.tipo]} · jugaron {e.jugaron} · {e.cupos} {e.cupos === 1 ? 'pase' : 'pases'}</span>
+              <span className="block text-on-surface-variant">
+                {e.propuestos.length ? e.propuestos.map((p) => `${p.posicion}° ${p.nombre}`).join(', ') : 'Todos ya tienen pase: no se da ninguno.'}
+              </span>
+            </span>
+            <button type="button" className={botonChico} aria-label={`Confirmar pases de ${e.evento}`} onClick={() => setAConfirmar(e)}>Confirmar</button>
+          </li>
+        ))}
+      </ul>
+      {aConfirmar && (
+        <Confirmar titulo={`¿Confirmar los pases de ${aConfirmar.evento}?`} textoConfirmar="Confirmar pases" ocupado={confirmar.isPending}
+          confirmar={() => confirmar.mutate(aConfirmar.eventoId, { onSettled: () => setAConfirmar(null) })} cancelar={() => setAConfirmar(null)}>
+          <p>Van al Nacional: {aConfirmar.propuestos.map((p) => p.nombre).join(', ') || 'nadie'}. No se puede deshacer.</p>
         </Confirmar>
       )}
     </Tarjeta>

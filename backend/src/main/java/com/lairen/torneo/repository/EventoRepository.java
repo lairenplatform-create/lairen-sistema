@@ -2,6 +2,8 @@ package com.lairen.torneo.repository;
 
 import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.Evento;
+import com.lairen.torneo.entity.TipoEvento;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
@@ -70,4 +72,15 @@ public class EventoRepository extends RepositorioBase<Evento> {
                 .getResultList();
     }
 
+
+    /** B21: terminados de esos tipos cuyos pases el admin todavía no confirmó. */
+    public List<Evento> listarPasesSinConfirmar(Collection<TipoEvento> tipos) {
+        return em.createQuery("""
+                        from Evento e join fetch e.tienda
+                        where e.estado = :terminada and e.tipo in :tipos and e.pasesConfirmados = false
+                        order by e.inicio, e.id""", Evento.class)
+                .setParameter("terminada", EstadoEvento.TERMINADA)
+                .setParameter("tipos", tipos)
+                .getResultList();
+    }
 }
