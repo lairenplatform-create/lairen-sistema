@@ -15,7 +15,7 @@ export function BarraInferior() {
       className="lg:hidden fixed bottom-0 left-0 w-full z-50 pb-safe bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_-1px_16px_rgba(0,0,0,0.5)]"
     >
       <div className="flex justify-around items-center h-16 px-space-xs">
-        {SECCIONES.map((s) => (
+        {SECCIONES.filter((s) => !s.soloDesktop).map((s) => (
           <Fragment key={s.ruta}>
             <NavLink
               to={s.ruta}

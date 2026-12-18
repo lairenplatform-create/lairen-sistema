@@ -2,7 +2,8 @@
 // Rechazada, vuelve a la tienda con el motivo; la corrige y la vuelve a mandar.
 
 import { useState, type FormEvent } from 'react'
-import { useCambioLigas, useConfirmarPases, useLigasParaCerrar, useLigasPendientes, usePasesParaConfirmar, useRevisarLiga } from '../../api/consultas'
+import { useCambioLigas, useConfirmarPases, useEventos, useLigasAprobadas, useLigasParaCerrar, useLigasPendientes, usePasesExtra,
+  usePasesParaConfirmar, useRevisarLiga } from '../../api/consultas'
 import type { Liga, PasesEvento } from '../../api/tipos'
 import { TIPOS_EVENTO } from '../../torneo/evento'
 import { useTitulo } from '../../layout/useTitulo'
@@ -25,6 +26,7 @@ export function AdminLigas() {
         : pendientes.data.map((l) => <Pendiente key={l.id} liga={l} />)}
       <ParaCerrar />
       <PasesParaConfirmar />
+      <PasesExtra />
     </div>
   )
 }
@@ -87,6 +89,47 @@ function PasesParaConfirmar() {
           <p>Van al Nacional: {aConfirmar.propuestos.map((p) => p.nombre).join(', ') || 'nadie'}. No se puede deshacer.</p>
         </Confirmar>
       )}
+    </Tarjeta>
+  )
+}
+
+/** B22: pases de más a un evento terminado o a una liga cerrada; van en cascada a los siguientes sin pase. */
+function PasesExtra() {
+  const ligas = (useLigasAprobadas().data ?? []).filter((l) => l.cerrada)
+  const eventos = useEventos({ estado: 'TERMINADA' }).data ?? []
+  const sumar = usePasesExtra()
+  const [origen, setOrigen] = useState('')
+  const [cantidad, setCantidad] = useState(1)
+  const [motivo, setMotivo] = useState('')
+  const enviar = (e: FormEvent) => {
+    e.preventDefault()
+    const [tipo, id] = origen.split('-')
+    sumar.mutate({ eventoId: tipo === 'evento' ? Number(id) : null, ligaId: tipo === 'liga' ? Number(id) : null, cantidad, motivo: motivo.trim() },
+      { onSuccess: () => { setOrigen(''); setMotivo('') } })
+  }
+  return (
+    <Tarjeta titulo="Pases extra" icono="add_circle" subtitulo="Van a los siguientes sin pase del orden final.">
+      {sumar.error && <ErrorFormulario error={sumar.error} />}
+      {sumar.data && <p role="status" className="font-body-md text-body-md text-on-surface">Pase para {sumar.data.map((c) => c.jugador).join(', ')}.</p>}
+      <form onSubmit={enviar} aria-label="Pases extra" className="grid grid-cols-1 md:grid-cols-[1fr_6rem_1fr_auto] gap-space-sm items-end">
+        <label className="flex flex-col gap-1 font-label-sm text-label-sm text-outline">
+          Evento o liga
+          <select value={origen} onChange={(e) => setOrigen(e.target.value)} required className={claseCampo()}>
+            <option value="">Elegí</option>
+            <optgroup label="Ligas cerradas">{ligas.map((l) => <option key={l.id} value={`liga-${l.id}`}>{l.nombre} · {l.tienda}</option>)}</optgroup>
+            <optgroup label="Eventos terminados">{eventos.map((e) => <option key={e.id} value={`evento-${e.id}`}>{e.nombre} · {e.tienda}</option>)}</optgroup>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 font-label-sm text-label-sm text-outline">
+          Cuántos
+          <input type="number" min={1} max={16} value={cantidad} onChange={(e) => setCantidad(Number(e.target.value))} required className={claseCampo()} />
+        </label>
+        <label className="flex flex-col gap-1 font-label-sm text-label-sm text-outline">
+          Motivo (opcional)
+          <input value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={150} className={claseCampo()} />
+        </label>
+        <button type="submit" className={botonChico} disabled={!origen || sumar.isPending}>Sumar pases</button>
+      </form>
     </Tarjeta>
   )
 }

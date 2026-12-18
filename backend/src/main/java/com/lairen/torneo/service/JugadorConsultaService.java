@@ -61,6 +61,7 @@ public class JugadorConsultaService {
     private final JugadorRepository jugadores;
     private final PartidoRepository partidos;
     private final ResultadoEventoRepository resultados;
+    private final PaseService pases;
 
     // ---------------------------------------------------------------- buscador
 
@@ -122,7 +123,7 @@ public class JugadorConsultaService {
                 general == null ? 0 : general.total(),
                 general == null ? null : general.promedioOponente(),
                 general == null ? 0 : general.eventosJugados(), disputadas(fechas),
-                total, total.porcentajeVictorias(), porTienda(fechas, historial), historial);
+                total, total.porcentajeVictorias(), porTienda(fechas, historial), historial, pases.motivosDe(cuentas));
     }
 
     /** Fechas del Entretienda que se jugaron: terminadas o en curso. */

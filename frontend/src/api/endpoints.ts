@@ -2,7 +2,7 @@
 
 import { consulta, pedir } from './cliente'
 import type {
-  CaraACara, PasesEvento, Repechaje, JugadorUnido, Evento, EventoAdmin, EventoDetalle, FiltrosEventos, FiltrosPartidos, JugadorAdmin,
+  CaraACara, Clasificado, PasesEvento, PasesExtra, Repechaje, JugadorUnido, Evento, EventoAdmin, EventoDetalle, FiltrosEventos, FiltrosPartidos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Tabla, Tienda, Entretienda,
   Cuenta, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosEspecial, DatosEvento, Inscriptos, InscripcionesTienda,
   MiInscripcion, MiMesa, Rondas, Vivo, NuevaCuenta, NuevaInvitacion, Premio, PremioJuez, PremioTienda, SesionRespuesta, TipoSancion, UsuarioPanel,
@@ -184,6 +184,8 @@ export const api = {
   cerrarLiga: (id: number) => pedir<TablaLiga>(`/api/tienda/ligas/${id}/cerrar`, { metodo: 'POST', admin: true }),
   armarRepechaje: (id: number, inicio: string) =>
     pedir<Repechaje>(`/api/tienda/ligas/${id}/repechaje`, { metodo: 'POST', cuerpo: { inicio }, admin: true }),
+  clasificados: ({ signal }: Senal = {}) => pedir<Clasificado[]>('/api/clasificados', { signal }),
+  pasesExtra: (datos: PasesExtra) => pedir<Clasificado[]>('/api/admin/pases/extra', { metodo: 'POST', cuerpo: datos, admin: true }),
   pasesParaConfirmar: ({ signal }: Senal = {}) => pedir<PasesEvento[]>('/api/admin/pases/para-confirmar', { admin: true, signal }),
   confirmarPases: (eventoId: number) => pedir<PasesEvento>(`/api/admin/eventos/${eventoId}/pases`, { metodo: 'POST', admin: true }),
   ligasParaCerrar: ({ signal }: Senal = {}) => pedir<Liga[]>('/api/admin/ligas/para-cerrar', { admin: true, signal }),

@@ -5,5 +5,7 @@ public enum OrigenPase {
     LIGA,
     REPECHAJE,
     /** B21: un regional o una Winter/Summer Cup, confirmado por el admin. */
-    EVENTO
+    EVENTO,
+    /** B22: pase de más que sumó el admin, en cascada. */
+    EXTRA
 }

@@ -14,12 +14,13 @@ import java.util.List;
  * @param eventosJugados    eventos en las que aparece en el standing
  * @param posicionGeneral  en el último Entretienda; null si no jugó ninguna de sus fechas
  * @param eventosDisputados fechas que se jugaron en el último Entretienda (terminadas o en curso)
+ * @param pasesNacional    B22: los motivos de sus pases al Nacional; vacío si no está clasificado
  * @param porTienda        cómo repartió sus puntos entre las tiendas del último Entretienda
  */
 public record PerfilResponse(long id, String nombre, Integer posicionGeneral, int totalGeneral,
                              BigDecimal promedioOponente, int eventosJugados, int eventosDisputados,
                              Balance record, Double porcentajeVictorias, List<PorTienda> porTienda,
-                             List<EventoJugado> historial) {
+                             List<EventoJugado> historial, List<String> pasesNacional) {
 
     /**
      * @param puntosBrutos  suma de los puntos que hizo en esa tienda

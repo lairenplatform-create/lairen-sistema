@@ -24,6 +24,7 @@ import { Perfil } from './paginas/Perfil'
 import { Buscar } from './paginas/Buscar'
 import { CaraACara } from './paginas/CaraACara'
 import { PaginaTienda } from './paginas/PaginaTienda'
+import { Clasificados } from './paginas/Clasificados'
 import { Liga } from './paginas/Liga'
 
 /**
@@ -47,6 +48,7 @@ export const rutas: RouteObject[] = [
       { path: 'eventos', element: <Eventos /> },
       { path: 'eventos/:eventoId', element: <DetalleEvento /> },
       { path: 'ligas/:ligaId', element: <Liga /> },
+      { path: 'clasificados', element: <Clasificados /> },
       { path: 'entretienda/:entretiendaId', element: <Inicio /> },
       { path: 'buscar', element: <Buscar /> },
       { path: 'jugadores/:jugadorId', element: <Perfil /> },

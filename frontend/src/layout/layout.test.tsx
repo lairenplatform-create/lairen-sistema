@@ -10,7 +10,7 @@ describe('layout público', () => {
   it('muestra la navegación y el acceso al panel, sin atribución a TopDeck', async () => {
     renderizarEn('/')
     const [desktop, mobile] = screen.getAllByRole('navigation', { name: 'Principal' })
-    for (const seccion of ['Inicio', 'En vivo', 'Eventos']) {
+    for (const seccion of ['Inicio', 'En vivo', 'Eventos', 'Clasificados']) {
       expect(within(desktop).getByRole('link', { name: new RegExp(seccion, 'i') })).toBeInTheDocument()
     }
     // "Buscar" solo en la barra inferior: en desktop está el campo "Buscar jugador..."

@@ -95,6 +95,19 @@ describe('B16 · ligas', () => {
     await userEvent.click(within(pases).getByRole('button', { name: 'Confirmar pases de Regional Córdoba' }))
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Confirmar pases' }))
     await waitFor(() => expect(screen.queryByRole('list', { name: 'Pases para confirmar' })).not.toBeInTheDocument())
+
+    // B22: un pase extra a la liga cerrada, que aparece en la lista pública
+    const extra = screen.getByRole('form', { name: 'Pases extra' })
+    await userEvent.selectOptions(within(extra).getByLabelText('Evento o liga'), 'Oficial 2027 · Antigua')
+    await userEvent.type(within(extra).getByLabelText('Motivo (opcional)'), 'Invitación')
+    await userEvent.click(within(extra).getByRole('button', { name: 'Sumar pases' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Pase para Martina Ríos.')
+    cleanup()
+    renderizarEn('/clasificados')
+    const clasificados = await screen.findByRole('table', { name: 'Clasificados' })
+    expect(within(clasificados).getAllByRole('row')[1]).toHaveTextContent('Martina RíosPase extraPase extra: Invitación')
+    expect(within(clasificados).getByRole('link', { name: 'Rodrigo Alarcón' })).toHaveAttribute('href', '/jugadores/1')
+    cleanup()
     cleanup()
 
     // B20: cerrada con pase, la tienda elige el día del repechaje

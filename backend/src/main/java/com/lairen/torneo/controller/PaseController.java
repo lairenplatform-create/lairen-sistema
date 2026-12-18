@@ -2,15 +2,19 @@ package com.lairen.torneo.controller;
 
 import com.lairen.torneo.config.OpenApiConfig;
 import com.lairen.torneo.dto.PasesEventoResponse;
+import com.lairen.torneo.dto.PasesExtraRequest;
+import com.lairen.torneo.dto.publico.ClasificadoResponse;
 import com.lairen.torneo.service.PaseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /** B21: los pases al Nacional de regionales y Winter/Summer Cup, que confirma el admin. */
@@ -21,6 +25,19 @@ import org.springframework.web.bind.annotation.RestController;
 public class PaseController {
 
     private final PaseService pases;
+
+    @Operation(summary = "Clasificados al Nacional (B22)", description = "Pública: cada pase con su origen y motivo, el más reciente primero.")
+    @GetMapping("/api/clasificados")
+    public List<ClasificadoResponse> clasificados() {
+        return pases.clasificados();
+    }
+
+    @Operation(summary = "Pases extra (B22)", description = "Suma pases a un evento terminado o a una liga cerrada; van en cascada "
+            + "a los siguientes sin pase. Motivo opcional.")
+    @PostMapping("/api/admin/pases/extra")
+    public List<ClasificadoResponse> extra(@Valid @RequestBody PasesExtraRequest pedido) {
+        return pases.extra(pedido);
+    }
 
     @Operation(summary = "Pases para confirmar (B21)", description = "Regionales y Winter/Summer Cup terminados, con la propuesta.")
     @GetMapping("/api/admin/pases/para-confirmar")

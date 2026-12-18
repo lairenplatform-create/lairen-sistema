@@ -7,6 +7,7 @@ import com.lairen.torneo.entity.AjusteLiga;
 import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.EstadoPedido;
 import com.lairen.torneo.entity.Evento;
+import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.Liga;
 import com.lairen.torneo.entity.OrigenPase;
 import com.lairen.torneo.entity.PosicionLiga;
@@ -19,9 +20,11 @@ import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.LigaRepository;
 import com.lairen.torneo.repository.PosicionLigaRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -183,7 +186,7 @@ public class LigaService {
     }
 
     /**
-     * B18: guarda la tabla final y marca a los primeros N si da pase. La de tienda sin pase la cierra la tienda, sin
+     * B18: guarda la tabla final y marca a los primeros N sin pase si da pase (B22: cascada). La de tienda sin pase la cierra la tienda, sin
      * fechas pendientes; la oficial o con pase, el admin, que la puede cerrar aunque quede alguna.
      */
     public LigaResponse.Tabla cerrar(Long usuarioId, long ligaId) {
@@ -203,14 +206,17 @@ public class LigaService {
         if (pendientes && !admin) {
             throw new DatoInvalidoException("Quedan fechas sin jugar: terminalas o sacalas antes de cerrar.");
         }
-        List<FilaTabla> filas = calcular(liga, fechas, ajustes.listarDeLiga(ligaId));
-        for (int i = 0; i < filas.size(); i++) {
-            FilaTabla f = filas.get(i);
-            boolean clasificado = liga.isPaseNacional() && liga.getClasifican() != null && i < liga.getClasifican();
-            posiciones.guardar(new PosicionLiga(liga, f.posicion(), f.jugadorId(), f.nombre(), f.total(), f.eventosJugados(), clasificado));
-            if (clasificado) { // B20: queda en la tabla de pases (cuenta para el repechaje y la cascada)
-                jugadores.buscarPorId(f.jugadorId()).ifPresent(j -> pases.dar(j, OrigenPase.LIGA, liga, null, "Clasificado en " + liga.getNombre()));
+        int cupos = liga.isPaseNacional() && liga.getClasifican() != null ? liga.getClasifican() : 0;
+        Set<Long> tienen = new HashSet<>(pases.conPase());
+        for (FilaTabla f : calcular(liga, fechas, ajustes.listarDeLiga(ligaId))) {
+            Jugador jugador = jugadores.buscarPorId(f.jugadorId()).map(Jugador::principal).orElse(null);
+            // B22: cascada: el que ya tiene pase no ocupa lugar, baja al siguiente
+            boolean clasificado = cupos > 0 && jugador != null && tienen.add(jugador.getId());
+            if (clasificado) {
+                cupos--;
+                pases.dar(jugador, OrigenPase.LIGA, liga, null, "Clasificado en " + liga.getNombre());
             }
+            posiciones.guardar(new PosicionLiga(liga, f.posicion(), f.jugadorId(), f.nombre(), f.total(), f.eventosJugados(), clasificado));
         }
         liga.cerrar();
         posiciones.flush();

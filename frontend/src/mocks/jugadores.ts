@@ -111,6 +111,7 @@ export function perfilDe(id: number): Perfil | undefined {
     porcentajeVictorias: jugados === 0 ? null : Math.round((record.victorias * 1000) / jugados) / 10,
     porTienda,
     historial,
+    pasesNacional: id === 1 ? ['Clasificado en Liga de verano'] : [],
   }
 }
 

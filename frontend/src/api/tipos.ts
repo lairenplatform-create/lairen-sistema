@@ -211,6 +211,8 @@ export interface Perfil {
   porcentajeVictorias: number | null
   porTienda: PorTienda[]
   historial: EventoJugado[]
+  /** B22: los motivos de sus pases al Nacional; vacío si no está clasificado. */
+  pasesNacional: string[]
 }
 
 export interface PartidoJugador {
@@ -787,6 +789,26 @@ export interface Liga {
   repechajeId: number | null
   /** B20: cerrada con pase y la tienda todavía no armó el repechaje. */
   repechajePendiente: boolean
+}
+
+/** B22: de dónde salió un pase al Nacional. */
+export type OrigenPase = 'LIGA' | 'REPECHAJE' | 'EVENTO' | 'EXTRA'
+
+/** B22: un pase al Nacional en la lista pública. */
+export interface Clasificado {
+  jugadorId: number
+  jugador: string
+  origen: OrigenPase
+  motivo: string
+  creadoEn: Instante | null
+}
+
+/** B22: pases de más a un evento terminado o a una liga cerrada (uno de los dos); van en cascada. */
+export interface PasesExtra {
+  eventoId: number | null
+  ligaId: number | null
+  cantidad: number
+  motivo: string
 }
 
 /** B21: los pases al Nacional de un regional o una Winter/Summer Cup terminados, que confirma el admin. */

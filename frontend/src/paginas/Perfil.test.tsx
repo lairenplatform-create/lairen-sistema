@@ -14,6 +14,7 @@ describe('Perfil del jugador', () => {
     renderizarEn('/jugadores/1')
     expect(await screen.findByRole('heading', { level: 1, name: 'Rodrigo Alarcón' })).toBeInTheDocument()
     expect(screen.getByText('#1 en la general')).toBeInTheDocument()
+    expect(screen.getByText(/Clasificado al Nacional · Clasificado en Liga de verano/)).toBeInTheDocument()
     const fuerte = [...perfil.porTienda].sort((a, b) => b.puntosBrutos - a.puntosBrutos)[0]
     expect(await screen.findByRole('link', { name: new RegExp(`Su tienda fuerte: ${fuerte.tienda}`) }))
       .toHaveAttribute('href', `/tiendas/${fuerte.tiendaId}`)

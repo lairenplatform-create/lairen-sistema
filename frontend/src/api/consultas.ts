@@ -5,6 +5,7 @@ import { ApiError } from './cliente'
 import { api } from './endpoints'
 import { actualizarModos, guardarSesion } from './sesion'
 import type {
+  PasesExtra,
   AgregarJugador, DatosEvento, DatosLiga, DatosTiendaNueva, FiltrosEventos, FiltrosPartidos, NuevaCuenta, NuevaInvitacion, PremioJuez, PremioTienda, RolTienda, TipoSancion,
 } from './tipos'
 
@@ -560,6 +561,17 @@ export function useLigasPendientes() {
 }
 
 /** B18: las oficiales o con pase aprobadas y sin cerrar; las cierra el admin. */
+/** B22: la lista pública de clasificados al Nacional. */
+export function useClasificados() {
+  return useQuery({ queryKey: ['pases', 'clasificados'], queryFn: ({ signal }) => api.clasificados({ signal }) })
+}
+
+/** B22: el admin suma pases de más a un evento o una liga; van en cascada. */
+export function usePasesExtra() {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: (datos: PasesExtra) => api.pasesExtra(datos), onSuccess: () => qc.invalidateQueries({ queryKey: ['pases'] }) })
+}
+
 /** B21: regionales y Winter/Summer Cup terminados con la propuesta de pases al Nacional. */
 export function usePasesParaConfirmar() {
   return useQuery({ queryKey: ['pases', 'para-confirmar'], queryFn: ({ signal }) => api.pasesParaConfirmar({ signal }) })

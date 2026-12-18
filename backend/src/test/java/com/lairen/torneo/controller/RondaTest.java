@@ -250,10 +250,14 @@ class RondaTest extends PruebaDeIntegracion {
         String repechaje = "{\"inicio\":\"" + MANANA + "\"}";
         pedir(dealers, post(base + "/repechaje").content(repechaje)).andExpect(status().isBadRequest()); // sin cerrar
 
-        List<Number> tabla = JsonPath.read(pedir(admin, post(base + "/cerrar")).andReturn().getResponse().getContentAsString(),
-                "$.finales[*].jugadorId");
-        // el 1 clasificó por la liga; el 2 ya tenía pase por otra vía: los dos quedan afuera (cascada)
-        jdbc.update("insert into pase_nacional (jugador_id, origen, motivo) values (?, 'LIGA', 'Otra liga')", tabla.get(1).longValue());
+        // B22: el 1 ya tenía pase por otra vía: el lugar de la liga baja al 2 (cascada); los dos quedan afuera del repechaje
+        List<Number> previa = JsonPath.read(mvc.perform(get("/api/ligas/" + liga)).andReturn().getResponse().getContentAsString(),
+                "$.filas[*].jugadorId");
+        jdbc.update("insert into pase_nacional (jugador_id, origen, motivo) values (?, 'LIGA', 'Otra liga')", previa.get(0).longValue());
+        String cerrada = pedir(admin, post(base + "/cerrar")).andReturn().getResponse().getContentAsString();
+        List<Number> tabla = JsonPath.read(cerrada, "$.finales[*].jugadorId");
+        List<Boolean> clasificados = JsonPath.read(cerrada, "$.finales[*].clasificado");
+        assertThat(clasificados).containsExactly(false, true, false, false, false, false, false);
         mvc.perform(get("/api/ligas/" + liga)).andExpect(jsonPath("$.liga.repechajePendiente").value(true));
         pedir(antigua, post(base + "/repechaje").content(repechaje)).andExpect(status().isForbidden());
         pedir(dealers, post(base + "/repechaje").content("{}")).andExpect(status().isBadRequest());
@@ -290,7 +294,14 @@ class RondaTest extends PruebaDeIntegracion {
         assertThat(jdbc.queryForList("select jugador_id from pase_nacional where origen = 'REPECHAJE' and liga_id = ?",
                 Long.class, liga)).containsExactly(campeon);
         assertThat(jdbc.queryForList("select jugador_id from pase_nacional where origen = 'LIGA' and liga_id = ?",
-                Long.class, liga)).containsExactly(tabla.get(0).longValue());
+                Long.class, liga)).containsExactly(tabla.get(1).longValue());
+
+        // B22: un pase extra a la liga va al siguiente sin pase de la tabla final
+        long extra = dato(pedir(admin, post("/api/admin/pases/extra").content("{\"ligaId\":%d,\"cantidad\":1}".formatted(liga)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].motivo").value("Pase extra en Liga con pase")), "$[0].jugadorId");
+        assertThat(extra).isNotEqualTo(campeon);
+        assertThat(jdbc.queryForObject("select count(*) from pase_nacional where jugador_id = ?", Long.class, extra)).isOne();
+        assertThat(tabla.subList(2, 7).stream().map(Number::longValue).filter(id -> id != campeon).findFirst()).contains(extra);
     }
 
     @Test
@@ -329,6 +340,20 @@ class RondaTest extends PruebaDeIntegracion {
         pedir(admin, get("/api/admin/pases/para-confirmar")).andExpect(jsonPath("$", hasSize(0)));
         assertThat(jdbc.queryForList("select jugador_id from pase_nacional where evento_id = ? order by id", Long.class, evento))
                 .containsExactly(orden.get(2).longValue(), orden.get(3).longValue());
+
+        // B22: un pase extra con motivo va al 5 (el 1 tiene, el 2 está descalificado, el 3 y el 4 ya clasificaron)
+        pedir(admin, post("/api/admin/pases/extra").content("{\"cantidad\":1}")).andExpect(status().isBadRequest());
+        pedir(dealers, post("/api/admin/pases/extra").content("{\"eventoId\":%d,\"cantidad\":1}".formatted(evento)))
+                .andExpect(status().isForbidden());
+        pedir(admin, post("/api/admin/pases/extra").content("{\"eventoId\":%d,\"cantidad\":1,\"motivo\":\"Invitación\"}".formatted(evento)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].jugadorId").value(orden.get(4)))
+                .andExpect(jsonPath("$[0].motivo").value("Pase extra en Regional Sur: Invitación"));
+
+        // B22: la lista pública y el perfil
+        mvc.perform(get("/api/clasificados")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(4)))
+                .andExpect(jsonPath("$[0].jugadorId").value(orden.get(4))).andExpect(jsonPath("$[0].origen").value("EXTRA"));
+        mvc.perform(get("/api/jugadores/" + orden.get(2))).andExpect(jsonPath("$.pasesNacional[0]").value("Puesto 3 en Regional Sur"));
+        mvc.perform(get("/api/jugadores/" + orden.get(1))).andExpect(jsonPath("$.pasesNacional", hasSize(0)));
     }
 
     @Test
