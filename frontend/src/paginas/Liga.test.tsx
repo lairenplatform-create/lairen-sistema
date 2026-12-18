@@ -86,5 +86,18 @@ describe('B16 · ligas', () => {
     expect(screen.getByRole('alertdialog')).toHaveTextContent('clasifican los primeros 4')
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cerrar liga' }))
     await waitFor(() => expect(screen.queryByRole('list', { name: 'Ligas para cerrar' })).not.toBeInTheDocument())
+    cleanup()
+
+    // B20: cerrada con pase, la tienda elige el día del repechaje
+    entrarComo('TIENDA', { token: 'token-de-tienda' })
+    renderizarEn('/admin/tienda/ligas')
+    const repechaje = await screen.findByRole('form', { name: 'Repechaje de Oficial 2027' })
+    expect(within(screen.getByRole('region', { name: 'Liga de verano' })).queryByRole('form', { name: /Repechaje/ })).not.toBeInTheDocument()
+    fireEvent.change(within(repechaje).getByLabelText('Día y hora'), { target: { value: '2027-03-06T18:00' } })
+    await userEvent.click(within(repechaje).getByRole('button', { name: 'Armar repechaje' }))
+    const oficial = screen.getByRole('region', { name: 'Oficial 2027' })
+    await waitFor(() => expect(within(oficial).getByRole('link', { name: 'Ver repechaje' })).toHaveAttribute('href', '/admin/tienda/eventos/1'))
+    expect(within(oficial).getByRole('status')).toHaveTextContent('Repechaje armado con 4 jugadores.')
+    expect(screen.queryByRole('form', { name: 'Repechaje de Oficial 2027' })).not.toBeInTheDocument()
   })
 })

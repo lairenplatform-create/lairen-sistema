@@ -3,7 +3,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { useAjusteLiga, useCambioLigas, useEventosDeMiTienda, useMisLigas, useTablaLiga } from '../../api/consultas'
+import { useAjusteLiga, useArmarRepechaje, useCambioLigas, useEventosDeMiTienda, useMisLigas, useTablaLiga } from '../../api/consultas'
 import type { DatosLiga, Liga, ReglasLiga } from '../../api/tipos'
 import { useTitulo } from '../../layout/useTitulo'
 import { REGLAS_POR_DEFECTO, textoReglas, tipoLiga } from '../../torneo/liga'
@@ -104,6 +104,7 @@ function PanelLiga({ liga, todas }: { liga: Liga; todas: Liga[] }) {
   const [eventoId, setEventoId] = useState('')
   const [editando, setEditando] = useState(false)
   const [cerrando, setCerrando] = useState(false)
+  const repechaje = useArmarRepechaje() // acá y no en el form: el form se va al armarlo y el mensaje queda
   const abierta = !liga.cerrada
   const laCierraLaTienda = !liga.oficial && !liga.paseNacional && liga.estado === 'APROBADO'
 
@@ -136,6 +137,11 @@ function PanelLiga({ liga, todas }: { liga: Liga; todas: Liga[] }) {
           enviar={(datos) => cambiar.mutate({ editar: liga.id, datos }, { onSuccess: () => setEditando(false) })} />
       )}
       {cambiar.error && <ErrorFormulario error={cambiar.error} />}
+      {liga.repechajeId !== null && (
+        <Link to={`/admin/tienda/eventos/${liga.repechajeId}`} className={`${botonChico} self-start`}>Ver repechaje</Link>
+      )}
+      {repechaje.data && <p role="status" className="font-body-md text-body-md text-on-surface">{repechaje.data.mensaje}</p>}
+      {liga.repechajePendiente && <ArmarRepechaje liga={liga} armar={repechaje} />}
       <ul aria-label={`Fechas de ${liga.nombre}`} className="flex flex-col divide-y divide-surface-container font-body-md text-body-md">
         {liga.fechas.map((f, i) => (
           <li key={f.id} className="flex items-center justify-between gap-space-sm py-1.5">
@@ -161,6 +167,31 @@ function PanelLiga({ liga, todas }: { liga: Liga; todas: Liga[] }) {
       )}
       <Ajustes ligaId={liga.id} />
     </Tarjeta>
+  )
+}
+
+/** B20: al cerrar una liga con pase, la tienda elige el día del repechaje (ahora o más tarde); quiénes juegan es automático. */
+function ArmarRepechaje({ liga, armar }: { liga: Liga; armar: ReturnType<typeof useArmarRepechaje> }) {
+  const [inicio, setInicio] = useState('')
+  const enviar = (e: FormEvent) => {
+    e.preventDefault()
+    armar.mutate({ liga: liga.id, inicio })
+  }
+  return (
+    <form onSubmit={enviar} aria-label={`Repechaje de ${liga.nombre}`} className="flex flex-col gap-space-sm">
+      <h3 className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Repechaje</h3>
+      <p className="font-body-md text-body-md text-on-surface-variant">
+        Juegan los 4 mejores de la tabla que no tienen pase (8 si la liga la jugaron 16 o más), en eliminación directa con
+        cruces y byes al azar. El ganador va al Nacional. Elegí el día ahora o volvé más tarde.
+      </p>
+      {!!armar.error && <ErrorFormulario error={armar.error} />}
+      <div className="flex gap-space-sm items-end">
+        <Campo etiqueta="Día y hora">
+          <input type="datetime-local" required value={inicio} onChange={(e) => setInicio(e.target.value)} className={claseCampo()} />
+        </Campo>
+        <button type="submit" className={botonChico} disabled={!inicio || armar.isPending}>Armar repechaje</button>
+      </div>
+    </form>
   )
 }
 

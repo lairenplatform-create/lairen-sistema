@@ -545,6 +545,15 @@ export function useCambioLigas() {
   })
 }
 
+/** B20: la tienda arma el repechaje de una liga cerrada con pase; el evento aparece en sus eventos. */
+export function useArmarRepechaje() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ liga, inicio }: { liga: number; inicio: string }) => api.armarRepechaje(liga, inicio),
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['miTienda'] }), qc.invalidateQueries({ queryKey: ['ligas'] })]),
+  })
+}
+
 /** B17: las ligas que esperan la aprobación del admin. */
 export function useLigasPendientes() {
   return useQuery({ queryKey: ['ligas', 'pendientes'], queryFn: ({ signal }) => api.ligasPendientes({ signal }) })

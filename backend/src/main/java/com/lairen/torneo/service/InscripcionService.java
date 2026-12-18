@@ -16,6 +16,7 @@ import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Inscripcion;
 import com.lairen.torneo.entity.Jugador;
+import com.lairen.torneo.entity.Liga;
 import com.lairen.torneo.entity.Tarea;
 import com.lairen.torneo.entity.Tienda;
 import com.lairen.torneo.entity.TipoEvento;
@@ -27,6 +28,7 @@ import com.lairen.torneo.repository.InscripcionRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
+import com.lairen.torneo.suizo.Corte;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -92,6 +94,19 @@ public class InscripcionService {
         return crearEvento(new Evento(tienda, pedido.tipo(), pedido.nombre(), usuarios.referencia(adminId)), pedido);
     }
 
+    /** B20: el repechaje de una liga, con sus jugadores ya anotados (sin presente: lo marca la tienda el día). */
+    Evento crearRepechaje(Liga liga, List<Jugador> juegan, LocalDateTime inicio, Long usuarioId) {
+        Usuario quien = usuarios.referencia(usuarioId);
+        Evento evento = new Evento(liga.getTienda(), TipoEvento.REPECHAJE, "Repechaje " + liga.getNombre(), quien);
+        fecha(evento, inicio);
+        evento.setCupo(juegan.size());
+        evento.setTopCut(Corte.llave(juegan.size()));
+        eventos.guardar(evento);
+        juegan.forEach(j -> inscripciones.guardar(new Inscripcion(evento, j, null, quien, false)));
+        log.info("{} armó {} con {} jugadores", liga.getTienda().getNombre(), evento.getNombre(), juegan.size());
+        return evento;
+    }
+
     private EventoResponse crearEvento(Evento evento, DatosDelEvento pedido) {
         programar(evento, pedido);
         eventos.guardar(evento);
@@ -108,18 +123,17 @@ public class InscripcionService {
             throw new DatoInvalidoException("Ya hay " + anotados + " anotados: el cupo no puede ser menor. "
                     + "Si hace falta, sacá a alguien de la lista primero.");
         }
-        programar(evento, pedido);
+        if (evento.getTipo() == TipoEvento.REPECHAJE) {
+            fecha(evento, pedido.inicio()); // B20: del repechaje la tienda solo cambia el día
+        } else {
+            programar(evento, pedido);
+        }
         completarConEspera(evento);
         return EventoResponse.paraTienda(evento);
     }
 
     private static void programar(Evento evento, DatosDelEvento pedido) {
-        Instant cuando = pedido.inicio().atZone(ZONA).toInstant();
-        if (cuando.isBefore(Instant.now().minusSeconds(3600))) {
-            throw new DatoInvalidoException("El evento tiene que ser de hoy en adelante.");
-        }
-        evento.setInicio(cuando);
-        evento.setDia(pedido.inicio().toLocalDate());
+        Instant cuando = fecha(evento, pedido.inicio());
         evento.setCupo(pedido.cupo());
         evento.setTopCut(pedido.topCut());
         evento.setMejorDeSuizo(mejorDe(pedido.mejorDeSuizo()));
@@ -132,6 +146,16 @@ public class InscripcionService {
         }
         evento.setListaHasta(hasta);
         evento.setVerMazo(evento.isPideLista() && Boolean.TRUE.equals(pedido.verMazo()));
+    }
+
+    private static Instant fecha(Evento evento, LocalDateTime inicio) {
+        Instant cuando = inicio.atZone(ZONA).toInstant();
+        if (cuando.isBefore(Instant.now().minusSeconds(3600))) {
+            throw new DatoInvalidoException("El evento tiene que ser de hoy en adelante.");
+        }
+        evento.setInicio(cuando);
+        evento.setDia(inicio.toLocalDate());
+        return cuando;
     }
 
     /** A 1 salvo que el evento diga otra cosa (regla de Lairen); solo 1 o 3. */
@@ -153,7 +177,8 @@ public class InscripcionService {
             throw new DatoInvalidoException("Marcá quiénes vinieron: hacen falta al menos 2 presentes para empezar.");
         }
         evento.setEstado(EstadoEvento.EN_CURSO);
-        evento.setRondasSuizas(com.lairen.torneo.suizo.Emparejador.rondasPropuestas((int) presentes));
+        boolean repechaje = evento.getTipo() == TipoEvento.REPECHAJE; // B20: sin suizo, directo a la llave
+        evento.setRondasSuizas(repechaje ? 0 : com.lairen.torneo.suizo.Emparejador.rondasPropuestas((int) presentes));
         log.info("{} empezó {} con {} presentes", evento.getTienda().getNombre(), evento.getNombre(), presentes);
         return EventoResponse.paraTienda(evento);
     }
@@ -180,7 +205,7 @@ public class InscripcionService {
 
     /** La tienda o el juez anota a alguien que ya jugó (jugadorId) o a alguien nuevo (nombre). */
     public InscripcionesTiendaResponse agregar(Long usuarioId, long eventoId, AgregarJugadorRequest pedido) {
-        Evento evento = abiertaDeLaTienda(usuarioId, eventoId, Tarea.EL_DIA);
+        Evento evento = sinRepechaje(abiertaDeLaTienda(usuarioId, eventoId, Tarea.EL_DIA));
         Jugador jugador;
         if (pedido.jugadorId() != null) {
             jugador = jugadores.buscarPorId(pedido.jugadorId())
@@ -235,7 +260,7 @@ public class InscripcionService {
     /** El jugador se anota con su cuenta. Devuelve su lugar en la espera (null si entró). */
     public MiInscripcionResponse anotarme(Long usuarioId, long eventoId) {
         Usuario usuario = cuenta(usuarioId);
-        Evento evento = abierto(eventoId);
+        Evento evento = sinRepechaje(abierto(eventoId));
         Jugador jugador = usuario.getJugador().principal();
         if (inscripciones.buscar(eventoId, jugador.getId()).isPresent()) {
             throw new DatoInvalidoException("Ya estás anotado en este evento.");
@@ -296,6 +321,14 @@ public class InscripcionService {
         }
         if (!evento.inscripcionAbierta()) {
             throw new DatoInvalidoException("El evento ya empezó: la lista la maneja la tienda.");
+        }
+        return evento;
+    }
+
+    /** B20: en el repechaje juegan solo los que salen de la tabla de la liga; no se anota nadie más. */
+    private static Evento sinRepechaje(Evento evento) {
+        if (evento.getTipo() == TipoEvento.REPECHAJE) {
+            throw new DatoInvalidoException("En el repechaje juegan solo los que salieron de la tabla de la liga.");
         }
         return evento;
     }

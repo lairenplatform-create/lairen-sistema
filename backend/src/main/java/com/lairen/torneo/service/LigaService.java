@@ -8,6 +8,7 @@ import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.EstadoPedido;
 import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Liga;
+import com.lairen.torneo.entity.OrigenPase;
 import com.lairen.torneo.entity.PosicionLiga;
 import com.lairen.torneo.service.tabla.FilaTabla;
 import com.lairen.torneo.entity.Tarea;
@@ -44,6 +45,7 @@ public class LigaService {
     private final PanelTiendaService panel;
     private final TablaService tablas;
     private final PosicionLigaRepository posiciones;
+    private final PaseService pases;
 
     // ------------------------------------------------------------------ público
 
@@ -206,6 +208,9 @@ public class LigaService {
             FilaTabla f = filas.get(i);
             boolean clasificado = liga.isPaseNacional() && liga.getClasifican() != null && i < liga.getClasifican();
             posiciones.guardar(new PosicionLiga(liga, f.posicion(), f.jugadorId(), f.nombre(), f.total(), f.eventosJugados(), clasificado));
+            if (clasificado) { // B20: queda en la tabla de pases (cuenta para el repechaje y la cascada)
+                jugadores.buscarPorId(f.jugadorId()).ifPresent(j -> pases.dar(j, OrigenPase.LIGA, liga, null, "Clasificado en " + liga.getNombre()));
+            }
         }
         liga.cerrar();
         posiciones.flush();

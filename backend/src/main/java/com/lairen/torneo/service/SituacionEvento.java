@@ -6,6 +6,7 @@ import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Inscripcion;
 import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.Partido;
+import com.lairen.torneo.entity.TipoEvento;
 import com.lairen.torneo.suizo.Corte;
 import com.lairen.torneo.suizo.FilaSuizo;
 import com.lairen.torneo.suizo.PartidoSuizo;
@@ -132,7 +133,8 @@ final class SituacionEvento {
     /** Terminó el suizo y el top todavía no se armó: se arma con los que siguen, o se termina. */
     private void decidirCorte() {
         long activos = inscriptos.stream().filter(i -> i.getDropEnRonda() == null).count();
-        corteDisponible = Corte.tamano(evento.getTopCut(), (int) activos);
+        boolean repechaje = evento.getTipo() == TipoEvento.REPECHAJE; // B20: entran todos, con byes
+        corteDisponible = repechaje ? Corte.llave((int) activos) : Corte.tamano(evento.getTopCut(), (int) activos);
         if (corteDisponible == null) {
             siguiente = TERMINAR;
             if (evento.getTopCut() != null) {
@@ -141,7 +143,7 @@ final class SituacionEvento {
             return;
         }
         generar(Corte.etiqueta(corteDisponible));
-        if (!corteDisponible.equals(evento.getTopCut())) {
+        if (!repechaje && !corteDisponible.equals(evento.getTopCut())) {
             aviso = "Quedaron " + activos + " jugadores: el top " + evento.getTopCut() + " se juega como "
                     + Corte.etiqueta(corteDisponible).toLowerCase() + ".";
         }

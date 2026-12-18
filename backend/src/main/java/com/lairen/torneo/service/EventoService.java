@@ -6,6 +6,7 @@ import com.lairen.torneo.entity.Tienda;
 import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.JugadorRepository;
+import com.lairen.torneo.repository.LigaRepository;
 import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +28,7 @@ public class EventoService {
     private final TiendaRepository tiendas;
     private final JugadorRepository jugadores;
     private final UsuarioRepository usuarios;
+    private final LigaRepository ligas;
 
     /** Un evento lista para devolver en la API. */
     @Transactional(readOnly = true)
@@ -52,6 +54,10 @@ public class EventoService {
     public void borrar(long eventoId) {
         Evento evento = eventos.buscarPorId(eventoId)
                 .orElseThrow(() -> new NoEncontradoException("No existe el evento " + eventoId));
+        ligas.buscarPorRepechaje(eventoId).ifPresent(l -> { // B20: se puede volver a armar
+            l.setRepechaje(null);
+            l.setRepechajeArmado(false);
+        });
         eventos.borrar(evento);
         eventos.flush(); // el borrado en cascada ocurre en la base: hay que enviarlo antes de mirar huérfanos
         int jugadoresBorrados = jugadores.borrarSinResultados();

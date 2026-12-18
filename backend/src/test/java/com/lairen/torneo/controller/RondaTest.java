@@ -231,6 +231,67 @@ class RondaTest extends PruebaDeIntegracion {
     }
 
     @Test
+    void alCerrarLaLigaConPaseLaTiendaArmaElRepechajeYElGanadorVaAlNacional() throws Exception {
+        long liga = dato(pedir(dealers, post("/api/tienda/ligas")
+                .content("{\"nombre\":\"Liga con pase\",\"paseNacional\":true,\"clasifican\":1}")), "$.id");
+        String base = "/api/tienda/ligas/" + liga;
+        pedir(admin, post("/api/admin/ligas/" + liga + "/aprobar")).andExpect(status().isOk());
+        long fecha = eventoEmpezado("null", "Ana", "Beto", "Caro", "Dani", "Eze", "Fede", "Gabi");
+        pedir(dealers, post(base + "/fechas/" + fecha)).andExpect(status().isOk());
+        int suizas = (int) dato(rondas(fecha), "$.evento.rondasSuizas");
+        for (int r = 1; r <= suizas; r++) {
+            accion(fecha, "/rondas/generar");
+            accion(fecha, "/rondas/publicar");
+            resolver(fecha);
+        }
+        accion(fecha, "/terminar").andExpect(status().isOk());
+        String repechaje = "{\"inicio\":\"" + MANANA + "\"}";
+        pedir(dealers, post(base + "/repechaje").content(repechaje)).andExpect(status().isBadRequest()); // sin cerrar
+
+        List<Number> tabla = JsonPath.read(pedir(admin, post(base + "/cerrar")).andReturn().getResponse().getContentAsString(),
+                "$.finales[*].jugadorId");
+        // el 1 clasificó por la liga; el 2 ya tenía pase por otra vía: los dos quedan afuera (cascada)
+        jdbc.update("insert into pase_nacional (jugador_id, origen, motivo) values (?, 'LIGA', 'Otra liga')", tabla.get(1).longValue());
+        mvc.perform(get("/api/ligas/" + liga)).andExpect(jsonPath("$.liga.repechajePendiente").value(true));
+        pedir(antigua, post(base + "/repechaje").content(repechaje)).andExpect(status().isForbidden());
+        pedir(dealers, post(base + "/repechaje").content("{}")).andExpect(status().isBadRequest());
+        long evento = dato(pedir(dealers, post(base + "/repechaje").content(repechaje)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.mensaje").value(containsString("4 jugadores"))), "$.eventoId");
+        pedir(dealers, post(base + "/repechaje").content(repechaje)).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/ligas/" + liga)).andExpect(jsonPath("$.liga.repechajeId").value(evento))
+                .andExpect(jsonPath("$.liga.repechajePendiente").value(false));
+
+        // 7 jugaron la liga (menos de 16): juegan los 4 siguientes sin pase, y nadie más se anota
+        assertThat(jdbc.queryForList("select jugador_id from inscripcion where evento_id = ?", Long.class, evento))
+                .containsExactlyInAnyOrder(tabla.subList(2, 6).stream().map(Number::longValue).toArray(Long[]::new));
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content("{\"nombre\":\"Colado\"}"))
+                .andExpect(status().isBadRequest());
+
+        // falta uno: con 3 la llave es de 4 y hay un bye
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/presentes")).andExpect(status().isOk());
+        long falta = jdbc.queryForObject("select id from inscripcion where evento_id = ? and jugador_id = ?", Long.class,
+                evento, tabla.get(5).longValue());
+        pedir(dealers, put("/api/tienda/eventos/" + evento + "/inscripciones/" + falta + "/presente").content("{\"presente\":false}"))
+                .andExpect(status().isOk());
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/empezar")).andExpect(status().isOk());
+        rondas(evento).andExpect(jsonPath("$.evento.rondasSuizas").value(0))
+                .andExpect(jsonPath("$.etiquetaSiguiente").value("Semifinal"));
+        accion(evento, "/rondas/generar").andExpect(jsonPath("$.borrador.mesas", hasSize(2)))
+                .andExpect(jsonPath("$.borrador.mesas[?(@.b == null)]", hasSize(1)));
+        accion(evento, "/rondas/publicar");
+        resolver(evento);
+        accion(evento, "/rondas/generar").andExpect(jsonPath("$.borrador.etiqueta").value("Final"));
+        accion(evento, "/rondas/publicar");
+        resolver(evento);
+        long campeon = dato(accion(evento, "/terminar").andExpect(status().isOk()), "$.jugadores[0].jugadorId");
+
+        assertThat(jdbc.queryForList("select jugador_id from pase_nacional where origen = 'REPECHAJE' and liga_id = ?",
+                Long.class, liga)).containsExactly(campeon);
+        assertThat(jdbc.queryForList("select jugador_id from pase_nacional where origen = 'LIGA' and liga_id = ?",
+                Long.class, liga)).containsExactly(tabla.get(0).longValue());
+    }
+
+    @Test
     void laOficialYLaQueDaPaseLasApruebaElAdminYLaOficialTieneOchoFechas() throws Exception {
         long liga = dato(pedir(dealers, post("/api/tienda/ligas").content("{\"nombre\":\"Oficial 2027\",\"oficial\":true}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.estado").value("PENDIENTE")), "$.id");

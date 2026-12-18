@@ -1,0 +1,18 @@
+package com.lairen.torneo.repository;
+
+import com.lairen.torneo.entity.PaseNacional;
+import java.util.List;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class PaseNacionalRepository extends RepositorioBase<PaseNacional> {
+
+    public PaseNacionalRepository() {
+        super(PaseNacional.class);
+    }
+
+    /** Todos, con su jugador (para saber quién ya tiene pase, siguiendo las uniones). */
+    public List<PaseNacional> listarConJugador() {
+        return em.createQuery("from PaseNacional p join fetch p.jugador order by p.id", PaseNacional.class).getResultList();
+    }
+}

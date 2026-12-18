@@ -8,7 +8,9 @@ public enum TipoEvento {
     CLASIFICATORIO("Clasificatorio"),
     NACIONAL("Nacional"),
     WINTER_CUP("Winter Cup"),
-    SUMMER_CUP("Summer Cup");
+    SUMMER_CUP("Summer Cup"),
+    /** B20: lo arma la tienda al cerrar una liga con pase; juegan los que salen de la tabla final. */
+    REPECHAJE("Repechaje");
 
     private final String texto;
 
@@ -22,6 +24,6 @@ public enum TipoEvento {
 
     /** Los que crea solo el admin. */
     public boolean especial() {
-        return this != TORNEO;
+        return this != TORNEO && this != REPECHAJE;
     }
 }

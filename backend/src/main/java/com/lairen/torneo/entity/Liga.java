@@ -52,6 +52,21 @@ public class Liga extends EntidadBase {
     /** B18: cerrada, su tabla final queda guardada y no se reabre. */
     private Instant cerradaEn;
 
+    /** B20: el evento del repechaje (null si no hay o todavía no se armó). */
+    @Setter
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "repechaje_id")
+    private Evento repechaje;
+
+    /** B20: el repechaje ya se armó (con evento, o resuelto sin él): no se arma otro. */
+    @Setter
+    private boolean repechajeArmado;
+
+    /** B20: cerrada con pase y sin repechaje: la tienda lo arma ahora o más tarde. */
+    public boolean repechajePendiente() {
+        return cerrada() && paseNacional && !repechajeArmado;
+    }
+
     public boolean cerrada() {
         return cerradaEn != null;
     }

@@ -5,9 +5,12 @@ import com.lairen.torneo.dto.AjusteLigaRequest;
 import com.lairen.torneo.dto.LigaRequest;
 import com.lairen.torneo.dto.LigaResponse;
 import com.lairen.torneo.dto.RechazoRequest;
+import com.lairen.torneo.dto.RepechajeRequest;
+import com.lairen.torneo.dto.RepechajeResponse;
 import com.lairen.torneo.security.TokenService;
 import com.lairen.torneo.service.LigaService;
 import com.lairen.torneo.service.PanelTiendaService;
+import com.lairen.torneo.service.RepechajeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -35,6 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class LigaController {
 
     private final LigaService ligas;
+    private final RepechajeService repechajes;
 
     @Operation(summary = "Tabla de una liga", description = "Con sus reglas, fechas y ajustes. Pública.")
     @GetMapping("/api/ligas/{id}")
@@ -111,6 +115,15 @@ public class LigaController {
     @PostMapping("/api/tienda/ligas/{id}/cerrar")
     public LigaResponse.Tabla cerrar(@AuthenticationPrincipal Jwt usuario, @PathVariable long id) {
         return ligas.cerrar(TokenService.usuarioId(usuario), id);
+    }
+
+    @Operation(summary = "Armar el repechaje (B20)", description = "Después de cerrar una liga con pase, una sola vez. "
+            + "Juegan los 4 mejores sin pase (8 si la jugaron 16 o más), con cruces y byes al azar; la tienda elige el día. "
+            + "Si queda uno solo va directo al Nacional; si no queda nadie, no hay repechaje.")
+    @PostMapping("/api/tienda/ligas/{id}/repechaje")
+    public RepechajeResponse repechaje(@AuthenticationPrincipal Jwt usuario, @PathVariable long id,
+                                       @Valid @RequestBody RepechajeRequest pedido) {
+        return repechajes.armar(TokenService.usuarioId(usuario), id, pedido);
     }
 
     @Operation(summary = "Sumar un torneo de la tienda como fecha")

@@ -15,11 +15,13 @@ import java.util.List;
  * B16: una liga con sus reglas y sus fechas.
  *
  * @param arrancada true desde que una fecha empezó: las reglas ya no se cambian
+ * @param repechajePendiente B20: cerrada con pase y la tienda todavía no armó el repechaje
  * @param estado    B17: APROBADO (se ve en público), PENDIENTE (la revisa el admin) o RECHAZADO (con motivo)
  */
 public record LigaResponse(long id, long tiendaId, String tienda, String nombre, ReglasLiga reglas, boolean arrancada,
                            List<Fecha> fechas, boolean oficial, boolean paseNacional, EstadoPedido estado,
-                           String motivoRechazo, Integer clasifican, boolean cerrada) {
+                           String motivoRechazo, Integer clasifican, boolean cerrada, Long repechajeId,
+                           boolean repechajePendiente) {
 
     /** B18: una fila de la tabla final guardada al cerrar. */
     public record Final(int posicion, Long jugadorId, String nombre, int total, int fechasJugadas, boolean clasificado) {
@@ -51,7 +53,7 @@ public record LigaResponse(long id, long tiendaId, String tienda, String nombre,
                 liga.reglas(), arrancada(fechas),
                 fechas.stream().map(f -> new Fecha(f.getId(), f.getNombre(), f.getInicio(), f.getEstado())).toList(),
                 liga.isOficial(), liga.isPaseNacional(), liga.getEstado(), liga.getMotivoRechazo(), liga.getClasifican(),
-                liga.cerrada());
+                liga.cerrada(), liga.getRepechaje() == null ? null : liga.getRepechaje().getId(), liga.repechajePendiente());
     }
 
     public static boolean arrancada(List<Evento> fechas) {

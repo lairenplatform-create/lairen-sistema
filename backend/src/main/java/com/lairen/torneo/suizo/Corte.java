@@ -1,7 +1,9 @@
 package com.lairen.torneo.suizo;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Random;
 
 /**
  * El top cut: los mejores del suizo en llave (1 contra el último, 2 contra el anteúltimo...) armada
@@ -22,6 +24,29 @@ public final class Corte {
             corte /= 2;
         }
         return corte >= 2 ? corte : null;
+    }
+
+    /** B20: la llave del repechaje: la potencia de 2 que entra a todos (5 → 8); null si no hay ni 2. */
+    public static Integer llave(int jugadores) {
+        return jugadores < 2 ? null : Integer.highestOneBit(jugadores - 1) << 1;
+    }
+
+    /**
+     * B20: primera ronda del repechaje, toda al azar: los que tienen bye (los que faltan para llenar la llave) y
+     * los cruces. Las mesas quedan en orden de llave: los ganadores se cruzan de a dos en {@link #siguiente}.
+     */
+    public static List<Mesa> sorteo(List<Long> jugadores, int llave, Random azar) {
+        List<Long> mezclados = new ArrayList<>(jugadores);
+        Collections.shuffle(mezclados, azar);
+        int byes = llave - mezclados.size();
+        List<Mesa> mesas = new ArrayList<>();
+        for (int i = 0; i < byes; i++) {
+            mesas.add(new Mesa(mezclados.get(i), null));
+        }
+        for (int i = byes; i + 1 < mezclados.size(); i += 2) {
+            mesas.add(new Mesa(mezclados.get(i), mezclados.get(i + 1)));
+        }
+        return mesas;
     }
 
     /** Cuántas rondas tiene un corte de ese tamaño (Top 8: 3). */

@@ -42,6 +42,7 @@ export const TIPOS_EVENTO: Record<TipoEvento, string> = {
   NACIONAL: 'Nacional',
   WINTER_CUP: 'Winter Cup',
   SUMMER_CUP: 'Summer Cup',
+  REPECHAJE: 'Repechaje',
 }
 
 /** Los que crea solo el admin. */

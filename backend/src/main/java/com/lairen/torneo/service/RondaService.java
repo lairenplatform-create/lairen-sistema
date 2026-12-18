@@ -13,6 +13,7 @@ import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.Partido;
 import com.lairen.torneo.entity.ResultadoEvento;
 import com.lairen.torneo.entity.Tarea;
+import com.lairen.torneo.entity.TipoEvento;
 import com.lairen.torneo.repository.EmparejamientoRepository;
 import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.InscripcionRepository;
@@ -68,6 +69,7 @@ public class RondaService {
     private final Azar azar;
     private final UsuarioRepository usuarios;
     private final SancionRepository sanciones;
+    private final PaseService pases;
 
     // ------------------------------------------------------------------ consultas
 
@@ -106,8 +108,9 @@ public class RondaService {
         if (evento.getCorte() == null) {
             int corte = s.corteDisponible;
             evento.setCorte(corte);
-            return new RondaNueva(evento.getRondasSuizas() + 1, Corte.etiqueta(corte),
-                    Corte.primeraRonda(activosEnOrden.stream().limit(corte).toList()));
+            List<Mesa> mesas = evento.getTipo() == TipoEvento.REPECHAJE ? Corte.sorteo(activosEnOrden, corte, azar.nuevo())
+                    : Corte.primeraRonda(activosEnOrden.stream().limit(corte).toList());
+            return new RondaNueva(evento.getRondasSuizas() + 1, Corte.etiqueta(corte), mesas);
         }
         List<Partido> ultima = s.rondasTop().getLast();
         return new RondaNueva(ultima.getFirst().getRonda() + 1, Corte.etiqueta(ultima.size()),
@@ -241,8 +244,9 @@ public class RondaService {
     public RondasResponse cantidad(Long usuarioId, long eventoId, int rondas) {
         Evento evento = enCurso(usuarioId, eventoId);
         SituacionEvento s = situacion(evento);
-        if (evento.getCorte() != null) {
-            throw new DatoInvalidoException("El top cut ya empezó: no se pueden cambiar las rondas suizas.");
+        if (evento.getCorte() != null || evento.getTipo() == TipoEvento.REPECHAJE) {
+            throw new DatoInvalidoException(evento.getCorte() != null ? "El top cut ya empezó: no se pueden cambiar las rondas suizas."
+                    : "El repechaje es eliminación directa: no tiene suizo.");
         }
         int minimo = Math.max(s.swissJugadas, s.borrador.isEmpty() ? 0 : s.borrador.getFirst().getRonda());
         if (rondas < minimo) {
@@ -291,6 +295,8 @@ public class RondaService {
         evento.setDefinitiva(true);
         s.partidos.forEach(p -> p.setProvisorio(false));
         recalcular(s);
+        Map<Long, Jugador> porId = s.jugadoresPorId();
+        pases.alTerminar(evento, s.posicionesFinales().stream().map(f -> porId.get(f.jugadorId())).toList());
         log.info("Evento {} terminado", eventoId);
         return respuesta(situacion(evento));
     }

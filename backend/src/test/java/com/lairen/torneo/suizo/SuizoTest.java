@@ -140,6 +140,27 @@ class SuizoTest {
         assertThat(Corte.siguiente(List.of(10L, 30L))).containsExactly(new Mesa(10, 30L));
     }
 
+    @Test
+    void repechajeConLlaveCompletaYByesAlAzar() {
+        assertThat(Corte.llave(1)).isNull();
+        assertThat(Corte.llave(2)).isEqualTo(2);
+        assertThat(Corte.llave(3)).isEqualTo(4);
+        assertThat(Corte.llave(4)).isEqualTo(4);
+        assertThat(Corte.llave(5)).isEqualTo(8);
+        assertThat(Corte.llave(8)).isEqualTo(8);
+        List<Long> jugadores = List.of(1L, 2L, 3L, 4L, 5L);
+        Set<Long> conBye = new HashSet<>();
+        for (int semilla = 0; semilla < 30; semilla++) {
+            List<Mesa> mesas = Corte.sorteo(jugadores, 8, new Random(semilla));
+            assertThat(mesas).hasSize(4); // 3 byes y una mesa: los 4 ganadores llenan la llave de 8
+            assertThat(mesas.stream().filter(m -> m.b() == null)).hasSize(3);
+            assertThat(mesas.stream().flatMap(m -> java.util.stream.Stream.of(m.a(), m.b())).filter(java.util.Objects::nonNull))
+                    .containsExactlyInAnyOrderElementsOf(jugadores);
+            mesas.stream().filter(m -> m.b() == null).forEach(m -> conBye.add(m.a()));
+        }
+        assertThat(conBye).hasSize(5); // el bye no va siempre a los mismos
+    }
+
     static void juntar(Map<Long, Set<Long>> rivales, long a, long b) {
         juntar(rivales, a, Long.valueOf(b));
     }

@@ -68,7 +68,7 @@ export interface Tabla {
 /** Partidas del match (B7): a 1 o al mejor de 3. */
 export type MejorDe = 1 | 3
 
-export type TipoEvento = 'TORNEO' | 'COPA' | 'REGIONAL' | 'CLASIFICATORIO' | 'NACIONAL' | 'WINTER_CUP' | 'SUMMER_CUP'
+export type TipoEvento = 'TORNEO' | 'COPA' | 'REGIONAL' | 'CLASIFICATORIO' | 'NACIONAL' | 'WINTER_CUP' | 'SUMMER_CUP' | 'REPECHAJE'
 
 export interface Evento {
   id: number
@@ -783,6 +783,16 @@ export interface Liga {
   clasifican: number | null
   /** B18: cerrada, manda la tabla final guardada y no se reabre. */
   cerrada: boolean
+  /** B20: el evento del repechaje, si se armó con evento. */
+  repechajeId: number | null
+  /** B20: cerrada con pase y la tienda todavía no armó el repechaje. */
+  repechajePendiente: boolean
+}
+
+/** B20: qué pasó al armar el repechaje; sin evento si quedaba uno solo o nadie sin pase. */
+export interface Repechaje {
+  eventoId: number | null
+  mensaje: string
 }
 
 /** B18: una fila de la tabla final guardada al cerrar la liga. */

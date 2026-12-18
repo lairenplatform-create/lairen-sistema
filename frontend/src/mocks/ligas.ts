@@ -32,11 +32,13 @@ export function reiniciarLigas() {
     ligas: [
       { id: 1, tiendaId: 2, tienda: 'Antigua', nombre: 'Liga de verano', arrancada: true, fechas: [fecha(7)],
         reglas: { victoria: 3, empate: 1, derrota: 0, descartes: 1, asistencia: 1, extraGanador: 2 },
-        oficial: false, paseNacional: false, estado: 'APROBADO', motivoRechazo: null, clasifican: null, cerrada: false },
+        oficial: false, paseNacional: false, estado: 'APROBADO', motivoRechazo: null, clasifican: null, cerrada: false,
+        repechajeId: null, repechajePendiente: false },
       // B17: una oficial esperando al admin
       { id: 2, tiendaId: 2, tienda: 'Antigua', nombre: 'Oficial 2027', arrancada: false, fechas: [],
         reglas: { victoria: 3, empate: 1, derrota: 0, descartes: 2, asistencia: 0, extraGanador: 0 },
-        oficial: true, paseNacional: true, estado: 'PENDIENTE', motivoRechazo: null, clasifican: 4, cerrada: false },
+        oficial: true, paseNacional: true, estado: 'PENDIENTE', motivoRechazo: null, clasifican: 4, cerrada: false,
+        repechajeId: null, repechajePendiente: false },
     ],
   }
 }
@@ -73,7 +75,8 @@ export function handlersLigas(espera: number) {
       await esperar()
       const { nombre, oficial, paseNacional, clasifican, ...reglas } = (await request.json()) as DatosLiga
       const liga: Liga = { id: estado.siguiente++, tiendaId: 2, tienda: 'Antigua', nombre, reglas, arrancada: false, fechas: [],
-        oficial, paseNacional, estado: oficial || paseNacional ? 'PENDIENTE' : 'APROBADO', motivoRechazo: null, clasifican, cerrada: false }
+        oficial, paseNacional, estado: oficial || paseNacional ? 'PENDIENTE' : 'APROBADO', motivoRechazo: null, clasifican, cerrada: false,
+        repechajeId: null, repechajePendiente: false }
       estado.ligas.unshift(liga)
       return HttpResponse.json(liga, { status: 201 })
     }),
@@ -92,7 +95,18 @@ export function handlersLigas(espera: number) {
       if (!liga) return noEncontrado(`No existe la liga ${params.id}`)
       if (liga.cerrada) return invalido('La liga ya está cerrada.')
       liga.cerrada = true
+      liga.repechajePendiente = liga.paseNacional
       return HttpResponse.json(tabla(liga))
+    }),
+    // B20: arma el repechaje (en el mock, siempre con evento: el 1 de la lista)
+    http.post(url('/api/tienda/ligas/:id/repechaje'), async ({ params }) => {
+      await esperar()
+      const liga = buscar(params.id)
+      if (!liga) return noEncontrado(`No existe la liga ${params.id}`)
+      if (!liga.repechajePendiente) return invalido('El repechaje de esta liga ya se armó.')
+      liga.repechajePendiente = false
+      liga.repechajeId = 1
+      return HttpResponse.json({ eventoId: 1, mensaje: 'Repechaje armado con 4 jugadores.' })
     }),
     http.get(url('/api/admin/ligas/para-cerrar'), async () => {
       await esperar()

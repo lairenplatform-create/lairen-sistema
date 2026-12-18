@@ -28,4 +28,9 @@ public class LigaRepository extends RepositorioBase<Liga> {
     public Optional<Liga> buscarConTienda(Long id) {
         return primero(em.createQuery("from Liga l join fetch l.tienda where l.id = :id", Liga.class).setParameter("id", id));
     }
+
+    /** B20: la liga cuyo repechaje es ese evento. */
+    public Optional<Liga> buscarPorRepechaje(Long eventoId) {
+        return primero(em.createQuery("from Liga l where l.repechaje.id = :eventoId", Liga.class).setParameter("eventoId", eventoId));
+    }
 }
