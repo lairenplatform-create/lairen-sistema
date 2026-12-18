@@ -248,6 +248,11 @@ function Fila({ id, inscripcion, abierta, pideLista = false, avisarError, childr
         <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">
           {inscripcion.conCuenta ? 'Se anotó' : 'Lo anotó la tienda'}
         </span>
+        {inscripcion.regionalGratis && (
+          <span className="font-label-sm text-label-sm uppercase tracking-widest text-secondary" title="Campeón o subcampeón del último Nacional">
+            Inscripción gratis
+          </span>
+        )}
         {pideLista && !inscripcion.deckList && (
           <span className="font-label-sm text-label-sm uppercase tracking-widest text-error">Sin lista</span>
         )}

@@ -35,6 +35,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -69,6 +70,7 @@ public class InscripcionService {
     private final JugadorRepository jugadores;
     private final UsuarioRepository usuarios;
     private final PanelTiendaService panel;
+    private final PaseService pases;
     private final CorreosCuenta correos;
     private final ApplicationEventPublisher publicador;
 
@@ -189,13 +191,14 @@ public class InscripcionService {
     public InscripcionesTiendaResponse lista(Long usuarioId, long eventoId) {
         Evento evento = panel.propio(usuarioId, eventoId, Tarea.EL_DIA);
         List<Inscripcion> todas = inscripciones.listarDeEvento(eventoId);
+        Set<Long> gratis = evento.getTipo() == TipoEvento.REGIONAL ? pases.conRegionalGratis() : Set.of();
         List<InscripcionTiendaResponse> anotados = new ArrayList<>();
         List<InscripcionTiendaResponse> espera = new ArrayList<>();
         for (Inscripcion i : todas) {
             if (i.isEnEspera()) {
-                espera.add(InscripcionTiendaResponse.de(i, espera.size() + 1));
+                espera.add(InscripcionTiendaResponse.de(i, espera.size() + 1, gratis.contains(i.getJugador().principal().getId())));
             } else {
-                anotados.add(InscripcionTiendaResponse.de(i, null));
+                anotados.add(InscripcionTiendaResponse.de(i, null, gratis.contains(i.getJugador().principal().getId())));
             }
         }
         int presentes = (int) todas.stream().filter(Inscripcion::isPresente).count();

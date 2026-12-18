@@ -15,4 +15,12 @@ public class PaseNacionalRepository extends RepositorioBase<PaseNacional> {
     public List<PaseNacional> listarConJugador() {
         return em.createQuery("from PaseNacional p join fetch p.jugador order by p.creadoEn desc, p.id desc", PaseNacional.class).getResultList();
     }
+
+    /** B23: los que cuentan para el Nacional de esa temporada, el más reciente primero. */
+    public List<PaseNacional> listarDeTemporada(int temporada) {
+        return em.createQuery("""
+                        from PaseNacional p join fetch p.jugador where p.temporada = :temporada
+                        order by p.creadoEn desc, p.id desc""", PaseNacional.class)
+                .setParameter("temporada", temporada).getResultList();
+    }
 }

@@ -2,8 +2,8 @@
 // Rechazada, vuelve a la tienda con el motivo; la corrige y la vuelve a mandar.
 
 import { useState, type FormEvent } from 'react'
-import { useCambioLigas, useConfirmarPases, useEventos, useLigasAprobadas, useLigasParaCerrar, useLigasPendientes, usePasesExtra,
-  usePasesParaConfirmar, useRevisarLiga } from '../../api/consultas'
+import { useCambioLigas, useCerrarTemporada, useConfirmarPases, useEventos, useLigasAprobadas, useLigasParaCerrar, useLigasPendientes, usePasesExtra,
+  usePasesParaConfirmar, useRevisarLiga, useTemporadas } from '../../api/consultas'
 import type { Liga, PasesEvento } from '../../api/tipos'
 import { TIPOS_EVENTO } from '../../torneo/evento'
 import { useTitulo } from '../../layout/useTitulo'
@@ -26,6 +26,7 @@ export function AdminLigas() {
         : pendientes.data.map((l) => <Pendiente key={l.id} liga={l} />)}
       <ParaCerrar />
       <PasesParaConfirmar />
+      <CerrarTemporada />
       <PasesExtra />
     </div>
   )
@@ -59,7 +60,31 @@ function ParaCerrar() {
   )
 }
 
-/** B21: regionales (pases según los que jugaron) y Winter/Summer Cup (4) terminados: el admin confirma la propuesta. */
+/** B23: la temporada abierta suma los pases; al cerrarla se abre la siguiente. */
+function CerrarTemporada() {
+  const abierta = useTemporadas().data?.find((t) => t.abierta)
+  const cerrar = useCerrarTemporada()
+  const [preguntando, setPreguntando] = useState(false)
+  if (!abierta) return null
+  return (
+    <Tarjeta titulo={`Temporada ${abierta.anio}`} icono="event_repeat"
+      subtitulo={`Los pases que se dan ahora son para el Nacional ${abierta.anio}.`}>
+      {cerrar.error && <ErrorFormulario error={cerrar.error} />}
+      <div>
+        <button type="button" className={botonChico} onClick={() => setPreguntando(true)}>Cerrar la temporada {abierta.anio}</button>
+      </div>
+      {preguntando && (
+        <Confirmar titulo={`¿Cerrar la temporada ${abierta.anio}?`} textoConfirmar="Cerrar temporada" ocupado={cerrar.isPending}
+          confirmar={() => cerrar.mutate(undefined, { onSettled: () => setPreguntando(false) })} cancelar={() => setPreguntando(false)}>
+          <p>Se abre la {abierta.anio + 1}: lo que se juegue desde ahora da pases para el Nacional {abierta.anio + 1}. No se puede deshacer.</p>
+        </Confirmar>
+      )}
+    </Tarjeta>
+  )
+}
+
+/** B21: regionales (pases según los que jugaron) y Winter/Summer Cup (4) terminados: el admin confirma la propuesta.
+ * B23: el Nacional propone campeón y subcampeón, con pase al de la temporada siguiente. */
 function PasesParaConfirmar() {
   const eventos = usePasesParaConfirmar().data ?? []
   const confirmar = useConfirmarPases()
@@ -74,7 +99,7 @@ function PasesParaConfirmar() {
           <li key={e.eventoId} className="flex items-start justify-between gap-space-sm py-1.5">
             <span className="text-on-surface">
               {e.evento} · {e.tienda}
-              <span className="text-outline"> · {TIPOS_EVENTO[e.tipo]} · jugaron {e.jugaron} · {e.cupos} {e.cupos === 1 ? 'pase' : 'pases'}</span>
+              <span className="text-outline"> · {TIPOS_EVENTO[e.tipo]} · jugaron {e.jugaron} · {e.cupos} {e.cupos === 1 ? 'pase' : 'pases'} al Nacional {e.temporada}</span>
               <span className="block text-on-surface-variant">
                 {e.propuestos.length ? e.propuestos.map((p) => `${p.posicion}° ${p.nombre}`).join(', ') : 'Todos ya tienen pase: no se da ninguno.'}
               </span>

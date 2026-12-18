@@ -123,7 +123,8 @@ public class JugadorConsultaService {
                 general == null ? 0 : general.total(),
                 general == null ? null : general.promedioOponente(),
                 general == null ? 0 : general.eventosJugados(), disputadas(fechas),
-                total, total.porcentajeVictorias(), porTienda(fechas, historial), historial, pases.motivosDe(cuentas));
+                total, total.porcentajeVictorias(), porTienda(fechas, historial), historial, pases.motivosDe(cuentas),
+                pases.puestoEnNacional(cuentas));
     }
 
     /** Fechas del Entretienda que se jugaron: terminadas o en curso. */

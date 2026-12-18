@@ -17,7 +17,7 @@ let estado: Estado
 export function reiniciarInscripciones() {
   estado = {
     cupo: 2, abierta: true, siguiente: 3,
-    lista: [{ id: 1, jugadorId: 501, nombre: 'Ana Gómez', conCuenta: true, presente: false, lugarEspera: null, anotadoEn: '2026-12-01T10:00:00Z', deckList: null }],
+    lista: [{ id: 1, jugadorId: 501, nombre: 'Ana Gómez', conCuenta: true, presente: false, lugarEspera: null, anotadoEn: '2026-12-01T10:00:00Z', deckList: null, regionalGratis: false }],
   }
 }
 reiniciarInscripciones()
@@ -63,7 +63,7 @@ function agregar(jugadorId: number, nombre: string, conCuenta: boolean) {
   if (estado.lista.some((i) => i.jugadorId === jugadorId)) {
     return invalido(conCuenta ? 'Ya estás anotado en este evento.' : `${nombre} ya está en la lista.`)
   }
-  estado.lista.push({ id: estado.siguiente++, jugadorId, nombre, conCuenta, presente: false, lugarEspera: null, anotadoEn: new Date().toISOString(), deckList: null })
+  estado.lista.push({ id: estado.siguiente++, jugadorId, nombre, conCuenta, presente: false, lugarEspera: null, anotadoEn: new Date().toISOString(), deckList: null, regionalGratis: false })
   return null
 }
 

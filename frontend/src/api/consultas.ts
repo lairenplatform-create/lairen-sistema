@@ -561,9 +561,20 @@ export function useLigasPendientes() {
 }
 
 /** B18: las oficiales o con pase aprobadas y sin cerrar; las cierra el admin. */
-/** B22: la lista pública de clasificados al Nacional. */
-export function useClasificados() {
-  return useQuery({ queryKey: ['pases', 'clasificados'], queryFn: ({ signal }) => api.clasificados({ signal }) })
+/** B22: la lista pública de clasificados al Nacional de una temporada (B23; sin año, la abierta). */
+export function useClasificados(temporada?: number) {
+  return useQuery({ queryKey: ['pases', 'clasificados', temporada], queryFn: ({ signal }) => api.clasificados(temporada, { signal }) })
+}
+
+/** B23: las temporadas, la más nueva primero. */
+export function useTemporadas() {
+  return useQuery({ queryKey: ['pases', 'temporadas'], queryFn: ({ signal }) => api.temporadas({ signal }) })
+}
+
+/** B23: el admin cierra la temporada abierta y abre la siguiente. */
+export function useCerrarTemporada() {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: () => api.cerrarTemporada(), onSuccess: () => qc.invalidateQueries({ queryKey: ['pases'] }) })
 }
 
 /** B22: el admin suma pases de más a un evento o una liga; van en cascada. */

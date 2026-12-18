@@ -3,6 +3,8 @@ package com.lairen.torneo.service;
 import com.lairen.torneo.dto.PasesEventoResponse;
 import com.lairen.torneo.dto.PasesExtraRequest;
 import com.lairen.torneo.dto.publico.ClasificadoResponse;
+import com.lairen.torneo.dto.publico.PerfilResponse;
+import com.lairen.torneo.dto.publico.TemporadaResponse;
 import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Jugador;
@@ -12,6 +14,7 @@ import com.lairen.torneo.entity.PaseNacional;
 import com.lairen.torneo.entity.PosicionLiga;
 import com.lairen.torneo.entity.ResultadoEvento;
 import com.lairen.torneo.entity.TipoEvento;
+import com.lairen.torneo.entity.Temporada;
 import com.lairen.torneo.entity.TipoSancion;
 import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.JugadorRepository;
@@ -20,6 +23,7 @@ import com.lairen.torneo.repository.ResultadoEventoRepository;
 import com.lairen.torneo.repository.SancionRepository;
 import com.lairen.torneo.repository.LigaRepository;
 import com.lairen.torneo.repository.PaseNacionalRepository;
+import com.lairen.torneo.repository.TemporadaRepository;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -44,17 +48,57 @@ public class PaseService {
     private final SancionRepository sanciones;
     private final PosicionLigaRepository posiciones;
     private final JugadorRepository jugadores;
+    private final TemporadaRepository temporadas;
 
-    /** B22: la lista pública, el más reciente primero. */
+    /** B22: la lista pública de una temporada (B23; por defecto la abierta), el más reciente primero. */
     @Transactional(readOnly = true)
-    public List<ClasificadoResponse> clasificados() {
-        return pases.listarConJugador().stream().map(ClasificadoResponse::de).toList();
+    public List<ClasificadoResponse> clasificados(Integer temporada) {
+        return pases.listarDeTemporada(temporada == null ? abierta() : temporada).stream().map(ClasificadoResponse::de).toList();
     }
 
-    /** B22: los motivos de los pases de un jugador (con sus cuentas unidas), para su perfil. */
+    /** B22: los motivos de sus pases (con sus cuentas unidas) de la temporada abierta o la siguiente, para su perfil. */
     @Transactional(readOnly = true)
     public List<String> motivosDe(Set<Long> cuentas) {
-        return pases.listarConJugador().stream().filter(p -> cuentas.contains(p.getJugador().getId())).map(PaseNacional::getMotivo).toList();
+        int desde = abierta();
+        return pases.listarConJugador().stream().filter(p -> p.getTemporada() >= desde && cuentas.contains(p.getJugador().getId()))
+                .map(PaseNacional::getMotivo).toList();
+    }
+
+    // ------------------------------------------------------------------ B23: temporadas
+
+    @Transactional(readOnly = true)
+    public int abierta() {
+        return temporadas.abierta().getAnio();
+    }
+
+    @Transactional(readOnly = true)
+    public List<TemporadaResponse> temporadas() {
+        return temporadas.listarTodos().stream().map(TemporadaResponse::de).toList();
+    }
+
+    /** El admin cierra la abierta y abre la siguiente: lo que se juegue desde ahora cuenta para ese Nacional. */
+    public TemporadaResponse cerrarTemporada() {
+        Temporada vieja = temporadas.bloquearAbierta();
+        vieja.cerrar();
+        Temporada nueva = temporadas.guardar(new Temporada(vieja.getAnio() + 1));
+        log.info("Temporada {} cerrada; abierta la {}", vieja.getAnio(), nueva.getAnio());
+        return TemporadaResponse.de(nueva);
+    }
+
+    /** Campeón y subcampeón del último Nacional: inscripción gratis a los Regionales de la temporada abierta. */
+    @Transactional(readOnly = true)
+    public Set<Long> conRegionalGratis() {
+        return pases.listarDeTemporada(abierta()).stream().filter(p -> p.getOrigen() == OrigenPase.NACIONAL)
+                .map(p -> p.getJugador().principal().getId()).collect(Collectors.toSet());
+    }
+
+    /** Su puesto en el último Nacional terminado, solo si quedó entre los 32 primeros. */
+    @Transactional(readOnly = true)
+    public PerfilResponse.Nacional puestoEnNacional(Set<Long> cuentas) {
+        return eventos.ultimoTerminado(TipoEvento.NACIONAL).flatMap(e -> resultados.listarPorEvento(e.getId()).stream()
+                        .filter(r -> r.getPosicion() <= 32 && cuentas.contains(r.getJugador().getId())).findFirst()
+                        .map(r -> new PerfilResponse.Nacional(e.getId(), e.getNombre(), r.getPosicion())))
+                .orElse(null);
     }
 
     /** B22: pases de más del admin, en cascada: a los siguientes sin pase de un evento terminado o una liga cerrada. */
@@ -96,24 +140,27 @@ public class PaseService {
                 motivo, null)).toList();
     }
 
-    /** B21: los que dan pases que confirma el admin. */
-    static final List<TipoEvento> CON_PASES = List.of(TipoEvento.REGIONAL, TipoEvento.WINTER_CUP, TipoEvento.SUMMER_CUP);
+    /** B21: los que dan pases que confirma el admin (B23: también el Nacional, para el siguiente). */
+    static final List<TipoEvento> CON_PASES = List.of(TipoEvento.REGIONAL, TipoEvento.WINTER_CUP, TipoEvento.SUMMER_CUP,
+            TipoEvento.NACIONAL);
 
     /** B21: cuántos pases da según los que jugaron. */
     static int cupos(TipoEvento tipo, int jugaron) {
         return switch (tipo) {
             case REGIONAL -> jugaron <= 8 ? 1 : jugaron <= 16 ? 2 : jugaron <= 50 ? 4 : jugaron <= 100 ? 8 : 16;
             case WINTER_CUP, SUMMER_CUP -> 4;
+            case NACIONAL -> 2;
             default -> 0;
         };
     }
 
     @Transactional(readOnly = true)
     public List<PasesEventoResponse> paraConfirmar() {
-        Set<Long> tienen = conPase();
+        int abierta = abierta();
         return eventos.listarPasesSinConfirmar(CON_PASES).stream().map(e -> {
             List<ResultadoEvento> orden = resultados.listarPorEvento(e.getId());
-            return respuesta(e, orden, elegidos(e, orden, tienen, cupos(e.getTipo(), orden.size())));
+            int temporada = paraTemporada(e, abierta);
+            return respuesta(e, orden, elegidos(e, orden, conPase(temporada), cupos(e.getTipo(), orden.size())), temporada);
         }).toList();
     }
 
@@ -125,10 +172,24 @@ public class PaseService {
                     : "Solo se confirman los pases de un regional o una Winter/Summer Cup terminados.");
         }
         List<ResultadoEvento> orden = resultados.listarPorEvento(eventoId);
-        List<ResultadoEvento> elegidos = elegidos(evento, orden, conPase(), cupos(evento.getTipo(), orden.size()));
-        elegidos.forEach(r -> dar(r.getJugador(), OrigenPase.EVENTO, null, evento, "Puesto " + r.getPosicion() + " en " + evento.getNombre()));
+        int temporada = paraTemporada(evento, abierta());
+        List<ResultadoEvento> elegidos = elegidos(evento, orden, conPase(temporada), cupos(evento.getTipo(), orden.size()));
+        for (int i = 0; i < elegidos.size(); i++) {
+            ResultadoEvento r = elegidos.get(i);
+            if (evento.getTipo() == TipoEvento.NACIONAL) {
+                dar(r.getJugador(), OrigenPase.NACIONAL, null, evento, (i == 0 ? "Campeón" : "Subcampeón") + " de " + evento.getNombre()
+                        + ": pase directo e inscripción gratis a los Regionales de " + temporada, temporada);
+            } else {
+                dar(r.getJugador(), OrigenPase.EVENTO, null, evento, "Puesto " + r.getPosicion() + " en " + evento.getNombre(), temporada);
+            }
+        }
         evento.setPasesConfirmados(true);
-        return respuesta(evento, orden, elegidos);
+        return respuesta(evento, orden, elegidos, temporada);
+    }
+
+    /** El Nacional da pases para la temporada siguiente; el resto, para la abierta. */
+    private static int paraTemporada(Evento evento, int abierta) {
+        return evento.getTipo() == TipoEvento.NACIONAL ? abierta + 1 : abierta;
     }
 
     /** En el orden final, los primeros sin pase y sin descalificación, hasta llenar los cupos (cascada). */
@@ -140,21 +201,31 @@ public class PaseService {
                 .limit(cupos).toList();
     }
 
-    private static PasesEventoResponse respuesta(Evento evento, List<ResultadoEvento> orden, List<ResultadoEvento> elegidos) {
+    private static PasesEventoResponse respuesta(Evento evento, List<ResultadoEvento> orden, List<ResultadoEvento> elegidos,
+                                                 int temporada) {
         return new PasesEventoResponse(evento.getId(), evento.getNombre(), evento.getTienda().getNombre(), evento.getTipo(),
                 orden.size(), cupos(evento.getTipo(), orden.size()), elegidos.stream()
                 .map(r -> new PasesEventoResponse.Propuesto(r.getPosicion(), r.getJugador().principal().getId(),
-                        r.getJugador().principal().getNombre())).toList(), evento.isPasesConfirmados());
+                        r.getJugador().principal().getNombre())).toList(), evento.isPasesConfirmados(), temporada);
     }
 
-    /** Los ids (principales, siguiendo las uniones) de los que ya tienen pase. */
+    /** Los ids (principales, siguiendo las uniones) de los que ya tienen pase al Nacional de la temporada abierta. */
     @Transactional(readOnly = true)
     public Set<Long> conPase() {
-        return pases.listarConJugador().stream().map(p -> p.getJugador().principal().getId()).collect(Collectors.toSet());
+        return conPase(abierta());
     }
 
+    private Set<Long> conPase(int temporada) {
+        return pases.listarDeTemporada(temporada).stream().map(p -> p.getJugador().principal().getId()).collect(Collectors.toSet());
+    }
+
+    /** Un pase al Nacional de la temporada abierta. */
     public void dar(Jugador jugador, OrigenPase origen, Liga liga, Evento evento, String motivo) {
-        pases.guardar(new PaseNacional(jugador.principal(), origen, liga, evento, motivo));
+        dar(jugador, origen, liga, evento, motivo, abierta());
+    }
+
+    private void dar(Jugador jugador, OrigenPase origen, Liga liga, Evento evento, String motivo, int temporada) {
+        pases.guardar(new PaseNacional(jugador.principal(), origen, liga, evento, motivo, temporada));
         log.info("Pase al Nacional para {}: {}", jugador.principal().getNombre(), motivo);
     }
 

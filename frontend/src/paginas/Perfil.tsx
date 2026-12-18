@@ -80,6 +80,12 @@ function Cabecera({ perfil, tiendas }: { perfil: DatosPerfil; tiendas: Tienda[] 
                   <Icono nombre="verified" className="text-[14px]" /> Clasificado al Nacional · {perfil.pasesNacional[0]}
                 </span>
               )}
+              {perfil.nacional && (
+                <Link to={`/eventos/${perfil.nacional.eventoId}`}
+                  className="flex items-center gap-1 px-2 py-1 bg-secondary/15 text-secondary font-label-sm text-label-sm uppercase tracking-widest hover:underline">
+                  <Icono nombre="emoji_events" className="text-[14px]" /> {perfil.nacional.posicion}° en {perfil.nacional.evento}
+                </Link>
+              )}
               {perfil.posicionGeneral !== null && (
                 <span className="flex items-center gap-1 px-2 py-1 bg-secondary/15 text-secondary font-label-sm text-label-sm uppercase tracking-widest">
                   <Icono nombre="military_tech" className="text-[14px]" /> #{perfil.posicionGeneral} en la general

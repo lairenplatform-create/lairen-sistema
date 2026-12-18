@@ -3,7 +3,7 @@
 
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
-import type { AjusteLiga, Clasificado, DatosLiga, FilaLiga, Liga, PasesEvento, PasesExtra, TablaLiga } from '../api/tipos'
+import type { AjusteLiga, Clasificado, DatosLiga, FilaLiga, Liga, PasesEvento, PasesExtra, TablaLiga, Temporada } from '../api/tipos'
 import { EVENTOS } from './datos'
 
 const url = (ruta: string) => API_URL + ruta
@@ -17,7 +17,7 @@ const FILAS: FilaLiga[] = [
     eventos: [{ eventoId: 7, puntos: 7, posicion: 2, valor: 7, descartada: false }] },
 ]
 
-interface Estado { ligas: Liga[]; ajustes: AjusteLiga[]; siguiente: number; pases: PasesEvento[]; clasificados: Clasificado[] }
+interface Estado { ligas: Liga[]; ajustes: AjusteLiga[]; siguiente: number; pases: PasesEvento[]; clasificados: Clasificado[]; temporadas: Temporada[] }
 let estado: Estado
 
 const fecha = (id: number): Liga['fechas'][number] => {
@@ -29,10 +29,12 @@ export function reiniciarLigas() {
   estado = {
     siguiente: 100,
     ajustes: [],
+    // B23: una sola temporada abierta
+    temporadas: [{ anio: 2027, abierta: true }],
     // B22: la lista pública
     clasificados: [{ jugadorId: 1, jugador: 'Rodrigo Alarcón', origen: 'LIGA', motivo: 'Clasificado en Liga de verano', creadoEn: null }],
     // B21: un regional terminado con 12 jugadores: 2 pases para confirmar
-    pases: [{ eventoId: 50, evento: 'Regional Córdoba', tienda: 'Antigua', tipo: 'REGIONAL', jugaron: 12, cupos: 2, confirmados: false,
+    pases: [{ eventoId: 50, evento: 'Regional Córdoba', tienda: 'Antigua', tipo: 'REGIONAL', jugaron: 12, cupos: 2, confirmados: false, temporada: 2027,
       propuestos: [{ posicion: 1, jugadorId: 1, nombre: 'Lucas Ferreyra' }, { posicion: 3, jugadorId: 3, nombre: 'Tomás Gil' }] }],
     ligas: [
       { id: 1, tiendaId: 2, tienda: 'Antigua', nombre: 'Liga de verano', arrancada: true, fechas: [fecha(7)],
@@ -113,9 +115,25 @@ export function handlersLigas(espera: number) {
       liga.repechajeId = 1
       return HttpResponse.json({ eventoId: 1, mensaje: 'Repechaje armado con 4 jugadores.' })
     }),
-    http.get(url('/api/clasificados'), async () => {
+    // B23: en el mock los clasificados son todos de la temporada abierta; las cerradas no tienen
+    http.get(url('/api/clasificados'), async ({ request }) => {
       await esperar()
-      return HttpResponse.json(estado.clasificados)
+      const pedida = new URL(request.url).searchParams.get('temporada')
+      const abierta = estado.temporadas.find((t) => t.abierta)!.anio
+      return HttpResponse.json(!pedida || Number(pedida) === abierta ? estado.clasificados : [])
+    }),
+    http.get(url('/api/temporadas'), async () => {
+      await esperar()
+      return HttpResponse.json(estado.temporadas)
+    }),
+    http.post(url('/api/admin/temporadas/cerrar'), async () => {
+      await esperar()
+      const vieja = estado.temporadas.find((t) => t.abierta)!
+      vieja.abierta = false
+      const nueva = { anio: vieja.anio + 1, abierta: true }
+      estado.temporadas.unshift(nueva)
+      estado.clasificados = []
+      return HttpResponse.json(nueva)
     }),
     // B22: en el mock el pase extra va siempre a Martina Ríos
     http.post(url('/api/admin/pases/extra'), async ({ request }) => {

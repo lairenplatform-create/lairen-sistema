@@ -90,7 +90,7 @@ describe('B16 · ligas', () => {
     // B21: el admin confirma los pases del regional
     const pases = await screen.findByRole('list', { name: 'Pases para confirmar' })
     expect(pases).toHaveTextContent('Regional Córdoba')
-    expect(pases).toHaveTextContent('jugaron 12 · 2 pases')
+    expect(pases).toHaveTextContent('jugaron 12 · 2 pases al Nacional 2027')
     expect(pases).toHaveTextContent('1° Lucas Ferreyra, 3° Tomás Gil')
     await userEvent.click(within(pases).getByRole('button', { name: 'Confirmar pases de Regional Córdoba' }))
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Confirmar pases' }))
@@ -121,5 +121,30 @@ describe('B16 · ligas', () => {
     await waitFor(() => expect(within(oficial).getByRole('link', { name: 'Ver repechaje' })).toHaveAttribute('href', '/admin/tienda/eventos/1'))
     expect(within(oficial).getByRole('status')).toHaveTextContent('Repechaje armado con 4 jugadores.')
     expect(screen.queryByRole('form', { name: 'Repechaje de Oficial 2027' })).not.toBeInTheDocument()
+  })
+
+  it('B23: el admin cierra la temporada y la lista de clasificados deja elegir la anterior', async () => {
+    renderizarEn('/clasificados')
+    expect(await screen.findByRole('heading', { name: 'Clasificados al Nacional 2027' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Temporada')).not.toBeInTheDocument()
+    cleanup()
+
+    entrarComo('ADMIN', { token: 'token-de-ejemplo' })
+    renderizarEn('/admin/ligas')
+    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar la temporada 2027' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Se abre la 2028')
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cerrar temporada' }))
+    expect(await screen.findByRole('button', { name: 'Cerrar la temporada 2028' })).toBeInTheDocument()
+    cleanup()
+
+    renderizarEn('/clasificados')
+    expect(await screen.findByRole('heading', { name: 'Clasificados al Nacional 2028' })).toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText('Temporada'), '2027')
+    expect(await screen.findByRole('heading', { name: 'Clasificados al Nacional 2027' })).toBeInTheDocument()
+  })
+
+  it('B23: el perfil muestra el puesto en el Nacional anterior', async () => {
+    renderizarEn('/jugadores/1')
+    expect(await screen.findByRole('link', { name: /5° en Nacional 2026/ })).toHaveAttribute('href', '/eventos/4')
   })
 })

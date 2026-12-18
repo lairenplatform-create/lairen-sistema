@@ -20,6 +20,12 @@ public class EventoRepository extends RepositorioBase<Evento> {
      * El evento bloqueado hasta que termine la transacción: dos jugadores que se anotan al mismo tiempo
      * en el último lugar no pueden quedar los dos adentro.
      */
+    /** B23: el último terminado de un tipo (el Nacional anterior, para el perfil). */
+    public Optional<Evento> ultimoTerminado(TipoEvento tipo) {
+        return primero(em.createQuery("from Evento e where e.tipo = :tipo and e.estado = :terminada order by e.inicio desc, e.id desc",
+                Evento.class).setParameter("tipo", tipo).setParameter("terminada", EstadoEvento.TERMINADA));
+    }
+
     public Optional<Evento> bloquear(Long id) {
         return Optional.ofNullable(em.find(Evento.class, id, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE));
     }

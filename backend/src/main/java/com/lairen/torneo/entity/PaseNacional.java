@@ -37,14 +37,19 @@ public class PaseNacional extends EntidadBase {
     @Column(nullable = false, length = 200)
     private String motivo;
 
+    /** B23: el año del Nacional para el que cuenta. */
+    @Column(nullable = false)
+    private int temporada;
+
     @Column(nullable = false, updatable = false)
     private Instant creadoEn = Instant.now();
 
-    public PaseNacional(Jugador jugador, OrigenPase origen, Liga liga, Evento evento, String motivo) {
+    public PaseNacional(Jugador jugador, OrigenPase origen, Liga liga, Evento evento, String motivo, int temporada) {
         this.jugador = jugador;
         this.origen = origen;
         this.liga = liga;
         this.evento = evento;
         this.motivo = motivo;
+        this.temporada = temporada;
     }
 }

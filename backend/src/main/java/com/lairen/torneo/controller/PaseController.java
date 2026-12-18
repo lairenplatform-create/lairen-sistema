@@ -4,6 +4,7 @@ import com.lairen.torneo.config.OpenApiConfig;
 import com.lairen.torneo.dto.PasesEventoResponse;
 import com.lairen.torneo.dto.PasesExtraRequest;
 import com.lairen.torneo.dto.publico.ClasificadoResponse;
+import com.lairen.torneo.dto.publico.TemporadaResponse;
 import com.lairen.torneo.service.PaseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** B21: los pases al Nacional de regionales y Winter/Summer Cup, que confirma el admin. */
@@ -26,10 +28,23 @@ public class PaseController {
 
     private final PaseService pases;
 
-    @Operation(summary = "Clasificados al Nacional (B22)", description = "Pública: cada pase con su origen y motivo, el más reciente primero.")
+    @Operation(summary = "Clasificados al Nacional (B22)", description = "Pública: cada pase de una temporada (por defecto la abierta, B23) "
+            + "con su origen y motivo, el más reciente primero.")
     @GetMapping("/api/clasificados")
-    public List<ClasificadoResponse> clasificados() {
-        return pases.clasificados();
+    public List<ClasificadoResponse> clasificados(@RequestParam(required = false) Integer temporada) {
+        return pases.clasificados(temporada);
+    }
+
+    @Operation(summary = "Temporadas (B23)", description = "Pública: la más nueva primero; la abierta es la que suma pases ahora.")
+    @GetMapping("/api/temporadas")
+    public List<TemporadaResponse> temporadas() {
+        return pases.temporadas();
+    }
+
+    @Operation(summary = "Cerrar la temporada (B23)", description = "Cierra la abierta y abre la siguiente; devuelve la nueva.")
+    @PostMapping("/api/admin/temporadas/cerrar")
+    public TemporadaResponse cerrarTemporada() {
+        return pases.cerrarTemporada();
     }
 
     @Operation(summary = "Pases extra (B22)", description = "Suma pases a un evento terminado o a una liga cerrada; van en cascada "

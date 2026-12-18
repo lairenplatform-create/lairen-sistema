@@ -211,8 +211,10 @@ export interface Perfil {
   porcentajeVictorias: number | null
   porTienda: PorTienda[]
   historial: EventoJugado[]
-  /** B22: los motivos de sus pases al Nacional; vacío si no está clasificado. */
+  /** B22: los motivos de sus pases al Nacional (temporada abierta o la siguiente); vacío si no está clasificado. */
   pasesNacional: string[]
+  /** B23: su puesto en el último Nacional, solo si quedó entre los 32 primeros. */
+  nacional: { eventoId: number; evento: string; posicion: number } | null
 }
 
 export interface PartidoJugador {
@@ -568,6 +570,8 @@ export interface InscripcionTienda {
   anotadoEn: Instante
   /** B8: la que cargó; el juez la ve siempre. */
   deckList: string | null
+  /** B23: en un Regional, campeón o subcampeón del último Nacional: no paga la inscripción. */
+  regionalGratis: boolean
 }
 
 export interface InscripcionesTienda {
@@ -792,7 +796,13 @@ export interface Liga {
 }
 
 /** B22: de dónde salió un pase al Nacional. */
-export type OrigenPase = 'LIGA' | 'REPECHAJE' | 'EVENTO' | 'EXTRA'
+export type OrigenPase = 'LIGA' | 'REPECHAJE' | 'EVENTO' | 'EXTRA' | 'NACIONAL'
+
+/** B23: la temporada 2027 cuenta para el Nacional 2027; la abierta suma pases ahora. */
+export interface Temporada {
+  anio: number
+  abierta: boolean
+}
 
 /** B22: un pase al Nacional en la lista pública. */
 export interface Clasificado {
@@ -823,6 +833,8 @@ export interface PasesEvento {
   /** En el orden final, sin los que ya tienen pase ni los descalificados (cascada). */
   propuestos: { posicion: number; jugadorId: number; nombre: string }[]
   confirmados: boolean
+  /** B23: el Nacional para el que cuentan (el Nacional da pases al siguiente). */
+  temporada: number
 }
 
 /** B20: qué pasó al armar el repechaje; sin evento si quedaba uno solo o nadie sin pase. */

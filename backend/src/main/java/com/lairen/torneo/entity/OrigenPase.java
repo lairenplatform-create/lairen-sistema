@@ -7,5 +7,7 @@ public enum OrigenPase {
     /** B21: un regional o una Winter/Summer Cup, confirmado por el admin. */
     EVENTO,
     /** B22: pase de más que sumó el admin, en cascada. */
-    EXTRA
+    EXTRA,
+    /** B23: campeón o subcampeón del Nacional, para el de la temporada siguiente. */
+    NACIONAL
 }
