@@ -12,7 +12,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** B20: un pase al Nacional, con de dónde salió. Un jugador con alguno ya "tiene pase" (cascada). */
+/** B20: un pase al Nacional (B24: o a otro destino), con de dónde salió. Con alguno ya "tiene pase" a ese destino (cascada). */
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -37,19 +37,25 @@ public class PaseNacional extends EntidadBase {
     @Column(nullable = false, length = 200)
     private String motivo;
 
-    /** B23: el año del Nacional para el que cuenta. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private DestinoPase destino;
+
+    /** B23: la temporada para la que cuenta. */
     @Column(nullable = false)
     private int temporada;
 
     @Column(nullable = false, updatable = false)
     private Instant creadoEn = Instant.now();
 
-    public PaseNacional(Jugador jugador, OrigenPase origen, Liga liga, Evento evento, String motivo, int temporada) {
+    public PaseNacional(Jugador jugador, OrigenPase origen, Liga liga, Evento evento, String motivo,
+                        DestinoPase destino, int temporada) {
         this.jugador = jugador;
         this.origen = origen;
         this.liga = liga;
         this.evento = evento;
         this.motivo = motivo;
+        this.destino = destino;
         this.temporada = temporada;
     }
 }

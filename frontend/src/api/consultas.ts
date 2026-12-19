@@ -6,7 +6,7 @@ import { api } from './endpoints'
 import { actualizarModos, guardarSesion } from './sesion'
 import type {
   PasesExtra,
-  AgregarJugador, DatosEvento, DatosLiga, DatosTiendaNueva, FiltrosEventos, FiltrosPartidos, NuevaCuenta, NuevaInvitacion, PremioJuez, PremioTienda, RolTienda, TipoSancion,
+  AgregarJugador, DatosEvento, DatosLiga, DatosTiendaNueva, DestinoPase, FiltrosEventos, FiltrosPartidos, NuevaCuenta, NuevaInvitacion, PremioJuez, PremioTienda, RolTienda, TipoSancion,
 } from './tipos'
 
 /** Cada cuánto se refresca lo que está en vivo. */
@@ -561,9 +561,9 @@ export function useLigasPendientes() {
 }
 
 /** B18: las oficiales o con pase aprobadas y sin cerrar; las cierra el admin. */
-/** B22: la lista pública de clasificados al Nacional de una temporada (B23; sin año, la abierta). */
-export function useClasificados(temporada?: number) {
-  return useQuery({ queryKey: ['pases', 'clasificados', temporada], queryFn: ({ signal }) => api.clasificados(temporada, { signal }) })
+/** B22: la lista pública de clasificados al Nacional o al Cónclave (B24) de una temporada (B23; sin año, la abierta). */
+export function useClasificados(destino: DestinoPase, temporada?: number) {
+  return useQuery({ queryKey: ['pases', 'clasificados', destino, temporada], queryFn: ({ signal }) => api.clasificados(destino, temporada, { signal }) })
 }
 
 /** B23: las temporadas, la más nueva primero. */

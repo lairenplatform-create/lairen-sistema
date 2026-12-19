@@ -17,7 +17,7 @@ const FILAS: FilaLiga[] = [
     eventos: [{ eventoId: 7, puntos: 7, posicion: 2, valor: 7, descartada: false }] },
 ]
 
-interface Estado { ligas: Liga[]; ajustes: AjusteLiga[]; siguiente: number; pases: PasesEvento[]; clasificados: Clasificado[]; temporadas: Temporada[] }
+interface Estado { ligas: Liga[]; ajustes: AjusteLiga[]; siguiente: number; pases: PasesEvento[]; clasificados: Clasificado[]; conclave: Clasificado[]; temporadas: Temporada[] }
 let estado: Estado
 
 const fecha = (id: number): Liga['fechas'][number] => {
@@ -33,8 +33,10 @@ export function reiniciarLigas() {
     temporadas: [{ anio: 2027, abierta: true }],
     // B22: la lista pública
     clasificados: [{ jugadorId: 1, jugador: 'Rodrigo Alarcón', origen: 'LIGA', motivo: 'Clasificado en Liga de verano', creadoEn: null }],
+    // B24: los del Cónclave
+    conclave: [{ jugadorId: 3, jugador: 'Tomás Gil', origen: 'EVENTO', motivo: 'Puesto 1 en Clasificatorio Sur', creadoEn: null }],
     // B21: un regional terminado con 12 jugadores: 2 pases para confirmar
-    pases: [{ eventoId: 50, evento: 'Regional Córdoba', tienda: 'Antigua', tipo: 'REGIONAL', jugaron: 12, cupos: 2, confirmados: false, temporada: 2027,
+    pases: [{ eventoId: 50, evento: 'Regional Córdoba', tienda: 'Antigua', tipo: 'REGIONAL', jugaron: 12, cupos: 2, confirmados: false, temporada: 2027, destino: 'NACIONAL',
       propuestos: [{ posicion: 1, jugadorId: 1, nombre: 'Lucas Ferreyra' }, { posicion: 3, jugadorId: 3, nombre: 'Tomás Gil' }] }],
     ligas: [
       { id: 1, tiendaId: 2, tienda: 'Antigua', nombre: 'Liga de verano', arrancada: true, fechas: [fecha(7)],
@@ -118,9 +120,11 @@ export function handlersLigas(espera: number) {
     // B23: en el mock los clasificados son todos de la temporada abierta; las cerradas no tienen
     http.get(url('/api/clasificados'), async ({ request }) => {
       await esperar()
-      const pedida = new URL(request.url).searchParams.get('temporada')
+      const params = new URL(request.url).searchParams
+      const pedida = params.get('temporada')
+      const lista = params.get('destino') === 'CONCLAVE' ? estado.conclave : estado.clasificados
       const abierta = estado.temporadas.find((t) => t.abierta)!.anio
-      return HttpResponse.json(!pedida || Number(pedida) === abierta ? estado.clasificados : [])
+      return HttpResponse.json(!pedida || Number(pedida) === abierta ? lista : [])
     }),
     http.get(url('/api/temporadas'), async () => {
       await esperar()
@@ -133,16 +137,17 @@ export function handlersLigas(espera: number) {
       const nueva = { anio: vieja.anio + 1, abierta: true }
       estado.temporadas.unshift(nueva)
       estado.clasificados = []
+      estado.conclave = []
       return HttpResponse.json(nueva)
     }),
     // B22: en el mock el pase extra va siempre a Martina Ríos
     http.post(url('/api/admin/pases/extra'), async ({ request }) => {
       await esperar()
-      const { eventoId, ligaId, motivo } = (await request.json()) as PasesExtra
+      const { eventoId, ligaId, motivo, destino } = (await request.json()) as PasesExtra
       if ((eventoId === null) === (ligaId === null)) return invalido('Elegí un evento o una liga.')
       const nuevo: Clasificado = { jugadorId: 2, jugador: 'Martina Ríos', origen: 'EXTRA', creadoEn: null,
         motivo: `Pase extra${motivo ? `: ${motivo}` : ''}` }
-      estado.clasificados.unshift(nuevo)
+      ;(destino === 'CONCLAVE' ? estado.conclave : estado.clasificados).unshift(nuevo)
       return HttpResponse.json([nuevo])
     }),
     http.get(url('/api/admin/pases/para-confirmar'), async () => {

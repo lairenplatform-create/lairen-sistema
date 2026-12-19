@@ -9,6 +9,7 @@ import com.lairen.torneo.dto.publico.PerfilResponse;
 import com.lairen.torneo.dto.publico.PerfilResponse.EventoJugado;
 import com.lairen.torneo.dto.publico.PerfilResponse.PorTienda;
 import com.lairen.torneo.dto.publico.ResultadoPartido;
+import com.lairen.torneo.entity.DestinoPase;
 import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.Entretienda;
 import com.lairen.torneo.entity.Evento;
@@ -25,6 +26,7 @@ import com.lairen.torneo.service.tabla.FilaTabla;
 import com.lairen.torneo.service.tabla.FilaTabla.EventoDeJugador;
 import com.lairen.torneo.service.tabla.FilaTablaGeneral;
 import java.text.Normalizer;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -123,7 +125,9 @@ public class JugadorConsultaService {
                 general == null ? 0 : general.total(),
                 general == null ? null : general.promedioOponente(),
                 general == null ? 0 : general.eventosJugados(), disputadas(fechas),
-                total, total.porcentajeVictorias(), porTienda(fechas, historial), historial, pases.motivosDe(cuentas),
+                total, total.porcentajeVictorias(), porTienda(fechas, historial), historial,
+                pases.motivosDe(cuentas, DestinoPase.NACIONAL), pases.motivosDe(cuentas, DestinoPase.CONCLAVE),
+                pases.conClasificatorioGratis(Instant.MAX).contains(jugador.getId()),
                 pases.puestoEnNacional(cuentas));
     }
 

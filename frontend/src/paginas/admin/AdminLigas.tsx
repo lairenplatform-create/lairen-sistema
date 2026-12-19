@@ -4,7 +4,7 @@
 import { useState, type FormEvent } from 'react'
 import { useCambioLigas, useCerrarTemporada, useConfirmarPases, useEventos, useLigasAprobadas, useLigasParaCerrar, useLigasPendientes, usePasesExtra,
   usePasesParaConfirmar, useRevisarLiga, useTemporadas } from '../../api/consultas'
-import type { Liga, PasesEvento } from '../../api/tipos'
+import type { DestinoPase, Liga, PasesEvento } from '../../api/tipos'
 import { TIPOS_EVENTO } from '../../torneo/evento'
 import { useTitulo } from '../../layout/useTitulo'
 import { textoReglas, tipoLiga } from '../../torneo/liga'
@@ -83,15 +83,18 @@ function CerrarTemporada() {
   )
 }
 
+const DESTINO: Record<DestinoPase, string> = { NACIONAL: 'al Nacional', CONCLAVE: 'al Cónclave', CLASIFICATORIO: 'gratis a un Clasificatorio de' }
+
 /** B21: regionales (pases según los que jugaron) y Winter/Summer Cup (4) terminados: el admin confirma la propuesta.
- * B23: el Nacional propone campeón y subcampeón, con pase al de la temporada siguiente. */
+ * B23: el Nacional propone campeón y subcampeón, con pase al de la temporada siguiente.
+ * B24: el Clasificatorio da uno al Cónclave y la Copa, una inscripción gratis a un Clasificatorio. */
 function PasesParaConfirmar() {
   const eventos = usePasesParaConfirmar().data ?? []
   const confirmar = useConfirmarPases()
   const [aConfirmar, setAConfirmar] = useState<PasesEvento | null>(null)
   if (eventos.length === 0) return null
   return (
-    <Tarjeta titulo="Pases al Nacional para confirmar" icono="verified"
+    <Tarjeta titulo="Pases para confirmar" icono="verified"
       subtitulo="En el orden final; si alguno ya tiene pase o fue descalificado, baja al siguiente.">
       {confirmar.error && <ErrorFormulario error={confirmar.error} />}
       <ul aria-label="Pases para confirmar" className="flex flex-col divide-y divide-surface-container font-body-md text-body-md">
@@ -99,7 +102,7 @@ function PasesParaConfirmar() {
           <li key={e.eventoId} className="flex items-start justify-between gap-space-sm py-1.5">
             <span className="text-on-surface">
               {e.evento} · {e.tienda}
-              <span className="text-outline"> · {TIPOS_EVENTO[e.tipo]} · jugaron {e.jugaron} · {e.cupos} {e.cupos === 1 ? 'pase' : 'pases'} al Nacional {e.temporada}</span>
+              <span className="text-outline"> · {TIPOS_EVENTO[e.tipo]} · jugaron {e.jugaron} · {e.cupos} {e.cupos === 1 ? 'pase' : 'pases'} {DESTINO[e.destino]} {e.temporada}</span>
               <span className="block text-on-surface-variant">
                 {e.propuestos.length ? e.propuestos.map((p) => `${p.posicion}° ${p.nombre}`).join(', ') : 'Todos ya tienen pase: no se da ninguno.'}
               </span>
@@ -111,7 +114,7 @@ function PasesParaConfirmar() {
       {aConfirmar && (
         <Confirmar titulo={`¿Confirmar los pases de ${aConfirmar.evento}?`} textoConfirmar="Confirmar pases" ocupado={confirmar.isPending}
           confirmar={() => confirmar.mutate(aConfirmar.eventoId, { onSettled: () => setAConfirmar(null) })} cancelar={() => setAConfirmar(null)}>
-          <p>Van al Nacional: {aConfirmar.propuestos.map((p) => p.nombre).join(', ') || 'nadie'}. No se puede deshacer.</p>
+          <p>Pase {DESTINO[aConfirmar.destino]} {aConfirmar.temporada}: {aConfirmar.propuestos.map((p) => p.nombre).join(', ') || 'nadie'}. No se puede deshacer.</p>
         </Confirmar>
       )}
     </Tarjeta>
@@ -126,23 +129,31 @@ function PasesExtra() {
   const [origen, setOrigen] = useState('')
   const [cantidad, setCantidad] = useState(1)
   const [motivo, setMotivo] = useState('')
+  const [destino, setDestino] = useState<DestinoPase>('NACIONAL')
   const enviar = (e: FormEvent) => {
     e.preventDefault()
     const [tipo, id] = origen.split('-')
-    sumar.mutate({ eventoId: tipo === 'evento' ? Number(id) : null, ligaId: tipo === 'liga' ? Number(id) : null, cantidad, motivo: motivo.trim() },
+    sumar.mutate({ eventoId: tipo === 'evento' ? Number(id) : null, ligaId: tipo === 'liga' ? Number(id) : null, cantidad, motivo: motivo.trim(), destino },
       { onSuccess: () => { setOrigen(''); setMotivo('') } })
   }
   return (
     <Tarjeta titulo="Pases extra" icono="add_circle" subtitulo="Van a los siguientes sin pase del orden final.">
       {sumar.error && <ErrorFormulario error={sumar.error} />}
       {sumar.data && <p role="status" className="font-body-md text-body-md text-on-surface">Pase para {sumar.data.map((c) => c.jugador).join(', ')}.</p>}
-      <form onSubmit={enviar} aria-label="Pases extra" className="grid grid-cols-1 md:grid-cols-[1fr_6rem_1fr_auto] gap-space-sm items-end">
+      <form onSubmit={enviar} aria-label="Pases extra" className="grid grid-cols-1 md:grid-cols-[1fr_8rem_6rem_1fr_auto] gap-space-sm items-end">
         <label className="flex flex-col gap-1 font-label-sm text-label-sm text-outline">
           Evento o liga
           <select value={origen} onChange={(e) => setOrigen(e.target.value)} required className={claseCampo()}>
             <option value="">Elegí</option>
             <optgroup label="Ligas cerradas">{ligas.map((l) => <option key={l.id} value={`liga-${l.id}`}>{l.nombre} · {l.tienda}</option>)}</optgroup>
             <optgroup label="Eventos terminados">{eventos.map((e) => <option key={e.id} value={`evento-${e.id}`}>{e.nombre} · {e.tienda}</option>)}</optgroup>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 font-label-sm text-label-sm text-outline">
+          Pase a
+          <select value={destino} onChange={(e) => setDestino(e.target.value as DestinoPase)} className={claseCampo()}>
+            <option value="NACIONAL">Nacional</option>
+            <option value="CONCLAVE">Cónclave</option>
           </select>
         </label>
         <label className="flex flex-col gap-1 font-label-sm text-label-sm text-outline">

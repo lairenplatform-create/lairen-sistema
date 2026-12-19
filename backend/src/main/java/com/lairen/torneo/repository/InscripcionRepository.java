@@ -2,6 +2,7 @@ package com.lairen.torneo.repository;
 
 import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.Inscripcion;
+import com.lairen.torneo.entity.TipoEvento;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
@@ -22,6 +23,16 @@ public class InscripcionRepository extends RepositorioBase<Inscripcion> {
                         where i.evento.id = :evento
                         order by i.enEspera, i.creadaEn, i.id""", Inscripcion.class)
                 .setParameter("evento", eventoId)
+                .getResultList();
+    }
+
+    /** B24: los que jugaron (presentes) los eventos ya empezados de un tipo, con su evento y su jugador. */
+    public List<Inscripcion> listarJugadas(TipoEvento tipo) {
+        return em.createQuery("""
+                        from Inscripcion i join fetch i.evento e join fetch i.jugador
+                        where e.tipo = :tipo and e.estado in (:jugados) and i.presente = true""", Inscripcion.class)
+                .setParameter("tipo", tipo)
+                .setParameter("jugados", List.of(EstadoEvento.EN_CURSO, EstadoEvento.TERMINADA))
                 .getResultList();
     }
 

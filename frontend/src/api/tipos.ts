@@ -68,7 +68,7 @@ export interface Tabla {
 /** Partidas del match (B7): a 1 o al mejor de 3. */
 export type MejorDe = 1 | 3
 
-export type TipoEvento = 'TORNEO' | 'COPA' | 'REGIONAL' | 'CLASIFICATORIO' | 'NACIONAL' | 'WINTER_CUP' | 'SUMMER_CUP' | 'REPECHAJE'
+export type TipoEvento = 'TORNEO' | 'COPA' | 'REGIONAL' | 'CLASIFICATORIO' | 'NACIONAL' | 'WINTER_CUP' | 'SUMMER_CUP' | 'REPECHAJE' | 'CONCLAVE'
 
 export interface Evento {
   id: number
@@ -213,6 +213,10 @@ export interface Perfil {
   historial: EventoJugado[]
   /** B22: los motivos de sus pases al Nacional (temporada abierta o la siguiente); vacío si no está clasificado. */
   pasesNacional: string[]
+  /** B24: lo mismo con el Cónclave de Campeones. */
+  pasesConclave: string[]
+  /** B24: ganó una Copa y todavía no usó la inscripción gratis a un Clasificatorio. */
+  clasificatorioGratis: boolean
   /** B23: su puesto en el último Nacional, solo si quedó entre los 32 primeros. */
   nacional: { eventoId: number; evento: string; posicion: number } | null
 }
@@ -570,8 +574,8 @@ export interface InscripcionTienda {
   anotadoEn: Instante
   /** B8: la que cargó; el juez la ve siempre. */
   deckList: string | null
-  /** B23: en un Regional, campeón o subcampeón del último Nacional: no paga la inscripción. */
-  regionalGratis: boolean
+  /** No paga la inscripción: por el Nacional en un Regional (B23) o por una Copa en un Clasificatorio (B24). */
+  gratis: boolean
 }
 
 export interface InscripcionesTienda {
@@ -798,6 +802,9 @@ export interface Liga {
 /** B22: de dónde salió un pase al Nacional. */
 export type OrigenPase = 'LIGA' | 'REPECHAJE' | 'EVENTO' | 'EXTRA' | 'NACIONAL'
 
+/** B24: a dónde lleva un pase; CLASIFICATORIO es la inscripción gratis que da una Copa. */
+export type DestinoPase = 'NACIONAL' | 'CONCLAVE' | 'CLASIFICATORIO'
+
 /** B23: la temporada 2027 cuenta para el Nacional 2027; la abierta suma pases ahora. */
 export interface Temporada {
   anio: number
@@ -819,6 +826,7 @@ export interface PasesExtra {
   ligaId: number | null
   cantidad: number
   motivo: string
+  destino: DestinoPase
 }
 
 /** B21: los pases al Nacional de un regional o una Winter/Summer Cup terminados, que confirma el admin. */
@@ -835,6 +843,7 @@ export interface PasesEvento {
   confirmados: boolean
   /** B23: el Nacional para el que cuentan (el Nacional da pases al siguiente). */
   temporada: number
+  destino: DestinoPase
 }
 
 /** B20: qué pasó al armar el repechaje; sin evento si quedaba uno solo o nadie sin pase. */

@@ -15,13 +15,16 @@ import java.util.List;
  * @param posicionGeneral  en el último Entretienda; null si no jugó ninguna de sus fechas
  * @param eventosDisputados fechas que se jugaron en el último Entretienda (terminadas o en curso)
  * @param pasesNacional    B22: los motivos de sus pases al Nacional; vacío si no está clasificado
+ * @param pasesConclave    B24: lo mismo con el Cónclave de Campeones
+ * @param clasificatorioGratis B24: ganó una Copa y todavía no usó la inscripción gratis a un Clasificatorio
  * @param nacional         B23: su puesto en el último Nacional terminado, solo si quedó entre los 32 primeros; si no, null
  * @param porTienda        cómo repartió sus puntos entre las tiendas del último Entretienda
  */
 public record PerfilResponse(long id, String nombre, Integer posicionGeneral, int totalGeneral,
                              BigDecimal promedioOponente, int eventosJugados, int eventosDisputados,
                              Balance record, Double porcentajeVictorias, List<PorTienda> porTienda,
-                             List<EventoJugado> historial, List<String> pasesNacional, Nacional nacional) {
+                             List<EventoJugado> historial, List<String> pasesNacional,
+                             List<String> pasesConclave, boolean clasificatorioGratis, Nacional nacional) {
 
     public record Nacional(long eventoId, String evento, int posicion) {
     }

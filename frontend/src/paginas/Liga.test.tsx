@@ -143,6 +143,34 @@ describe('B16 · ligas', () => {
     expect(await screen.findByRole('heading', { name: 'Clasificados al Nacional 2027' })).toBeInTheDocument()
   })
 
+  it('B24: el admin suma un pase al Cónclave, que sale en su lista y no en la del Nacional', async () => {
+    entrarComo('ADMIN', { token: 'token-de-ejemplo' })
+    renderizarEn('/admin/ligas')
+    const extra = await screen.findByRole('form', { name: 'Pases extra' })
+    const origen = within(extra).getByLabelText('Evento o liga')
+    const opcion = await waitFor(() => {
+      const o = origen.querySelector<HTMLOptionElement>('option[value^="evento-"]')
+      expect(o).not.toBeNull()
+      return o!
+    })
+    await userEvent.selectOptions(origen, opcion)
+    await userEvent.selectOptions(within(extra).getByLabelText('Pase a'), 'Cónclave')
+    await userEvent.click(within(extra).getByRole('button', { name: 'Sumar pases' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Pase para Martina Ríos.')
+    cleanup()
+
+    renderizarEn('/clasificados')
+    const conclave = await screen.findByRole('table', { name: 'Clasificados al Cónclave' })
+    expect(conclave).toHaveTextContent('Martina Ríos')
+    expect(conclave).toHaveTextContent('Tomás GilTorneoPuesto 1 en Clasificatorio Sur')
+    expect(await screen.findByRole('table', { name: 'Clasificados' })).not.toHaveTextContent('Martina Ríos')
+    cleanup()
+
+    renderizarEn('/jugadores/1')
+    expect(await screen.findByText(/Clasificado al Cónclave · Puesto 1 en Clasificatorio Sur/)).toBeInTheDocument()
+    expect(screen.getByText(/Un Clasificatorio gratis/)).toBeInTheDocument()
+  })
+
   it('B23: el perfil muestra el puesto en el Nacional anterior', async () => {
     renderizarEn('/jugadores/1')
     expect(await screen.findByRole('link', { name: /5° en Nacional 2026/ })).toHaveAttribute('href', '/eventos/4')

@@ -191,7 +191,7 @@ public class InscripcionService {
     public InscripcionesTiendaResponse lista(Long usuarioId, long eventoId) {
         Evento evento = panel.propio(usuarioId, eventoId, Tarea.EL_DIA);
         List<Inscripcion> todas = inscripciones.listarDeEvento(eventoId);
-        Set<Long> gratis = evento.getTipo() == TipoEvento.REGIONAL ? pases.conRegionalGratis() : Set.of();
+        Set<Long> gratis = pases.conInscripcionGratis(evento);
         List<InscripcionTiendaResponse> anotados = new ArrayList<>();
         List<InscripcionTiendaResponse> espera = new ArrayList<>();
         for (Inscripcion i : todas) {

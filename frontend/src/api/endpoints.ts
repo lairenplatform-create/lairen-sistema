@@ -2,7 +2,7 @@
 
 import { consulta, pedir } from './cliente'
 import type {
-  CaraACara, Clasificado, Temporada, PasesEvento, PasesExtra, Repechaje, JugadorUnido, Evento, EventoAdmin, EventoDetalle, FiltrosEventos, FiltrosPartidos, JugadorAdmin,
+  CaraACara, Clasificado, DestinoPase, Temporada, PasesEvento, PasesExtra, Repechaje, JugadorUnido, Evento, EventoAdmin, EventoDetalle, FiltrosEventos, FiltrosPartidos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Tabla, Tienda, Entretienda,
   Cuenta, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosEspecial, DatosEvento, Inscriptos, InscripcionesTienda,
   MiInscripcion, MiMesa, Rondas, Vivo, NuevaCuenta, NuevaInvitacion, Premio, PremioJuez, PremioTienda, SesionRespuesta, TipoSancion, UsuarioPanel,
@@ -184,8 +184,8 @@ export const api = {
   cerrarLiga: (id: number) => pedir<TablaLiga>(`/api/tienda/ligas/${id}/cerrar`, { metodo: 'POST', admin: true }),
   armarRepechaje: (id: number, inicio: string) =>
     pedir<Repechaje>(`/api/tienda/ligas/${id}/repechaje`, { metodo: 'POST', cuerpo: { inicio }, admin: true }),
-  clasificados: (temporada: number | undefined, { signal }: Senal = {}) =>
-    pedir<Clasificado[]>(`/api/clasificados${temporada ? `?temporada=${temporada}` : ''}`, { signal }),
+  clasificados: (destino: DestinoPase, temporada: number | undefined, { signal }: Senal = {}) =>
+    pedir<Clasificado[]>(`/api/clasificados?destino=${destino}${temporada ? `&temporada=${temporada}` : ''}`, { signal }),
   temporadas: ({ signal }: Senal = {}) => pedir<Temporada[]>('/api/temporadas', { signal }),
   cerrarTemporada: () => pedir<Temporada>('/api/admin/temporadas/cerrar', { metodo: 'POST', admin: true }),
   pasesExtra: (datos: PasesExtra) => pedir<Clasificado[]>('/api/admin/pases/extra', { metodo: 'POST', cuerpo: datos, admin: true }),

@@ -306,12 +306,21 @@ class RondaTest extends PruebaDeIntegracion {
 
     /** Un especial del admin con esos anotados, jugado entero en suizo (sin terminar). */
     long especialJugado(String tipo, String nombre, List<String> anotados) throws Exception {
-        long evento = dato(pedir(admin, post("/api/admin/eventos").content(
-                "{\"tiendaId\":%d,\"tipo\":\"%s\",\"nombre\":\"%s\",\"inicio\":\"%s\",\"cupo\":32}"
-                        .formatted(dealersId, tipo, nombre, MANANA))).andExpect(status().isCreated()), "$.id");
+        long evento = especial(tipo, nombre);
         for (String n : anotados) {
             pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content("{\"nombre\":\"" + n + "\"}"));
         }
+        jugar(evento);
+        return evento;
+    }
+
+    long especial(String tipo, String nombre) throws Exception {
+        return dato(pedir(admin, post("/api/admin/eventos").content(
+                "{\"tiendaId\":%d,\"tipo\":\"%s\",\"nombre\":\"%s\",\"inicio\":\"%s\",\"cupo\":32}"
+                        .formatted(dealersId, tipo, nombre, MANANA))).andExpect(status().isCreated()), "$.id");
+    }
+
+    void jugar(long evento) throws Exception {
         pedir(dealers, post("/api/tienda/eventos/" + evento + "/presentes")).andExpect(status().isOk());
         pedir(dealers, post("/api/tienda/eventos/" + evento + "/empezar")).andExpect(status().isOk());
         int suizas = (int) dato(rondas(evento), "$.evento.rondasSuizas");
@@ -320,7 +329,17 @@ class RondaTest extends PruebaDeIntegracion {
             accion(evento, "/rondas/publicar");
             resolver(evento);
         }
-        return evento;
+    }
+
+    void anotar(long evento, List<Number> jugadores) throws Exception {
+        for (Number j : jugadores) {
+            pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content("{\"jugadorId\":" + j + "}"))
+                    .andExpect(status().isOk());
+        }
+    }
+
+    List<Number> ordenDe(long evento) throws Exception {
+        return JsonPath.read(rondas(evento).andReturn().getResponse().getContentAsString(), "$.jugadores[*].jugadorId");
     }
 
     @Test
@@ -363,6 +382,55 @@ class RondaTest extends PruebaDeIntegracion {
     }
 
     @Test
+    void laCopaDaUnClasificatorioGratisYElCampeonDelClasificatorioVaAlConclave() throws Exception {
+        long copa = especialJugado("COPA", "Copa Draft", List.of("Ana", "Beto", "Caro", "Dani"));
+        accion(copa, "/terminar").andExpect(status().isOk());
+        List<Number> orden = ordenDe(copa);
+        Number campeon = orden.getFirst();
+        pedir(admin, get("/api/admin/pases/para-confirmar")).andExpect(jsonPath("$[0].destino").value("CLASIFICATORIO"))
+                .andExpect(jsonPath("$[0].propuestos[*].posicion", contains(1)));
+        pedir(admin, post("/api/admin/eventos/" + copa + "/pases")).andExpect(status().isOk());
+        mvc.perform(get("/api/jugadores/" + campeon)).andExpect(jsonPath("$.clasificatorioGratis").value(true))
+                .andExpect(jsonPath("$.pasesNacional", hasSize(0))).andExpect(jsonPath("$.pasesConclave", hasSize(0)));
+
+        // la inscripción gratis vale para el primer Clasificatorio que juega; en el siguiente ya paga
+        long primero = especial("CLASIFICATORIO", "Clasificatorio 1");
+        long segundo = especial("CLASIFICATORIO", "Clasificatorio 2");
+        jdbc.update("update evento set inicio = inicio + interval '1 day' where id = ?", segundo);
+        anotar(primero, orden);
+        anotar(segundo, orden);
+        String gratis = "$.anotados[?(@.gratis == true)].jugadorId";
+        pedir(dealers, get("/api/tienda/eventos/" + segundo + "/inscripciones")).andExpect(jsonPath(gratis, contains(campeon)));
+        jugar(primero);
+        pedir(dealers, get("/api/tienda/eventos/" + primero + "/inscripciones")).andExpect(jsonPath(gratis, contains(campeon)));
+        pedir(dealers, get("/api/tienda/eventos/" + segundo + "/inscripciones")).andExpect(jsonPath(gratis, hasSize(0)));
+        mvc.perform(get("/api/jugadores/" + campeon)).andExpect(jsonPath("$.clasificatorioGratis").value(false));
+
+        // un solo pase al Cónclave por Clasificatorio, que no cuenta como pase al Nacional
+        accion(primero, "/terminar").andExpect(status().isOk());
+        Number ganador = ordenDe(primero).getFirst();
+        pedir(admin, post("/api/admin/eventos/" + primero + "/pases")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.destino").value("CONCLAVE"));
+        mvc.perform(get("/api/clasificados?destino=CONCLAVE")).andExpect(jsonPath("$[*].jugadorId", contains(ganador)));
+        mvc.perform(get("/api/clasificados")).andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(get("/api/jugadores/" + ganador)).andExpect(jsonPath("$.pasesConclave", contains("Puesto 1 en Clasificatorio 1")));
+
+        // cascada: el que ya está en el Cónclave no ocupa el lugar del segundo Clasificatorio
+        jugar(segundo);
+        accion(segundo, "/terminar").andExpect(status().isOk());
+        Number siguiente = ordenDe(segundo).stream().filter(j -> !j.equals(ganador)).findFirst().orElseThrow();
+        pedir(admin, post("/api/admin/eventos/" + segundo + "/pases")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.propuestos[*].jugadorId", contains(siguiente)));
+
+        // el admin suma pases de más al Cónclave, pero no inscripciones gratis
+        String extra = "{\"eventoId\":%d,\"cantidad\":1,\"destino\":\"%s\"}";
+        pedir(admin, post("/api/admin/pases/extra").content(extra.formatted(primero, "CLASIFICATORIO"))).andExpect(status().isBadRequest());
+        pedir(admin, post("/api/admin/pases/extra").content(extra.formatted(primero, "CONCLAVE"))).andExpect(status().isOk());
+        mvc.perform(get("/api/clasificados?destino=CONCLAVE")).andExpect(jsonPath("$", hasSize(3)));
+        assertThat(especial("CONCLAVE", "Cónclave 2027")).isPositive();
+    }
+
+    @Test
     void elNacionalDaPaseAlSiguienteYAlCerrarLaTemporadaElCampeonJuegaGratisLosRegionales() throws Exception {
         long nacional = especialJugado("NACIONAL", "Nacional 2027", List.of("Ana", "Beto", "Caro", "Dani"));
         accion(nacional, "/terminar").andExpect(status().isOk());
@@ -394,7 +462,7 @@ class RondaTest extends PruebaDeIntegracion {
                         .formatted(dealersId, MANANA))).andExpect(status().isCreated()), "$.id");
         pedir(dealers, post("/api/tienda/eventos/" + regional + "/inscripciones").content("{\"jugadorId\":" + orden.get(0) + "}"));
         pedir(dealers, post("/api/tienda/eventos/" + regional + "/inscripciones").content("{\"jugadorId\":" + orden.get(3) + "}"))
-                .andExpect(jsonPath("$.anotados[*].regionalGratis", contains(true, false)));
+                .andExpect(jsonPath("$.anotados[*].gratis", contains(true, false)));
     }
 
     @Test

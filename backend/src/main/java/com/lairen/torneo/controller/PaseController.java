@@ -5,6 +5,7 @@ import com.lairen.torneo.dto.PasesEventoResponse;
 import com.lairen.torneo.dto.PasesExtraRequest;
 import com.lairen.torneo.dto.publico.ClasificadoResponse;
 import com.lairen.torneo.dto.publico.TemporadaResponse;
+import com.lairen.torneo.entity.DestinoPase;
 import com.lairen.torneo.service.PaseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -28,11 +29,12 @@ public class PaseController {
 
     private final PaseService pases;
 
-    @Operation(summary = "Clasificados al Nacional (B22)", description = "Pública: cada pase de una temporada (por defecto la abierta, B23) "
+    @Operation(summary = "Clasificados al Nacional o al Cónclave (B22, B24)", description = "Pública: cada pase de una temporada (por defecto la abierta, B23) "
             + "con su origen y motivo, el más reciente primero.")
     @GetMapping("/api/clasificados")
-    public List<ClasificadoResponse> clasificados(@RequestParam(required = false) Integer temporada) {
-        return pases.clasificados(temporada);
+    public List<ClasificadoResponse> clasificados(@RequestParam(required = false) Integer temporada,
+                                                  @RequestParam(defaultValue = "NACIONAL") DestinoPase destino) {
+        return pases.clasificados(destino, temporada);
     }
 
     @Operation(summary = "Temporadas (B23)", description = "Pública: la más nueva primero; la abierta es la que suma pases ahora.")

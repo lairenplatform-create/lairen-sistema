@@ -112,6 +112,8 @@ export function perfilDe(id: number): Perfil | undefined {
     porTienda,
     historial,
     pasesNacional: id === 1 ? ['Clasificado en Liga de verano'] : [],
+    pasesConclave: id === 1 ? ['Puesto 1 en Clasificatorio Sur'] : [],
+    clasificatorioGratis: id === 1,
     nacional: id === 1 ? { eventoId: 4, evento: 'Nacional 2026', posicion: 5 } : null,
   }
 }

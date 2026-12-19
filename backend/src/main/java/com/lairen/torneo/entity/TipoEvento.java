@@ -10,7 +10,9 @@ public enum TipoEvento {
     WINTER_CUP("Winter Cup"),
     SUMMER_CUP("Summer Cup"),
     /** B20: lo arma la tienda al cerrar una liga con pase; juegan los que salen de la tabla final. */
-    REPECHAJE("Repechaje");
+    REPECHAJE("Repechaje"),
+    /** B24: lo juegan los campeones de los Clasificatorios. */
+    CONCLAVE("Cónclave de Campeones");
 
     private final String texto;
 

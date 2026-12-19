@@ -1,10 +1,11 @@
 // B22: la lista pública de clasificados al Nacional: cada pase con de dónde salió, el más reciente primero.
+// B24: abajo, los clasificados al Cónclave de Campeones.
 // B23: la de la temporada abierta; con temporadas cerradas, un selector muestra las anteriores.
 
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useClasificados, useTemporadas } from '../api/consultas'
-import type { OrigenPase } from '../api/tipos'
+import type { DestinoPase, OrigenPase } from '../api/tipos'
 import { useTitulo } from '../layout/useTitulo'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
 
@@ -15,7 +16,6 @@ export function Clasificados() {
   const temporadas = useTemporadas().data ?? []
   const [elegida, setElegida] = useState<number>()
   const anio = elegida ?? temporadas.find((t) => t.abierta)?.anio
-  const lista = useClasificados(elegida)
   return (
     <section className="contenedor py-space-lg flex flex-col gap-space-lg">
       <div className="flex flex-wrap items-end justify-between gap-space-sm">
@@ -32,10 +32,21 @@ export function Clasificados() {
           </label>
         )}
       </div>
+      <Lista destino="NACIONAL" temporada={elegida} nombre="Clasificados" vacio="Los pases salen de las ligas, repechajes, regionales y Cups." />
+      <h2 className="font-headline-md text-headline-md text-on-surface">Cónclave de Campeones{anio ? ` ${anio}` : ''}</h2>
+      <Lista destino="CONCLAVE" temporada={elegida} nombre="Clasificados al Cónclave" vacio="Va el campeón de cada Clasificatorio." />
+    </section>
+  )
+}
+
+function Lista({ destino, temporada, nombre, vacio }: { destino: DestinoPase; temporada: number | undefined; nombre: string; vacio: string }) {
+  const lista = useClasificados(destino, temporada)
+  return (
+    <>
       {lista.isPending ? <Cargando /> : lista.isError ? <MensajeError error={lista.error} reintentar={() => void lista.refetch()} />
-        : lista.data.length === 0 ? <Vacio titulo="Todavía no hay clasificados">Los pases salen de las ligas, repechajes, regionales y Cups.</Vacio>
+        : lista.data.length === 0 ? <Vacio titulo="Todavía no hay clasificados">{vacio}</Vacio>
         : (
-          <table aria-label="Clasificados" className="w-full font-body-md text-body-md text-on-surface">
+          <table aria-label={nombre} className="w-full font-body-md text-body-md text-on-surface">
             <thead className="font-label-sm text-label-sm uppercase text-outline">
               <tr className="text-left"><th className="py-2 pr-2">Jugador</th><th className="py-2 px-2">Origen</th><th className="py-2 pl-2">Motivo</th></tr>
             </thead>
@@ -50,6 +61,6 @@ export function Clasificados() {
             </tbody>
           </table>
         )}
-    </section>
+    </>
   )
 }

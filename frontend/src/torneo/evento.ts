@@ -43,10 +43,11 @@ export const TIPOS_EVENTO: Record<TipoEvento, string> = {
   WINTER_CUP: 'Winter Cup',
   SUMMER_CUP: 'Summer Cup',
   REPECHAJE: 'Repechaje',
+  CONCLAVE: 'Cónclave de Campeones',
 }
 
 /** Los que crea solo el admin. */
-export const ESPECIALES: TipoEvento[] = ['COPA', 'REGIONAL', 'CLASIFICATORIO', 'NACIONAL', 'WINTER_CUP', 'SUMMER_CUP']
+export const ESPECIALES: TipoEvento[] = ['COPA', 'REGIONAL', 'CLASIFICATORIO', 'NACIONAL', 'WINTER_CUP', 'SUMMER_CUP', 'CONCLAVE']
 
 
 /** Games que gana el match en esa ronda (B7): las suizas y el top se juegan a 1 o al mejor de 3. */

@@ -80,6 +80,17 @@ function Cabecera({ perfil, tiendas }: { perfil: DatosPerfil; tiendas: Tienda[] 
                   <Icono nombre="verified" className="text-[14px]" /> Clasificado al Nacional · {perfil.pasesNacional[0]}
                 </span>
               )}
+              {perfil.pasesConclave.length > 0 && (
+                <span title={perfil.pasesConclave.join(' · ')}
+                  className="flex items-center gap-1 px-2 py-1 bg-secondary text-on-secondary font-label-sm text-label-sm uppercase tracking-widest">
+                  <Icono nombre="verified" className="text-[14px]" /> Clasificado al Cónclave · {perfil.pasesConclave[0]}
+                </span>
+              )}
+              {perfil.clasificatorioGratis && (
+                <span className="flex items-center gap-1 px-2 py-1 bg-secondary/15 text-secondary font-label-sm text-label-sm uppercase tracking-widest">
+                  <Icono nombre="confirmation_number" className="text-[14px]" /> Un Clasificatorio gratis
+                </span>
+              )}
               {perfil.nacional && (
                 <Link to={`/eventos/${perfil.nacional.eventoId}`}
                   className="flex items-center gap-1 px-2 py-1 bg-secondary/15 text-secondary font-label-sm text-label-sm uppercase tracking-widest hover:underline">
