@@ -13,10 +13,10 @@ describe('layout público', () => {
     for (const seccion of ['Inicio', 'En vivo', 'Eventos', 'Clasificados']) {
       expect(within(desktop).getByRole('link', { name: new RegExp(seccion, 'i') })).toBeInTheDocument()
     }
-    // "Buscar" solo en la barra inferior: en desktop está el campo "Buscar jugador..."
+    // "Buscar" solo en la barra inferior: en desktop está el campo "Buscar..."
     expect(within(desktop).queryByRole('link', { name: /buscar/i })).not.toBeInTheDocument()
     expect(within(mobile).getByRole('link', { name: /buscar/i })).toHaveAttribute('href', '/buscar')
-    expect(screen.getByPlaceholderText('Buscar jugador...')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Buscar...')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /panel admin/i })).toHaveAttribute('href', '/admin')
     expect(await screen.findByText('Servidor activo')).toBeInTheDocument()
   })
@@ -75,7 +75,7 @@ describe('layout público', () => {
 
   it('el buscador del header lleva a /buscar con el texto', async () => {
     const { router } = renderizarEn('/')
-    await userEvent.type(screen.getByPlaceholderText('Buscar jugador...'), 'ana{Enter}')
+    await userEvent.type(screen.getByPlaceholderText('Buscar...'), 'ana{Enter}')
     expect(router.state.location.pathname).toBe('/buscar')
     expect(router.state.location.search).toBe('?q=ana')
   })

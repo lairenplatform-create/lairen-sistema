@@ -124,7 +124,7 @@ function Lista({ eventos, tiendas }: { eventos: Evento[]; tiendas: Tienda[] }) {
   )
 }
 
-function TarjetaEvento({ evento: f, tienda }: { evento: Evento; tienda: Tienda | undefined }) {
+export function TarjetaEvento({ evento: f, tienda }: { evento: Evento; tienda: Tienda | undefined }) {
   const h = heraldica(tienda?.regla)
   const momento = f.inicio ? momentoArgentina(f.inicio) : null
   const pie =

@@ -69,3 +69,8 @@ export function diaCorto(dia: string | null): string {
 export function entradaArgentina(instante: string): string {
   return new Date(instante).toLocaleString('sv-SE', { timeZone: ZONA, hour12: false }).replace(' ', 'T').slice(0, 16)
 }
+
+/** Sin acentos ni mayúsculas, para buscar. */
+export function normalizar(texto: string) {
+  return texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+}

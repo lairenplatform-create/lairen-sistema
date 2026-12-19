@@ -4,6 +4,7 @@
 import type {
   Balance, CaraACara, EventoDetalle, EventoJugado, JugadorBusqueda, Partido, PartidoJugador, Perfil, ResultadoPartido,
 } from '../api/tipos'
+import { normalizar } from '../ui/formato'
 import { detalleDeEvento, EVENTOS, NOMBRES, TABLA_GENERAL, TIENDAS } from './datos'
 
 /** Eventos con resultados (terminados y en curso), del más reciente al más viejo. */
@@ -120,7 +121,6 @@ export function perfilDe(id: number): Perfil | undefined {
 
 /** Buscador: sin mayúsculas ni acentos, máximo 20; sin texto, los primeros de la general. */
 export function buscarJugadores(texto: string): JugadorBusqueda[] {
-  const normalizar = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
   const buscado = normalizar(texto.trim())
   const desde = (id: number) => {
     const fila = TABLA_GENERAL.filas.find((f) => f.jugador.id === id)

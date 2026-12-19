@@ -6,7 +6,7 @@ interface Seccion {
   /** Ícono de la barra inferior mobile. */
   icono: string
   enVivo?: boolean
-  /** Solo en la barra inferior: en desktop el header ya tiene el campo "Buscar jugador". */
+  /** Solo en la barra inferior: en desktop el header ya tiene el campo "Buscar...". */
   soloMobile?: boolean
   /** Solo en el header: en la barra inferior no entra (B22). */
   soloDesktop?: boolean

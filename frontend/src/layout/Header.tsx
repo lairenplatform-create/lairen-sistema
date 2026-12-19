@@ -108,13 +108,13 @@ function BuscadorHeader() {
   return (
     <form role="search" onSubmit={enviar} className="flex-1 max-w-md mx-space-sm">
       <label className="relative flex items-center w-full">
-        <span className="sr-only">Buscar jugador</span>
+        <span className="sr-only">Buscar jugadores, tiendas o eventos</span>
         <Icono nombre="search" className="absolute left-3 text-outline text-[18px] pointer-events-none" />
         <input
           type="search"
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
-          placeholder="Buscar jugador..."
+          placeholder="Buscar..."
           className="w-full bg-surface-container-lowest text-on-surface placeholder:text-outline font-body-sm text-body-sm pl-9 pr-3 py-2 border border-transparent outline-none focus:bg-surface-container focus:border-secondary transition-colors"
         />
       </label>
