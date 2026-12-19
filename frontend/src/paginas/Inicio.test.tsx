@@ -54,7 +54,8 @@ describe('Inicio', () => {
   it('la cabecera muestra el Entretienda, sus ligas, jugadores y tienda líder', async () => {
     renderizarEn('/')
     expect(await screen.findByRole('link', { name: 'Liga de verano (Antigua)' })).toHaveAttribute('href', '/ligas/1')
-    expect(screen.getAllByText('Temporada I').length).toBeGreaterThan(1) // la cabecera y el footer
+    expect(within(screen.getByRole('banner')).getAllByText('Temporada I').length).toBeGreaterThan(0)
+    expect(within(screen.getByRole('contentinfo')).getByText('Temporada I')).toBeInTheDocument()
     expect(screen.getByText(/puntos provisorios/)).toBeInTheDocument()
     // la liga de Antigua reparte 14 + 7: Antigua lidera el balance
     expect((await screen.findAllByText('21 pts')).length).toBeGreaterThan(0)

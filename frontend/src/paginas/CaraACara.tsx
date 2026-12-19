@@ -56,7 +56,7 @@ function Contenido({ datos }: { datos: Datos }) {
       <div className="w-full bg-surface-container-lowest">
         <div className="contenedor py-3">
           <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">
-            <span className="text-primary-container">● Cara a cara</span> / Temporada I
+            <span className="text-primary-container">● Cara a cara</span>
           </span>
         </div>
       </div>

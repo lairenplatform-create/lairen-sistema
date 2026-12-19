@@ -1,11 +1,11 @@
 // Footer.
 
 import { Link } from 'react-router'
-import { useTiendas } from '../api/consultas'
+import { useEntretiendas, useTiendas } from '../api/consultas'
 import { Icono } from '../ui/Icono'
-import { TEMPORADA } from './navegacion'
 
 export function Footer() {
+  const actual = useEntretiendas().data?.[0]
   return (
     <footer className="w-full bg-surface-container-lowest py-space-xl">
       <div className="contenedor flex flex-col md:flex-row items-center justify-between gap-space-lg">
@@ -13,7 +13,7 @@ export function Footer() {
           <EstadoServidor />
         </div>
         <div className="flex items-center gap-space-lg">
-          <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">{TEMPORADA}</span>
+          <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">{actual?.nombre}</span>
           <Link
             to="/admin"
             className="font-label-sm text-label-sm uppercase tracking-widest text-on-surface-variant hover:text-primary transition-colors flex items-center gap-1"

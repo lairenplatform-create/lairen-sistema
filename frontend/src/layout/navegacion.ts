@@ -1,7 +1,5 @@
 // Secciones de la navegación pública (header en desktop, barra inferior en mobile).
 
-export const TEMPORADA = 'Temporada I'
-
 interface Seccion {
   ruta: string
   etiqueta: string
