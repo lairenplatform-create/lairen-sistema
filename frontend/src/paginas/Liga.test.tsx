@@ -171,6 +171,21 @@ describe('B16 · ligas', () => {
     expect(screen.getByText(/Un Clasificatorio gratis/)).toBeInTheDocument()
   })
 
+  it('el admin baja los clasificados para Excel; los demás no ven el botón', async () => {
+    renderizarEn('/clasificados')
+    await screen.findByRole('table', { name: 'Clasificados al Cónclave' })
+    expect(screen.queryByRole('link', { name: 'Bajar para Excel' })).not.toBeInTheDocument()
+    cleanup()
+
+    entrarComo('ADMIN', { token: 'token-de-ejemplo' })
+    renderizarEn('/clasificados')
+    const bajar = await screen.findByRole('link', { name: 'Bajar para Excel' })
+    expect(bajar).toHaveAttribute('download', 'clasificados-2027.csv')
+    const texto = decodeURIComponent(bajar.getAttribute('href')!)
+    expect(texto).toContain('"Rodrigo Alarcón";"Nacional";"Liga";"Clasificado en Liga de verano";""')
+    expect(texto).toContain('"Tomás Gil";"Cónclave";"Torneo";"Puesto 1 en Clasificatorio Sur";""')
+  })
+
   it('B23: el perfil muestra el puesto en el Nacional anterior', async () => {
     renderizarEn('/jugadores/1')
     expect(await screen.findByRole('link', { name: /5° en Nacional 2026/ })).toHaveAttribute('href', '/eventos/4')

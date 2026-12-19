@@ -1,18 +1,23 @@
 // B22: la lista pública de clasificados al Nacional: cada pase con de dónde salió, el más reciente primero.
 // B24: abajo, los clasificados al Cónclave de Campeones.
 // B23: la de la temporada abierta; con temporadas cerradas, un selector muestra las anteriores.
+// El admin baja las dos listas juntas para Excel.
 
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useClasificados, useTemporadas } from '../api/consultas'
 import type { DestinoPase, OrigenPase } from '../api/tipos'
+import { useSesion } from '../api/useSesion'
 import { useTitulo } from '../layout/useTitulo'
+import { enlaceCsv } from '../ui/csv'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
+import { botonChico } from './admin/estilos'
 
 const ORIGEN: Record<OrigenPase, string> = { LIGA: 'Liga', REPECHAJE: 'Repechaje', EVENTO: 'Torneo', EXTRA: 'Pase extra', NACIONAL: 'Nacional' }
 
 export function Clasificados() {
   useTitulo('Clasificados al Nacional')
+  const esAdmin = useSesion()?.rol === 'ADMIN'
   const temporadas = useTemporadas().data ?? []
   const [elegida, setElegida] = useState<number>()
   const anio = elegida ?? temporadas.find((t) => t.abierta)?.anio
@@ -22,6 +27,7 @@ export function Clasificados() {
         <h1 className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface">
           Clasificados al Nacional{anio ? ` ${anio}` : ''}
         </h1>
+        {esAdmin && <BajarExcel temporada={elegida} anio={anio} />}
         {temporadas.length > 1 && (
           <label className="flex flex-col gap-1 font-label-sm text-label-sm text-outline">
             Temporada
@@ -36,6 +42,20 @@ export function Clasificados() {
       <h2 className="font-headline-md text-headline-md text-on-surface">Cónclave de Campeones{anio ? ` ${anio}` : ''}</h2>
       <Lista destino="CONCLAVE" temporada={elegida} nombre="Clasificados al Cónclave" vacio="Va el campeón de cada Clasificatorio." />
     </section>
+  )
+}
+
+function BajarExcel({ temporada, anio }: { temporada: number | undefined; anio: number | undefined }) {
+  const nacional = useClasificados('NACIONAL', temporada).data
+  const conclave = useClasificados('CONCLAVE', temporada).data
+  if (!anio || !nacional || !conclave || nacional.length + conclave.length === 0) return null
+  const filas = [...nacional.map((c) => ({ ...c, a: 'Nacional' })), ...conclave.map((c) => ({ ...c, a: 'Cónclave' }))]
+    .map((c) => [c.jugador, c.a, ORIGEN[c.origen], c.motivo,
+      c.creadoEn ? new Date(c.creadoEn).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' }) : ''])
+  return (
+    <a href={enlaceCsv([['Jugador', 'Pase a', 'Origen', 'Motivo', 'Fecha'], ...filas])} download={`clasificados-${anio}.csv`} className={botonChico}>
+      Bajar para Excel
+    </a>
   )
 }
 
