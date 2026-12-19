@@ -1,11 +1,16 @@
 package com.lairen.torneo.mail;
 
+import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.InvitacionTienda;
+import com.lairen.torneo.entity.Liga;
 import com.lairen.torneo.entity.PedidoTienda;
 import com.lairen.torneo.entity.Usuario;
+import com.lairen.torneo.service.InscripcionService;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
+import java.util.Locale;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.HtmlUtils;
@@ -43,14 +48,35 @@ public class CorreosCuenta {
     }
 
     /** Subió de la lista de espera: ya tiene lugar en el evento. */
-    public Mail lugarLiberado(Usuario usuario, com.lairen.torneo.entity.Evento evento) {
+    public Mail lugarLiberado(Usuario usuario, Evento evento) {
         String link = front + "/eventos/" + evento.getId();
-        String cuando = java.time.format.DateTimeFormatter.ofPattern("EEEE d/M 'a las' HH:mm", java.util.Locale.of("es", "AR"))
-                .format(evento.getInicio().atZone(com.lairen.torneo.service.InscripcionService.ZONA));
         return armar(usuario, "Se liberó un lugar: ya estás anotado",
                 "Se liberó un lugar en el evento de %s (%s) y pasaste de la lista de espera a estar anotado."
-                        .formatted(evento.getTienda().getNombre(), cuando),
+                        .formatted(evento.getTienda().getNombre(), cuando(evento)),
                 "Ver el evento", link, "Si al final no podés ir, bajate desde la página del evento así el lugar pasa al siguiente.");
+    }
+
+    /** B27: la tienda o el admin le cambió el día o la hora a un evento en el que está anotado (o en espera). */
+    public Mail cambioDeFecha(Usuario usuario, Evento evento) {
+        return armar(usuario, "Cambió la fecha de " + evento.getNombre(),
+                "%s, en %s, cambió de fecha. Ahora es el %s.".formatted(evento.getNombre(), evento.getTienda().getNombre(), cuando(evento)),
+                "Ver el evento", front + "/eventos/" + evento.getId(),
+                "Si no podés ir, avisale a la tienda o bajate desde la página del evento.");
+    }
+
+    /** B27: el admin aprobó la liga de su tienda. */
+    public Mail ligaAprobada(Usuario usuario, Liga liga) {
+        return armar(usuario, "Aprobamos la liga " + liga.getNombre(),
+                "La liga %s de %s está aprobada y ya se ve en público:".formatted(liga.getNombre(), liga.getTienda().getNombre()),
+                "Ver la liga", front + "/ligas/" + liga.getId(), "Sumale las fechas desde el panel de la tienda.");
+    }
+
+    /** B27: el admin rechazó la liga de su tienda: la corrigen y la vuelven a mandar. */
+    public Mail ligaRechazada(Usuario usuario, Liga liga) {
+        return armar(usuario, "Revisá la liga " + liga.getNombre(),
+                "No pudimos aprobar todavía la liga %s de %s. El motivo: %s. Corregila y mandala de nuevo:"
+                        .formatted(liga.getNombre(), liga.getTienda().getNombre(), liga.getMotivoRechazo()),
+                "Corregir la liga", front + "/admin/tienda/ligas", "Hasta que se apruebe no se ve en público.");
     }
 
     /** Lo invitaron al equipo de una tienda: la acepta o la rechaza en Mi cuenta. */
@@ -66,12 +92,10 @@ public class CorreosCuenta {
 
     /** B15: el admin lo asignó como juez de un evento: acepta o rechaza en Mi cuenta. */
     public Mail juezAsignado(com.lairen.torneo.entity.JuezEvento asignacion) {
-        var evento = asignacion.getEvento();
-        String cuando = java.time.format.DateTimeFormatter.ofPattern("EEEE d/M 'a las' HH:mm", java.util.Locale.of("es", "AR"))
-                .format(evento.getInicio().atZone(com.lairen.torneo.service.InscripcionService.ZONA));
+        Evento evento = asignacion.getEvento();
         return armar(asignacion.getUsuario(), "Te asignaron como juez de " + evento.getNombre(),
                 "El admin te asignó como juez de %s, en %s (%s). Aceptá o rechazá desde tu cuenta:"
-                        .formatted(evento.getNombre(), evento.getTienda().getNombre(), cuando),
+                        .formatted(evento.getNombre(), evento.getTienda().getNombre(), cuando(evento)),
                 "Ver la asignación", front + "/cuenta",
                 "Si aceptás, vas a llevar ese evento en lugar de los jueces de la tienda.");
     }
@@ -103,6 +127,12 @@ public class CorreosCuenta {
                         .formatted(pedido.getNombre(), pedido.getMotivo()),
                 "Corregir el pedido", front + "/tiendas/registrar",
                 "Si tenés dudas, respondé este mail.");
+    }
+
+    /** "sábado 19/12 a las 15:00", en hora de Argentina. */
+    private static String cuando(Evento evento) {
+        return DateTimeFormatter.ofPattern("EEEE d/M 'a las' HH:mm", Locale.of("es", "AR"))
+                .format(evento.getInicio().atZone(InscripcionService.ZONA));
     }
 
     /** Escapa lo que podría meter HTML (el nombre lo escribe el jugador); los acentos quedan como están. */

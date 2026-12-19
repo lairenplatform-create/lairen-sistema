@@ -13,6 +13,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.lairen.torneo.entity.ReglaEnum;
+import com.lairen.torneo.entity.RolTienda;
+import com.lairen.torneo.mail.Mail;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -467,6 +470,11 @@ class RondaTest extends PruebaDeIntegracion {
 
     @Test
     void laOficialYLaQueDaPaseLasApruebaElAdminYLaOficialTieneOchoFechas() throws Exception {
+        for (RolTienda rol : List.of(RolTienda.ORGANIZADOR, RolTienda.JUEZ)) {
+            String usuario = rol.name().toLowerCase();
+            jugador(usuario);
+            carga.sumarAlEquipo(jdbc.queryForObject("select id from usuario where username = ?", Long.class, usuario), dealersId, rol);
+        }
         long liga = dato(pedir(dealers, post("/api/tienda/ligas").content("{\"nombre\":\"Oficial 2027\",\"oficial\":true}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.estado").value("PENDIENTE")), "$.id");
         long tienda = jdbc.queryForObject("select tienda_id from liga where id = ?", Long.class, liga);
@@ -479,10 +487,15 @@ class RondaTest extends PruebaDeIntegracion {
         // rechazada: vuelve con el motivo; corregida, se vuelve a mandar
         pedir(admin, post("/api/admin/ligas/" + liga + "/rechazar").content("{\"motivo\":\"Faltan los premios\"}"))
                 .andExpect(jsonPath("$.estado").value("RECHAZADO")).andExpect(jsonPath("$.motivoRechazo").value("Faltan los premios"));
+        Mail rechazo = buzon.esperar(); // B27: al organizador; el juez no arma ligas y el dueño de prueba no tiene mail
+        assertThat(rechazo.para()).isEqualTo("organizador@mail.com");
+        assertThat(rechazo.texto()).contains("Oficial 2027", "Faltan los premios", "/admin/tienda/ligas");
         pedir(dealers, get("/api/tienda/ligas")).andExpect(jsonPath("$[0].motivoRechazo").value("Faltan los premios"));
         pedir(dealers, put("/api/tienda/ligas/" + liga).content("{\"nombre\":\"Oficial 2027\",\"oficial\":true}"))
                 .andExpect(jsonPath("$.estado").value("PENDIENTE")).andExpect(jsonPath("$.motivoRechazo").doesNotExist());
         pedir(admin, post("/api/admin/ligas/" + liga + "/aprobar")).andExpect(jsonPath("$.estado").value("APROBADO"));
+        assertThat(buzon.esperar().texto()).contains("está aprobada", "/ligas/" + liga);
+        assertThat(buzon.recibir(Duration.ofMillis(300))).isNull();
         pedir(admin, post("/api/admin/ligas/" + liga + "/aprobar")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/ligas/" + liga)).andExpect(status().isOk());
 

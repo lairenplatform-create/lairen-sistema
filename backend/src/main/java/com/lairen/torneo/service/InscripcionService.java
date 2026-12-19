@@ -117,7 +117,7 @@ public class InscripcionService {
         return EventoResponse.paraTienda(evento);
     }
 
-    /** Cambiar día, hora o cupo antes de empezar. Si sube el cupo, sube gente de la espera. */
+    /** Cambiar día, hora o cupo antes de empezar. Si sube el cupo, sube gente de la espera; si cambia la fecha, avisa (B27). */
     public EventoResponse editar(Long usuarioId, long eventoId, EditarEventoRequest pedido) {
         Evento evento = abiertaDeLaTienda(usuarioId, eventoId, Tarea.EVENTOS);
         long anotados = inscripciones.contarAnotados(eventoId);
@@ -125,10 +125,15 @@ public class InscripcionService {
             throw new DatoInvalidoException("Ya hay " + anotados + " anotados: el cupo no puede ser menor. "
                     + "Si hace falta, sacá a alguien de la lista primero.");
         }
+        Instant antes = evento.getInicio();
         if (evento.getTipo() == TipoEvento.REPECHAJE) {
             fecha(evento, pedido.inicio()); // B20: del repechaje la tienda solo cambia el día
         } else {
             programar(evento, pedido);
+        }
+        if (!evento.getInicio().equals(antes)) {
+            inscripciones.listarDeEvento(eventoId).forEach(i -> conMail(i)
+                    .ifPresent(cuenta -> publicador.publishEvent(new MailPendiente(correos.cambioDeFecha(cuenta, evento)))));
         }
         completarConEspera(evento);
         return EventoResponse.paraTienda(evento);
@@ -360,12 +365,15 @@ public class InscripcionService {
             sube.setEnEspera(false);
             inscripciones.flush();
             log.info("{} subió de la lista de espera (evento {})", sube.getJugador().getNombre(), evento.getId());
-            Usuario cuenta = sube.getUsuario() != null ? sube.getUsuario()
-                    : usuarios.buscarPorJugador(sube.getJugador().getId()).orElse(null);
-            if (cuenta != null && cuenta.getEmail() != null) {
-                publicador.publishEvent(new MailPendiente(correos.lugarLiberado(cuenta, evento)));
-            }
+            conMail(sube).ifPresent(cuenta -> publicador.publishEvent(new MailPendiente(correos.lugarLiberado(cuenta, evento))));
         }
+    }
+
+    /** La cuenta del anotado (aunque lo haya anotado la tienda), si tiene mail. */
+    private Optional<Usuario> conMail(Inscripcion inscripcion) {
+        return Optional.ofNullable(inscripcion.getUsuario())
+                .or(() -> usuarios.buscarPorJugador(inscripcion.getJugador().getId()))
+                .filter(cuenta -> cuenta.getEmail() != null);
     }
 
     private Integer lugarEnEspera(Inscripcion inscripcion) {

@@ -120,6 +120,26 @@ class InscripcionTest extends PruebaDeIntegracion {
     }
 
     @Test
+    void siCambiaLaFechaLesAvisaALosAnotadosYALaEspera() throws Exception {
+        long evento = crearEvento(dealers, 2);
+        anotarme(jugador("ana"), evento).andExpect(status().isCreated());
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content("{\"nombre\":\"Sin Cuenta\"}"))
+                .andExpect(status().isOk());
+        anotarme(jugador("beto"), evento).andExpect(jsonPath("$.lugarEspera").value(1));
+
+        // cambiar otra cosa no manda nada
+        String cambio = "{\"inicio\":\"%s\",\"cupo\":2,\"formato\":\"Draft\"}";
+        pedir(dealers, patch("/api/tienda/eventos/" + evento).content(cambio.formatted(MANANA))).andExpect(status().isOk());
+        assertThat(buzon.recibir(Duration.ofMillis(300))).isNull();
+
+        pedir(dealers, patch("/api/tienda/eventos/" + evento).content(cambio.formatted("2099-03-07T18:30:00"))).andExpect(status().isOk());
+        List<Mail> avisos = List.of(buzon.esperar(), buzon.esperar());
+        assertThat(avisos).extracting(Mail::para).containsExactlyInAnyOrder("ana@mail.com", "beto@mail.com");
+        assertThat(avisos).allSatisfy(m -> assertThat(m.texto()).contains("sábado 7/3 a las 18:30", "/eventos/" + evento));
+        assertThat(buzon.recibir(Duration.ofMillis(300))).isNull();
+    }
+
+    @Test
     void laTiendaAgregaJugadoresSinCuentaYSubirElCupoHaceSubirLaEspera() throws Exception {
         long evento = crearEvento(dealers, 2);
         long viejo = carga.jugador("Lucas Viejo");

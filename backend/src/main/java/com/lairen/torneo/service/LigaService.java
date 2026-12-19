@@ -14,10 +14,15 @@ import com.lairen.torneo.entity.PosicionLiga;
 import com.lairen.torneo.service.tabla.FilaTabla;
 import com.lairen.torneo.entity.Tarea;
 import com.lairen.torneo.entity.TipoEvento;
+import com.lairen.torneo.entity.Usuario;
+import com.lairen.torneo.mail.CorreosCuenta;
+import com.lairen.torneo.mail.Mail;
+import com.lairen.torneo.mail.MailPendiente;
 import com.lairen.torneo.repository.AjusteLigaRepository;
 import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.LigaRepository;
+import com.lairen.torneo.repository.MiembroTiendaRepository;
 import com.lairen.torneo.repository.PosicionLigaRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
 import java.util.HashSet;
@@ -25,8 +30,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiFunction;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,6 +56,9 @@ public class LigaService {
     private final TablaService tablas;
     private final PosicionLigaRepository posiciones;
     private final PaseService pases;
+    private final MiembroTiendaRepository miembros;
+    private final CorreosCuenta correos;
+    private final ApplicationEventPublisher publicador;
 
     // ------------------------------------------------------------------ público
 
@@ -247,6 +257,7 @@ public class LigaService {
     public LigaResponse aprobar(long ligaId) {
         Liga liga = pendiente(ligaId);
         liga.aprobar();
+        avisarEquipo(liga, correos::ligaAprobada);
         log.info("Liga {} de {} aprobada", liga.getNombre(), liga.getTienda().getNombre());
         return respuesta(liga);
     }
@@ -257,7 +268,15 @@ public class LigaService {
             throw new DatoInvalidoException("El motivo puede tener hasta 200 letras.");
         }
         liga.rechazar(motivo.strip());
+        avisarEquipo(liga, correos::ligaRechazada);
         return respuesta(liga);
+    }
+
+    /** B27: a los que arman las ligas de la tienda (dueño y organizadores) que tengan mail. */
+    private void avisarEquipo(Liga liga, BiFunction<Usuario, Liga, Mail> mail) {
+        miembros.listarDeTienda(liga.getTienda().getId()).stream()
+                .filter(m -> m.getRol().puede(Tarea.EVENTOS) && m.getUsuario().getEmail() != null)
+                .forEach(m -> publicador.publishEvent(new MailPendiente(mail.apply(m.getUsuario(), liga))));
     }
 
     private Liga pendiente(long ligaId) {

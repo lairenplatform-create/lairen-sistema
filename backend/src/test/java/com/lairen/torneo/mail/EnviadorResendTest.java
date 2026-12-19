@@ -9,6 +9,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,7 +22,10 @@ class EnviadorResendTest {
     final AtomicReference<String> cuerpo = new AtomicReference<>();
     final AtomicReference<String> autorizacion = new AtomicReference<>();
     final AtomicReference<String> ruta = new AtomicReference<>();
+    final AtomicInteger pedidos = new AtomicInteger();
     volatile int respuesta = 200;
+    /** Cuántos pedidos rechaza con 429 antes de responder normal. */
+    volatile int demasiados = 0;
 
     @BeforeEach
     void levantar() throws Exception {
@@ -32,7 +36,11 @@ class EnviadorResendTest {
             cuerpo.set(new String(ex.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             byte[] r = "{\"id\":\"abc\"}".getBytes(StandardCharsets.UTF_8);
             ex.getResponseHeaders().add("Content-Type", "application/json");
-            ex.sendResponseHeaders(respuesta, r.length);
+            boolean frenar = pedidos.incrementAndGet() <= demasiados;
+            if (frenar) {
+                ex.getResponseHeaders().add("Retry-After", "1");
+            }
+            ex.sendResponseHeaders(frenar ? 429 : respuesta, r.length);
             ex.getResponseBody().write(r);
             ex.close();
         });
@@ -61,6 +69,13 @@ class EnviadorResendTest {
         assertThat((String) JsonPath.read(json, "$.subject")).isEqualTo("Asunto");
         assertThat((String) JsonPath.read(json, "$.html")).isEqualTo("<p>Hola</p>");
         assertThat((String) JsonPath.read(json, "$.text")).isEqualTo("Hola");
+    }
+
+    @Test
+    void siResendPideEsperarReintentaYElMailSale() {
+        demasiados = 1;
+        enviador().enviar(new Mail("juan@mail.com", "Asunto", "<p>Hola</p>", "Hola"));
+        assertThat(pedidos.get()).isEqualTo(2);
     }
 
     @Test
