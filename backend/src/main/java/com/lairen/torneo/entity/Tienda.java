@@ -47,6 +47,10 @@ public class Tienda extends EntidadBase {
     @Column(nullable = false)
     private boolean pausada;
 
+    /** Un lugar de una convención, no una tienda: sin equipo y fuera de la lista de tiendas (V40). */
+    @Column(nullable = false)
+    private boolean convencion;
+
     /** Usuario de Instagram, sin la arroba. */
     @Column(length = 60)
     private String instagram;
@@ -96,6 +100,15 @@ public class Tienda extends EntidadBase {
 
     public void pausar(boolean pausar) {
         pausada = pausar;
+    }
+
+    /** El lugar de una convención, para los eventos que arma el admin ahí. */
+    public static Tienda convencion(String nombre, String direccion) {
+        Tienda t = new Tienda();
+        t.nombre = nombre;
+        t.direccion = direccion;
+        t.convencion = true;
+        return t;
     }
 
     /** Una tienda nueva, con los datos del pedido que aprobó el admin. */

@@ -124,10 +124,10 @@ export function handlersInscripcion(espera = 0) {
     }),
     http.post(url('/api/admin/eventos'), async ({ request }) => {
       await esperar()
-      const { tiendaId, tipo, nombre, inicio, cupo, topCut } = (await request.json()) as
-        { tiendaId: number; tipo: string; nombre: string; inicio: string; cupo: number; topCut: number | null }
+      const { tiendaId, convencion, tipo, nombre, inicio, cupo, topCut } = (await request.json()) as
+        { tiendaId: number | null; convencion: { nombre: string } | null; tipo: string; nombre: string; inicio: string; cupo: number; topCut: number | null }
       return HttpResponse.json({
-        id: 94, tiendaId, tienda: 'Antigua', tipo, nombre, dia: inicio.slice(0, 10), inicio: `${inicio}:00-03:00`,
+        id: convencion ? 95 : 94, tiendaId: tiendaId ?? 50, tienda: convencion?.nombre ?? 'Antigua', tipo, nombre, dia: inicio.slice(0, 10), inicio: `${inicio}:00-03:00`,
         estado: 'PROXIMA', definitiva: false, cargadaPor: 'admin', cupo, topCut, rondasSuizas: null, corte: null,
       }, { status: 201 })
     }),

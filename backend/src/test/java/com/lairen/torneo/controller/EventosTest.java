@@ -1,5 +1,6 @@
 package com.lairen.torneo.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -51,6 +52,27 @@ class EventosTest extends PruebaDeIntegracion {
         // un torneo de tienda no lo lleva el admin
         pedir(admin, post("/api/tienda/eventos/" + torneo + "/inscripciones").content("{\"nombre\":\"Beto\"}"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void elAdminCreaUnEspecialEnUnaConvencion() throws Exception {
+        String especial = "{\"convencion\":{\"nombre\":\"Comic-Con\",\"direccion\":\"Costa Salguero\"},\"tipo\":\"COPA\",\"inicio\":\"%s\",\"cupo\":32}";
+        long copa = id(pedir(admin, post("/api/admin/eventos").content(especial.formatted(MANANA)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.tienda").value("Comic-Con"))
+                .andExpect(jsonPath("$.nombre").value("Copa de Comic-Con")));
+        // otro evento en la misma convención usa el mismo lugar
+        pedir(admin, post("/api/admin/eventos").content(especial.formatted(MANANA))).andExpect(status().isCreated());
+        assertThat(jdbc.queryForObject("select count(*) from tienda where convencion", Long.class)).isEqualTo(1);
+
+        // no es una tienda: no aparece en las listas, y la lleva el admin
+        pedir(null, get("/api/tiendas/todas")).andExpect(jsonPath("$[?(@.nombre == 'Comic-Con')]").isEmpty());
+        pedir(admin, post("/api/tienda/eventos/" + copa + "/inscripciones").content("{\"nombre\":\"Ana\"}"))
+                .andExpect(status().isOk());
+
+        pedir(admin, post("/api/admin/eventos").content("{\"tipo\":\"COPA\",\"inicio\":\"%s\",\"cupo\":8}".formatted(MANANA)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Elegí una tienda o poné los datos de la convención."));
     }
 
     @Test

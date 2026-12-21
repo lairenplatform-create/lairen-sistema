@@ -88,12 +88,26 @@ public class InscripcionService {
             throw new DatoInvalidoException("El admin crea solo especiales: Copa, Regional, Clasificatorio, Nacional, "
                     + "Winter Cup o Summer Cup.");
         }
-        Tienda tienda = tiendas.buscarPorId(pedido.tiendaId())
+        if ((pedido.tiendaId() == null) == (pedido.convencion() == null)) {
+            throw new DatoInvalidoException("Elegí una tienda o poné los datos de la convención.");
+        }
+        Tienda tienda = pedido.tiendaId() == null ? lugar(pedido.convencion()) : tiendas.buscarPorId(pedido.tiendaId())
                 .orElseThrow(() -> new NoEncontradoException("No existe la tienda " + pedido.tiendaId()));
         if (tienda.isPausada()) {
             throw new DatoInvalidoException(tienda.getNombre() + " está pausada: reactivala antes de armarle un evento.");
         }
         return crearEvento(new Evento(tienda, pedido.tipo(), pedido.nombre(), usuarios.referencia(adminId)), pedido);
+    }
+
+    /** El lugar de la convención: el mismo si ya se jugó ahí otro evento (con la dirección nueva, si la cambiaron). */
+    private Tienda lugar(CrearEspecialRequest.Convencion convencion) {
+        String nombre = convencion.nombre().strip();
+        String direccion = convencion.direccion() == null || convencion.direccion().isBlank() ? null : convencion.direccion().strip();
+        Tienda lugar = tiendas.buscarPorNombre(nombre).orElseGet(() -> tiendas.guardar(Tienda.convencion(nombre, direccion)));
+        if (!lugar.isConvencion()) {
+            throw new DatoInvalidoException("Ya hay una tienda que se llama " + nombre + ": elegila de la lista o cambiá el nombre.");
+        }
+        return lugar;
     }
 
     /** B20: el repechaje de una liga, con sus jugadores ya anotados (sin presente: lo marca la tienda el día). */

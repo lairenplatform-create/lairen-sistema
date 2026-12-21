@@ -32,6 +32,18 @@ describe('Admin · Eventos', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/eventos/94'))
   })
 
+  it('arma un especial en una convención, con el nombre del lugar', async () => {
+    const { router } = renderizarEn('/admin/eventos')
+    const nuevo = await screen.findByRole('region', { name: 'Nuevo especial' })
+    await userEvent.selectOptions(within(nuevo).getByLabelText('Tienda'), 'En una convención…')
+    await userEvent.type(within(nuevo).getByLabelText(/^Convención/), 'Comic-Con')
+    await userEvent.type(within(nuevo).getByLabelText(/^Dirección/), 'Costa Salguero')
+    await userEvent.type(within(nuevo).getByLabelText(/Día y hora/), '2026-12-20T19:00')
+    await userEvent.type(within(nuevo).getByLabelText(/Cupo/), '32')
+    await userEvent.click(within(nuevo).getByRole('button', { name: 'Crear especial' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/eventos/95'))
+  })
+
   it('borrar pide confirmación y se puede cancelar', async () => {
     renderizarEn('/admin/eventos')
     const lista = await screen.findByRole('region', { name: 'Eventos cargados' })

@@ -13,7 +13,7 @@ interface Estado { mio: PedidoTienda | null; otros: PedidoTienda[]; torneo: Tien
 let estado: Estado
 
 /** Una tienda sin nada cargado en su página. */
-const sinPagina = { presentacion: null, horarios: [], whatsapp: null, web: null, logo: null }
+const sinPagina = { presentacion: null, horarios: [], whatsapp: null, web: null, logo: null, convencion: false }
 
 const base = { ciudad: null, instagram: null, tiendaId: null, motivo: null, creadoEn: '2026-12-12T10:00:00Z', cambiadoEn: '2026-12-12T10:00:00Z' }
 

@@ -347,6 +347,8 @@ export interface TiendaDetalle extends Omit<Tienda, 'regla'> {
   web: string | null
   /** Versión del logo subido por el admin; null si no tiene. */
   logo: number | null
+  /** El lugar de una convención, no una tienda. */
+  convencion: boolean
 }
 
 /** Un día en que juega la tienda. Horas "HH:mm:ss" como las manda el back. */
@@ -557,7 +559,9 @@ export interface DatosEvento {
 
 /** Un especial que arma el admin en una tienda (B6). Sin nombre: "Regional de la tienda". */
 export interface DatosEspecial extends DatosEvento {
-  tiendaId: number
+  /** null si es en una convención. */
+  tiendaId: number | null
+  convencion: { nombre: string; direccion: string } | null
   tipo: TipoEvento
   nombre: string
 }

@@ -1,5 +1,5 @@
 // "Nuevo evento" (B6). En el panel de una tienda: un torneo propio (después se suma a una liga como fecha).
-// En el del admin: un especial en cualquier tienda.
+// En el del admin: un especial en cualquier tienda o en una convención (nombre y dirección del lugar).
 // Al crearlo queda la página pública /eventos/:id, que es el link para anotarse.
 
 import { useState, type FormEvent } from 'react'
@@ -18,6 +18,8 @@ export function NuevoEvento({ admin = false }: { admin?: boolean }) {
   const [tipo, setTipo] = useState<TipoEvento>(tipos[0])
   const [nombre, setNombre] = useState('')
   const [tiendaId, setTiendaId] = useState('')
+  const [convencion, setConvencion] = useState({ nombre: '', direccion: '' })
+  const enConvencion = tiendaId === CONVENCION
   const [inicio, setInicio] = useState('')
   const [cupo, setCupo] = useState('')
   const [topCut, setTopCut] = useState<number | null>(null)
@@ -31,7 +33,8 @@ export function NuevoEvento({ admin = false }: { admin?: boolean }) {
   const enviar = (e: FormEvent) => {
     e.preventDefault()
     if (tipo === 'TORNEO') crear.TORNEO.mutate({ ...datos, nombre }, { onSuccess: listo })
-    else crear.especial.mutate({ ...datos, nombre, tipo, tiendaId: Number(tiendaId) }, { onSuccess: listo })
+    else crear.especial.mutate({ ...datos, nombre, tipo, tiendaId: enConvencion ? null : Number(tiendaId), convencion: enConvencion ? convencion : null },
+      { onSuccess: listo })
   }
 
   const comunes = (
@@ -49,7 +52,7 @@ export function NuevoEvento({ admin = false }: { admin?: boolean }) {
 
   return (
     <Tarjeta titulo={admin ? 'Nuevo especial' : 'Nuevo evento'} icono="event"
-      subtitulo={admin ? 'Lo llevan el equipo de la tienda y vos' : 'Después compartís el link para que se anoten'}>
+      subtitulo={admin ? 'Lo llevan el equipo de la tienda (si es en una) y vos' : 'Después compartís el link para que se anoten'}>
       {tipos.length > 1 && (
         <Campo etiqueta="Tipo">
           <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoEvento)} className={claseCampo()}>
@@ -60,7 +63,19 @@ export function NuevoEvento({ admin = false }: { admin?: boolean }) {
       <form onSubmit={enviar} className="flex flex-col gap-space-md">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
           {admin && <ElegirTienda valor={tiendaId} cambiar={setTiendaId} />}
-          <Campo etiqueta="Nombre" ayuda={`Si lo dejás vacío: "${TIPOS_EVENTO[tipo]} de la tienda"`}>
+          {enConvencion && (
+            <>
+              <Campo etiqueta="Convención" ayuda="El nombre del lugar o del evento">
+                <input type="text" required maxLength={60} value={convencion.nombre}
+                  onChange={(e) => setConvencion({ ...convencion, nombre: e.target.value })} className={claseCampo()} />
+              </Campo>
+              <Campo etiqueta="Dirección" ayuda="Opcional">
+                <input type="text" maxLength={200} value={convencion.direccion}
+                  onChange={(e) => setConvencion({ ...convencion, direccion: e.target.value })} className={claseCampo()} />
+              </Campo>
+            </>
+          )}
+          <Campo etiqueta="Nombre" ayuda={`Si lo dejás vacío: "${TIPOS_EVENTO[tipo]} de ${enConvencion ? 'la convención' : 'la tienda'}"`}>
             <input type="text" maxLength={80} value={nombre} onChange={(e) => setNombre(e.target.value)} className={claseCampo()} />
           </Campo>
           {comunes}
@@ -74,6 +89,8 @@ export function NuevoEvento({ admin = false }: { admin?: boolean }) {
   )
 }
 
+const CONVENCION = 'convencion'
+
 function ElegirTienda({ valor, cambiar }: { valor: string; cambiar: (v: string) => void }) {
   const tiendas = useTodasLasTiendas()
   return (
@@ -81,6 +98,7 @@ function ElegirTienda({ valor, cambiar }: { valor: string; cambiar: (v: string) 
       <select required value={valor} onChange={(e) => cambiar(e.target.value)} className={claseCampo()}>
         <option value="">Elegí una</option>
         {(tiendas.data ?? []).filter((t) => !t.pausada).map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
+        <option value={CONVENCION}>En una convención…</option>
       </select>
     </Campo>
   )
