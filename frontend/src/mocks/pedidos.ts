@@ -121,6 +121,12 @@ export function handlersPedidos(espera: number) {
       await esperar()
       return HttpResponse.json(todas())
     }),
+    http.post(url('/api/tienda/pagina/logo'), async ({ request }) => {
+      await esperar()
+      const tienda = unaTienda(Number(request.headers.get('X-Tienda') ?? 1))!
+      tienda.logo = (tienda.logo ?? 0) + 1
+      return HttpResponse.json(tienda)
+    }),
     http.post(url('/api/admin/tiendas/:id/logo'), async ({ params }) => {
       await esperar()
       const tienda = unaTienda(Number(params.id))!

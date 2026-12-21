@@ -107,4 +107,14 @@ class PaginaTiendaTest extends PruebaDeIntegracion {
                 .andExpect(header().string(HttpHeaders.CONTENT_TYPE, "image/png"))
                 .andExpect(content().bytes(PNG));
     }
+
+    @Test
+    void elDuenoSubeElLogoDeSuTienda() throws Exception {
+        long citadel = carga.tienda(ReglaEnum.CITADEL);
+        String dueno = crearTienda("citadel", citadel);
+        mvc.perform(multipart("/api/tienda/pagina/logo").file("logo", PNG).header(HttpHeaders.AUTHORIZATION, "Bearer " + dueno))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.logo").isNumber());
+        mvc.perform(multipart("/api/tienda/pagina/logo").file("logo", "<svg>".getBytes()).header(HttpHeaders.AUTHORIZATION, "Bearer " + dueno))
+                .andExpect(status().isBadRequest());
+    }
 }

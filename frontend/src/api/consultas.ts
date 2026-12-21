@@ -776,6 +776,18 @@ export function useGuardarPagina() {
   })
 }
 
+/** El dueño sube el logo de su tienda (Mi página). */
+export function useSubirMiLogo() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: api.subirMiLogo,
+    onSuccess: (tienda) => {
+      qc.setQueryData(claves.miPagina, tienda)
+      return qc.invalidateQueries({ queryKey: ['tiendas'] })
+    },
+  })
+}
+
 /** El admin sube el logo de una tienda. */
 export function useSubirLogo() {
   const qc = useQueryClient()

@@ -19,7 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** La página de cada tienda (B4): la ven todos, la edita su dueño y el logo lo sube el admin. */
+/** La página de cada tienda (B4): la ven todos y la edita su dueño; el logo lo suben el dueño o el admin. */
 @Slf4j
 @Service
 @Transactional
@@ -62,6 +62,11 @@ public class PaginaTiendaService {
                 vacioANull(p.web())));
         log.info("Página de {} ({}) editada por el usuario {}", tienda.getNombre(), tienda.getId(), usuarioId);
         return TiendaResponse.de(tienda);
+    }
+
+    /** El dueño sube el logo de su tienda, desde Mi página. */
+    public TiendaResponse subirMiLogo(Long usuarioId, Long tiendaId, byte[] datos) {
+        return subirLogo(panel.tiendaDe(usuarioId, tiendaId, Tarea.PAGINA).getId(), datos);
     }
 
     /** El admin sube el logo (PNG, JPG o WebP, hasta 300 KB); reemplaza al anterior. */

@@ -123,6 +123,11 @@ export const api = {
   tienda: (id: number, { signal }: Senal = {}) => pedir<TiendaDetalle>(`/api/tiendas/${id}`, { signal }),
   miPagina: ({ signal }: Senal = {}) => pedir<TiendaDetalle>('/api/tienda/pagina', { admin: true, signal }),
   guardarPagina: (datos: DatosPagina) => pedir<TiendaDetalle>('/api/tienda/pagina', { metodo: 'PUT', cuerpo: datos, admin: true }),
+  subirMiLogo: (logo: File) => {
+    const cuerpo = new FormData()
+    cuerpo.append('logo', logo)
+    return pedir<TiendaDetalle>('/api/tienda/pagina/logo', { metodo: 'POST', cuerpo, admin: true })
+  },
   subirLogo: (id: number, logo: File) => {
     const cuerpo = new FormData()
     cuerpo.append('logo', logo)

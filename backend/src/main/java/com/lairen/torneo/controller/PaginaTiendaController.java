@@ -72,6 +72,14 @@ public class PaginaTiendaController {
         return paginas.guardar(TokenService.usuarioId(usuario), tienda, pagina);
     }
 
+    @Operation(summary = "Subir el logo de mi tienda (solo el dueño)", description = "PNG, JPG o WebP, hasta 300 KB. Reemplaza al anterior.")
+    @PostMapping(value = "/api/tienda/pagina/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public TiendaResponse subirMiLogo(@AuthenticationPrincipal Jwt usuario,
+                                      @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda,
+                                      @RequestParam("logo") MultipartFile logo) throws IOException {
+        return paginas.subirMiLogo(TokenService.usuarioId(usuario), tienda, logo.getBytes());
+    }
+
     @Operation(summary = "Subir el logo de una tienda", description = "PNG, JPG o WebP, hasta 300 KB. Reemplaza al anterior.")
     @PostMapping(value = "/api/admin/tiendas/{id}/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public TiendaResponse subirLogo(@PathVariable long id, @RequestParam("logo") MultipartFile logo) throws IOException {

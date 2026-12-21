@@ -1,15 +1,16 @@
 // Panel de una tienda → Mi página (B4): lo que ven los jugadores en /tiendas/:id. Solo la edita el dueño.
-// Cada día que juega va con su horario; el logo lo sube el admin y fotos del local no hay.
+// Cada día que juega va con su horario; el logo lo sube el dueño acá (o el admin) y fotos del local no hay.
 
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { useGuardarPagina, useMiPagina } from '../../api/consultas'
+import { useGuardarPagina, useMiPagina, useSubirMiLogo } from '../../api/consultas'
 import type { DatosPagina, TiendaDetalle } from '../../api/tipos'
 import { useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError } from '../../ui/Estados'
 import { Icono } from '../../ui/Icono'
-import { DIAS, PROVINCIAS } from '../../ui/tiendas'
-import { claseCampo } from './estilos'
+import { LogoTienda } from '../../ui/LogoTienda'
+import { DIAS, PROVINCIAS, urlLogo } from '../../ui/tiendas'
+import { botonChico, claseCampo } from './estilos'
 import { AvisoResultado, BotonPrincipal, CabeceraAdmin, Campo, Tarjeta, type Resultado } from './piezas'
 
 type Horarios = DatosPagina['horarios']
@@ -41,6 +42,11 @@ function Formulario({ tienda }: { tienda: TiendaDetalle }) {
   const [datos, setDatos] = useState(() => aFormulario(tienda))
   const [resultado, setResultado] = useState<Resultado>(null)
   const guardar = useGuardarPagina()
+  const subirLogo = useSubirMiLogo()
+  const logo = (archivo: File | undefined) => archivo && subirLogo.mutate(archivo, {
+    onSuccess: () => setResultado({ tipo: 'ok', texto: 'Logo nuevo. Ya lo ven los jugadores.' }),
+    onError: (error) => setResultado({ tipo: 'error', error }),
+  })
   const cambiar = (campo: keyof DatosPagina) => (e: { target: { value: string } }) => setDatos({ ...datos, [campo]: e.target.value })
 
   const enviar = (e: FormEvent) => {
@@ -54,12 +60,21 @@ function Formulario({ tienda }: { tienda: TiendaDetalle }) {
   return (
     <div className="flex flex-col gap-space-lg max-w-4xl">
       <CabeceraAdmin titulo="Mi página"
-        descripcion="Lo que ven los jugadores de tu tienda. El logo lo carga el admin; tus eventos y ligas se agregan solos." />
+        descripcion="Lo que ven los jugadores de tu tienda. El logo lo subís acá; tus eventos y ligas se agregan solos." />
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
       <form onSubmit={enviar} aria-label="Mi página" className="flex flex-col gap-space-lg">
         <Tarjeta titulo="La tienda" icono="storefront"
           acciones={<Link to={`/tiendas/${tienda.id}`} className="flex items-center gap-1 font-label-sm text-label-sm uppercase tracking-wider text-secondary hover:underline">
             <Icono nombre="visibility" className="text-[16px]" /> Ver mi página</Link>}>
+          <div className="flex items-center gap-space-sm">
+            <LogoTienda regla={tienda.regla} subido={urlLogo(tienda)} className="h-12 w-12" />
+            <label className={`${botonChico} cursor-pointer ${subirLogo.isPending ? 'opacity-50 pointer-events-none' : ''}`}>
+              Cambiar logo
+              <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Subir el logo de mi tienda"
+                className="sr-only" onChange={(e) => { logo(e.target.files?.[0]); e.target.value = '' }} />
+            </label>
+            <span className="font-body-sm text-body-sm text-outline">PNG, JPG o WebP, hasta 300 KB</span>
+          </div>
           <Campo etiqueta="Presentación" ayuda="Qué juegan, cómo es el local, lo que quieras contar. Hasta 1000 letras.">
             <textarea value={datos.presentacion} onChange={cambiar('presentacion')} maxLength={1000} rows={4} className={claseCampo()} />
           </Campo>

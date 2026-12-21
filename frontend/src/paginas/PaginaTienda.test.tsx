@@ -69,6 +69,14 @@ describe('Mi página', () => {
 })
 
 describe('Logo', () => {
+  it('el dueño sube el logo de su tienda desde Mi página', async () => {
+    comoDuenoDeDragon()
+    renderizarEn('/admin/tienda/pagina')
+    const archivo = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'logo.png', { type: 'image/png' })
+    await userEvent.upload(await screen.findByLabelText('Subir el logo de mi tienda'), archivo)
+    expect(await screen.findByRole('status')).toHaveTextContent('Logo nuevo. Ya lo ven los jugadores.')
+  })
+
   it('el admin sube el logo de una tienda', async () => {
     entrarComo('ADMIN', { token: 'token-de-ejemplo' })
     renderizarEn('/admin/tiendas')
