@@ -564,10 +564,8 @@ El hosting de producción está por definirse. Lo que sirve en cualquiera:
     ```
 - **CI:** [GitHub Actions](.github/workflows/backend.yml) corre `./mvnw verify` (con Testcontainers) y construye la imagen en cada push y PR que toque `backend/`. No publica la imagen.
 - **Front:** `npm run build` en `frontend/` genera `dist/`, que se sirve como sitio estático. Todas las rutas tienen que devolver `index.html` (la app maneja las rutas). Cargar `VITE_API_URL` al construir.
-- **Encabezados de seguridad del front** (configurarlos en el hosting que se elija):
-  - `Content-Security-Policy: default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: <URL del back>; frame-src https://accounts.google.com/gsi/; connect-src 'self' <URL del back> https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`
-  - `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()`
-  - **Si cambia la URL del back, hay que actualizarla en el `img-src` (logos de las tiendas) y en el `connect-src`**: si no, el navegador bloquea los pedidos a la API.
+- **Encabezados de seguridad y rutas del front:** están en [`frontend/vercel.json`](frontend/vercel.json).
+  - **Si cambia la URL del back, hay que actualizarla ahí en el `img-src` (logos de las tiendas) y en el `connect-src`**, además de `VITE_API_URL`: si no, el navegador bloquea los pedidos a la API.
 - **Usuario de la base:** es más seguro que la app use un rol que solo pueda leer y escribir datos, y que las migraciones usen otro (el dueño). Una vez, con el usuario dueño:
   ```sql
   CREATE ROLE torneo_app LOGIN PASSWORD '<clave larga y aleatoria>';
