@@ -45,7 +45,7 @@ function Contenido() {
         <p className="font-body-md text-body-md text-on-surface-variant">
           No estás jugando ningún evento ahora. Cuando el juez publique la ronda, tu mesa aparece acá.
         </p>
-        <Link to="/cuenta" className="font-body-md text-body-md text-secondary hover:underline">Volver a mi cuenta</Link>
+        <Link to="/cuenta" className="font-body-md text-body-md text-primary underline hover:text-primary-fixed">Volver a mi cuenta</Link>
       </PantallaCuenta>
     )
   }
@@ -288,7 +288,7 @@ function Reportar({ mesa, rival, cerrar }: { mesa: Mesa; rival: LadoMesa; cerrar
       <ErrorFormulario error={reportar.error} />
       <p className="font-body-sm text-body-sm text-outline">Vale el primero que reporta. Si después hay un error, lo corrige el juez.</p>
       <div className="flex flex-wrap items-center gap-space-md">
-        <BotonCuenta icono="flag" ocupado={reportar.isPending} disabled={!!problema}>{texto}</BotonCuenta>
+        <BotonCuenta ocupado={reportar.isPending} disabled={!!problema}>{texto}</BotonCuenta>
         <button type="button" onClick={cerrar} className="font-body-md text-body-md text-on-surface-variant hover:underline">Cancelar</button>
       </div>
     </form>

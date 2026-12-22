@@ -119,9 +119,8 @@ describe('B16 · ligas', () => {
     cleanup()
     renderizarEn('/clasificados')
     const clasificados = await screen.findByRole('table', { name: 'Clasificados' })
-    expect(within(clasificados).getAllByRole('row')[1]).toHaveTextContent('Martina RíosPase extraPase extra: Invitación')
+    expect(within(clasificados).getAllByRole('row')[1]).toHaveTextContent('Martina RíosPase extra: Invitación')
     expect(within(clasificados).getByRole('link', { name: 'Rodrigo Alarcón' })).toHaveAttribute('href', '/jugadores/1')
-    cleanup()
     cleanup()
 
     // B20: cerrada con pase, la tienda elige el día del repechaje
@@ -139,7 +138,7 @@ describe('B16 · ligas', () => {
 
   it('B23: el admin cierra la temporada y la lista de clasificados deja elegir la anterior', async () => {
     renderizarEn('/clasificados')
-    expect(await screen.findByRole('heading', { name: 'Clasificados al Nacional 2027' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Al Nacional 2027' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Temporada')).not.toBeInTheDocument()
     cleanup()
 
@@ -152,9 +151,9 @@ describe('B16 · ligas', () => {
     cleanup()
 
     renderizarEn('/clasificados')
-    expect(await screen.findByRole('heading', { name: 'Clasificados al Nacional 2028' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Al Nacional 2028' })).toBeInTheDocument()
     await userEvent.selectOptions(screen.getByLabelText('Temporada'), '2027')
-    expect(await screen.findByRole('heading', { name: 'Clasificados al Nacional 2027' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Al Nacional 2027' })).toBeInTheDocument()
   })
 
   it('B24: el admin suma un pase al Cónclave, que sale en su lista y no en la del Nacional', async () => {
@@ -174,10 +173,11 @@ describe('B16 · ligas', () => {
     cleanup()
 
     renderizarEn('/clasificados')
+    expect(await screen.findByRole('table', { name: 'Clasificados' })).not.toHaveTextContent('Martina Ríos')
+    await userEvent.click(screen.getByRole('button', { name: 'Cónclave' }))
     const conclave = await screen.findByRole('table', { name: 'Clasificados al Cónclave' })
     expect(conclave).toHaveTextContent('Martina Ríos')
-    expect(conclave).toHaveTextContent('Tomás GilTorneoPuesto 1 en Clasificatorio Sur')
-    expect(await screen.findByRole('table', { name: 'Clasificados' })).not.toHaveTextContent('Martina Ríos')
+    expect(conclave).toHaveTextContent('Tomás GilPuesto 1 en Clasificatorio Sur')
     cleanup()
 
     renderizarEn('/jugadores/1')
@@ -187,7 +187,7 @@ describe('B16 · ligas', () => {
 
   it('el admin baja los clasificados para Excel; los demás no ven el botón', async () => {
     renderizarEn('/clasificados')
-    await screen.findByRole('table', { name: 'Clasificados al Cónclave' })
+    await screen.findByRole('table', { name: 'Clasificados' })
     expect(screen.queryByRole('link', { name: 'Bajar para Excel' })).not.toBeInTheDocument()
     cleanup()
 

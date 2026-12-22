@@ -28,7 +28,7 @@ export function EntrarConGoogle({ volverA, texto }: { volverA?: string; texto?: 
   return (
     <div className="flex flex-col gap-space-sm">
       <div className="flex items-center gap-space-sm text-outline font-label-sm text-label-sm" aria-hidden="true">
-        <span className="flex-1 h-px bg-[#27272a]" /> o <span className="flex-1 h-px bg-[#27272a]" />
+        <span className="flex-1 h-px bg-surface-container-highest" /> o <span className="flex-1 h-px bg-surface-container-highest" />
       </div>
       <BotonGoogle alEntrar={alEntrar} texto={texto} />
       {google.isPending && (

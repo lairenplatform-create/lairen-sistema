@@ -20,7 +20,7 @@ export function NuevaClave() {
     return (
       <PantallaCuenta titulo="Falta el link">
         <p className="font-body-md text-body-md text-on-surface-variant">Abrí el link del mail tal como llegó, o pedí uno nuevo.</p>
-        <Link to="/cuenta/olvide" className="font-body-md text-body-md text-secondary hover:underline">Pedir un link nuevo</Link>
+        <Link to="/cuenta/olvide" className="font-body-md text-body-md text-primary underline hover:text-primary-fixed">Pedir un link nuevo</Link>
       </PantallaCuenta>
     )
   }
@@ -36,9 +36,9 @@ export function NuevaClave() {
         <CampoClave etiqueta="Contraseña nueva" valor={clave} cambiar={setClave} autoComplete="new-password"
           ayuda="Mínimo 8 caracteres, con letras y números." error={intento ? problemaClave(clave) ?? undefined : undefined} />
         <ErrorFormulario error={nueva.error} />
-        <BotonCuenta icono="lock_reset" ocupado={nueva.isPending}>Guardar y entrar</BotonCuenta>
+        <BotonCuenta ocupado={nueva.isPending}>Guardar y entrar</BotonCuenta>
       </form>
-      {nueva.isError && <Link to="/cuenta/olvide" className="font-body-md text-body-md text-secondary hover:underline">Pedir un link nuevo</Link>}
+      {nueva.isError && <Link to="/cuenta/olvide" className="font-body-md text-body-md text-primary underline hover:text-primary-fixed">Pedir un link nuevo</Link>}
     </PantallaCuenta>
   )
 }

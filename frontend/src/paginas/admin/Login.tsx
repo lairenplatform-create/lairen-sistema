@@ -26,7 +26,7 @@ export function Login() {
 
   return (
     <main className="min-h-dvh flex items-center justify-center px-margin">
-      <form onSubmit={enviar} className="w-full max-w-sm bg-surface-container-low border border-[#27272a] p-space-lg flex flex-col gap-space-md">
+      <form onSubmit={enviar} className="w-full max-w-sm bg-surface-container-low border border-surface-container-highest p-space-lg flex flex-col gap-space-md">
         <div className="flex items-center gap-space-sm">
           <img src="/lairen.webp" alt="" className="h-12 w-auto" />
           <div className="flex flex-col">
@@ -82,7 +82,7 @@ function Campo({ etiqueta, valor, cambiar, tipo = 'text', autoComplete }: {
         value={valor}
         autoComplete={autoComplete}
         onChange={(e) => cambiar(e.target.value)}
-        className="bg-surface-container-lowest border border-[#27272a] text-on-surface font-body-md text-body-md px-3 py-2 outline-none focus:border-oro"
+        className="bg-surface-container-lowest border border-surface-container-highest text-on-surface font-body-md text-body-md px-3 py-2 outline-none focus:border-oro"
       />
     </label>
   )

@@ -3,12 +3,13 @@
 // las tiendas y los eventos se filtran acá, con las listas que ya usan el menú y la página Eventos.
 // Sin texto muestra el top de la general.
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useBuscarJugadores, useEventos, useTiendasActivas } from '../api/consultas'
 import type { Evento, JugadorBusqueda, TiendaDetalle } from '../api/tipos'
 import { useTitulo } from '../layout/useTitulo'
 import { TIPOS_EVENTO } from '../torneo/evento'
+import { BOTON_SECUNDARIO, filaClara } from '../ui/clases'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
 import { inicial, normalizar } from '../ui/formato'
 import { Icono } from '../ui/Icono'
@@ -56,47 +57,26 @@ export function Buscar() {
   ].filter(Boolean).join(' · ')
 
   return (
-    <div className="flex flex-col w-full">
-      <section className="w-full relative overflow-hidden bg-surface-container-lowest">
-        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[36rem] h-96 bg-primary-container/10 blur-[120px] pointer-events-none rounded-full" />
-        <div className="contenedor relative py-space-lg md:py-space-xl flex flex-col items-center text-center gap-space-sm">
-          <span className="hidden md:flex items-center gap-1.5 px-3 py-1 bg-surface-container-high font-label-sm text-label-sm text-secondary">
-            <span className="w-1.5 h-1.5 rounded-full bg-secondary" /> Jugadores, tiendas y eventos
-          </span>
-          <h1 className="hidden md:block font-display-hero text-display-hero text-on-surface">Buscador</h1>
-          <p className="hidden md:block font-body-md text-body-md text-on-surface-variant max-w-xl">
-            Buscá un jugador, una tienda o un evento, sin importar mayúsculas ni acentos.
-          </p>
+    <div className="contenedor py-space-xl flex flex-col gap-5">
+      <h1 className="font-headline-lg-mobile text-headline-lg-mobile md:font-display-hero md:text-display-hero text-on-surface">Buscar</h1>
+      <div className="max-w-[820px] flex flex-col gap-2">
+        <label className="flex items-center gap-3 px-4 bg-surface-container-low focus-within:outline-2 focus-within:outline-primary">
+          <Icono nombre="search" className="text-outline" />
+          <span className="sr-only">Jugador, tienda o evento</span>
+          <input ref={entrada} type="search" value={texto} onChange={(e) => setTexto(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && setTexto('')} placeholder="Jugador, tienda o evento…"
+            className="flex-1 min-w-0 h-14 bg-transparent text-base text-on-surface placeholder:text-outline outline-none [&::-webkit-search-cancel-button]:hidden" />
+          {texto && (
+            <button type="button" onClick={() => { setTexto(''); entrada.current?.focus() }} aria-label="Borrar búsqueda"
+              className="w-11 h-11 -mr-3 grid place-items-center text-outline hover:text-on-surface"><Icono nombre="close" /></button>
+          )}
+        </label>
+        <p role="status" aria-live="polite" className="font-body-sm text-body-sm text-on-surface-variant">
+          {buscado ? consultas.every((c) => c.isSuccess) && <><strong className="text-on-surface">{resumen || 'Nada'}</strong> para “{buscado}”</> : 'Escribí un nombre'}
+        </p>
+      </div>
 
-          <div className="w-full max-w-2xl md:mt-space-md bg-surface-container-low p-1.5">
-            <label className="relative flex items-center gap-space-sm bg-surface-container-lowest px-space-md">
-              <Icono nombre="search" className="text-primary-container text-[24px]" />
-              <span className="sr-only">Jugador, tienda o evento</span>
-              <input ref={entrada} type="search" value={texto} onChange={(e) => setTexto(e.target.value)}
-                onKeyDown={(e) => e.key === 'Escape' && setTexto('')}
-                placeholder="Jugador, tienda o evento…"
-                className="flex-1 min-w-0 bg-transparent py-3 md:py-4 font-headline-sm text-headline-sm md:font-headline-md md:text-headline-md text-on-surface placeholder:text-outline outline-none [&::-webkit-search-cancel-button]:hidden" />
-              {texto && (
-                <button type="button" onClick={() => { setTexto(''); entrada.current?.focus() }} aria-label="Borrar búsqueda"
-                  className="flex items-center gap-2 text-outline hover:text-on-surface">
-                  <span className="hidden md:inline px-2 py-0.5 bg-surface-container font-label-sm text-label-sm">Esc para borrar</span>
-                  <Icono nombre="close" />
-                </button>
-              )}
-            </label>
-            <div className="flex items-center justify-between px-space-sm pt-1.5 pb-0.5 font-label-sm text-label-sm text-outline">
-              <span className="flex items-center gap-1.5" role="status" aria-live="polite">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary-container" />
-                {buscado
-                  ? consultas.every((c) => c.isSuccess) && <><strong className="text-on-surface">{resumen || 'Nada'}</strong> para “{buscado}”</>
-                  : 'Escribí un nombre'}
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="contenedor py-space-lg flex flex-col gap-space-sm" aria-label="Resultados">
+      <section className="max-w-[820px] flex flex-col gap-3" aria-label="Resultados">
         {fallo ? (
           <MensajeError error={fallo.error} reintentar={() => void fallo.refetch()} />
         ) : consultas.some((c) => c.isPending) ? (
@@ -107,15 +87,15 @@ export function Buscar() {
           </Vacio>
         ) : (
           <>
-            {tiendas.length > 0 && <Tiendas tiendas={tiendas} />}
             {jugadores.length > 0 && (
               <>
                 <Subtitulo>{buscado ? 'Jugadores' : 'Top de la general'}</Subtitulo>
-                <ul aria-label="Jugadores" className={`flex flex-col gap-space-xs transition-opacity ${busqueda.isFetching ? 'opacity-60' : ''}`}>
+                <ul aria-label="Jugadores" className={`flex flex-col gap-1 transition-opacity ${busqueda.isFetching ? 'opacity-60' : ''}`}>
                   {jugadores.map((j) => <li key={j.id}><Resultado jugador={j} /></li>)}
                 </ul>
               </>
             )}
+            {tiendas.length > 0 && <Tiendas tiendas={tiendas} />}
             {eventos.length > 0 && <Eventos key={buscado} eventos={eventos} />}
           </>
         )}
@@ -126,23 +106,19 @@ export function Buscar() {
 }
 
 function Subtitulo({ children }: { children: string }) {
-  return <h2 className="mt-space-sm font-label-sm text-label-sm text-outline">{children}</h2>
+  return <h2 className="mt-4 font-headline-md text-[28px] leading-8 font-semibold text-on-surface">{children}</h2>
 }
 
 function Tiendas({ tiendas }: { tiendas: TiendaDetalle[] }) {
   return (
     <>
       <Subtitulo>Tiendas</Subtitulo>
-      <ul aria-label="Tiendas" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-space-sm">
+      <ul aria-label="Tiendas" className="flex flex-col gap-1">
         {tiendas.map((t) => (
           <li key={t.id}>
-            <Link to={`/tiendas/${t.id}`} className="flex items-center gap-space-sm p-space-md bg-surface-container-low hover:bg-surface-container transition-colors">
-              <LogoTienda regla={t.regla} subido={urlLogo(t)} className="h-9 w-9" />
-              <span className="flex flex-col min-w-0">
-                <span className="font-title-md text-title-md text-on-surface truncate">{t.nombre}</span>
-                <span className="font-body-sm text-body-sm text-on-surface-variant truncate">{[t.ciudad, t.provincia].filter(Boolean).join(', ')}</span>
-              </span>
-            </Link>
+            <Fila to={`/tiendas/${t.id}`} titulo={t.nombre} detalle={[t.ciudad, t.provincia].filter(Boolean).join(', ')}>
+              <LogoTienda regla={t.regla} subido={urlLogo(t)} className="h-11 w-11" />
+            </Fila>
           </li>
         ))}
       </ul>
@@ -163,7 +139,7 @@ function Eventos({ eventos }: { eventos: Evento[] }) {
         ))}
       </ul>
       {!todos && eventos.length > EVENTOS_A_LA_VISTA && (
-        <button type="button" onClick={() => setTodos(true)} className="self-center py-2 font-label-md text-label-md uppercase tracking-wider text-secondary hover:underline">
+        <button type="button" onClick={() => setTodos(true)} className={`${BOTON_SECUNDARIO} self-start`}>
           Ver los {eventos.length} eventos
         </button>
       )}
@@ -172,42 +148,22 @@ function Eventos({ eventos }: { eventos: Evento[] }) {
 }
 
 function Resultado({ jugador: j }: { jugador: JugadorBusqueda }) {
-  const lider = j.posicionGeneral === 1
   return (
-    <Link to={`/jugadores/${j.id}`}
-      className={`group flex items-center justify-between gap-space-sm bg-surface-container-low hover:bg-surface-container p-space-sm md:p-space-md border-l-[3px] transition-colors ${
-        lider ? 'border-secondary' : 'border-outline-variant'
-      }`}>
-      <div className="flex items-center gap-space-sm md:gap-space-md min-w-0">
-        <span className="w-12 h-12 shrink-0 bg-surface-container-high flex flex-col items-center justify-center">
-          {j.posicionGeneral !== null ? (
-            <span className={`font-headline-sm text-headline-sm leading-none ${lider ? 'text-secondary' : 'text-on-surface-variant'}`}>#{j.posicionGeneral}</span>
-          ) : (
-            <span className="font-serif text-headline-sm text-outline">{inicial(j.nombre)}</span>
-          )}
-        </span>
-        <span className="flex flex-col min-w-0">
-          <span className="font-headline-sm text-headline-sm md:font-headline-md md:text-headline-md text-on-surface truncate group-hover:text-primary transition-colors">
-            {j.nombre}
-          </span>
-          <span className="font-label-sm text-label-sm text-outline">
-            {lider ? 'Líder de la general' : j.posicionGeneral !== null ? `Puesto ${j.posicionGeneral} en la general` : 'Sin puntos todavía'}
-          </span>
-        </span>
-      </div>
-      <div className="flex items-center gap-space-md shrink-0">
-        <span className="flex flex-col items-end datos">
-          <span className={`font-headline-sm text-headline-sm md:font-headline-md md:text-headline-md ${lider ? 'text-secondary' : 'text-on-surface'}`}>
-            {j.totalGeneral} <span className="font-label-sm text-label-sm text-outline">pts</span>
-          </span>
-          <span className="hidden md:inline font-label-sm text-label-sm text-outline">Puntos totales</span>
-        </span>
-        <span className="hidden md:flex items-center gap-2 px-3 py-2 bg-surface-container-high group-hover:bg-primary-container group-hover:text-on-primary font-label-sm text-label-sm text-on-surface transition-colors">
-          Ver perfil <Icono nombre="arrow_forward" className="text-[16px]" />
-        </span>
-        <Icono nombre="chevron_right" className="md:hidden text-outline" />
-      </div>
-    </Link>
+    <Fila to={`/jugadores/${j.id}`} titulo={j.nombre} detalle={j.posicionGeneral !== null ? `${j.posicionGeneral}.º en el Entretienda, ${j.totalGeneral} puntos` : undefined}>
+      <span aria-hidden="true" className="flex-none w-11 h-11 grid place-items-center bg-surface-container-high font-headline-sm text-2xl text-primary">{inicial(j.nombre)}</span>
+    </Fila>
   )
 }
 
+function Fila({ to, titulo, detalle, children }: { to: string; titulo: string; detalle?: string; children: ReactNode }) {
+  return (
+    <Link to={to} className={`flex items-center gap-4 min-h-17 px-4 py-2.5 transition-colors ${filaClara(false)}`}>
+      {children}
+      <span className="flex-1 min-w-0">
+        <span className="block font-headline-sm text-headline-sm text-on-surface">{titulo}</span>
+        {detalle && <span className="block font-body-sm text-body-sm text-on-surface-variant">{detalle}</span>}
+      </span>
+      <Icono nombre="chevron_right" className="text-outline" />
+    </Link>
+  )
+}

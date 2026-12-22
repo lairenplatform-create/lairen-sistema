@@ -1,12 +1,13 @@
 // Mi cuenta (jugador): sus datos, las invitaciones a equipos, link a su perfil, cambiar la contraseña y salir.
 
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { useCambiarMiClave, useMiCuenta, useMiMesa, useMiPedidoTienda, useMisInscripciones } from '../../api/consultas'
 import { useSalir, useSesion } from '../../api/useSesion'
 import { INICIO_PANEL } from '../../layout/panel'
 import { SelectorModo } from '../../layout/SelectorModo'
 import { useTitulo } from '../../layout/useTitulo'
+import { BOTON_PRINCIPAL, BOTON_SECUNDARIO, filaClara } from '../../ui/clases'
 import { Cargando, MensajeError } from '../../ui/Estados'
 import { momentoArgentina } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
@@ -41,34 +42,39 @@ function Datos({ bienvenida, claveCambiada }: { bienvenida: boolean; claveCambia
       ) : cuenta.isError ? (
         <MensajeError error={cuenta.error} reintentar={() => void cuenta.refetch()} />
       ) : (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-space-md gap-y-2 font-body-md text-body-md">
-          <dt className="text-outline">Nombre</dt><dd className="text-on-surface">{cuenta.data.nombre}</dd>
-          <dt className="text-outline">Usuario</dt><dd className="text-on-surface">{cuenta.data.username}</dd>
-          <dt className="text-outline">Email</dt><dd className="text-on-surface break-all">{cuenta.data.email}</dd>
-          <dt className="text-outline">Entrás con</dt>
-          <dd className="text-on-surface">
-            {[cuenta.data.tieneClave && 'contraseña', cuenta.data.conGoogle && 'Google'].filter(Boolean).join(' o ')}
-          </dd>
+        <dl className="border-t border-surface-container-highest text-[15px]">
+          <Dato nombre="Nombre">{cuenta.data.nombre}</Dato>
+          <Dato nombre="Usuario">{cuenta.data.username}</Dato>
+          <Dato nombre="Email">{cuenta.data.email}</Dato>
+          <Dato nombre="Entrás con">{[cuenta.data.tieneClave && 'contraseña', cuenta.data.conGoogle && 'Google'].filter(Boolean).join(' o ')}</Dato>
         </dl>
       )}
       <IrAMiMesa />
       <MiTienda />
       <MisEventos />
       {cuenta.data?.jugadorId && (
-        <Link to={`/jugadores/${cuenta.data.jugadorId}`} className="flex items-center gap-2 font-body-md text-body-md text-secondary hover:underline">
-          <Icono nombre="person" className="text-[20px]" /> Ver mi perfil y mis resultados
+        <Link to={`/jugadores/${cuenta.data.jugadorId}`} className="self-start text-[15px] text-primary underline hover:text-primary-fixed">
+          Ver mi perfil y mis resultados
         </Link>
       )}
       {cuenta.data && !cuenta.data.tieneClave ? (
         <p className="font-body-md text-body-md text-on-surface-variant">
           Tu cuenta todavía no tiene contraseña. Si querés entrar también con contraseña, pedila
-          con <Link to="/cuenta/olvide" className="text-secondary hover:underline">Me olvidé la contraseña</Link>.
+          con <Link to="/cuenta/olvide" className="text-primary underline hover:text-primary-fixed">Me olvidé la contraseña</Link>.
         </p>
       ) : (
         <CambiarClave />
       )}
-      <BotonCuenta type="button" icono="logout" onClick={salir}>Salir</BotonCuenta>
+      <button type="button" onClick={salir} className={`${BOTON_SECUNDARIO} self-start`}>Salir</button>
     </PantallaCuenta>
+  )
+}
+
+function Dato({ nombre, children }: { nombre: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-4 min-h-12 border-b border-surface-container-highest">
+      <dt className="text-on-surface-variant">{nombre}</dt><dd className="font-semibold text-right break-all">{children}</dd>
+    </div>
   )
 }
 
@@ -84,8 +90,8 @@ function CambiarClave() {
       <div className="flex flex-col gap-space-sm">
         {cambiar.isSuccess && <AvisoOk>Contraseña cambiada. Las otras sesiones se cerraron.</AvisoOk>}
         <button type="button" onClick={() => { cambiar.reset(); setAbierto(true) }}
-          className="self-start flex items-center gap-2 font-body-md text-body-md text-secondary hover:underline">
-          <Icono nombre="key" className="text-[20px]" /> Cambiar la contraseña
+          className="self-start text-[15px] text-primary underline hover:text-primary-fixed">
+          Cambiar la contraseña
         </button>
       </div>
     )
@@ -110,9 +116,9 @@ function CambiarClave() {
         ayuda="Mínimo 8 caracteres, con letras y números." error={intento ? problemaClave(nueva) ?? undefined : undefined} />
       <ErrorFormulario error={cambiar.error} />
       <div className="flex gap-space-sm">
-        <BotonCuenta icono="save" ocupado={cambiar.isPending}>Guardar</BotonCuenta>
+        <BotonCuenta ocupado={cambiar.isPending}>Guardar</BotonCuenta>
         <button type="button" onClick={() => setAbierto(false)}
-          className="px-4 font-label-md text-label-md uppercase text-on-surface-variant hover:text-on-surface">Cancelar</button>
+          className={BOTON_SECUNDARIO}>Cancelar</button>
       </div>
     </form>
   )
@@ -123,13 +129,12 @@ function IrAMiMesa() {
   const mesa = useMiMesa({ enVivo: false })
   if (!mesa.data) return null
   return (
-    <Link to="/mesa" className="flex items-center gap-2 px-space-md py-space-sm bg-primary-container text-on-primary font-label-md text-label-md uppercase tracking-wider shadow-brasa hover:brightness-110">
-      <Icono nombre="playing_cards" className="text-[20px]" /> Estás jugando en {mesa.data.tienda}: ir a mi mesa
+    <Link to="/mesa" className={BOTON_PRINCIPAL}>
+      Estás jugando en {mesa.data.tienda}: ir a mi partida
     </Link>
   )
 }
 
-/** Los eventos que vienen a las que estoy anotado. */
 /** El pedido de su tienda (B3), o el link para registrar una. */
 function MiTienda() {
   const pedido = useMiPedidoTienda()
@@ -139,25 +144,25 @@ function MiTienda() {
     : p.estado === 'PENDIENTE' ? `Tu tienda ${p.nombre}: esperando que la apruebe un admin`
     : `Tu tienda ${p.nombre}: un admin pidió cambios`
   return (
-    <Link to="/tiendas/registrar" className="flex items-center gap-2 font-body-md text-body-md text-secondary hover:underline">
-      <Icono nombre={p?.estado === 'RECHAZADO' ? 'error' : p?.estado === 'PENDIENTE' ? 'hourglass_top' : 'add_business'}
-        className="text-[20px]" /> {texto}
+    <Link to="/tiendas/registrar" className="self-start text-[15px] text-primary underline hover:text-primary-fixed">
+      {texto}
     </Link>
   )
 }
 
+/** Los eventos que vienen en los que estoy anotado. */
 function MisEventos() {
   const mias = useMisInscripciones()
   if (!mias.data?.length) return null
   return (
     <section aria-label="Mis eventos" className="flex flex-col gap-space-xs">
-      <h2 className="font-label-sm text-label-sm text-outline">Mis próximos eventos</h2>
+      <h2 className="font-headline-sm text-2xl font-semibold">Mis próximos eventos</h2>
       <ul className="flex flex-col gap-1">
         {mias.data.map(({ evento, lugarEspera }) => {
           const m = evento.inicio ? momentoArgentina(evento.inicio) : null
           return (
             <li key={evento.id}>
-              <Link to={`/eventos/${evento.id}`} className="flex flex-wrap items-center gap-x-2 font-body-md text-body-md text-on-surface hover:underline">
+              <Link to={`/eventos/${evento.id}`} className={`flex flex-wrap items-center gap-x-2 min-h-13 px-4 text-[15px] ${filaClara(false)}`}>
                 <Icono nombre={lugarEspera ? 'hourglass_top' : 'event_available'} className="text-[18px] text-secondary" />
                 {evento.tienda} · {m ? `${m.dia} ${m.evento} ${m.hora} hs` : evento.nombre}
                 {lugarEspera && <span className="text-outline">(en espera, #{lugarEspera})</span>}

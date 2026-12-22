@@ -38,7 +38,7 @@ export function Entrar() {
     : login.error
 
   return (
-    <PantallaCuenta titulo="Entrar" bajada="Con tu usuario o tu email.">
+    <PantallaCuenta portada titulo="Entrar" bajada="Con tu usuario o tu email.">
       <form onSubmit={enviar} className="flex flex-col gap-space-md">
         <CampoTexto etiqueta="Usuario o email" valor={usuario} cambiar={setUsuario} autoComplete="username" required maxLength={254} />
         <CampoClave valor={clave} cambiar={setClave} autoComplete="current-password" />
@@ -48,7 +48,7 @@ export function Entrar() {
               ? <AvisoOk>Te mandamos otro mail a <strong>{sinConfirmar.problema.email}</strong>. Abrí el link para confirmar tu cuenta.</AvisoOk>
               : <ErrorFormulario error={reenviar.error ?? sinConfirmar} />}
             {!reenviar.isSuccess && (
-              <BotonCuenta type="button" icono="forward_to_inbox" ocupado={reenviar.isPending}
+              <BotonCuenta type="button" ocupado={reenviar.isPending}
                 onClick={() => reenviar.mutate(sinConfirmar.problema.email ?? '')}>
                 Reenviar el mail
               </BotonCuenta>
@@ -57,12 +57,12 @@ export function Entrar() {
         ) : (
           <ErrorFormulario error={error} />
         )}
-        <BotonCuenta icono="login" ocupado={login.isPending} disabled={!usuario.trim() || !clave}>Entrar</BotonCuenta>
+        <BotonCuenta ocupado={login.isPending} disabled={!usuario.trim() || !clave}>Entrar</BotonCuenta>
       </form>
       <EntrarConGoogle volverA={volverA} />
       <nav aria-label="Otras opciones" className="flex flex-col gap-2 font-body-md text-body-md text-on-surface-variant">
-        <Link to="/cuenta/olvide" className="text-secondary hover:underline">Me olvidé la contraseña</Link>
-        <span>¿No tenés cuenta? <Link to="/registro" className="text-secondary hover:underline">Creá una</Link></span>
+        <Link to="/cuenta/olvide" className="text-primary underline hover:text-primary-fixed">Me olvidé la contraseña</Link>
+        <span>¿No tenés cuenta? <Link to="/registro" className="text-primary underline hover:text-primary-fixed">Creá una</Link></span>
       </nav>
     </PantallaCuenta>
   )

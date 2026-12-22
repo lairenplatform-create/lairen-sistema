@@ -19,7 +19,7 @@ export function CompletarGoogle() {
     return (
       <PantallaCuenta titulo="Volvé a entrar con Google">
         <p className="font-body-md text-body-md text-on-surface-variant">Para crear tu cuenta con Google, tocá de nuevo el botón.</p>
-        <Link to="/entrar" className="font-body-md text-body-md text-secondary hover:underline">Ir a entrar</Link>
+        <Link to="/entrar" className="font-body-md text-body-md text-primary underline hover:text-primary-fixed">Ir a entrar</Link>
       </PantallaCuenta>
     )
   }
@@ -56,8 +56,8 @@ function Formulario({ registro, volverA }: { registro: RegistroGoogle; volverA?:
           ayuda="Letras, números, punto o guion. Lo ven los demás." error={errores.usuario} />
         <ErrorFormulario error={completar.error} />
         {vencido
-          ? <BotonCuenta type="button" icono="login" onClick={() => navegar('/entrar')}>Volver a entrar</BotonCuenta>
-          : <BotonCuenta icono="how_to_reg" ocupado={completar.isPending}>Crear mi cuenta</BotonCuenta>}
+          ? <BotonCuenta type="button" onClick={() => navegar('/entrar')}>Volver a entrar</BotonCuenta>
+          : <BotonCuenta ocupado={completar.isPending}>Crear mi cuenta</BotonCuenta>}
       </form>
     </PantallaCuenta>
   )

@@ -2,20 +2,28 @@
 
 import { useId, useState, type ReactNode } from 'react'
 import { ApiError } from '../../api/cliente'
+import { BOTON_PRINCIPAL } from '../../ui/clases'
 import { Icono } from '../../ui/Icono'
 import { claseCampo } from '../admin/estilos'
 
-/** Tarjeta centrada con el título de la pantalla. */
-export function PantallaCuenta({ titulo, bajada, children }: { titulo: string; bajada?: ReactNode; children: ReactNode }) {
+/** Una pantalla de la cuenta. Con `portada` (entrar, registrarse), en la compu va el logo grande a la izquierda. */
+export function PantallaCuenta({ titulo, bajada, portada = false, children }: { titulo: string; bajada?: ReactNode; portada?: boolean; children: ReactNode }) {
   return (
-    <div className="contenedor py-space-xl flex justify-center">
-      <section aria-label={titulo} className="w-full max-w-md bg-surface-container-low border border-[#27272a] p-space-lg flex flex-col gap-space-md">
-        <header className="flex flex-col gap-1">
-          <h1 className="font-headline-sm text-headline-sm text-primary">{titulo}</h1>
-          {bajada && <p className="font-body-md text-body-md text-on-surface-variant">{bajada}</p>}
-        </header>
-        {children}
-      </section>
+    <div className={portada ? 'grid lg:grid-cols-2 lg:min-h-[calc(100dvh-5rem)]' : ''}>
+      {portada && (
+        <div className="hidden lg:grid place-items-center p-12 bg-[radial-gradient(60%_60%_at_50%_50%,#33270f,#0e0e13)]">
+          <img src="/lairen.webp" alt="" className="w-full max-w-md" />
+        </div>
+      )}
+      <div className="contenedor py-space-xl flex justify-center lg:items-center">
+        <section aria-label={titulo} className="w-full max-w-[460px] flex flex-col gap-5">
+          <header className="flex flex-col gap-1.5">
+            <h1 className="font-headline-lg text-[40px] leading-[1.1] font-semibold text-on-surface">{titulo}</h1>
+            {bajada && <p className="text-[15px] text-on-surface-variant">{bajada}</p>}
+          </header>
+          {children}
+        </section>
+      </div>
     </div>
   )
 }
@@ -35,7 +43,7 @@ export function CampoTexto({ etiqueta, valor, cambiar, tipo = 'text', autoComple
   const id = useId()
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="font-label-sm text-label-sm text-outline">{etiqueta}</label>
+      <label htmlFor={id} className="text-sm font-semibold text-on-surface">{etiqueta}</label>
       <input id={id} type={tipo} value={valor} onChange={(e) => cambiar(e.target.value)} autoComplete={autoComplete}
         aria-invalid={error ? true : undefined} aria-describedby={error || ayuda ? `${id}-ayuda` : undefined}
         className={claseCampo(error ? 'border-error' : '')} {...resto} />
@@ -59,7 +67,7 @@ export function CampoClave({ etiqueta = 'Contraseña', valor, cambiar, autoCompl
   const [ver, setVer] = useState(false)
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="font-label-sm text-label-sm text-outline">{etiqueta}</label>
+      <label htmlFor={id} className="text-sm font-semibold text-on-surface">{etiqueta}</label>
       <div className="relative">
         <input id={id} type={ver ? 'text' : 'password'} value={valor} onChange={(e) => cambiar(e.target.value)} required maxLength={72}
           autoComplete={autoComplete} aria-invalid={error ? true : undefined}
@@ -77,18 +85,17 @@ export function CampoClave({ etiqueta = 'Contraseña', valor, cambiar, autoCompl
 }
 
 /** Botón ancho de los formularios de la cuenta. */
-export function BotonCuenta({ children, ocupado, icono, disabled, onClick, type = 'submit' }: {
+export function BotonCuenta({ children, ocupado, disabled, onClick, type = 'submit' }: {
   children: ReactNode
   ocupado?: boolean
-  icono: string
   disabled?: boolean
   onClick?: () => void
   type?: 'submit' | 'button'
 }) {
   return (
     <button type={type} onClick={onClick} disabled={disabled || ocupado}
-      className="w-full flex items-center justify-center gap-2 px-5 py-3 bg-secondary hover:bg-secondary-fixed text-on-secondary font-label-md text-label-md uppercase tracking-wider transition-colors disabled:opacity-50 disabled:pointer-events-none">
-      <Icono nombre={ocupado ? 'progress_activity' : icono} className={`text-[18px] ${ocupado ? 'animate-spin' : ''}`} />
+      className={`${BOTON_PRINCIPAL} w-full gap-2`}>
+      {ocupado && <Icono nombre="progress_activity" className="text-[18px] animate-spin" />}
       {children}
     </button>
   )
@@ -104,7 +111,7 @@ export function ErrorFormulario({ error }: { error: unknown }) {
     : Object.keys(e.errores).length ? 'Revisá los datos marcados.'
     : e.message
   return (
-    <p role="alert" className="flex items-start gap-2 border-l-[3px] border-error bg-surface-container-lowest px-space-sm py-2 font-body-md text-body-md text-on-surface">
+    <p role="alert" className="flex items-start gap-2 border border-error-container px-4 py-3 text-[15px] text-on-surface">
       <Icono nombre="error" className="text-error text-[20px]" /> {texto}
     </p>
   )
@@ -113,8 +120,8 @@ export function ErrorFormulario({ error }: { error: unknown }) {
 /** Aviso de que algo salió bien (mail mandado, contraseña cambiada). */
 export function AvisoOk({ children }: { children: ReactNode }) {
   return (
-    <p role="status" className="flex items-start gap-2 border-l-[3px] border-antigua bg-surface-container-lowest px-space-sm py-2 font-body-md text-body-md text-on-surface">
-      <Icono nombre="mark_email_read" className="text-antigua-claro text-[20px]" /> <span>{children}</span>
+    <p role="status" className="px-4 py-3.5 bg-dorado-oscuro text-[15px] font-semibold text-primary-fixed">
+      {children}
     </p>
   )
 }

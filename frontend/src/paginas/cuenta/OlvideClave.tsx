@@ -22,10 +22,10 @@ export function OlvideClave() {
         <form onSubmit={enviar} className="flex flex-col gap-space-md">
           <CampoTexto etiqueta="Email" tipo="email" valor={email} cambiar={setEmail} autoComplete="email" required maxLength={254} />
           <ErrorFormulario error={olvide.error} />
-          <BotonCuenta icono="forward_to_inbox" ocupado={olvide.isPending} disabled={!email.trim()}>Mandar link</BotonCuenta>
+          <BotonCuenta ocupado={olvide.isPending} disabled={!email.trim()}>Mandar link</BotonCuenta>
         </form>
       )}
-      <Link to="/entrar" className="font-body-md text-body-md text-secondary hover:underline">Volver a entrar</Link>
+      <Link to="/entrar" className="font-body-md text-body-md text-primary underline hover:text-primary-fixed">Volver a entrar</Link>
     </PantallaCuenta>
   )
 }

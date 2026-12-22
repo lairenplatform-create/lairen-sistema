@@ -10,7 +10,7 @@ describe('Buscador', () => {
     expect(await within(resultados).findByText('Top de la general')).toBeInTheDocument()
     const links = within(resultados).getAllByRole('link')
     expect(links[0]).toHaveTextContent('Rodrigo Alarcón')
-    expect(links[0]).toHaveTextContent('Líder de la general')
+    expect(links[0]).toHaveTextContent(/1\.º en el Entretienda, \d+ puntos/)
     expect(links[0]).toHaveAttribute('href', '/jugadores/1')
   })
 

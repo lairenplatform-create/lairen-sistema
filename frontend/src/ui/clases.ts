@@ -5,6 +5,7 @@ export const BOTON_PRINCIPAL = `${BASE} bg-primary text-on-primary hover:bg-prim
 export const BOTON_SECUNDARIO = `${BASE} bg-surface-container-high text-on-surface hover:bg-surface-container-highest`
 /** El chico, con texto normal: "Google Maps", "Agregar al calendario". */
 export const BOTON_CHICO = 'inline-flex items-center gap-2 min-h-11 px-4 bg-surface-container-high text-on-surface hover:bg-surface-container-highest font-body-sm text-body-sm font-semibold whitespace-nowrap transition-colors'
+export const BOTON_CHICO_DORADO = 'inline-flex items-center gap-2 min-h-11 px-4 bg-primary text-on-primary hover:bg-primary-fixed font-body-sm text-body-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-60'
 /** Fila que se puede tocar; la que tiene algo mío va en dorado oscuro. */
 export const filaClara = (mia: boolean) => (mia ? 'bg-dorado-oscuro hover:bg-secondary-container' : 'bg-surface-container-low hover:bg-surface-container-high')
 export const CLASE_VOLVER = 'self-start justify-self-start inline-flex items-center gap-2 min-h-11 pl-3.5 pr-4.5 border-[1.5px] border-primary rounded-l-full bg-gradient-to-r from-secondary-container to-[#241a0b] text-primary-fixed font-bold hover:brightness-125'

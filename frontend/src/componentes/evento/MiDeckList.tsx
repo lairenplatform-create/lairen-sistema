@@ -21,7 +21,7 @@ export function MiDeckList({ evento, deckList }: { evento: Evento; deckList: str
         Mi deck list
         <textarea value={texto} onChange={(e) => setTexto(e.target.value)} readOnly={cerrada} rows={10} maxLength={5000}
           placeholder={'Subtipos: ...\nReino: (total: 45)\n...'}
-          className="bg-[#0a0a0c] border border-[#27272a] text-on-surface px-3 py-2 font-body-md text-body-md normal-case tracking-normal" />
+          className="bg-surface-container-lowest border border-surface-container-highest text-on-surface px-3 py-2 font-body-md text-body-md normal-case tracking-normal" />
       </label>
       <p className="font-body-sm text-body-sm text-outline">
         {cerrada ? 'Ya cerró la carga de listas: si hace falta cambiarla, hablá con el juez.'

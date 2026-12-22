@@ -1,8 +1,8 @@
 // Clases compartidas del panel admin.
 
-/** Input/select de DESIGN.md: fondo #0a0a0c, borde #27272a y foco dorado. */
+/** Campo de la maqueta: fondo oscuro, borde claro y foco dorado. */
 export function claseCampo(extra = '') {
-  return `w-full bg-[#0a0a0c] border border-[#27272a] text-on-surface placeholder:text-outline font-body-md text-body-md px-3 py-2.5 outline-none focus:border-oro ${extra}`
+  return `w-full bg-surface-container-lowest border border-outline/60 text-on-surface placeholder:text-outline text-base min-h-12 px-3.5 py-2.5 outline-none focus:border-oro ${extra}`
 }
 
 /** Botón chico de las listas del panel (Elegir, Rearmar, Quitar...); el color va aparte. */

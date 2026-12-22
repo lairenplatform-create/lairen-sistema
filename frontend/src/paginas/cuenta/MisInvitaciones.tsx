@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useAceptarInvitacion, useMisInvitaciones, useRechazarInvitacion } from '../../api/consultas'
 import { ROLES } from '../../api/permisos'
 import type { InvitacionEquipo } from '../../api/tipos'
+import { BOTON_CHICO, BOTON_CHICO_DORADO } from '../../ui/clases'
 import { Icono } from '../../ui/Icono'
 import { AvisoOk, ErrorFormulario } from './piezas'
 
@@ -26,11 +27,11 @@ export function MisInvitaciones() {
       )}
       {error && <ErrorFormulario error={error} />}
       {!!invitaciones.data?.length && (
-        <h2 className="font-label-sm text-label-sm text-outline">Te invitaron a un equipo</h2>
+        <h2 className="font-headline-sm text-2xl font-semibold">Te invitaron a un equipo</h2>
       )}
       <ul className="flex flex-col gap-space-sm">
         {invitaciones.data?.map((i) => (
-          <li key={i.id} className="flex flex-col gap-space-xs bg-surface-container p-space-sm">
+          <li key={i.id} className="flex flex-col gap-2 bg-dorado-oscuro p-4">
             <span className="flex items-center gap-2 font-body-md text-body-md text-on-surface">
               <Icono nombre={ROLES[i.rol].icono} className="text-[20px] text-secondary" />
               <span><strong>{i.tienda}</strong> como {ROLES[i.rol].nombre.toLowerCase()}
@@ -40,13 +41,13 @@ export function MisInvitaciones() {
             <span className="flex gap-space-sm">
               <button type="button" disabled={ocupado} aria-label={`Aceptar la invitación de ${i.tienda}`}
                 onClick={() => { rechazar.reset(); aceptar.mutate(i.id, { onSuccess: () => setAceptada(i) }) }}
-                className="h-9 px-3 flex items-center gap-1 bg-primary-container text-on-primary font-label-sm text-label-sm disabled:opacity-60">
-                <Icono nombre="check" className="text-[18px]" /> Aceptar
+                className={BOTON_CHICO_DORADO}>
+                Aceptar
               </button>
               <button type="button" disabled={ocupado} aria-label={`Rechazar la invitación de ${i.tienda}`}
                 onClick={() => { aceptar.reset(); rechazar.mutate(i.id) }}
-                className="h-9 px-3 flex items-center gap-1 bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm disabled:opacity-60">
-                <Icono nombre="close" className="text-[18px]" /> Rechazar
+                className={BOTON_CHICO}>
+                Rechazar
               </button>
             </span>
           </li>

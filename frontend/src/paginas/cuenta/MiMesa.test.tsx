@@ -130,7 +130,7 @@ describe('Mi mesa', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/entrar'))
     comoJugador()
     const otra = renderizarEn('/cuenta')
-    await userEvent.click(await screen.findByRole('link', { name: /ir a mi mesa/ }))
+    await userEvent.click(await screen.findByRole('link', { name: /ir a mi partida/ }))
     await waitFor(() => expect(otra.router.state.location.pathname).toBe('/mesa'))
   })
 })

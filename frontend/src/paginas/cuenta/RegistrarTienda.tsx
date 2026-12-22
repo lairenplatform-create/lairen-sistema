@@ -23,11 +23,11 @@ export function RegistrarTienda() {
   if (!sesion) return <Navigate to="/entrar" replace state={{ volverA: '/tiendas/registrar' }} />
   return (
     <div className="contenedor py-space-xl flex justify-center">
-      <section aria-label="Registrar mi tienda" className="w-full max-w-xl bg-surface-container-low border border-[#27272a] p-space-lg flex flex-col gap-space-md">
+      <section aria-label="Registrar mi tienda" className="w-full max-w-xl bg-surface-container-low border border-surface-container-highest p-space-lg flex flex-col gap-space-md">
         <h1 className="font-headline-sm text-headline-sm text-primary">Registrar mi tienda</h1>
         {sesion.modos.jugador ? <Contenido /> : (
           <p className="font-body-md text-body-md text-on-surface-variant">
-            Para registrar una tienda necesitás una cuenta con mail: <Link to="/registro" className="text-secondary hover:underline">creá la tuya</Link>.
+            Para registrar una tienda necesitás una cuenta con mail: <Link to="/registro" className="text-primary underline hover:text-primary-fixed">creá la tuya</Link>.
           </p>
         )}
       </section>
@@ -67,7 +67,7 @@ function Enviado({ pedido, corregir }: { pedido: PedidoTienda; corregir: () => v
           ['Te avisamos por mail', 'Hasta entonces, la tienda no aparece en Lairen.'],
           ['Se activa el modo tienda', 'Ahí armás tu equipo: organizadores y jueces.'],
         ].map(([titulo, texto], i) => (
-          <li key={titulo} className="flex gap-space-sm py-space-sm border-t border-[#27272a]">
+          <li key={titulo} className="flex gap-space-sm py-space-sm border-t border-surface-container-highest">
             <strong className="w-6 font-headline-sm text-headline-sm text-primary leading-none">{i + 1}</strong>
             <span className="flex flex-col font-body-md text-body-md text-on-surface">
               {titulo}<span className="font-body-sm text-body-sm text-outline">{texto}</span>
@@ -106,7 +106,7 @@ function Aprobado({ pedido, otra }: { pedido: PedidoTienda; otra: () => void }) 
       <Link to="/cuenta" className="flex items-center justify-center gap-2 px-5 py-3 bg-secondary text-on-secondary font-label-md text-label-md uppercase tracking-wider">
         <Icono nombre="person" className="text-[18px]" /> Ir a mi cuenta
       </Link>
-      <button type="button" onClick={otra} className="self-start font-body-md text-body-md text-secondary hover:underline">
+      <button type="button" onClick={otra} className="self-start font-body-md text-body-md text-primary underline hover:text-primary-fixed">
         Registrar otra tienda
       </button>
     </div>
@@ -180,9 +180,9 @@ function Formulario({ pedido, listo }: { pedido: PedidoTienda | null; listo: () 
       </Grupo>
       <ErrorFormulario error={guardar.error} />
       <div className="flex flex-col gap-space-sm">
-        <BotonCuenta icono="send" ocupado={guardar.isPending}>{corregir ? 'Mandar de nuevo' : 'Enviar pedido'}</BotonCuenta>
+        <BotonCuenta ocupado={guardar.isPending}>{corregir ? 'Mandar de nuevo' : 'Enviar pedido'}</BotonCuenta>
         {corregir && pedido.estado === 'PENDIENTE' && (
-          <button type="button" onClick={listo} className="self-center font-body-md text-body-md text-secondary hover:underline">
+          <button type="button" onClick={listo} className="self-center font-body-md text-body-md text-primary underline hover:text-primary-fixed">
             Dejarlo como estaba
           </button>
         )}

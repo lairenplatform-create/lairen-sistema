@@ -31,11 +31,11 @@ export function Registro() {
       <PantallaCuenta titulo="Revisá tu email" bajada={<>Te mandamos un mail a <strong className="text-on-surface">{mail}</strong> con un link para confirmar tu cuenta. Vence en 24 horas.</>}>
         <p className="font-body-md text-body-md text-on-surface-variant">Si no llega en unos minutos, fijate en spam o pedí que te lo mandemos de nuevo.</p>
         {reenviar.isSuccess ? <AvisoOk>Listo, te lo mandamos de nuevo.</AvisoOk> : <ErrorFormulario error={reenviar.error} />}
-        <BotonCuenta type="button" icono="forward_to_inbox" ocupado={reenviar.isPending} disabled={reenviar.isSuccess}
+        <BotonCuenta type="button" ocupado={reenviar.isPending} disabled={reenviar.isSuccess}
           onClick={() => reenviar.mutate(mail)}>
           Reenviar el mail
         </BotonCuenta>
-        <Link to="/entrar" className="font-body-md text-body-md text-secondary hover:underline">Ya la confirmé: entrar</Link>
+        <Link to="/entrar" className="font-body-md text-body-md text-primary underline hover:text-primary-fixed">Ya la confirmé: entrar</Link>
       </PantallaCuenta>
     )
   }
@@ -56,7 +56,7 @@ export function Registro() {
   }
 
   return (
-    <PantallaCuenta titulo="Crear cuenta" bajada="Para anotarte en los eventos y seguir tus resultados.">
+    <PantallaCuenta portada titulo="Crear cuenta" bajada="Para anotarte en los eventos y seguir tus resultados.">
       <form onSubmit={enviar} noValidate className="flex flex-col gap-space-md">
         <CampoTexto etiqueta="Nombre y apellido" valor={nombre} cambiar={setNombre} autoComplete="name" maxLength={120} error={errores.nombre} />
         <CampoTexto etiqueta="Usuario" valor={usuario} cambiar={setUsuario} autoComplete="username" maxLength={50}
@@ -66,11 +66,11 @@ export function Registro() {
         <CampoClave valor={clave} cambiar={setClave} autoComplete="new-password" ayuda="Mínimo 8 caracteres, con letras y números."
           error={errores.clave} />
         <ErrorFormulario error={registrar.error} />
-        <BotonCuenta icono="person_add" ocupado={registrar.isPending}>Crear cuenta</BotonCuenta>
+        <BotonCuenta ocupado={registrar.isPending}>Crear cuenta</BotonCuenta>
       </form>
       <EntrarConGoogle texto="signup_with" />
       <p className="font-body-md text-body-md text-on-surface-variant">
-        ¿Ya tenés cuenta? <Link to="/entrar" className="text-secondary hover:underline">Entrá</Link>
+        ¿Ya tenés cuenta? <Link to="/entrar" className="text-primary underline hover:text-primary-fixed">Entrá</Link>
       </p>
     </PantallaCuenta>
   )

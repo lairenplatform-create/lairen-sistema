@@ -30,7 +30,7 @@ export function Confirmar() {
     <PantallaCuenta titulo="No pudimos confirmar tu cuenta">
       <ErrorFormulario error={confirmar.error ?? new Error('Falta el código del link.')} />
       <Reenviar />
-      <Link to="/entrar" className="font-body-md text-body-md text-secondary hover:underline">Ir a entrar</Link>
+      <Link to="/entrar" className="font-body-md text-body-md text-primary underline hover:text-primary-fixed">Ir a entrar</Link>
     </PantallaCuenta>
   )
 }
@@ -48,7 +48,7 @@ function Reenviar() {
       <CampoTexto etiqueta="Tu email" tipo="email" valor={email} cambiar={setEmail} autoComplete="email" required maxLength={254}
         ayuda="Te mandamos un link nuevo." />
       <ErrorFormulario error={reenviar.error} />
-      <BotonCuenta icono="forward_to_inbox" ocupado={reenviar.isPending} disabled={!email.trim()}>Mandar link nuevo</BotonCuenta>
+      <BotonCuenta ocupado={reenviar.isPending} disabled={!email.trim()}>Mandar link nuevo</BotonCuenta>
     </form>
   )
 }
