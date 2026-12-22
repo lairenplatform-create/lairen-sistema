@@ -1,89 +1,38 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { renderizarEn } from '../test/renderizar'
-import { EVENTO_EN_CURSO, servidor, url } from '../test/servidor'
+import { servidor, url } from '../test/servidor'
 import { entrarComo } from '../test/sesiones'
 
 describe('layout público', () => {
-  it('muestra la navegación y el acceso al panel, sin atribución a TopDeck', async () => {
+  it('tiene las mismas secciones arriba y en la barra de abajo, que suma "Usuario"', async () => {
     renderizarEn('/')
-    const [desktop, mobile] = screen.getAllByRole('navigation', { name: 'Principal' })
-    for (const seccion of ['Inicio', 'En vivo', 'Eventos', 'Clasificados']) {
-      expect(within(desktop).getByRole('link', { name: new RegExp(seccion, 'i') })).toBeInTheDocument()
-    }
-    // "Buscar" solo en la barra inferior: en desktop está el campo "Buscar..."
-    expect(within(desktop).queryByRole('link', { name: /buscar/i })).not.toBeInTheDocument()
-    expect(within(mobile).getByRole('link', { name: /buscar/i })).toHaveAttribute('href', '/buscar')
-    expect(screen.getByPlaceholderText('Buscar...')).toBeInTheDocument()
+    const [compu, celular] = screen.getAllByRole('navigation', { name: 'Principal' })
+    const rutas = (nav: HTMLElement) => within(nav).getAllByRole('link').map((a) => a.getAttribute('href'))
+    expect(rutas(compu)).toEqual(['/', '/eventos', '/ligas', '/tiendas'])
+    expect(rutas(celular)).toEqual(['/', '/eventos', '/ligas', '/tiendas', '/entrar'])
+    expect(screen.getByRole('link', { name: 'Buscar' })).toHaveAttribute('href', '/buscar')
     expect(screen.getByRole('link', { name: /panel admin/i })).toHaveAttribute('href', '/admin')
     expect(await screen.findByText('Servidor activo')).toBeInTheDocument()
   })
 
-  it('el menú "Tiendas" abre las tiendas y marca en vivo la que está jugando', async () => {
+  it('con sesión muestra mi nombre y el modo, y lleva a mi cuenta o al panel', () => {
+    entrarComo('JUGADOR', { nombre: 'Juan Pérez' })
     renderizarEn('/')
-    const [boton] = screen.getAllByRole('button', { name: /tiendas/i }) // el del header (desktop)
-    expect(boton).toHaveAttribute('aria-expanded', 'false')
-    await userEvent.click(boton)
-    expect(boton).toHaveAttribute('aria-expanded', 'true')
-
-    const menu = screen.getByRole('navigation', { name: 'Tiendas' })
-    const antigua = await within(menu).findByRole('link', { name: /Antigua/ })
-    expect(antigua).toHaveAttribute('href', '/tiendas/2')
-    await waitFor(() => expect(antigua).toHaveTextContent('En vivo')) // el evento en curso de los datos es de Antigua
-    expect(within(menu).getByRole('link', { name: /Magic Dealers/ })).not.toHaveTextContent('En vivo')
-    expect(within(menu).getByRole('link', { name: /Card Citadel/ })).toHaveAttribute('href', '/tiendas/3')
-
-    await userEvent.keyboard('{Escape}')
-    expect(screen.queryByRole('navigation', { name: 'Tiendas' })).not.toBeInTheDocument()
-    expect(boton).toHaveFocus()
-  })
-
-  it('el menú "Tiendas" se cierra al elegir una tienda o al hacer clic afuera', async () => {
-    const { router } = renderizarEn('/')
-    const [boton] = screen.getAllByRole('button', { name: /tiendas/i }) // el del header (desktop)
-    await userEvent.click(boton)
-    const menu = screen.getByRole('navigation', { name: 'Tiendas' })
-    await userEvent.click(await within(menu).findByRole('link', { name: /Card Citadel/ }))
-    expect(router.state.location.pathname).toBe('/tiendas/3')
-    expect(screen.queryByRole('navigation', { name: 'Tiendas' })).not.toBeInTheDocument()
-
-    await userEvent.click(boton)
-    expect(screen.getByRole('navigation', { name: 'Tiendas' })).toBeInTheDocument()
-    await userEvent.click(document.body)
-    expect(screen.queryByRole('navigation', { name: 'Tiendas' })).not.toBeInTheDocument()
-  })
-
-  it('la barra inferior tiene "Tiendas" a la derecha de "Inicio" y abre el mismo menú', async () => {
+    expect(screen.getByRole('link', { name: 'Mi cuenta' })).toHaveTextContent('Juan PérezModo jugador')
+    cleanup()
+    entrarComo('TIENDA')
     renderizarEn('/')
-    const barra = screen.getAllByRole('navigation', { name: 'Principal' }).at(-1)!
-    // la etiqueta de cada ítem (sin el nombre del ícono)
-    const items = [...barra.querySelectorAll('a, button')].map((el) => el.querySelector('.uppercase')?.textContent)
-    expect(items).toEqual(['Inicio', 'Tiendas', 'En vivo', 'Eventos', 'Buscar'])
-
-    await userEvent.click(within(barra).getByRole('button', { name: /tiendas/i }))
-    const menu = screen.getByRole('navigation', { name: 'Tiendas' })
-    await waitFor(() => expect(within(menu).getByRole('link', { name: /Antigua/ })).toHaveTextContent('En vivo'))
-  })
-
-  it('el header mobile muestra solo el título, sin lupa', () => {
-    renderizarEn('/')
-    expect(screen.getAllByRole('link', { name: 'Torneo Entretienda, inicio' })).toHaveLength(2) // mobile y desktop
-    expect(screen.queryByRole('link', { name: 'Buscar jugador' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ir al panel' })).toHaveAttribute('href', '/admin/tienda/eventos')
   })
 
   it('el buscador del header lleva a /buscar con el texto', async () => {
     const { router } = renderizarEn('/')
-    await userEvent.type(screen.getByPlaceholderText('Buscar...'), 'ana{Enter}')
+    await userEvent.type(screen.getByPlaceholderText('Buscar jugador, tienda o evento'), 'ana{Enter}')
     expect(router.state.location.pathname).toBe('/buscar')
     expect(router.state.location.search).toBe('?q=ana')
-  })
-
-  it('el punto de "en vivo" late solo si hay un evento en curso', async () => {
-    servidor.use(http.get(url('/api/eventos'), () => HttpResponse.json([EVENTO_EN_CURSO])))
-    renderizarEn('/')
-    await waitFor(() => expect(document.querySelector('.animate-pulse.bg-primary-container')).not.toBeNull())
   })
 
   it('si el back no responde lo avisa en el footer', async () => {

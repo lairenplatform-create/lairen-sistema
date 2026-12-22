@@ -76,35 +76,35 @@ function Cabecera({ perfil, tiendas }: { perfil: DatosPerfil; tiendas: Tienda[] 
             <div className="flex flex-wrap justify-center md:justify-start gap-space-xs">
               {perfil.pasesNacional.length > 0 && (
                 <span title={perfil.pasesNacional.join(' · ')}
-                  className="flex items-center gap-1 px-2 py-1 bg-secondary text-on-secondary font-label-sm text-label-sm uppercase tracking-widest">
+                  className="flex items-center gap-1 px-2 py-1 bg-secondary text-on-secondary font-label-sm text-label-sm">
                   <Icono nombre="verified" className="text-[14px]" /> Clasificado al Nacional · {perfil.pasesNacional[0]}
                 </span>
               )}
               {perfil.pasesConclave.length > 0 && (
                 <span title={perfil.pasesConclave.join(' · ')}
-                  className="flex items-center gap-1 px-2 py-1 bg-secondary text-on-secondary font-label-sm text-label-sm uppercase tracking-widest">
+                  className="flex items-center gap-1 px-2 py-1 bg-secondary text-on-secondary font-label-sm text-label-sm">
                   <Icono nombre="verified" className="text-[14px]" /> Clasificado al Cónclave · {perfil.pasesConclave[0]}
                 </span>
               )}
               {perfil.clasificatorioGratis && (
-                <span className="flex items-center gap-1 px-2 py-1 bg-secondary/15 text-secondary font-label-sm text-label-sm uppercase tracking-widest">
+                <span className="flex items-center gap-1 px-2 py-1 bg-secondary/15 text-secondary font-label-sm text-label-sm">
                   <Icono nombre="confirmation_number" className="text-[14px]" /> Un Clasificatorio gratis
                 </span>
               )}
               {perfil.nacional && (
                 <Link to={`/eventos/${perfil.nacional.eventoId}`}
-                  className="flex items-center gap-1 px-2 py-1 bg-secondary/15 text-secondary font-label-sm text-label-sm uppercase tracking-widest hover:underline">
+                  className="flex items-center gap-1 px-2 py-1 bg-secondary/15 text-secondary font-label-sm text-label-sm hover:underline">
                   <Icono nombre="emoji_events" className="text-[14px]" /> {perfil.nacional.posicion}° en {perfil.nacional.evento}
                 </Link>
               )}
               {perfil.posicionGeneral !== null && (
-                <span className="flex items-center gap-1 px-2 py-1 bg-secondary/15 text-secondary font-label-sm text-label-sm uppercase tracking-widest">
+                <span className="flex items-center gap-1 px-2 py-1 bg-secondary/15 text-secondary font-label-sm text-label-sm">
                   <Icono nombre="military_tech" className="text-[14px]" /> #{perfil.posicionGeneral} en la general
                 </span>
               )}
               {tiendaFuerte && (
                 <Link to={`/tiendas/${tiendaFuerte.id}`}
-                  className={`flex items-center gap-1.5 px-2 py-1 bg-surface-container font-label-sm text-label-sm uppercase tracking-widest ${heraldica(tiendaFuerte.regla).texto}`}>
+                  className={`flex items-center gap-1.5 px-2 py-1 bg-surface-container font-label-sm text-label-sm ${heraldica(tiendaFuerte.regla).texto}`}>
                   <LogoTienda regla={tiendaFuerte.regla} className="h-4 w-4" /> Su tienda fuerte: {tiendaFuerte.nombre}
                 </Link>
               )}
@@ -114,7 +114,7 @@ function Cabecera({ perfil, tiendas }: { perfil: DatosPerfil; tiendas: Tienda[] 
         </div>
 
         <div className="flex items-baseline lg:flex-col lg:items-start justify-between gap-1 bg-surface-container-low px-space-md py-3 lg:px-space-lg lg:py-space-md">
-          <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Total en la general</span>
+          <span className="font-label-sm text-label-sm text-outline">Total en la general</span>
           <span className="datos">
             <span className="font-display-hero-mobile text-display-hero-mobile text-secondary">{perfil.totalGeneral}</span>
             <span className="font-label-md text-label-md text-outline uppercase"> pts</span>
@@ -154,7 +154,7 @@ function Metrica({ riel, titulo, tituloCorto, icono, valor, pie }: {
 }) {
   return (
     <div className={`bg-surface-container-low p-3 md:p-space-md border-l-2 md:border-l-4 ${riel} flex flex-col gap-space-sm`}>
-      <span className="flex items-center justify-between font-label-sm text-label-sm uppercase tracking-widest text-outline">
+      <span className="flex items-center justify-between font-label-sm text-label-sm text-outline">
         <span className="hidden md:inline">{titulo}</span>
         <span className="md:hidden">{tituloCorto}</span>
         <Icono nombre={icono} className="hidden md:inline text-[18px]" />
@@ -197,7 +197,7 @@ function TarjetaRival({ titulo, descripcion, icono, color, riel, jugadorId, riva
     <article aria-label={titulo} className={`bg-surface-container-low p-space-md border-t-2 ${riel} flex flex-col gap-space-sm`}>
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col">
-          <span className={`font-label-sm text-label-sm uppercase tracking-widest ${color}`}>{titulo}</span>
+          <span className={`font-label-sm text-label-sm ${color}`}>{titulo}</span>
           <span className="font-body-sm text-body-sm text-outline">{descripcion}</span>
         </div>
         <span className={`shrink-0 ${color}`}>{icono}</span>
@@ -229,10 +229,10 @@ function PuntosPorTienda({ perfil, tiendas }: { perfil: DatosPerfil; tiendas: Ti
     <section aria-label="Puntos por tienda" className="bg-surface-container-low p-space-md flex flex-col gap-space-md">
       <div className="flex items-end justify-between">
         <div>
-          <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Rendimiento por tienda</span>
+          <span className="font-label-sm text-label-sm text-outline">Rendimiento por tienda</span>
           <h2 className="font-headline-sm text-headline-sm text-on-surface">Puntos por tienda</h2>
         </div>
-        <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline datos">Total: {total} pts</span>
+        <span className="font-label-sm text-label-sm text-outline datos">Total: {total} pts</span>
       </div>
       <ul className="flex flex-col gap-space-md">
         {perfil.porTienda.map((pt) => {
@@ -273,10 +273,10 @@ function Historial({ historial, tiendas }: { historial: EventoJugado[]; tiendas:
     <section aria-label="Historial de eventos" className="bg-surface-container-low p-space-md flex flex-col gap-space-md">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Registro de eventos</span>
+          <span className="font-label-sm text-label-sm text-outline">Registro de eventos</span>
           <h2 className="font-headline-sm text-headline-sm text-on-surface">Historial de eventos</h2>
         </div>
-        <span className="px-2 py-1 bg-surface-container font-label-sm text-label-sm uppercase tracking-widest text-secondary">
+        <span className="px-2 py-1 bg-surface-container font-label-sm text-label-sm text-secondary">
           {historial.length} {historial.length === 1 ? 'evento jugado' : 'eventos jugados'}
         </span>
       </div>
@@ -294,7 +294,7 @@ function Historial({ historial, tiendas }: { historial: EventoJugado[]; tiendas:
                     h.descartadaGeneral ? 'opacity-60' : ''
                   }`}>
                   <span className={`font-title-md text-title-md text-on-surface ${h.descartadaGeneral ? 'line-through' : ''}`}>{h.nombre}</span>
-                  <span className={`md:order-last justify-self-end font-label-sm text-label-sm uppercase tracking-widest px-2 py-0.5 ${
+                  <span className={`md:order-last justify-self-end font-label-sm text-label-sm px-2 py-0.5 ${
                     h.estado === 'EN_CURSO' ? '' : h.descartadaGeneral ? 'bg-surface-container text-outline' : 'text-antigua-claro'
                   }`}>
                     {h.estado === 'EN_CURSO' ? <EstadoEvento estado="EN_CURSO" /> : h.descartadaGeneral ? 'Descartado' : 'Válido'}
@@ -350,7 +350,7 @@ function Enfrentamientos({ perfil, tiendas }: { perfil: DatosPerfil; tiendas: Ti
     <section aria-label="Enfrentamientos" className="bg-surface-container-low p-space-md flex flex-col gap-space-md">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-space-sm">
         <div>
-          <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Partido por partido</span>
+          <span className="font-label-sm text-label-sm text-outline">Partido por partido</span>
           <h2 className="font-headline-sm text-headline-sm md:font-headline-md md:text-headline-md text-on-surface">Enfrentamientos</h2>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-space-xs md:w-[40rem]">
@@ -417,12 +417,12 @@ function TarjetaPartido({ partido: p, jugadorId, tienda }: { partido: PartidoJug
           ) : (
             <span className="font-title-md text-title-md text-outline">Bye</span>
           )}
-          <Link to={`/eventos/${p.eventoId}`} className="font-label-sm text-label-sm uppercase tracking-widest text-outline hover:text-on-surface truncate">
+          <Link to={`/eventos/${p.eventoId}`} className="font-label-sm text-label-sm text-outline hover:text-on-surface truncate">
             {p.nombre} · {p.tienda} · {nombreRonda(p.etiquetaRonda)}{p.mesa ? ` · Mesa ${p.mesa}` : ''}
           </Link>
         </div>
       </div>
-      <span className={`shrink-0 px-2 py-1 font-label-sm text-label-sm uppercase tracking-widest ${r.clase}`}>{r.texto}</span>
+      <span className={`shrink-0 px-2 py-1 font-label-sm text-label-sm ${r.clase}`}>{r.texto}</span>
     </article>
   )
 }

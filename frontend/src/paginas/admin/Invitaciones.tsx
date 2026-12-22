@@ -68,7 +68,7 @@ export function ListaInvitaciones({ invitaciones, cancelar }: {
   if (!invitaciones.length) return null
   return (
     <div className="flex flex-col gap-1">
-      <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Invitaciones pendientes</span>
+      <span className="font-label-sm text-label-sm text-outline">Invitaciones pendientes</span>
       <ul aria-label="Invitaciones pendientes" className="flex flex-col divide-y divide-surface-container">
         {invitaciones.map((i) => (
           <li key={i.id} className="flex flex-wrap items-center gap-space-sm py-2">
@@ -81,7 +81,7 @@ export function ListaInvitaciones({ invitaciones, cancelar }: {
             </span>
             {cancelar && (
               <button type="button" onClick={() => cancelar(i)} aria-label={`Cancelar la invitación de ${i.username}`}
-                className="h-9 px-3 flex items-center gap-1 bg-surface-container hover:bg-error-container/50 text-error font-label-sm text-label-sm uppercase tracking-wider">
+                className="h-9 px-3 flex items-center gap-1 bg-surface-container hover:bg-error-container/50 text-error font-label-sm text-label-sm">
                 <Icono nombre="close" className="text-[18px]" /> Cancelar
               </button>
             )}

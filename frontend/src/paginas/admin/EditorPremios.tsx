@@ -41,8 +41,8 @@ export function EditorPremios({ evento, anteriorId, deTienda, cerrar, avisar }: 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 px-margin" onMouseDown={cerrar}>
       <div role="dialog" aria-modal="true" aria-label="Premios del evento" onMouseDown={(e) => e.stopPropagation()}
-        className="w-full max-w-lg max-h-[85vh] bg-[#181820] border border-[#3f3f46] shadow-[0_8px_24px_rgba(0,0,0,0.6)] flex flex-col">
-        <header className="flex items-center justify-between gap-space-sm p-space-md border-b border-[#3f3f46]">
+        className="w-full max-w-lg max-h-[85vh] bg-surface-container-low border border-surface-container-highest shadow-[0_8px_24px_rgba(0,0,0,0.6)] flex flex-col">
+        <header className="flex items-center justify-between gap-space-sm p-space-md border-b border-surface-container-highest">
           <h2 className="flex items-center gap-2 font-headline-sm text-headline-sm text-on-surface">
             <Icono nombre="redeem" className="text-secondary" />
             Premios <span className="text-outline font-body-md text-body-md">{evento.nombre}</span>
@@ -137,7 +137,7 @@ function Formulario({ evento, iniciales, anteriorId, deTienda, cerrar, avisar }:
         </p>
         {anteriorId !== null && (
           <button type="button" onClick={() => void copiarAnterior()} disabled={copiando}
-            className="self-start flex items-center gap-1.5 px-3 py-1.5 bg-surface-container hover:bg-surface-container-high font-label-sm text-label-sm uppercase tracking-wider text-secondary disabled:opacity-50">
+            className="self-start flex items-center gap-1.5 px-3 py-1.5 bg-surface-container hover:bg-surface-container-high font-label-sm text-label-sm text-secondary disabled:opacity-50">
             <Icono nombre="content_copy" className="text-[16px]" /> {copiando ? 'Copiando…' : 'Copiar del evento anterior'}
           </button>
         )}
@@ -163,12 +163,12 @@ function Formulario({ evento, iniciales, anteriorId, deTienda, cerrar, avisar }:
         </ol>
         {filas.length < MAXIMO_PUESTOS && (
           <button type="button" onClick={agregar}
-            className="self-start flex items-center gap-1.5 px-3 py-1.5 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant hover:text-on-surface">
+            className="self-start flex items-center gap-1.5 px-3 py-1.5 font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface">
             <Icono nombre="add" className="text-[16px]" /> Agregar premio
           </button>
         )}
       </div>
-      <footer className="flex justify-end gap-space-sm p-space-md border-t border-[#3f3f46]">
+      <footer className="flex justify-end gap-space-sm p-space-md border-t border-surface-container-highest">
         <button type="button" onClick={cerrar}
           className="px-4 py-2 font-label-md text-label-md uppercase tracking-wider text-on-surface-variant hover:text-on-surface">
           Cancelar

@@ -35,7 +35,7 @@ export function CampoTexto({ etiqueta, valor, cambiar, tipo = 'text', autoComple
   const id = useId()
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="font-label-sm text-label-sm uppercase tracking-widest text-outline">{etiqueta}</label>
+      <label htmlFor={id} className="font-label-sm text-label-sm text-outline">{etiqueta}</label>
       <input id={id} type={tipo} value={valor} onChange={(e) => cambiar(e.target.value)} autoComplete={autoComplete}
         aria-invalid={error ? true : undefined} aria-describedby={error || ayuda ? `${id}-ayuda` : undefined}
         className={claseCampo(error ? 'border-error' : '')} {...resto} />
@@ -59,7 +59,7 @@ export function CampoClave({ etiqueta = 'Contraseña', valor, cambiar, autoCompl
   const [ver, setVer] = useState(false)
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="font-label-sm text-label-sm uppercase tracking-widest text-outline">{etiqueta}</label>
+      <label htmlFor={id} className="font-label-sm text-label-sm text-outline">{etiqueta}</label>
       <div className="relative">
         <input id={id} type={ver ? 'text' : 'password'} value={valor} onChange={(e) => cambiar(e.target.value)} required maxLength={72}
           autoComplete={autoComplete} aria-invalid={error ? true : undefined}
@@ -87,7 +87,7 @@ export function BotonCuenta({ children, ocupado, icono, disabled, onClick, type 
 }) {
   return (
     <button type={type} onClick={onClick} disabled={disabled || ocupado}
-      className="w-full flex items-center justify-center gap-2 px-5 py-3 bg-secondary hover:bg-secondary-container text-on-secondary font-label-md text-label-md uppercase tracking-wider transition-colors disabled:opacity-50 disabled:pointer-events-none">
+      className="w-full flex items-center justify-center gap-2 px-5 py-3 bg-secondary hover:bg-secondary-fixed text-on-secondary font-label-md text-label-md uppercase tracking-wider transition-colors disabled:opacity-50 disabled:pointer-events-none">
       <Icono nombre={ocupado ? 'progress_activity' : icono} className={`text-[18px] ${ocupado ? 'animate-spin' : ''}`} />
       {children}
     </button>

@@ -30,12 +30,19 @@ export function haceCuanto(momento: number, ahora = Date.now()): string {
 
 const ZONA = 'America/Argentina/Buenos_Aires'
 
-/** Inicio de un evento en hora argentina: { dia: "Jueves", evento: "04/12", hora: "19:00" }. */
+const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+
+/** Inicio de un evento en hora argentina: { dia: "Jueves", evento: "04/12", hora: "19:00", semana: "Jue", numero: "4", mes: "dic", largo: "Jueves 4 de diciembre" }. */
 export function momentoArgentina(instante: string) {
   const d = new Date(instante)
-  const dia = d.toLocaleDateString('es-AR', { weekday: 'long', timeZone: ZONA })
+  const parte = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('es-AR', { ...o, timeZone: ZONA })
+  const dia = mayuscula(parte({ weekday: 'long' }))
   return {
-    dia: dia.charAt(0).toUpperCase() + dia.slice(1),
+    dia,
+    semana: dia.slice(0, 3),
+    numero: parte({ day: 'numeric' }),
+    mes: parte({ month: 'long' }).slice(0, 3),
+    largo: `${dia} ${parte({ day: 'numeric' })} de ${parte({ month: 'long' })}`,
     evento: d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', timeZone: ZONA }),
     hora: d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: ZONA }),
   }

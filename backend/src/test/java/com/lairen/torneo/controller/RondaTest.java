@@ -198,6 +198,8 @@ class RondaTest extends PruebaDeIntegracion {
                 .andExpect(jsonPath("$.filas[0].jugadorId").value(ids.get(0)))
                 .andExpect(jsonPath("$.filas[0].total").value(2 * victorias.get(0) + 1 + 5))
                 .andExpect(jsonPath("$.filas[3].total").value(2 * victorias.get(3) + 1));
+        mvc.perform(get("/api/ligas")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].liga.id").value(liga)).andExpect(jsonPath("$[0].filas", hasSize(4)));
 
         String ajuste = "{\"jugadorId\":%d,\"puntos\":%d,\"motivo\":\"Llegó tarde\"}";
         pedir(dealers, post(base + "/ajustes").content(ajuste.formatted(ids.get(0).longValue(), 0))).andExpect(status().isBadRequest());
@@ -233,6 +235,7 @@ class RondaTest extends PruebaDeIntegracion {
                 .andExpect(jsonPath("$.detail").value(containsString("cerrada")));
         pedir(admin, post(base + "/cerrar")).andExpect(status().isBadRequest());
         pedir(admin, get("/api/admin/ligas/para-cerrar")).andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(get("/api/ligas")).andExpect(jsonPath("$", hasSize(0))); // cerrada: ya no se juega
     }
 
     @Test

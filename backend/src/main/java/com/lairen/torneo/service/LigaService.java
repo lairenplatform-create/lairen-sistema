@@ -68,6 +68,12 @@ public class LigaService {
         return ligas.listarDeTienda(tiendaId).stream().filter(Liga::aprobada).map(this::respuesta).toList();
     }
 
+    // shortcut: calcula la tabla de cada liga en cada pedido, guardarla cuando haya decenas de ligas abiertas
+    @Transactional(readOnly = true)
+    public List<LigaResponse.Tabla> abiertas() {
+        return ligas.listarPorEstado(EstadoPedido.APROBADO).stream().filter(l -> !l.cerrada()).map(this::tabla).toList();
+    }
+
     @Transactional(readOnly = true)
     public LigaResponse.Tabla tabla(long ligaId) {
         Liga liga = liga(ligaId);

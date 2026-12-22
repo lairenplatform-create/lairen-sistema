@@ -77,7 +77,7 @@ function LayoutAdmin() {
           <img src="/lairen.webp" alt="" className="h-10 w-auto" />
           <div className="flex flex-col">
             <span className="font-headline-sm text-headline-sm text-primary tracking-wide leading-none">{titulo}</span>
-            <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline mt-1">{subtitulo}</span>
+            <span className="font-label-sm text-label-sm text-outline mt-1">{subtitulo}</span>
           </div>
         </div>
         <SelectorModo className="px-6 mb-6" />
@@ -108,7 +108,7 @@ function LayoutAdmin() {
             className="flex items-center px-3 py-2 text-on-surface-variant hover:text-on-surface transition-colors font-label-md text-label-md uppercase"
           >
             <Icono nombre="arrow_back" className="mr-2 text-[18px]" />
-            Volver al torneo
+            Volver al inicio
           </Link>
         </div>
       </aside>
@@ -116,12 +116,12 @@ function LayoutAdmin() {
       <div className="lg:pl-64">
         <header className="fixed top-0 left-0 lg:left-64 right-0 z-40 pt-safe bg-surface-container-lowest/90 backdrop-blur-md">
           <div className="h-16 flex items-center justify-between px-margin lg:px-8">
-            <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">
+            <span className="font-label-sm text-label-sm text-outline">
               <span className="lg:hidden">{deTienda ? titulo : 'Panel admin'}</span>
-              <span className="hidden lg:inline">Torneo Entretienda Lairen • {deTienda ? `Panel de ${titulo}` : 'Panel admin'}</span>
+              <span className="hidden lg:inline">Lairen.gg • {deTienda ? `Panel de ${titulo}` : 'Panel admin'}</span>
             </span>
             <div className="flex items-center gap-space-md">
-              <Link to="/" className="lg:hidden text-on-surface-variant hover:text-on-surface" aria-label="Volver al torneo">
+              <Link to="/" className="lg:hidden text-on-surface-variant hover:text-on-surface" aria-label="Volver al inicio">
                 <Icono nombre="home" />
               </Link>
               <button

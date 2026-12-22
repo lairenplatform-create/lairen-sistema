@@ -27,7 +27,7 @@ export function RelojRonda({ reloj, compacto = false }: { reloj: Reloj | null; c
       {fase !== 'cumplido' && (
         <span className={`tabular-nums font-headline-sm ${compacto ? 'text-title-md' : 'text-headline-md'}`}>{mmss(quedan)}</span>
       )}
-      <span className="font-label-sm text-label-sm uppercase tracking-widest">{texto}</span>
+      <span className="font-label-sm text-label-sm">{texto}</span>
     </div>
   )
 }

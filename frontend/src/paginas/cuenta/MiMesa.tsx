@@ -173,13 +173,13 @@ function Reportar({ mesa, rival, cerrar }: { mesa: Mesa; rival: LadoMesa; cerrar
       onSubmit={(e) => { e.preventDefault(); reportar.mutate({ mios, rival: suyos }) }}>
       <h2 className="font-title-md text-title-md text-on-surface">Reportar resultado</h2>
       <div className="flex flex-wrap items-end gap-space-md">
-        <label className="flex flex-col gap-1 font-label-sm text-label-sm uppercase tracking-widest text-outline">
+        <label className="flex flex-col gap-1 font-label-sm text-label-sm text-outline">
           Mis games
           <select className={select} value={mios} onChange={(e) => setMios(Number(e.target.value))}>
             {opciones.map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
         </label>
-        <label className="flex flex-col gap-1 font-label-sm text-label-sm uppercase tracking-widest text-outline">
+        <label className="flex flex-col gap-1 font-label-sm text-label-sm text-outline">
           Games de {rival.nombre}
           <select className={select} value={suyos} onChange={(e) => setSuyos(Number(e.target.value))}>
             {opciones.map((n) => <option key={n} value={n}>{n}</option>)}

@@ -1,12 +1,6 @@
 // Ayudas para mostrar un evento (standing y mesas).
 
-import type { Balance, Evento, JugadorRef, MejorDe, Ronda, TipoEvento } from '../api/tipos'
-
-/** El próximo evento a jugarse: la que empieza antes (las que no tienen horario van al final). */
-export function proximaEvento(proximas: Evento[] | undefined): Evento | undefined {
-  const clave = (f: Evento) => f.inicio ?? (f.dia ? `${f.dia}T23:59:59Z` : '9999')
-  return [...(proximas ?? [])].sort((a, b) => clave(a).localeCompare(clave(b)))[0]
-}
+import type { Balance, Evento, JugadorRef, MejorDe, MiInscripcion, Ronda, TipoEvento } from '../api/tipos'
 
 export interface Cruce {
   mesa: number | null
@@ -67,4 +61,15 @@ export function comoSeJuega(e: { topCut: number | null; mejorDeSuizo: MejorDe; m
   const top = e.topCut !== null && e.mejorDeTop !== e.mejorDeSuizo ? ` · Top ${partidas(e.mejorDeTop)}` : ''
   const texto = `${partidas(e.mejorDeSuizo)}${top}${e.formato ? ` · ${e.formato}` : ''}`
   return texto[0].toUpperCase() + texto.slice(1)
+}
+
+/** "12 de 24 anotados". */
+export const textoAnotados = (e: Evento) =>
+  e.anotados == null ? null : e.cupo === null ? `${e.anotados} anotados` : `${e.anotados} de ${e.cupo} anotados`
+
+/** Cómo estoy yo en ese evento, o null si no estoy. */
+export function miEstado(m: MiInscripcion | undefined) {
+  if (!m) return null
+  if (m.lugarEspera !== null) return `En espera, ${m.lugarEspera}.º`
+  return m.evento.pideLista && !m.deckList ? 'Te falta el mazo' : 'Estás anotado'
 }

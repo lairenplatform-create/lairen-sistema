@@ -26,7 +26,7 @@ export function MisInvitaciones() {
       )}
       {error && <ErrorFormulario error={error} />}
       {!!invitaciones.data?.length && (
-        <h2 className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Te invitaron a un equipo</h2>
+        <h2 className="font-label-sm text-label-sm text-outline">Te invitaron a un equipo</h2>
       )}
       <ul className="flex flex-col gap-space-sm">
         {invitaciones.data?.map((i) => (
@@ -40,12 +40,12 @@ export function MisInvitaciones() {
             <span className="flex gap-space-sm">
               <button type="button" disabled={ocupado} aria-label={`Aceptar la invitación de ${i.tienda}`}
                 onClick={() => { rechazar.reset(); aceptar.mutate(i.id, { onSuccess: () => setAceptada(i) }) }}
-                className="h-9 px-3 flex items-center gap-1 bg-primary-container text-on-primary font-label-sm text-label-sm uppercase tracking-wider disabled:opacity-60">
+                className="h-9 px-3 flex items-center gap-1 bg-primary-container text-on-primary font-label-sm text-label-sm disabled:opacity-60">
                 <Icono nombre="check" className="text-[18px]" /> Aceptar
               </button>
               <button type="button" disabled={ocupado} aria-label={`Rechazar la invitación de ${i.tienda}`}
                 onClick={() => { aceptar.reset(); rechazar.mutate(i.id) }}
-                className="h-9 px-3 flex items-center gap-1 bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider disabled:opacity-60">
+                className="h-9 px-3 flex items-center gap-1 bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm disabled:opacity-60">
                 <Icono nombre="close" className="text-[18px]" /> Rechazar
               </button>
             </span>

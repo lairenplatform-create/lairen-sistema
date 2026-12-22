@@ -12,9 +12,9 @@ export function BalanceTerritorial({ balance }: { balance: BalanceTienda[] }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
-        <span className="font-label-sm text-label-sm uppercase tracking-widest text-primary">Copa de tiendas</span>
+        <span className="font-label-sm text-label-sm text-primary">Copa de tiendas</span>
         <span className="text-outline-variant">•</span>
-        <span className="font-label-sm text-label-sm uppercase text-outline">{total} pts en total</span>
+        <span className="font-label-sm text-label-sm text-outline">{total} pts en total</span>
       </div>
       <h2 className="font-headline-md text-headline-md text-on-surface flex items-center gap-2">
         <Icono nombre="fort" className="text-secondary md:hidden" />
@@ -35,7 +35,7 @@ export function BalanceTerritorial({ balance }: { balance: BalanceTienda[] }) {
                   <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${h.punto}`} />
                   <span className="font-title-md text-title-md text-on-surface truncate">{b.tienda.nombre}</span>
                   {i === 0 && total > 0 && (
-                    <span className={`px-2 bg-surface-container font-label-sm text-label-sm uppercase ${h.texto}`}>Líder</span>
+                    <span className={`px-2 bg-surface-container font-label-sm text-label-sm ${h.texto}`}>Líder</span>
                   )}
                 </div>
                 <span className="font-title-md text-title-md text-on-surface font-bold whitespace-nowrap datos">

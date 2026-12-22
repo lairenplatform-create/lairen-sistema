@@ -1,68 +1,64 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { detalleDeEvento, PREMIOS_POR_TIENDA } from '../mocks/datos'
 import { renderizarEn } from '../test/renderizar'
 
+const eventosA = async () => (await screen.findAllByRole('link', { name: /semana/ })).map((a) => a.getAttribute('href'))
+
 describe('Listado de eventos', () => {
-  it('lista los eventos del más reciente al más viejo', async () => {
+  it('muestra los que se juegan ahora y los próximos por día, con los anotados', async () => {
     renderizarEn('/eventos')
-    const items = within(await screen.findByRole('list', { name: 'Eventos' })).getAllByRole('listitem')
-    expect(items).toHaveLength(11)
-    expect(items[0]).toHaveTextContent('Card Citadel')
-    expect(items[0]).toHaveTextContent('Torneo · Card Citadel semana 4')
+    expect(await eventosA()).toEqual(['/eventos/10', '/eventos/11'])
+    expect(screen.getByRole('region', { name: 'Martes 24 de noviembre' })).toHaveTextContent('Se juega ahora')
+    expect(screen.getByRole('region', { name: 'Viernes 4 de diciembre' })).toHaveTextContent('6 de 16 anotados')
+    expect(screen.queryByRole('button', { name: 'Mis eventos' })).not.toBeInTheDocument()
   })
 
-  it('cada evento lleva a su detalle', async () => {
+  it('los terminados van del más nuevo al más viejo y queda en la URL', async () => {
+    const { router } = renderizarEn('/eventos')
+    await eventosA()
+    await userEvent.click(screen.getByRole('button', { name: 'Terminados' }))
+    expect(router.state.location.search).toBe('?ver=terminados')
+    const terminados = await eventosA()
+    expect(terminados).toHaveLength(9)
+    expect(terminados[0]).toBe('/eventos/9')
+  })
+
+  it('busca por tienda, y "Solo con lugar" deja afuera a los llenos y a los que ya empezaron', async () => {
+    const { servidor } = await import('../test/servidor')
+    const { http, HttpResponse } = await import('msw')
+    const { url } = await import('../mocks/handlers')
+    const { EVENTOS } = await import('../mocks/datos')
+    const proxima = EVENTOS.find((e) => e.estado === 'PROXIMA')!
+    servidor.use(http.get(url('/api/eventos'), () => HttpResponse.json([{ ...proxima, id: 90, anotados: 16 }, ...EVENTOS])))
     renderizarEn('/eventos')
-    const items = within(await screen.findByRole('list', { name: 'Eventos' })).getAllByRole('listitem')
-    expect(within(items.at(-1)!).getByRole('link')).toHaveAttribute('href', '/eventos/1')
-  })
-
-  it('filtra por tienda y queda en la URL', async () => {
-    const { router } = renderizarEn('/eventos')
-    await screen.findByRole('list', { name: 'Eventos' })
-    const tiendas = screen.getByRole('group', { name: 'Tienda' })
-    await userEvent.click(within(tiendas).getByRole('button', { name: /Antigua/ }))
-    expect(router.state.location.search).toBe('?tienda=2')
-    expect(within(tiendas).getByRole('button', { name: /Antigua/ })).toHaveAttribute('aria-pressed', 'true')
-    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Eventos' })).getAllByRole('listitem')
-      .every((li) => li.textContent?.includes('Antigua'))).toBe(true))
-  })
-
-  it('en mobile los filtros son selectores desplegables', async () => {
-    const { router } = renderizarEn('/eventos')
-    await screen.findByRole('list', { name: 'Eventos' })
-    await userEvent.click(screen.getByRole('button', { name: 'Tienda: Todas' }))
-    const opciones = within(screen.getByRole('listbox', { name: 'Tienda' })).getAllByRole('option')
-    // (sin el nombre del ícono de tilde de la opción elegida)
-    expect(opciones.map((o) => o.textContent?.replace('check', ''))).toEqual(['Todas', 'Antigua', 'Card Citadel', 'Dragon Shop', 'Magic Dealers'])
-    expect(opciones[0]).toHaveAttribute('aria-selected', 'true')
-
-    await userEvent.click(within(opciones[1]).getByRole('button'))
-    expect(router.state.location.search).toBe('?tienda=2')
-    expect(screen.queryByRole('listbox', { name: 'Tienda' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Tienda: Antigua' })).toBeInTheDocument()
-
-    await userEvent.click(screen.getByRole('button', { name: 'Estado: Todos' }))
-    await userEvent.keyboard('{Escape}')
-    expect(screen.queryByRole('listbox', { name: 'Estado' })).not.toBeInTheDocument()
-  })
-
-  it('filtra por estado y combina filtros', async () => {
-    renderizarEn('/eventos?estado=PROXIMA')
-    const lista = await screen.findByRole('list', { name: 'Eventos' })
-    expect(within(lista).getByRole('listitem')).toHaveTextContent('Card Citadel')
-
-    renderizarEn('/eventos?tienda=1&estado=PROXIMA')
+    expect(await eventosA()).toHaveLength(3)
+    expect(screen.getByText('Lleno, con espera')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Solo con lugar' }))
+    expect(await eventosA()).toEqual(['/eventos/11'])
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar evento o tienda' }), 'antigua')
     expect(await screen.findByText('No hay eventos con esos filtros')).toBeInTheDocument()
+  })
+
+  it('un jugador ve los suyos', async () => {
+    const { entrarComo } = await import('../test/sesiones')
+    const { servidor } = await import('../test/servidor')
+    const { http, HttpResponse } = await import('msw')
+    const { url } = await import('../mocks/handlers')
+    const { EVENTOS } = await import('../mocks/datos')
+    entrarComo('JUGADOR')
+    servidor.use(http.get(url('/api/cuenta/inscripciones'), () => HttpResponse.json([{ evento: EVENTOS[0], lugarEspera: 2, deckList: null }])))
+    renderizarEn('/eventos?ver=mios')
+    expect(await screen.findByText('En espera, 2.º')).toBeInTheDocument()
+    expect(await eventosA()).toEqual(['/eventos/11'])
   })
 })
 
 describe('Detalle de evento', () => {
   it('un evento terminado muestra la tienda, el ganador, el standing y las mesas', async () => {
     renderizarEn('/eventos/9')
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Evento de Magic Dealers')
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Magic Dealers semana 4')
     const detalle = detalleDeEvento(9)!
     expect(screen.getByText('Ganador').parentElement).toHaveTextContent(detalle.standing[0].jugador.nombre)
     expect(screen.getByText(/Resultados definitivos/)).toBeInTheDocument()
@@ -79,10 +75,12 @@ describe('Detalle de evento', () => {
     expect(screen.getByRole('link', { name: /Ver en vivo/ })).toHaveAttribute('href', '/en-vivo')
   })
 
-  it('un evento próxima todavía no tiene emparejamientos', async () => {
+  it('un evento próximo dice cuándo, dónde y cómo se juega', async () => {
     renderizarEn('/eventos/11')
-    expect(await screen.findByText('Todavía no hay emparejamientos')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Participantes/ })).not.toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Cuándo' })).toHaveTextContent('Viernes 4 de diciembre')
+    expect((await within(screen.getByRole('region', { name: 'Dónde' })).findByRole('link', { name: 'Ver en Google Maps' })).getAttribute('href')).toContain('google.com/maps')
+    expect(screen.getByRole('region', { name: 'Formato' })).toHaveTextContent('Al mejor de 3 · Top 8')
+    expect(screen.getByRole('link', { name: 'Agregar al calendario' }).getAttribute('href')).toContain('dates=20261204T220000Z%2F20261205T020000Z')
   })
 
   it('un evento próxima muestra sus premios en una tarjeta', async () => {
@@ -126,8 +124,8 @@ describe('Torneos y especiales (B6)', () => {
       { ...EVENTOS[0], id: 90, tipo: 'REGIONAL', nombre: 'Regional Buenos Aires' }, ...EVENTOS,
     ])))
     renderizarEn('/eventos')
-    const [primero] = within(await screen.findByRole('list', { name: 'Eventos' })).getAllByRole('link')
-    expect(primero).toHaveTextContent('Regional · Regional Buenos Aires')
-    expect(primero).toHaveAttribute('href', '/eventos/90')
+    const especial = await screen.findByRole('link', { name: /Regional Buenos Aires/ })
+    expect(especial).toHaveTextContent('Regional')
+    expect(especial).toHaveAttribute('href', '/eventos/90')
   })
 })

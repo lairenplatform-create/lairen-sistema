@@ -119,7 +119,7 @@ function PanelLiga({ liga, todas }: { liga: Liga; todas: Liga[] }) {
         {!liga.arrancada && <button type="button" className={botonChico} disabled={cambiar.isPending}
           aria-label={`Borrar ${liga.nombre}`} onClick={() => cambiar.mutate({ borrar: liga.id })}>Borrar</button>}
       </span>}>
-      <p className="font-label-sm text-label-sm uppercase tracking-widest text-secondary">
+      <p className="font-label-sm text-label-sm text-secondary">
         {liga.cerrada ? 'Cerrada' : ESTADO[liga.estado]}{liga.oficial && ` · ${liga.fechas.length}/8 fechas`}
         {abierta && liga.estado === 'APROBADO' && !laCierraLaTienda && ' · La cierra el admin'}
       </p>
@@ -179,7 +179,7 @@ function ArmarRepechaje({ liga, armar }: { liga: Liga; armar: ReturnType<typeof 
   }
   return (
     <form onSubmit={enviar} aria-label={`Repechaje de ${liga.nombre}`} className="flex flex-col gap-space-sm">
-      <h3 className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Repechaje</h3>
+      <h3 className="font-label-sm text-label-sm text-outline">Repechaje</h3>
       <p className="font-body-md text-body-md text-on-surface-variant">
         Juegan los 4 mejores de la tabla que no tienen pase (8 si la liga la jugaron 16 o más), en eliminación directa con
         cruces y byes al azar. El ganador va al Nacional. Elegí el día ahora o volvé más tarde.
@@ -209,7 +209,7 @@ function Ajustes({ ligaId }: { ligaId: number }) {
   }
   return (
     <div className="flex flex-col gap-space-sm">
-      <h3 className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Ajustes</h3>
+      <h3 className="font-label-sm text-label-sm text-outline">Ajustes</h3>
       {ajustar.error && <ErrorFormulario error={ajustar.error} />}
       {tabla.ajustes.length > 0 && (
         <ul aria-label="Ajustes" className="flex flex-col divide-y divide-surface-container font-body-md text-body-md">

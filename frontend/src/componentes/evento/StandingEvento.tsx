@@ -24,7 +24,7 @@ function Posicion({ n }: { n: number }) {
 
 function CeldaCruce({ cruce, enCurso }: { cruce: Cruce | undefined; enCurso: boolean }) {
   if (!cruce) return <span className="text-outline">—</span>
-  if (!cruce.rival) return <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Bye</span>
+  if (!cruce.rival) return <span className="font-label-sm text-label-sm text-outline">Bye</span>
   return (
     <span className="flex flex-col items-end">
       <span className={`font-label-md text-label-md flex items-center gap-1 ${enCurso ? 'text-primary-container' : 'text-on-surface-variant'}`}>
@@ -54,15 +54,15 @@ export function StandingEvento({ standing, cruces, enCurso, titulo }: {
   return (
     <div className="flex flex-col gap-space-sm">
       <div className="flex items-center justify-between px-1">
-        <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">{titulo}</span>
-        <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline md:hidden">Pts / OMW%</span>
+        <span className="font-label-sm text-label-sm text-outline">{titulo}</span>
+        <span className="font-label-sm text-label-sm text-outline md:hidden">Pts / OMW%</span>
       </div>
 
       {/* Desktop */}
       <div className="hidden md:block bg-surface-container-lowest overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="bg-surface-container text-outline font-label-sm text-label-sm uppercase tracking-widest">
+            <tr className="bg-surface-container text-outline font-label-sm text-label-sm">
               <th scope="col" className="py-3 px-4 w-16 text-center">Pos</th>
               <th scope="col" className="py-3 px-4">Jugador</th>
               <th scope="col" className="py-3 px-4 text-right">Puntos</th>
@@ -80,7 +80,7 @@ export function StandingEvento({ standing, cruces, enCurso, titulo }: {
                     {f.jugador.nombre}
                   </Link>
                   {f.subtipos && <span className="block font-body-sm text-body-sm text-outline">{f.subtipos}</span>}
-                  {f.descalificado && <span className="block font-label-sm text-label-sm uppercase tracking-widest text-error">Descalificado</span>}
+                  {f.descalificado && <span className="block font-label-sm text-label-sm text-error">Descalificado</span>}
                   {f.premios.map((p) => <PremioDe key={p} texto={p} />)}
                 </td>
                 <td className="py-3 px-4 text-right datos">
@@ -115,7 +115,7 @@ export function StandingEvento({ standing, cruces, enCurso, titulo }: {
                     {textoRecord(f.record)}{f.record.byes > 0 ? ` +${f.record.byes} bye` : ''}
                     {cruce && (cruce.rival ? ` · Mesa ${cruce.mesa} vs ${cruce.rival.nombre}` : ' · Bye')}
                   </span>
-                  {f.descalificado && <span className="block font-label-sm text-label-sm uppercase tracking-widest text-error">Descalificado</span>}
+                  {f.descalificado && <span className="block font-label-sm text-label-sm text-error">Descalificado</span>}
                   {f.premios.map((p) => <PremioDe key={p} texto={p} />)}
                 </div>
               </div>

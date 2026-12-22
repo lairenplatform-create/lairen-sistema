@@ -14,8 +14,8 @@ describe('Anotarse a un evento (página pública)', () => {
   it('sin sesión muestra quién va y manda a entrar', async () => {
     const { router } = renderizarEn(RUTA)
     const seccion = await screen.findByRole('region', { name: 'Inscripción' })
-    expect(await within(seccion).findByText('1 de 2 lugares · Quedan 1 · Top 8')).toBeInTheDocument()
-    expect(within(seccion).getByRole('list', { name: 'Van' })).toHaveTextContent('Ana Gómez')
+    expect(seccion).toHaveTextContent('1 de 2 anotadosQueda 1 lugar')
+    expect(within(seccion).getByRole('list', { name: 'Jugadores' })).toHaveTextContent('Ana Gómez')
     await userEvent.click(within(seccion).getByRole('link', { name: /Entrá para anotarte/ }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/entrar'))
     expect(router.state.location.state).toEqual({ volverA: RUTA })
@@ -27,7 +27,7 @@ describe('Anotarse a un evento (página pública)', () => {
     const seccion = await screen.findByRole('region', { name: 'Inscripción' })
     await userEvent.click(await within(seccion).findByRole('button', { name: 'Anotarme' }))
     expect(await within(seccion).findByRole('status')).toHaveTextContent('Estás anotado')
-    expect(within(seccion).getByRole('list', { name: 'Van' })).toHaveTextContent('Juan Pérez')
+    expect(within(seccion).getByRole('list', { name: 'Jugadores' })).toHaveTextContent('Juan Pérez')
     expect(within(seccion).getByText(/Cupo lleno/)).toBeInTheDocument()
 
     await userEvent.click(within(seccion).getByRole('button', { name: 'Bajarme' }))
@@ -46,9 +46,9 @@ describe('Anotarse a un evento (página pública)', () => {
     comoJugador()
     renderizarEn(RUTA)
     const seccion = await screen.findByRole('region', { name: 'Inscripción' })
-    await userEvent.click(await within(seccion).findByRole('button', { name: 'Anotarme en la espera' }))
+    await userEvent.click(await within(seccion).findByRole('button', { name: 'Sumarme a la espera' }))
     expect(await within(seccion).findByRole('status')).toHaveTextContent('Estás en la lista de espera (#1)')
-    expect(within(seccion).getByRole('list', { name: 'Lista de espera' })).toHaveTextContent('Juan Pérez')
+    expect(within(seccion).getByRole('list', { name: 'En espera, por orden' })).toHaveTextContent('Juan Pérez')
   })
 })
 

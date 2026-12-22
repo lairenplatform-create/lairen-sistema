@@ -24,7 +24,7 @@ export function SelectorModo({ className = '' }: { className?: string }) {
 
   return (
     <label className={`flex flex-col gap-1 ${className}`}>
-      <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Modo</span>
+      <span className="font-label-sm text-label-sm text-outline">Modo</span>
       <select
         value={actual}
         onChange={(e) => {

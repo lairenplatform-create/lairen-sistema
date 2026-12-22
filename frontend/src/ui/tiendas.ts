@@ -8,6 +8,10 @@ import type { Regla } from '../api/tipos'
 export const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 export const PROVINCIAS = ['CABA', 'Buenos Aires', 'Córdoba', 'Santa Fe', 'Mendoza', 'Otra provincia', 'Uruguay']
 
+/** "Almagro, CABA". */
+export const lugarDe = (t: { ciudad: string | null; provincia: string | null } | undefined) =>
+  [t?.ciudad, t?.provincia].filter(Boolean).join(', ')
+
 /** La dirección del logo que subió el admin (cambia con cada logo nuevo), o null si no tiene. */
 export const urlLogo = (t: { id: number; logo: number | null }) =>
   t.logo ? `${API_URL}/api/tiendas/${t.id}/logo?v=${t.logo}` : null
@@ -76,7 +80,7 @@ const NEUTRA: Heraldica = {
   texto: 'text-on-surface-variant',
   bordeIzquierdo: 'hover:border-l-outline',
   barra: 'bg-outline',
-  pestanaActiva: 'bg-primary-container text-on-primary shadow-[0_0_12px_rgba(255,107,43,0.35)]',
+  pestanaActiva: 'bg-primary-container text-on-primary shadow-[0_0_12px_rgba(252,192,96,0.35)]',
   fondoSuave: 'bg-surface-container',
   degrade: 'from-surface-container via-surface-container-low to-surface-container-low',
   resplandor: 'bg-primary-container/15',

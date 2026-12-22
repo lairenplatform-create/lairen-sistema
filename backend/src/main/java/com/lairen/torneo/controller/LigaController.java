@@ -40,6 +40,12 @@ public class LigaController {
     private final LigaService ligas;
     private final RepechajeService repechajes;
 
+    @Operation(summary = "Ligas en juego", description = "Las aprobadas que no cerraron, cada una con su tabla. Pública.")
+    @GetMapping("/api/ligas")
+    public List<LigaResponse.Tabla> abiertas() {
+        return ligas.abiertas();
+    }
+
     @Operation(summary = "Tabla de una liga", description = "Con sus reglas, fechas y ajustes. Pública.")
     @GetMapping("/api/ligas/{id}")
     public LigaResponse.Tabla tabla(@PathVariable long id) {

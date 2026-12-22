@@ -207,7 +207,7 @@ function Dias({ elegidos, tocar, error }: { elegidos: string[]; tocar: (dia: str
   const id = useId()
   return (
     <div className="flex flex-col gap-1.5">
-      <span id={id} className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Días de juego</span>
+      <span id={id} className="font-label-sm text-label-sm text-outline">Días de juego</span>
       <div role="group" aria-labelledby={id} className="flex flex-wrap gap-1">
         {DIAS.map((dia) => {
           const on = elegidos.includes(dia)
@@ -228,7 +228,7 @@ function Provincia({ valor, cambiar }: { valor: string; cambiar: (v: string) => 
   const id = useId()
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Provincia o país</label>
+      <label htmlFor={id} className="font-label-sm text-label-sm text-outline">Provincia o país</label>
       <select id={id} value={valor} onChange={(e) => cambiar(e.target.value)} className={claseCampo()}>
         {(PROVINCIAS.includes(valor) ? PROVINCIAS : [valor, ...PROVINCIAS]).map((p) => <option key={p}>{p}</option>)}
       </select>

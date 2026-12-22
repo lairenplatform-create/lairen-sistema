@@ -55,7 +55,7 @@ function Contenido({ datos }: { datos: Datos }) {
     <div className="flex flex-col w-full">
       <div className="w-full bg-surface-container-lowest">
         <div className="contenedor py-3">
-          <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">
+          <span className="font-label-sm text-label-sm text-outline">
             <span className="text-primary-container">● Cara a cara</span>
           </span>
         </div>
@@ -66,7 +66,7 @@ function Contenido({ datos }: { datos: Datos }) {
         <div className="absolute top-0 left-1/4 w-80 h-80 bg-secondary/10 blur-[110px] pointer-events-none rounded-full" />
         <div className="absolute top-0 right-1/4 w-80 h-80 bg-primary-container/10 blur-[110px] pointer-events-none rounded-full" />
         <div className="contenedor relative py-space-lg md:py-space-xl flex flex-col items-center gap-space-lg">
-          <span className="font-label-sm text-label-sm uppercase tracking-[0.3em] text-outline">Historial entre los dos</span>
+          <span className="font-label-sm text-label-sm text-outline">Historial entre los dos</span>
           <div className="w-full grid grid-cols-[1fr_auto_1fr] items-center gap-space-sm md:gap-space-lg">
             <Lado lado={jugador} color={ORO} alinear="derecha" />
             <div className="flex flex-col items-center gap-1">
@@ -81,12 +81,12 @@ function Contenido({ datos }: { datos: Datos }) {
             <div className="grid grid-cols-3 items-center text-center">
               <Contador titulo={`Victorias de ${nombreDePila(jugador)}`} valor={jugador.victorias} total={jugados} color={ORO} />
               <div className="flex flex-col items-center gap-1 bg-surface-container py-2 mx-auto px-space-md">
-                <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Empates</span>
+                <span className="font-label-sm text-label-sm text-outline">Empates</span>
                 <span className="font-headline-md text-headline-md text-on-surface datos">{empates}</span>
               </div>
               <Contador titulo={`Victorias de ${nombreDePila(rival)}`} valor={rival.victorias} total={jugados} color={PLATA} />
             </div>
-            <span className="text-center font-label-sm text-label-sm uppercase tracking-widest text-outline">
+            <span className="text-center font-label-sm text-label-sm text-outline">
               {partidos.length === 0 ? 'Todavía no se enfrentaron' : `${partidos.length} ${partidos.length === 1 ? 'partido' : 'partidos'} entre ellos`}
             </span>
             <Barra izquierda={jugador.victorias} derecha={rival.victorias} medio={empates} />
@@ -98,7 +98,7 @@ function Contenido({ datos }: { datos: Datos }) {
       <section aria-label="Comparación" className="w-full bg-surface-container-lowest py-space-xl">
         <div className="contenedor flex flex-col gap-space-md">
           <div>
-            <span className="font-label-sm text-label-sm uppercase tracking-widest text-primary">En todo el torneo</span>
+            <span className="font-label-sm text-label-sm text-primary">En todo el torneo</span>
             <h2 className="font-headline-md text-headline-md md:font-headline-lg md:text-headline-lg text-on-surface">Comparación</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-space-sm">
@@ -118,7 +118,7 @@ function Contenido({ datos }: { datos: Datos }) {
       {/* Historial */}
       <section aria-label="Historial de enfrentamientos" className="contenedor py-space-xl flex flex-col gap-space-md">
         <div>
-          <span className="font-label-sm text-label-sm uppercase tracking-widest text-primary">Partido por partido</span>
+          <span className="font-label-sm text-label-sm text-primary">Partido por partido</span>
           <h2 className="font-headline-md text-headline-md md:font-headline-lg md:text-headline-lg text-on-surface">Historial de enfrentamientos</h2>
         </div>
         {partidos.length === 0 ? (
@@ -153,7 +153,7 @@ function Lado({ lado, color, alinear }: { lado: LadoCaraACara; color: Color; ali
       </span>
       <span className="flex flex-col gap-1 min-w-0">
         {lado.posicionGeneral !== null && (
-          <span className={`self-center ${derecha ? 'md:self-end' : 'md:self-start'} px-2 py-0.5 font-label-sm text-label-sm uppercase tracking-widest ${color.suave} ${color.texto}`}>
+          <span className={`self-center ${derecha ? 'md:self-end' : 'md:self-start'} px-2 py-0.5 font-label-sm text-label-sm ${color.suave} ${color.texto}`}>
             Puesto {lado.posicionGeneral}
           </span>
         )}
@@ -171,7 +171,7 @@ function Lado({ lado, color, alinear }: { lado: LadoCaraACara; color: Color; ali
 function Contador({ titulo, valor, total, color }: { titulo: string; valor: number; total: number; color: Color }) {
   return (
     <div className="flex flex-col items-center gap-1 min-w-0">
-      <span className={`font-label-sm text-label-sm uppercase tracking-widest ${color.texto} truncate max-w-full`}>
+      <span className={`font-label-sm text-label-sm ${color.texto} truncate max-w-full`}>
         <span className="md:hidden">Victorias</span>
         <span className="hidden md:inline">{titulo}</span>
       </span>
@@ -205,7 +205,7 @@ function Comparacion({ titulo, icono, jugador, rival, valor, texto, pie }: {
 }) {
   return (
     <article aria-label={titulo} className="bg-surface-container-low p-space-md flex flex-col gap-space-sm">
-      <span className="flex items-center justify-between font-label-sm text-label-sm uppercase tracking-widest text-outline">
+      <span className="flex items-center justify-between font-label-sm text-label-sm text-outline">
         {titulo} <Icono nombre={icono} className="text-[18px]" />
       </span>
       {jugador && rival ? (
@@ -241,7 +241,7 @@ function FilaPartido({ partido: p, jugador, rival, tienda }: {
     <Link to={`/eventos/${p.eventoId}`}
       className="grid grid-cols-[1fr_auto] md:grid-cols-[10rem_1fr_auto] items-center gap-x-space-md gap-y-1 bg-surface-container-low hover:bg-surface-container p-space-md transition-colors">
       <span className="flex flex-col">
-        <span className={`font-label-sm text-label-sm uppercase tracking-widest ${enJuego ? 'text-primary-container' : 'text-outline'}`}>
+        <span className={`font-label-sm text-label-sm ${enJuego ? 'text-primary-container' : 'text-outline'}`}>
           {enJuego ? '● En juego' : 'Finalizado'}
         </span>
         <span className="font-title-md text-title-md text-on-surface">{p.nombre}</span>
@@ -249,11 +249,11 @@ function FilaPartido({ partido: p, jugador, rival, tienda }: {
       </span>
       <span className="md:order-last justify-self-end">
         {ganador ? (
-          <span className={`flex items-center gap-1.5 px-3 py-1.5 font-label-sm text-label-sm uppercase tracking-widest ${color.suave} ${color.texto}`}>
+          <span className={`flex items-center gap-1.5 px-3 py-1.5 font-label-sm text-label-sm ${color.suave} ${color.texto}`}>
             <Icono nombre="emoji_events" relleno className="text-[16px]" /> Ganó {ganador.jugador.nombre}
           </span>
         ) : (
-          <span className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-container-high font-label-sm text-label-sm uppercase tracking-widest text-on-surface-variant">
+          <span className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-container-high font-label-sm text-label-sm text-on-surface-variant">
             {enJuego ? 'Sin resultado todavía' : <><Icono nombre="balance" className="text-[16px]" /> Empate</>}
           </span>
         )}

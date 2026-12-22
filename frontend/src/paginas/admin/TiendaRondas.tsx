@@ -178,7 +178,7 @@ function Borrador({ id, borrador, bye, avisarError }: {
       <ol aria-label="Mesas del borrador" className="flex flex-col divide-y divide-surface-container">
         {borrador.mesas.map((m) => (
           <li key={m.a.id} className="flex flex-wrap items-center gap-space-sm py-2">
-            <span className="w-16 font-label-sm text-label-sm uppercase tracking-widest text-outline">{m.mesa ? `Mesa ${m.mesa}` : 'Bye'}</span>
+            <span className="w-16 font-label-sm text-label-sm text-outline">{m.mesa ? `Mesa ${m.mesa}` : 'Bye'}</span>
             {jugador(m.a)}
             {m.b ? <><span className="text-outline">vs</span>{jugador(m.b)}</> : <span className="text-outline font-body-sm text-body-sm">(gana {bye}-0)</span>}
           </li>
@@ -205,7 +205,7 @@ function CantidadRondas({ id, datos, avisarError }: { id: number; datos: Rondas;
         cambiar.mutate(Number(valor), { onError: avisarError })
       }}>
         <label className="flex flex-col gap-1.5">
-          <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Cantidad</span>
+          <span className="font-label-sm text-label-sm text-outline">Cantidad</span>
           <input type="number" min={1} max={15} required value={valor} onChange={(e) => setValor(e.target.value)} className={claseCampo('w-28')} />
         </label>
         <button type="submit" disabled={cambiar.isPending || Number(valor) === datos.evento.rondasSuizas} className={`${botonChico} text-secondary py-2`}>
@@ -224,7 +224,7 @@ function StandingPanel({ id, datos, avisarError }: { id: number; datos: Rondas; 
       <div className="overflow-x-auto">
         <table aria-label="Standing" className="w-full font-body-md text-body-md">
           <thead>
-            <tr className="text-left font-label-sm text-label-sm uppercase tracking-widest text-outline">
+            <tr className="text-left font-label-sm text-label-sm text-outline">
               <th className="py-2 pr-2">#</th><th className="pr-2">Jugador</th><th className="pr-2">Pts</th>
               <th className="pr-2">V-D-E</th><th className="pr-2">OMW%</th><th />
             </tr>
@@ -233,7 +233,7 @@ function StandingPanel({ id, datos, avisarError }: { id: number; datos: Rondas; 
             {datos.jugadores.map((j) => (
               <tr key={j.jugadorId} className={j.dropEnRonda !== null ? 'text-outline' : 'text-on-surface'}>
                 <td className="py-2 pr-2">{j.posicion}</td>
-                <td className="pr-2">{j.nombre}{j.dropEnRonda !== null && <span className="ml-2 font-label-sm text-label-sm uppercase">drop</span>}</td>
+                <td className="pr-2">{j.nombre}{j.dropEnRonda !== null && <span className="ml-2 font-label-sm text-label-sm">drop</span>}</td>
                 <td className="pr-2">{j.puntos}</td>
                 <td className="pr-2">{j.victorias}-{j.derrotas}-{j.empates}</td>
                 <td className="pr-2">{(j.omw * 100).toFixed(1)}</td>
@@ -268,7 +268,7 @@ function Publicadas({ id, rondas, paraGanar, esTop, avisarError }: {
             {r.mesas.map((m) => (
               <li key={m.a.id} className="flex flex-wrap items-center justify-between gap-space-sm py-1.5 font-body-md text-body-md">
                 <span className="text-on-surface">
-                  <span className="inline-block w-16 font-label-sm text-label-sm uppercase tracking-widest text-outline">{m.mesa ? `Mesa ${m.mesa}` : 'Bye'}</span>
+                  <span className="inline-block w-16 font-label-sm text-label-sm text-outline">{m.mesa ? `Mesa ${m.mesa}` : 'Bye'}</span>
                   {m.a.nombre}{m.b && <> <span className="text-outline">vs</span> {m.b.nombre}</>}
                 </span>
                 <span className="flex items-center gap-space-sm font-body-sm text-body-sm text-on-surface-variant">

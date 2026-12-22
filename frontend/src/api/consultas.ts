@@ -51,6 +51,7 @@ export const claves = {
   misInvitaciones: ['miCuenta', 'invitaciones'] as const,
   misArbitrajes: ['miCuenta', 'jueces'] as const,
   misLigas: ['miTienda', 'ligas'] as const,
+  ligasAbiertas: ['ligas', 'abiertas'] as const,
   tablaLiga: (id: number) => ['ligas', id] as const,
   ligasDeTienda: (tiendaId: number) => ['ligas', 'tienda', tiendaId] as const,
   jueces: (id: number) => ['jueces', id] as const,
@@ -373,8 +374,8 @@ export function useNuevaClave() {
   })
 }
 
-export function useMiCuenta() {
-  return useQuery({ queryKey: claves.miCuenta, queryFn: ({ signal }) => api.miCuenta({ signal }) })
+export function useMiCuenta({ enabled = true } = {}) {
+  return useQuery({ queryKey: claves.miCuenta, queryFn: ({ signal }) => api.miCuenta({ signal }), enabled })
 }
 
 /** Cambia la contraseña: las otras sesiones se cierran y esta sigue con el token nuevo. */
@@ -521,6 +522,11 @@ export const useSancion = (id: number) =>
     'sacar' in p ? api.sacarSancion(id, p.sacar) : api.sancionar(id, p))
 
 // -------------------------------------------------------------- ligas (B16)
+
+/** Las ligas en juego, cada una con su tabla. */
+export function useLigasAbiertas() {
+  return useQuery({ queryKey: claves.ligasAbiertas, queryFn: ({ signal }) => api.ligasAbiertas({ signal }) })
+}
 
 export function useTablaLiga(id: number | undefined) {
   return useQuery({ queryKey: claves.tablaLiga(id ?? 0), queryFn: ({ signal }) => api.tablaLiga(id!, { signal }), enabled: id !== undefined })

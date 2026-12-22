@@ -67,6 +67,10 @@ export function handlersLigas(espera: number) {
   const esperar = () => (espera > 0 ? delay(espera) : undefined)
   const buscar = (id: unknown) => estado.ligas.find((l) => l.id === Number(id))
   return [
+    http.get(url('/api/ligas'), async () => {
+      await esperar()
+      return HttpResponse.json(estado.ligas.filter((l) => l.estado === 'APROBADO' && !l.cerrada).map(tabla))
+    }),
     http.get(url('/api/ligas/:id'), async ({ params }) => {
       await esperar()
       const liga = buscar(params.id)

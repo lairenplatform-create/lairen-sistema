@@ -1,162 +1,257 @@
-// Inicio: la tabla general del último Entretienda (B19). /entretienda/:id muestra la de otro.
-// Banner en vivo, cabecera con métricas, podio, tabla, balance por tienda, reglas y los Entretienda anteriores.
+// Inicio (F3): destacados, mi próximo evento, en vivo, próximos eventos, posiciones de las ligas y tiendas.
 
-import { Link, useParams } from 'react-router'
-import { useEntretiendas, useEventosEnCurso, useTablaEntretienda, useTablaGeneral, useTiendas } from '../api/consultas'
-import type { Tabla } from '../api/tipos'
-import { BalanceTerritorial } from '../componentes/BalanceTerritorial'
-import { useBalanceTiendas, type BalanceTienda } from '../torneo/balance'
-import { BannerEnVivo } from '../componentes/BannerEnVivo'
-import { Podio } from '../componentes/Podio'
-import { Reglas } from '../componentes/Reglas'
-import { TablaRanking } from '../componentes/TablaRanking'
+import { useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
+import { useEventos, useEventosEnCurso, useLigasAbiertas, useMisInscripciones, useTiendasActivas, useVivo } from '../api/consultas'
+import type { Evento, TablaLiga } from '../api/tipos'
+import { useSesion } from '../api/useSesion'
+import { Destacados } from '../componentes/Destacados'
+import { FilaEvento } from '../componentes/FilaEvento'
+import { TextoFecha } from '../componentes/TarjetaLiga'
 import { useTitulo } from '../layout/useTitulo'
-import { REGLA_GENERAL } from '../torneo/reglas'
+import { nombreRonda } from '../torneo/evento'
+import { BOTON_PRINCIPAL, BOTON_SECUNDARIO, filaClara } from '../ui/clases'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
-import { Icono } from '../ui/Icono'
-import { heraldica } from '../ui/tiendas'
+import { FiltroZona } from '../ui/filtros'
+import { momentoArgentina } from '../ui/formato'
+import { LogoTienda } from '../ui/LogoTienda'
+import { lugarDe, urlLogo } from '../ui/tiendas'
+
+const PROXIMOS_A_LA_VISTA = 6
+const PUESTOS_A_LA_VISTA = 8
+const TIENDAS_A_LA_VISTA = 6
+const GRILLA = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 md:gap-3'
 
 export function Inicio() {
-  const { entretiendaId } = useParams()
-  const id = entretiendaId === undefined ? undefined : Number(entretiendaId)
-  const { data: tiendas = [] } = useTiendas()
-
-  const { data: enCurso } = useEventosEnCurso()
-  const general = useTablaGeneral({ enVivo: (enCurso?.length ?? 0) > 0, enabled: id === undefined })
-  const elegido = useTablaEntretienda(id)
-  const consulta = id === undefined ? general : elegido
-  const entretienda = consulta.data?.entretienda
-  useTitulo(id === undefined ? undefined : entretienda?.nombre)
-  const balance = useBalanceTiendas(consulta.data ? entretienda ?? null : undefined, tiendas)
-
+  useTitulo(undefined)
   return (
     <div className="flex flex-col w-full">
-      {id === undefined && <BannerEnVivo />}
-      <Cabecera tabla={consulta.data} balance={balance} />
-
-      <section className="contenedor pb-space-xl">
-        {consulta.isPending ? (
-          <Cargando texto="Cargando la tabla…" />
-        ) : consulta.isError || !consulta.data ? (
-          <MensajeError error={consulta.error} reintentar={() => void consulta.refetch()} />
-        ) : consulta.data.filas.length === 0 ? (
-          <Vacio titulo="Todavía no hay resultados">
-            {entretienda
-              ? 'Cuando termine la primera fecha de sus ligas, la tabla aparece acá.'
-              : 'Cuando el admin arme el Entretienda y se juegue la primera fecha, la tabla aparece acá.'}
-          </Vacio>
-        ) : (
-          <>
-            {consulta.data.provisoria && (
-              <div className="flex items-center gap-2 mb-space-sm px-3 py-2 bg-surface-container-low border-l-[3px] border-secondary text-on-surface-variant font-body-sm text-body-sm">
-                <Icono nombre="hourglass_top" className="text-secondary text-[16px] shrink-0" />
-                <span>Semana en curso: <strong className="text-primary font-medium">puntos provisorios</strong> hasta que cierre</span>
-              </div>
-            )}
-            <Podio filas={consulta.data.filas} provisoria={consulta.data.provisoria} />
-            <TablaRanking
-              titulo="Tabla general"
-              filas={consulta.data.filas}
-              actualizada={consulta.dataUpdatedAt}
-              refrescando={consulta.isFetching}
-              refrescar={() => void consulta.refetch()}
-            />
-          </>
-        )}
-      </section>
-
-      <section className="w-full bg-surface-container-lowest py-space-xl">
-        <div className="contenedor flex flex-col gap-space-xl">
-          {balance === undefined ? <Cargando texto="Cargando el balance…" /> : balance.length > 0 && <BalanceTerritorial balance={balance} />}
-          <Reglas />
-          <Anteriores actual={entretienda?.id} />
-        </div>
-      </section>
+      <Destacados />
+      <MiEvento />
+      <EnVivo />
+      <Proximos />
+      <Posiciones />
+      <Tiendas />
     </div>
   )
 }
 
-function Cabecera({ tabla, balance }: { tabla: Tabla | undefined; balance: BalanceTienda[] | undefined }) {
-  const lider = balance?.[0]?.puntos ? balance[0] : undefined
-  const fechas = balance?.reduce((s, b) => s + b.eventos, 0)
+function Bloque({ titulo, verTodos, oscuro = false, enVivo = false, children }: {
+  titulo: string
+  enVivo?: boolean
+  verTodos?: { to: string; texto: string }
+  oscuro?: boolean
+  children: ReactNode
+}) {
+  return (
+    <section aria-label={titulo} className={`w-full py-space-xl ${oscuro ? 'bg-surface-container-lowest' : ''}`}>
+      <div className="contenedor flex flex-col gap-space-md">
+        <div className="flex items-baseline justify-between gap-space-sm">
+          <h2 className="flex items-center gap-3 font-headline-md text-headline-md text-on-surface">
+            {enVivo && <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-primary shadow-brasa animate-pulse" />}
+            {titulo}
+          </h2>
+          {verTodos && <Link to={verTodos.to} className="font-body-md text-body-md text-primary hover:text-primary-fixed underline whitespace-nowrap">{verTodos.texto}</Link>}
+        </div>
+        {children}
+      </div>
+    </section>
+  )
+}
+
+/** El evento en curso o el próximo en el que estoy anotado; sin ninguno, invita a buscar uno. */
+function MiEvento() {
+  const sesion = useSesion()
+  const mias = useMisInscripciones({ enabled: sesion?.rol === 'JUGADOR' }).data ?? []
+  const orden = (e: Evento) => (e.estado === 'EN_CURSO' ? '' : e.inicio ?? '9999')
+  const mia = mias.filter((m) => m.evento.estado !== 'TERMINADA')
+    .sort((a, b) => orden(a.evento).localeCompare(orden(b.evento)))[0]
+  const m = mia?.evento.inicio ? momentoArgentina(mia.evento.inicio) : null
 
   return (
-    <section className="w-full relative pt-space-xl pb-space-lg overflow-hidden">
-      <div className="absolute -top-32 right-1/4 w-96 h-96 bg-primary-container/10 blur-[120px] pointer-events-none rounded-full" />
-      <div className="absolute -bottom-20 left-10 w-72 h-72 bg-secondary/5 blur-[90px] pointer-events-none rounded-full" />
-      <div className="contenedor relative">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-end">
-          <div className="lg:col-span-8 flex flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-1 bg-surface-container-high text-secondary-fixed font-label-sm text-label-sm uppercase tracking-widest flex items-center gap-1.5">
-                <Icono nombre="shield" className="text-[14px]" />
-                {tabla?.entretienda?.nombre ?? 'Entretienda'}
-              </span>
-            </div>
-            <h1 className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface tracking-wide mt-1">
-              Tabla general de posiciones
-            </h1>
-            <p className="font-body-md text-body-md text-on-surface-variant max-w-2xl">{REGLA_GENERAL.resumen}</p>
-            {tabla?.entretienda && (
-              <p className="font-body-sm text-body-sm text-on-surface-variant flex flex-wrap gap-x-3 gap-y-1">
-                Suma: {tabla.entretienda.ligas.map((l) => (
-                  <Link key={l.id} to={`/ligas/${l.id}`} className="text-primary hover:underline">{l.nombre} ({l.tienda})</Link>
-                ))}
-              </p>
-            )}
-          </div>
-
-          <div className="lg:col-span-4 grid grid-cols-3 gap-2">
-            <Metrica titulo="Jugadores" valor={tabla?.filas.length} pie="En la general" />
-            <Metrica titulo="Fechas" valor={fechas} pie="Jugadas" />
-            <div className="bg-surface-container-low p-3 flex flex-col justify-between relative overflow-hidden">
-              <span className="font-label-sm text-label-sm uppercase text-outline">Tienda líder</span>
-              {lider ? (
-                <>
-                  <span className="flex items-center gap-1.5 mt-1 min-w-0">
-                    <span className={`w-2 h-2 shrink-0 rounded-full ${heraldica(lider.tienda.regla).punto}`} />
-                    <span className="font-title-md text-title-md text-on-surface truncate">{lider.tienda.nombre}</span>
-                  </span>
-                  <span className="font-body-sm text-body-sm text-primary mt-1">{lider.puntos} pts</span>
-                </>
-              ) : (
-                <span className="font-headline-md text-headline-md text-outline mt-1">—</span>
-              )}
-            </div>
-          </div>
+    <section aria-label="Mi evento" className="contenedor py-space-xl">
+      <div className="flex flex-wrap items-center justify-between gap-space-lg px-space-md py-space-lg md:p-space-xl bg-gradient-to-br from-dorado-oscuro to-surface-container-low to-60%">
+        <div className="flex flex-col gap-2 min-w-0">
+          <h1 className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface">
+            {mia ? mia.evento.nombre : 'No estás en ningún evento'}
+          </h1>
+          <p className="font-body-lg text-body-lg text-on-surface-variant max-w-xl">
+            {mia
+              ? [mia.evento.tienda, mia.evento.estado === 'EN_CURSO' ? 'se juega ahora' : m && `${m.dia} ${m.evento} · ${m.hora} hs`,
+                mia.lugarEspera !== null && `estás ${mia.lugarEspera}° en la lista de espera`].filter(Boolean).join(' · ')
+              : `Buscá una fecha cerca tuyo y anotate.${sesion ? '' : ' Si ya te anotaste, entrá a tu cuenta para verla.'}`}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {mia
+            ? <Link to={mia.evento.estado === 'EN_CURSO' ? '/mesa' : `/eventos/${mia.evento.id}`} className={BOTON_PRINCIPAL}>{mia.evento.estado === 'EN_CURSO' ? 'Ir a mi mesa' : 'Ver mi evento'}</Link>
+            : <Link to="/eventos" className={BOTON_PRINCIPAL}>Ver eventos</Link>}
+          {!sesion && <Link to="/entrar" className={BOTON_SECUNDARIO}>Entrar</Link>}
         </div>
       </div>
     </section>
   )
 }
 
-/** Los otros Entretienda, para ver sus tablas. */
-function Anteriores({ actual }: { actual: number | undefined }) {
-  const { data = [] } = useEntretiendas()
-  const otros = data.filter((e) => e.id !== actual)
-  if (otros.length === 0) return null
+/** Los eventos que se están jugando, con las vidas de una mesa; sin ninguno no ocupa lugar. */
+function EnVivo() {
+  const eventos = useEventosEnCurso().data ?? []
+  if (!eventos.length) return null
   return (
-    <div className="flex flex-col gap-2">
-      <h2 className="font-title-md text-title-md text-on-surface">Otros Entretienda</h2>
-      <ul className="flex flex-wrap gap-2">
-        {otros.map((e) => (
-          <li key={e.id}>
-            <Link to={data[0].id === e.id ? '/' : `/entretienda/${e.id}`} className="px-3 py-1.5 bg-surface-container-low text-primary hover:underline font-body-sm text-body-sm">
-              {e.nombre}{data[0].id === e.id ? ' (actual)' : ''}
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <Bloque titulo="En vivo" oscuro enVivo verTodos={{ to: '/en-vivo', texto: 'Ver en vivo' }}>
+      <ul className={GRILLA}>{eventos.map((e) => <li key={e.id}><TarjetaEnVivo evento={e} /></li>)}</ul>
+    </Bloque>
+  )
+}
+
+function TarjetaEnVivo({ evento: e }: { evento: Evento }) {
+  const tienda = useTiendasActivas().data?.find((t) => t.id === e.tiendaId)
+  const vivo = useVivo(e.id).data
+  const mesa = vivo?.mesas.find((m) => m.enJuego && m.b)
+  return (
+    <Link to={`/eventos/${e.id}`} className={`h-full flex flex-col gap-3 p-4 md:p-5 transition-colors ${filaClara(false)}`}>
+      <span className="flex items-center gap-3">
+        <LogoTienda regla={tienda?.regla} subido={tienda && urlLogo(tienda)} className="h-11 w-11" />
+        <span className="flex-1 min-w-0">
+          <span className="block font-headline-sm text-headline-sm text-on-surface">{e.nombre}</span>
+          <span className="block font-body-sm text-body-sm text-on-surface-variant">{[e.tienda, tienda?.provincia].filter(Boolean).join(', ')}</span>
+        </span>
+        {vivo?.etiqueta && <span className="font-body-sm text-body-sm font-semibold text-primary whitespace-nowrap">{nombreRonda(vivo.etiqueta)}</span>}
+      </span>
+      {mesa?.b && (
+        <span className="flex items-center justify-between gap-3 px-4 py-3 bg-surface-container-lowest font-body-sm text-body-sm text-on-surface">
+          <span className="flex-1 truncate">{mesa.a.nombre}</span>
+          <span className="font-headline-md text-[28px] leading-8 lining-nums datos">{mesa.a.vidas} – {mesa.b.vidas}</span>
+          <span className="flex-1 truncate text-right">{mesa.b.nombre}</span>
+        </span>
+      )}
+    </Link>
+  )
+}
+
+function Proximos() {
+  const eventos = useEventos({ estado: 'PROXIMA' })
+  const { data: tiendas = [] } = useTiendasActivas()
+  const esJugador = useSesion()?.rol === 'JUGADOR'
+  const mias = useMisInscripciones({ enabled: esJugador }).data ?? []
+  const [zona, setZona] = useState('')
+  const tiendaDe = (e: Evento) => tiendas.find((t) => t.id === e.tiendaId)
+  const proximos = [...(eventos.data ?? [])].reverse() // el más próximo primero
+    .filter((e) => !zona || tiendaDe(e)?.provincia === zona).slice(0, PROXIMOS_A_LA_VISTA)
+  return (
+    <Bloque titulo="Próximos eventos" verTodos={{ to: '/eventos', texto: 'Ver todos' }}>
+      <FiltroZona zona={zona} elegir={setZona} />
+      {eventos.isPending ? <Cargando texto="Cargando los eventos…" />
+        : eventos.isError ? <MensajeError error={eventos.error} reintentar={() => void eventos.refetch()} />
+          : proximos.length === 0 ? <Vacio titulo={zona ? `No hay eventos próximos en ${zona}` : 'Todavía no hay eventos publicados'} />
+            : (
+              <ul className="flex flex-col gap-1">
+                {proximos.map((e) => (
+                  <li key={e.id}>
+                    <FilaEvento evento={e} mia={mias.find((m) => m.evento.id === e.id)} donde={[e.tienda, tiendaDe(e)?.provincia].filter(Boolean).join(', ')} />
+                  </li>
+                ))}
+              </ul>
+            )}
+    </Bloque>
+  )
+}
+
+/** Las ligas en juego: se elige una y se ven sus primeros puestos. Sin ligas no ocupa lugar. */
+function Posiciones() {
+  const ligas = useLigasAbiertas().data ?? []
+  const { data: tiendas = [] } = useTiendasActivas()
+  const [zona, setZona] = useState('')
+  const [elegida, setElegida] = useState<number>()
+  if (!ligas.length) return null
+  const tiendaDe = (t: TablaLiga) => tiendas.find((x) => x.id === t.liga.tiendaId)
+  const lista = ligas.filter((t) => !zona || tiendaDe(t)?.provincia === zona)
+  const actual = lista.find((t) => t.liga.id === elegida) ?? lista[0]
+  return (
+    <Bloque titulo="Posiciones de las ligas" oscuro verTodos={{ to: '/ligas', texto: 'Ver ligas' }}>
+      <FiltroZona zona={zona} elegir={setZona} />
+      {!actual ? <Vacio titulo={`No hay ligas en ${zona}`} /> : (
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,460px)_1fr] items-start gap-2 lg:gap-4">
+          <ul aria-label="Ligas" className="flex flex-col gap-1">
+            {lista.map((t) => {
+              const tienda = tiendaDe(t)
+              return (
+                <li key={t.liga.id}>
+                  <button type="button" aria-pressed={t === actual} onClick={() => setElegida(t.liga.id)}
+                    className={`w-full flex items-center gap-3 p-3 text-left transition-colors ${t === actual ? 'bg-secondary-container' : filaClara(false)}`}>
+                    <LogoTienda regla={tienda?.regla} subido={tienda && urlLogo(tienda)} className="h-11 w-11" />
+                    <span className="min-w-0">
+                      <span className="block text-[15px] font-semibold text-on-surface">{t.liga.nombre}</span>
+                      <span className="block font-body-sm text-body-sm text-on-surface-variant">{[t.liga.tienda, tienda?.provincia].filter(Boolean).join(', ')}</span>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          <TablaCorta tabla={actual} />
+        </div>
+      )}
+    </Bloque>
+  )
+}
+
+function TablaCorta({ tabla: { liga, filas } }: { tabla: TablaLiga }) {
+  return (
+    <div className="flex flex-col gap-4 p-4 md:p-7 bg-surface-container-low">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h3 className="font-headline-sm text-[26px] leading-8 font-semibold text-on-surface">{liga.nombre}</h3>
+        <TextoFecha liga={liga} />
+      </div>
+      {filas.length === 0 ? <p className="text-on-surface-variant">Cuando termine la primera fecha, la tabla aparece acá.</p> : (
+        <table aria-label={`Posiciones de ${liga.nombre}`} className="w-full text-[15px]">
+          <thead className="font-body-sm text-body-sm text-outline">
+            <tr><th className="w-14"><span className="sr-only">Puesto</span></th><th className="pb-2 text-left font-normal">Jugador</th>
+              <th className="pb-2 text-right font-normal">Fechas</th><th className="pb-2 pr-2 text-right font-normal">Puntos</th></tr>
+          </thead>
+          <tbody>
+            {filas.slice(0, PUESTOS_A_LA_VISTA).map((f) => (
+              <tr key={f.jugadorId} className="border-t border-surface-container-highest">
+                <td className={`w-14 h-11 pl-2 font-semibold ${f.posicion === 1 ? 'text-primary' : 'text-outline'}`}>{f.posicion}</td>
+                <td className="font-semibold"><Link to={`/jugadores/${f.jugadorId}`} className="hover:underline">{f.nombre}</Link></td>
+                <td className="text-right text-on-surface-variant">{f.eventosJugados}</td>
+                <td className="pr-2 text-right font-bold">{f.total}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <Link to={`/ligas/${liga.id}`} className={`${BOTON_SECUNDARIO} md:self-start`}>Ver la tabla completa</Link>
     </div>
   )
 }
 
-function Metrica({ titulo, valor, pie }: { titulo: string; valor: number | undefined; pie: string }) {
+function Tiendas() {
+  const tiendas = useTiendasActivas()
   return (
-    <div className="bg-surface-container-low p-3 flex flex-col justify-between">
-      <span className="font-label-sm text-label-sm uppercase text-outline">{titulo}</span>
-      <span className="font-headline-md text-headline-md text-on-surface mt-1 datos">{valor ?? '—'}</span>
-      <span className="font-body-sm text-body-sm text-on-surface-variant mt-1">{pie}</span>
-    </div>
+    <Bloque titulo="Tiendas" verTodos={{ to: '/tiendas', texto: 'Ver todas' }}>
+      {tiendas.isPending ? <Cargando /> : tiendas.isError ? (
+        <MensajeError error={tiendas.error} reintentar={() => void tiendas.refetch()} />
+      ) : (
+        <ul className={GRILLA}>
+          {tiendas.data.slice(0, TIENDAS_A_LA_VISTA).map((t) => (
+            <li key={t.id}>
+              <Link to={`/tiendas/${t.id}`} className={`h-full flex items-center gap-4 p-4 md:p-5 transition-colors ${filaClara(false)}`}>
+                <LogoTienda regla={t.regla} subido={urlLogo(t)} className="h-14 w-14" />
+                <span className="min-w-0 font-body-sm text-body-sm text-on-surface-variant">
+                  <span className="block font-title-md text-title-md text-on-surface">{t.nombre}</span>
+                  <span className="block">{lugarDe(t)}</span>
+                  {t.diaJuego && <span className="block">Juega: {t.diaJuego}</span>}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-space-sm">
+        <p className="font-body-md text-body-md text-on-surface-variant">¿Tenés una tienda? Registrala y un admin la revisa antes de publicarla.</p>
+        <Link to="/tiendas/registrar" className={BOTON_SECUNDARIO}>Registrar mi tienda</Link>
+      </div>
+    </Bloque>
   )
 }

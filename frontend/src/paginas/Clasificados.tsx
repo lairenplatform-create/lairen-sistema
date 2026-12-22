@@ -67,7 +67,7 @@ function Lista({ destino, temporada, nombre, vacio }: { destino: DestinoPase; te
         : lista.data.length === 0 ? <Vacio titulo="Todavía no hay clasificados">{vacio}</Vacio>
         : (
           <table aria-label={nombre} className="w-full font-body-md text-body-md text-on-surface">
-            <thead className="font-label-sm text-label-sm uppercase text-outline">
+            <thead className="font-label-sm text-label-sm text-outline">
               <tr className="text-left"><th className="py-2 pr-2">Jugador</th><th className="py-2 px-2">Origen</th><th className="py-2 pl-2">Motivo</th></tr>
             </thead>
             <tbody className="divide-y divide-surface-container">

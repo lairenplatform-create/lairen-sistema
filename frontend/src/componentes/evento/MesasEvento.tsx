@@ -20,7 +20,7 @@ export function MesasEvento({ rondas, elegida, elegir, standing }: {
   return (
     <div className="flex flex-col gap-space-sm">
       <div className="flex items-center justify-between gap-space-sm px-1">
-        <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">
+        <span className="font-label-sm text-label-sm text-outline">
           {conMesa} {conMesa === 1 ? 'mesa' : 'mesas'}
           {enJuego > 0 && <span className="text-primary-container"> · {enJuego} en juego</span>}
         </span>
@@ -30,7 +30,7 @@ export function MesasEvento({ rondas, elegida, elegir, standing }: {
         <div role="tablist" aria-label="Ronda" className="flex flex-wrap gap-1 bg-surface-container-lowest p-1">
           {rondas.map((r) => (
             <button key={r.ronda} type="button" role="tab" aria-selected={r.ronda === elegida.ronda} onClick={() => elegir(r.ronda)}
-              className={`px-3 py-1.5 font-label-sm text-label-sm uppercase tracking-wider transition-colors ${
+              className={`px-3 py-1.5 font-label-sm text-label-sm transition-colors ${
                 r.ronda === elegida.ronda
                   ? 'bg-surface-container-high text-secondary'
                   : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
@@ -71,7 +71,7 @@ function Mesa({ partido: p, puntos }: { partido: Partido; puntos: Map<number, nu
         <span className="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant">
           {p.mesa ? `Mesa ${p.mesa}` : 'Sin mesa'}
         </span>
-        <span className={`flex items-center gap-1.5 font-label-sm text-label-sm uppercase tracking-widest ${estado.clase}`}>
+        <span className={`flex items-center gap-1.5 font-label-sm text-label-sm ${estado.clase}`}>
           {enJuego && <span className="w-1.5 h-1.5 rounded-full bg-primary-container animate-pulse" />}
           {estado.texto}
         </span>
@@ -117,7 +117,7 @@ function Lado({ jugador, puntos, gano, perdio, nota }: {
       <span className="flex items-center gap-2 shrink-0">
         {puntos !== undefined && <span className="font-body-sm text-body-sm text-outline datos">{puntos} pts</span>}
         {gano && (
-          <span className="flex items-center gap-1 font-label-sm text-label-sm uppercase tracking-widest text-secondary">
+          <span className="flex items-center gap-1 font-label-sm text-label-sm text-secondary">
             <Icono nombre="emoji_events" relleno className="text-[16px]" /> Ganó
           </span>
         )}

@@ -68,7 +68,7 @@ export function Podio({ filas, provisoria }: { filas: FilaTabla[]; provisoria: b
       <div className="md:hidden flex flex-col gap-space-xs mb-space-md">
         <div className="flex items-center justify-between px-1">
           <span className="font-headline-sm text-headline-sm text-on-surface">Podio</span>
-          <span className="font-label-sm text-label-sm text-outline uppercase tracking-widest">Top 3</span>
+          <span className="font-label-sm text-label-sm text-outline">Top 3</span>
         </div>
         <Link to={`/jugadores/${primero.jugador.id}`} aria-label={etiqueta(primero)}
           className={`relative overflow-hidden bg-surface-container-high p-space-sm shadow-md border ${oro.borde}`}>
@@ -84,7 +84,7 @@ export function Podio({ filas, provisoria }: { filas: FilaTabla[]; provisoria: b
             </div>
             <div className="flex flex-col items-end shrink-0 pl-2">
               <span className={`font-display-hero-mobile text-display-hero-mobile font-bold leading-none datos ${oro.texto}`}>{primero.total}</span>
-              <span className="font-label-sm text-label-sm text-outline uppercase tracking-widest">Puntos</span>
+              <span className="font-label-sm text-label-sm text-outline">Puntos</span>
             </div>
           </div>
         </Link>
@@ -98,14 +98,14 @@ export function Podio({ filas, provisoria }: { filas: FilaTabla[]; provisoria: b
                   <div className={`absolute top-0 left-0 w-full h-1 ${m.metal}`} />
                   <div className="flex items-start justify-between">
                     <Insignia m={m} posicion={fila.posicion} tamano="w-8 h-9" chica />
-                    <span className={`font-label-sm text-label-sm uppercase tracking-widest ${m.texto}`}>{m.nombre}</span>
+                    <span className={`font-label-sm text-label-sm ${m.texto}`}>{m.nombre}</span>
                   </div>
                   <div>
                     <span className="font-body-md text-body-md text-on-surface font-semibold block truncate">{nombreCorto(fila.jugador.nombre)}</span>
                     <span className="font-body-sm text-body-sm text-outline block">OMW {porcentaje(fila.promedioOponente)}</span>
                   </div>
                   <div className="flex items-baseline justify-between pt-1">
-                    <span className="font-label-sm text-label-sm text-outline uppercase tracking-wider">Pts</span>
+                    <span className="font-label-sm text-label-sm text-outline">Pts</span>
                     <span className={`font-headline-sm text-headline-sm font-bold datos ${m.texto}`}>{fila.total}</span>
                   </div>
                 </Link>
@@ -158,10 +158,10 @@ function TarjetaDesktop({ fila, destacada, provisoria, orden }: {
         <div className="flex items-start justify-between">
           <div className="flex flex-col items-center gap-1">
             <Insignia m={m} posicion={fila.posicion} corona={destacada} tamano={destacada ? 'w-14 h-16' : 'w-12 h-14'} />
-            <span className={`font-label-sm text-label-sm uppercase tracking-widest ${m.texto}`}>{m.nombre}</span>
+            <span className={`font-label-sm text-label-sm ${m.texto}`}>{m.nombre}</span>
           </div>
           {destacada && (
-            <span className="font-label-sm text-label-sm text-primary uppercase tracking-widest">
+            <span className="font-label-sm text-label-sm text-primary">
               {provisoria ? 'Líder provisorio' : 'Líder'}
             </span>
           )}
@@ -174,17 +174,17 @@ function TarjetaDesktop({ fila, destacada, provisoria, orden }: {
       </div>
       <div className="mt-6 bg-surface-container-lowest p-3 flex items-center justify-between datos">
         <div>
-          <span className={`font-label-sm text-label-sm uppercase block ${m.texto}`}>Puntos</span>
+          <span className={`font-label-sm text-label-sm block ${m.texto}`}>Puntos</span>
           <span className={`${destacada ? 'font-display-hero-mobile text-display-hero-mobile' : 'font-headline-md text-headline-md'} font-bold leading-none ${m.texto}`}>
             {fila.total}
           </span>
         </div>
         <div className="text-center">
-          <span className="font-label-sm text-label-sm uppercase text-outline block">OMW%</span>
+          <span className="font-label-sm text-label-sm text-outline block">OMW%</span>
           <span className="font-title-md text-title-md text-on-surface">{porcentaje(fila.promedioOponente)}</span>
         </div>
         <div className="text-right">
-          <span className="font-label-sm text-label-sm uppercase text-outline block">Eventos</span>
+          <span className="font-label-sm text-label-sm text-outline block">Eventos</span>
           <span className="font-title-md text-title-md text-on-surface">{fila.eventosJugados}</span>
         </div>
       </div>

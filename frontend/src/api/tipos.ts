@@ -91,6 +91,8 @@ export interface Evento {
   estado: EstadoEvento
   /** true mientras los resultados pueden cambiar. */
   provisoria: boolean
+  /** Cuántos tienen lugar: solo en el listado y mientras no empezó. */
+  anotados?: number | null
   /** Lugares para anotarse (null en los viejos). */
   cupo: number | null
   /** Top cut que eligió la tienda (4, 8, 16 o 32); null = sin top. */

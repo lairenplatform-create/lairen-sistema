@@ -1,163 +1,132 @@
-// Listado de eventos (/eventos): todos los eventos, del más reciente al más viejo,
-// con filtros por tienda y por estado (quedan en la URL). No tiene export en Stitch: usa las piezas del resto.
+// Listado de eventos (/eventos), agrupados por día: los próximos (con los que se juegan ahora), los terminados
+// y los míos. Los filtros quedan en la URL.
 
-import type { ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { useEventos, useTiendas } from '../api/consultas'
-import type { EstadoEvento as Estado, Evento, Tienda } from '../api/tipos'
+import { useEventos, useMisInscripciones, useTiendasActivas } from '../api/consultas'
+import type { Evento, MiInscripcion, TiendaDetalle, TipoEvento } from '../api/tipos'
+import { useSesion } from '../api/useSesion'
 import { useTitulo } from '../layout/useTitulo'
+import { miEstado, textoAnotados, TIPOS_EVENTO } from '../torneo/evento'
+import { filaClara } from '../ui/clases'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
-import { EstadoEvento } from '../ui/EstadoEvento'
-import { diaCorto, momentoArgentina } from '../ui/formato'
-import { TIPOS_EVENTO } from '../torneo/evento'
-import { Icono } from '../ui/Icono'
+import { CampoBusqueda, Chip, FiltroZona, Pestanas } from '../ui/filtros'
+import { momentoArgentina, normalizar } from '../ui/formato'
 import { LogoTienda } from '../ui/LogoTienda'
-import { Selector } from '../ui/Selector'
-import { heraldica } from '../ui/tiendas'
+import { urlLogo } from '../ui/tiendas'
 
-const ESTADOS: { valor: Estado; texto: string }[] = [
-  { valor: 'EN_CURSO', texto: 'En vivo' },
-  { valor: 'TERMINADA', texto: 'Terminados' },
-  { valor: 'PROXIMA', texto: 'Próximos' },
-]
+type Vista = 'proximos' | 'terminados' | 'mios'
+const SELECT = 'h-12 min-w-0 flex-1 md:flex-none md:w-48 px-3 bg-surface-container-low text-on-surface font-body-md text-body-md'
 
 export function Eventos() {
   useTitulo('Eventos')
   const [params, setParams] = useSearchParams()
-  const { data: tiendas = [] } = useTiendas()
-  const tienda = tiendas.find((t) => t.id === Number(params.get('tienda')))
-  const estado = ESTADOS.find((e) => e.valor === params.get('estado'))?.valor
-  const eventos = useEventos({ tienda: tienda?.id, estado })
+  const esJugador = useSesion()?.rol === 'JUGADOR'
+  const eventos = useEventos()
+  const { data: tiendas = [] } = useTiendasActivas()
+  const { data: mias = [] } = useMisInscripciones({ enabled: esJugador })
 
-  const cambiar = (clave: 'tienda' | 'estado', valor: string | undefined) => {
-    const nuevos = new URLSearchParams(params)
-    if (valor) nuevos.set(clave, valor)
-    else nuevos.delete(clave)
-    setParams(nuevos, { replace: true, preventScrollReset: true })
-  }
+  const de = (clave: string) => params.get(clave) ?? ''
+  const cambiar = (clave: string, valor: string) => setParams((p) => {
+    if (valor) p.set(clave, valor)
+    else p.delete(clave)
+    return p
+  }, { replace: true, preventScrollReset: true })
+
+  const vista = (esJugador && de('ver') === 'mios' ? 'mios' : de('ver') === 'terminados' ? 'terminados' : 'proximos') satisfies Vista
+  const tiendaDe = (e: Evento) => tiendas.find((t) => t.id === e.tiendaId)
+  const miaDe = (e: Evento) => mias.find((m) => m.evento.id === e.id)
+  const hayLugar = (e: Evento) => e.estado === 'PROXIMA' && (e.cupo === null || (e.anotados ?? 0) < e.cupo)
+  const enVista = (e: Evento) => vista === 'terminados' ? e.estado === 'TERMINADA' : e.estado !== 'TERMINADA' && (vista === 'proximos' || !!miaDe(e))
+
+  const todos = (eventos.data ?? []).filter(enVista)
+  if (vista !== 'terminados') todos.reverse() // el back los manda del más nuevo al más viejo
+  const busca = normalizar(de('q').trim())
+  const lista = todos.filter((e) =>
+    (!busca || normalizar(`${e.nombre} ${e.tienda}`).includes(busca))
+    && (!de('tipo') || e.tipo === de('tipo'))
+    && (!de('formato') || e.formato === de('formato'))
+    && (!de('zona') || tiendaDe(e)?.provincia === de('zona'))
+    && (!de('lugar') || hayLugar(e)))
+  const formatos = [...new Set(todos.flatMap((e) => e.formato ?? []))].sort()
+  const tipos = (Object.keys(TIPOS_EVENTO) as TipoEvento[]).filter((t) => todos.some((e) => e.tipo === t))
 
   return (
-    <div className="contenedor py-space-lg flex flex-col gap-space-lg">
-      <div className="flex flex-col gap-2">
-        <span className="font-label-sm text-label-sm uppercase tracking-widest text-primary">Calendario del torneo</span>
-        <h1 className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface">Eventos</h1>
-        <p className="font-body-md text-body-md text-on-surface-variant max-w-2xl">
-          Todos los eventos, del más reciente al más viejo. Entrá a uno para ver su standing y sus mesas.
-        </p>
+    <div className="contenedor py-space-xl flex flex-col gap-7">
+      <h1 className="font-headline-lg-mobile text-headline-lg-mobile md:font-display-hero md:text-display-hero text-on-surface">Eventos</h1>
+      <Pestanas<Vista> etiqueta="Qué eventos ver" valor={vista} elegir={(v) => cambiar('ver', v === 'proximos' ? '' : v)}
+        opciones={[{ valor: 'proximos', texto: 'Próximos' }, { valor: 'terminados', texto: 'Terminados' },
+          ...(esJugador ? [{ valor: 'mios' as const, texto: 'Mis eventos' }] : [])]} />
+
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap gap-2">
+          <CampoBusqueda etiqueta="Buscar evento o tienda" texto="Evento o tienda" valor={de('q')} cambiar={(v) => cambiar('q', v)} className="basis-full md:basis-72 flex-1" />
+          <select aria-label="Tipo de evento" value={de('tipo')} onChange={(e) => cambiar('tipo', e.target.value)} className={SELECT}>
+            <option value="">Todos los tipos</option>
+            {tipos.map((t) => <option key={t} value={t}>{TIPOS_EVENTO[t]}</option>)}
+          </select>
+          <select aria-label="Formato" value={de('formato')} onChange={(e) => cambiar('formato', e.target.value)} className={SELECT}>
+            <option value="">Todos los formatos</option>
+            {formatos.map((f) => <option key={f}>{f}</option>)}
+          </select>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <FiltroZona zona={de('zona')} elegir={(z) => cambiar('zona', z)} />
+          {vista !== 'terminados' && <Chip activo={!!de('lugar')} elegir={() => cambiar('lugar', de('lugar') ? '' : '1')}>Solo con lugar</Chip>}
+        </div>
       </div>
 
-      {/* Mobile: dos selectores desplegables lado a lado */}
-      <div className="md:hidden grid grid-cols-2 gap-space-xs">
-        <Selector etiqueta="Tienda" valor={tienda ? String(tienda.id) : undefined} elegir={(v) => cambiar('tienda', v)}
-          opciones={[
-            { valor: undefined, texto: 'Todas' },
-            ...tiendas.map((t) => ({ valor: String(t.id), texto: t.nombre, icono: <LogoTienda regla={t.regla} className="h-5 w-5" /> })),
-          ]} />
-        <Selector etiqueta="Estado" valor={estado} elegir={(v) => cambiar('estado', v)}
-          opciones={[{ valor: undefined, texto: 'Todos' }, ...ESTADOS.map((e) => ({ valor: e.valor, texto: e.texto }))]} />
-      </div>
-
-      {/* Desktop: chips */}
-      <div className="hidden md:flex flex-col gap-space-sm">
-        <Filtro etiqueta="Tienda">
-          <Chip activo={!tienda} onClick={() => cambiar('tienda', undefined)}>Todas</Chip>
-          {tiendas.map((t) => (
-            <Chip key={t.id} activo={tienda?.id === t.id} claseActiva={heraldica(t.regla).pestanaActiva}
-              onClick={() => cambiar('tienda', String(t.id))}>
-              <LogoTienda regla={t.regla} className="h-4 w-4" /> {t.nombre}
-            </Chip>
-          ))}
-        </Filtro>
-        <Filtro etiqueta="Estado">
-          <Chip activo={!estado} onClick={() => cambiar('estado', undefined)}>Todas</Chip>
-          {ESTADOS.map((e) => (
-            <Chip key={e.valor} activo={estado === e.valor} onClick={() => cambiar('estado', e.valor)}>{e.texto}</Chip>
-          ))}
-        </Filtro>
-      </div>
-
-      {eventos.isPending ? (
-        <Cargando texto="Cargando los eventos…" />
-      ) : eventos.isError || !eventos.data ? (
-        <MensajeError error={eventos.error} reintentar={() => void eventos.refetch()} />
-      ) : eventos.data.length === 0 ? (
-        <Vacio titulo={tienda || estado ? 'No hay eventos con esos filtros' : 'Todavía no hay eventos cargados'} />
-      ) : (
-        <Lista eventos={eventos.data} tiendas={tiendas} />
-      )}
+      {eventos.isPending ? <Cargando texto="Cargando los eventos…" />
+        : eventos.isError ? <MensajeError error={eventos.error} reintentar={() => void eventos.refetch()} />
+          : lista.length > 0 ? <PorDia eventos={lista} tiendaDe={tiendaDe} miaDe={miaDe} />
+            : todos.length > 0 ? <Vacio titulo="No hay eventos con esos filtros" />
+              : <Vacio titulo={vista === 'mios' ? 'No estás anotado en ningún evento' : 'Todavía no hay eventos cargados'} />}
     </div>
   )
 }
 
-function Filtro({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
-  return (
-    <div role="group" aria-label={etiqueta} className="flex flex-wrap items-center gap-1">
-      <span className="w-16 font-label-sm text-label-sm uppercase tracking-widest text-outline">{etiqueta}</span>
-      {children}
-    </div>
-  )
-}
-
-function Chip({ activo, onClick, claseActiva = 'bg-primary-container text-on-primary', children }: {
-  activo: boolean
-  onClick: () => void
-  claseActiva?: string
-  children: ReactNode
+function PorDia({ eventos, tiendaDe, miaDe }: {
+  eventos: Evento[]
+  tiendaDe: (e: Evento) => TiendaDetalle | undefined
+  miaDe: (e: Evento) => MiInscripcion | undefined
 }) {
+  const dias = new Map<string, Evento[]>()
+  for (const e of eventos) {
+    const dia = e.inicio ? momentoArgentina(e.inicio).largo : 'Sin día'
+    dias.set(dia, [...(dias.get(dia) ?? []), e])
+  }
   return (
-    <button type="button" aria-pressed={activo} onClick={onClick}
-      className={`flex items-center gap-1.5 px-3 py-1.5 font-label-sm text-label-sm uppercase tracking-wider transition-colors ${
-        activo ? claseActiva : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
-      }`}>
-      {children}
-    </button>
-  )
-}
-
-function Lista({ eventos, tiendas }: { eventos: Evento[]; tiendas: Tienda[] }) {
-  return (
-    <ul aria-label="Eventos" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-space-sm">
-      {eventos.map((f) => (
-        <li key={f.id}><TarjetaEvento evento={f} tienda={tiendas.find((t) => t.id === f.tiendaId)} /></li>
+    <div className="flex flex-col gap-7">
+      {[...dias].map(([dia, suyos]) => (
+        <section key={dia} aria-label={dia} className="flex flex-col md:flex-row gap-x-6 gap-y-2">
+          <h2 className="md:w-60 flex-none md:pt-3.5 font-headline-sm text-headline-sm font-semibold text-on-surface">{dia}</h2>
+          <ul className="flex-1 min-w-0 flex flex-col gap-1">
+            {suyos.map((e) => <li key={e.id}><Fila evento={e} tienda={tiendaDe(e)} mia={miaDe(e)} /></li>)}
+          </ul>
+        </section>
       ))}
-    </ul>
+    </div>
   )
 }
 
-export function TarjetaEvento({ evento: f, tienda }: { evento: Evento; tienda: Tienda | undefined }) {
-  const h = heraldica(tienda?.regla)
-  const momento = f.inicio ? momentoArgentina(f.inicio) : null
-  const pie =
-    f.estado === 'EN_CURSO' ? 'Ver en vivo ›'
-      : f.estado === 'TERMINADA' ? 'Ver standing y mesas ›'
-        : 'Ver detalle ›'
-
-  const contenido = (
-    <>
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 min-w-0">
-          <LogoTienda regla={tienda?.regla} className="h-7 w-7" />
-          <span className="font-title-md text-title-md text-on-surface truncate">{f.tienda}</span>
+function Fila({ evento: e, tienda, mia }: { evento: Evento; tienda: TiendaDetalle | undefined; mia: MiInscripcion | undefined }) {
+  const lleno = e.estado === 'PROXIMA' && e.cupo !== null && (e.anotados ?? 0) >= e.cupo
+  const estado = e.estado === 'EN_CURSO' ? 'Se juega ahora' : miEstado(mia) ?? (lleno ? 'Lleno, con espera' : null)
+  return (
+    <Link to={`/eventos/${e.id}`} className={`flex items-center gap-4 md:gap-5 p-4 md:px-5 transition-colors ${filaClara(!!mia)}`}>
+      <span className="flex-none w-13 md:w-15 font-headline-sm text-[22px] md:text-2xl leading-none lining-nums datos">{e.inicio ? momentoArgentina(e.inicio).hora : '—'}</span>
+      <LogoTienda regla={tienda?.regla} subido={tienda && urlLogo(tienda)} className="hidden md:grid h-11 w-11" />
+      <span className="flex-1 min-w-0 flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
+        <span className="flex-[1_1_260px] min-w-0">
+          <span className="block font-headline-sm text-headline-sm text-on-surface">{e.nombre}</span>
+          <span className="block font-body-sm text-body-sm text-on-surface-variant">
+            {[e.tienda, tienda?.provincia].filter(Boolean).join(', ')}. {[TIPOS_EVENTO[e.tipo], e.formato].filter(Boolean).join(', ')}
+          </span>
         </span>
-        <EstadoEvento estado={f.estado} className="shrink-0" />
-      </div>
-      <span className="font-body-md text-body-md text-on-surface">
-        <span className="text-secondary">{TIPOS_EVENTO[f.tipo]}</span> · {f.nombre}
+        <span className="flex md:block justify-between gap-3 basis-full md:basis-44 md:text-right font-body-sm text-body-sm text-on-surface-variant">
+          <span className="block">{textoAnotados(e)}</span>
+          {estado && <span className={`block font-semibold ${mia || e.estado === 'EN_CURSO' ? 'text-primary' : 'text-on-surface'}`}>{estado}</span>}
+        </span>
       </span>
-      <span className="font-body-md text-body-md text-on-surface-variant">
-        {momento ? `${momento.dia} ${momento.evento} · ${momento.hora} hs` : diaCorto(f.dia) || 'Sin día'}
-      </span>
-      <span className={`flex items-center justify-between font-label-sm text-label-sm uppercase tracking-widest ${
-        f.estado === 'EN_CURSO' ? 'text-primary-container' : 'text-outline'
-      }`}>
-        {pie}
-        {f.provisoria && f.estado === 'EN_CURSO' && <Icono nombre="local_fire_department" relleno className="text-[16px] animate-pulse" />}
-      </span>
-    </>
+    </Link>
   )
-  const clase = `flex flex-col gap-space-sm p-space-md bg-surface-container-low border-l-[3px] ${
-    f.estado === 'EN_CURSO' ? 'border-primary-container shadow-brasa' : h.borde
-  }`
-
-  return <Link to={`/eventos/${f.id}`} className={`${clase} hover:bg-surface-container transition-colors`}>{contenido}</Link>
 }

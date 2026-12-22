@@ -53,6 +53,7 @@ function evento(id: number, tiendaId: number, semana: number, dia: string, estad
     tienda: tienda.nombre, tipo: 'TORNEO', nombre: `${tienda.nombre} semana ${semana}`, mejorDeSuizo: 3, mejorDeTop: 3, formato: null, pideLista: false, listaHasta: null, verMazo: false, dia, inicio: `${dia}T22:00:00Z`, estado,
     provisoria: estado !== 'TERMINADA',
     cupo: 16,
+    anotados: estado === 'PROXIMA' ? 6 : null,
     topCut: 8,
     rondasSuizas: estado === 'PROXIMA' ? null : 4,
   }

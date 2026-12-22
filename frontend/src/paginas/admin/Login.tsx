@@ -31,7 +31,7 @@ export function Login() {
           <img src="/lairen.webp" alt="" className="h-12 w-auto" />
           <div className="flex flex-col">
             <h1 className="font-headline-sm text-headline-sm text-primary leading-none">Panel Admin</h1>
-            <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline mt-1">Torneo Entretienda Lairen</span>
+            <span className="font-label-sm text-label-sm text-outline mt-1">Lairen.gg</span>
           </div>
         </div>
 
@@ -52,7 +52,7 @@ export function Login() {
           <Icono nombre="lock_open" className="text-[18px]" />
           {login.isPending ? 'Ingresando…' : 'Ingresar'}
         </button>
-        <Link to="/" className="self-center font-label-sm text-label-sm uppercase tracking-widest text-on-surface-variant hover:text-on-surface">
+        <Link to="/" className="self-center font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface">
           ‹ Volver al torneo
         </Link>
       </form>
@@ -76,7 +76,7 @@ function Campo({ etiqueta, valor, cambiar, tipo = 'text', autoComplete }: {
 }) {
   return (
     <label className="flex flex-col gap-space-xs">
-      <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">{etiqueta}</span>
+      <span className="font-label-sm text-label-sm text-outline">{etiqueta}</span>
       <input
         type={tipo}
         value={valor}

@@ -14,7 +14,7 @@ export function LayoutPublico() {
       </a>
       <Header />
       {/* pt: alto del header (h-16 mobile, h-20 desktop). El pb del footer deja lugar a la barra inferior. */}
-      <main id="contenido" className="flex-1 w-full pt-16 md:pt-20">
+      <main id="contenido" className="flex-1 w-full pt-16 md:pt-20 bg-[radial-gradient(60%_420px_at_30%_80px,#241c0d,#131318)]">
         <Outlet />
       </main>
       <div className="pb-16 lg:pb-0">

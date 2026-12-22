@@ -10,7 +10,7 @@ export function CabeceraAdmin({ titulo, descripcion }: { titulo: string; descrip
   const tienda = useSesion()?.tienda
   return (
     <header className="flex flex-col gap-1 mb-space-lg">
-      <span className="flex items-center gap-1.5 font-label-sm text-label-sm uppercase tracking-widest text-secondary">
+      <span className="flex items-center gap-1.5 font-label-sm text-label-sm text-secondary">
         <span className="w-1.5 h-1.5 rounded-full bg-secondary" /> {tienda ? `Panel de ${tienda.nombre}` : 'Panel admin'}
       </span>
       <h1 className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface">{titulo}</h1>
@@ -33,7 +33,7 @@ export function Tarjeta({ titulo, icono, subtitulo, children, acciones }: {
           <Icono nombre={icono} className="text-primary-container mt-0.5" />
           <div>
             <h2 className="font-headline-sm text-headline-sm text-on-surface">{titulo}</h2>
-            {subtitulo && <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">{subtitulo}</span>}
+            {subtitulo && <span className="font-label-sm text-label-sm text-outline">{subtitulo}</span>}
           </div>
         </div>
         {acciones}
@@ -97,7 +97,7 @@ export function Confirmar({ titulo, children, textoConfirmar, peligro = false, o
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 px-margin" onMouseDown={cancelar}>
       <div role="alertdialog" aria-modal="true" aria-label={titulo} onMouseDown={(e) => e.stopPropagation()}
-        className="w-full max-w-md bg-[#181820] border border-[#3f3f46] shadow-[0_8px_24px_rgba(0,0,0,0.6)] p-space-lg flex flex-col gap-space-md">
+        className="w-full max-w-md bg-surface-container-low border border-surface-container-highest shadow-[0_8px_24px_rgba(0,0,0,0.6)] p-space-lg flex flex-col gap-space-md">
         <h2 className="flex items-center gap-2 font-headline-sm text-headline-sm text-on-surface">
           <Icono nombre={peligro ? 'warning' : 'help'} className={peligro ? 'text-error' : 'text-secondary'} />
           {titulo}
@@ -123,7 +123,7 @@ export function Confirmar({ titulo, children, textoConfirmar, peligro = false, o
 export function Campo({ etiqueta, children, ayuda }: { etiqueta: string; children: ReactNode; ayuda?: string }) {
   return (
     <label className="flex flex-col gap-1.5 min-w-0">
-      <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">{etiqueta}</span>
+      <span className="font-label-sm text-label-sm text-outline">{etiqueta}</span>
       {children}
       {ayuda && <span className="font-body-sm text-body-sm text-outline">{ayuda}</span>}
     </label>
@@ -139,7 +139,7 @@ export function BotonPrincipal({ children, ocupado, icono, ...props }: {
 } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button {...props} disabled={props.disabled || ocupado}
-      className="self-start flex items-center gap-2 px-5 py-2.5 bg-secondary hover:bg-secondary-container text-on-secondary font-label-md text-label-md uppercase tracking-wider transition-colors disabled:opacity-50 disabled:pointer-events-none">
+      className="self-start flex items-center gap-2 px-5 py-2.5 bg-secondary hover:bg-secondary-fixed text-on-secondary font-label-md text-label-md uppercase tracking-wider transition-colors disabled:opacity-50 disabled:pointer-events-none">
       <Icono nombre={ocupado ? 'progress_activity' : icono} className={`text-[18px] ${ocupado ? 'animate-spin' : ''}`} />
       {children}
     </button>

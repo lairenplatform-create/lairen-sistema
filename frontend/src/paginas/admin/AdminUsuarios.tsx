@@ -163,7 +163,7 @@ function GrupoTienda({ tienda, usuarios, invitaciones, cancelar, alternarActivo,
 }
 
 function Etiqueta({ clase, children }: { clase: string; children: React.ReactNode }) {
-  return <span className={`px-2 py-0.5 font-label-sm text-label-sm uppercase tracking-widest ${clase}`}>{children}</span>
+  return <span className={`px-2 py-0.5 font-label-sm text-label-sm ${clase}`}>{children}</span>
 }
 
 function BotonIcono({ icono, titulo, etiqueta, onClick, peligro = false }: {

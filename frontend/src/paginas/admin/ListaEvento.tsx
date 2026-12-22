@@ -245,16 +245,16 @@ function Fila({ id, inscripcion, abierta, pideLista = false, avisarError, childr
         <Link to={`/jugadores/${inscripcion.jugadorId}`} className="font-body-md text-body-md text-on-surface hover:underline truncate">
           {inscripcion.nombre}
         </Link>
-        <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">
+        <span className="font-label-sm text-label-sm text-outline">
           {inscripcion.conCuenta ? 'Se anotó' : 'Lo anotó la tienda'}
         </span>
         {inscripcion.gratis && (
-          <span className="font-label-sm text-label-sm uppercase tracking-widest text-secondary">
+          <span className="font-label-sm text-label-sm text-secondary">
             Inscripción gratis
           </span>
         )}
         {pideLista && !inscripcion.deckList && (
-          <span className="font-label-sm text-label-sm uppercase tracking-widest text-error">Sin lista</span>
+          <span className="font-label-sm text-label-sm text-error">Sin lista</span>
         )}
       </span>
       <span className="flex items-center gap-space-sm">

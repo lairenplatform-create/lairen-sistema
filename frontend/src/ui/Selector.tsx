@@ -29,7 +29,7 @@ export function Selector({ etiqueta, opciones, valor, elegir }: {
           menu.abierto ? 'border-secondary' : valor ? 'border-outline-variant' : 'border-transparent'
         }`}>
         <span className="flex flex-col items-start min-w-0">
-          <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">{etiqueta}</span>
+          <span className="font-label-sm text-label-sm text-outline">{etiqueta}</span>
           <span className={`flex items-center gap-1.5 font-title-md text-title-md truncate ${valor ? 'text-on-surface' : 'text-on-surface-variant'}`}>
             {actual.icono}
             <span className="truncate">{actual.texto}</span>
@@ -40,7 +40,7 @@ export function Selector({ etiqueta, opciones, valor, elegir }: {
 
       {menu.abierto && (
         <ul id={menu.idMenu} role="listbox" aria-label={etiqueta}
-          className="absolute left-0 right-0 top-full mt-1 z-40 bg-[#181820] border border-[#3f3f46] shadow-[0_8px_24px_rgba(0,0,0,0.6)] py-1">
+          className="absolute left-0 right-0 top-full mt-1 z-40 bg-surface-container-low border border-surface-container-highest shadow-[0_8px_24px_rgba(0,0,0,0.6)] py-1">
           {opciones.map((o) => {
             const elegida = o.valor === valor
             return (

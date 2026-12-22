@@ -53,7 +53,7 @@ torneo:
 
 # Mails de la cuenta del jugador (S3), con la API de Resend. Sin RESEND_API_KEY se escriben en el log.
 mail:
-  remitente: ${MAIL_REMITENTE:Torneo Entretienda <onboarding@resend.dev>}
+  remitente: ${MAIL_REMITENTE:Lairen.gg <onboarding@resend.dev>}
   resend-api-key: ${RESEND_API_KEY:}
   resend-url: https://api.resend.com
   timeout: 10s

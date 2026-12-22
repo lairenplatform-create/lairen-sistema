@@ -51,7 +51,7 @@ export function TablaRanking({ titulo, filas, actualizada, refrescando, refresca
       <div className="hidden md:block w-full overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="bg-surface-container text-outline font-label-sm text-label-sm uppercase tracking-widest">
+            <tr className="bg-surface-container text-outline font-label-sm text-label-sm">
               <th scope="col" className="py-3 px-4 w-16 text-center">Pos</th>
               <th scope="col" className="py-3 px-4">Jugador</th>
               <th scope="col" className="py-3 px-4 text-center">Eventos</th>
@@ -98,7 +98,7 @@ export function TablaRanking({ titulo, filas, actualizada, refrescando, refresca
       {/* Mobile: tarjetas desde el 4° */}
       <div className="md:hidden px-space-sm pb-space-sm flex flex-col gap-space-xs">
         {filas.length > 3 && (
-          <div className="flex items-center justify-between px-1 pb-1 font-label-sm text-label-sm uppercase tracking-widest text-outline">
+          <div className="flex items-center justify-between px-1 pb-1 font-label-sm text-label-sm text-outline">
             <span>Posiciones (4 – {Math.min(visibles.length, filas.length)})</span>
             <span>Pts / OMW</span>
           </div>
@@ -111,7 +111,7 @@ export function TablaRanking({ titulo, filas, actualizada, refrescando, refresca
               <Avatar nombre={fila.jugador.nombre} grande />
               <div className="flex flex-col min-w-0">
                 <span className="font-body-lg text-body-lg text-on-surface font-semibold truncate">{fila.jugador.nombre}</span>
-                <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">
+                <span className="font-label-sm text-label-sm text-outline">
                   {fila.eventosJugados} {fila.eventosJugados === 1 ? 'evento' : 'eventos'}
                 </span>
               </div>
@@ -131,7 +131,7 @@ export function TablaRanking({ titulo, filas, actualizada, refrescando, refresca
         </span>
         {sobran && (
           <button type="button" onClick={() => setCompleta((c) => !c)}
-            className="self-start sm:self-auto px-3 py-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm uppercase tracking-wider transition-colors">
+            className="self-start sm:self-auto px-3 py-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface font-label-sm text-label-sm transition-colors">
             {completa ? `Ver solo el top ${VISIBLES}` : `Ver tabla completa (${filas.length} jugadores)`}
           </button>
         )}

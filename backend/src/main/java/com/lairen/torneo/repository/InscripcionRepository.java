@@ -4,7 +4,9 @@ import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.Inscripcion;
 import com.lairen.torneo.entity.TipoEvento;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -48,6 +50,17 @@ public class InscripcionRepository extends RepositorioBase<Inscripcion> {
                         Long.class)
                 .setParameter("evento", eventoId)
                 .getSingleResult();
+    }
+
+    /** Cuántos anotados con lugar tiene cada evento que no empezó (los que no tienen ninguno no aparecen). */
+    public Map<Long, Long> contarAnotadosDeProximos() {
+        return em.createQuery("""
+                        select i.evento.id, count(i) from Inscripcion i
+                        where i.evento.estado = :estado and i.enEspera = false
+                        group by i.evento.id""", Object[].class)
+                .setParameter("estado", EstadoEvento.PROXIMA)
+                .getResultStream()
+                .collect(Collectors.toMap(f -> (Long) f[0], f -> (Long) f[1]));
     }
 
     /** El primero de la lista de espera, con su cuenta (para avisarle por mail). */

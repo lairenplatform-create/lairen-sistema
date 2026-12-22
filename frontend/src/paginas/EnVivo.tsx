@@ -34,7 +34,7 @@ export function EnVivo() {
       {/* Cabecera */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-space-md">
         <div className="flex flex-col gap-2">
-          <span className="flex items-center gap-2 font-label-sm text-label-sm uppercase tracking-widest text-primary-container">
+          <span className="flex items-center gap-2 font-label-sm text-label-sm text-primary-container">
             <span className="w-2 h-2 rounded-full bg-primary-container animate-pulse" />
             En vivo
           </span>
@@ -47,11 +47,11 @@ export function EnVivo() {
         </div>
         <div className="flex bg-surface-container-low divide-x divide-surface-container-highest self-start lg:self-auto">
           <div className="px-space-md py-3 flex flex-col">
-            <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Ronda</span>
+            <span className="font-label-sm text-label-sm text-outline">Ronda</span>
             <span className="font-headline-sm text-headline-sm text-on-surface">{actual ? nombreRonda(actual.etiqueta) : '—'}</span>
           </div>
           <div className="px-space-md py-3 flex flex-col">
-            <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Mesas en juego</span>
+            <span className="font-label-sm text-label-sm text-outline">Mesas en juego</span>
             <span className="font-headline-sm text-headline-sm text-primary-container datos">
               {detalle.data ? `${enJuego} / ${mesas.length}` : '—'}
             </span>
@@ -67,7 +67,7 @@ export function EnVivo() {
         <div className="absolute top-0 left-0 w-1 h-full bg-primary-container" />
         <Icono nombre="info" className="text-primary-container shrink-0" />
         <div className="flex flex-col">
-          <span className="font-label-sm text-label-sm uppercase tracking-widest text-primary">Resultados provisorios</span>
+          <span className="font-label-sm text-label-sm text-primary">Resultados provisorios</span>
           <span className="font-body-md text-body-md text-on-surface-variant">
             Cambian con cada ronda y quedan fijos cuando termina el evento. La tabla general ya los suma en vivo.
           </span>
@@ -115,7 +115,7 @@ function Encabezado({ tienda, etiqueta, claseEtiqueta }: { tienda: Tienda; etiqu
         <LogoTienda regla={tienda.regla} className="h-6 w-6" />
         <span className="font-label-md text-label-md uppercase tracking-wider text-on-surface truncate">{tienda.nombre}</span>
       </span>
-      <span className={`shrink-0 px-2 py-0.5 font-label-sm text-label-sm uppercase tracking-widest ${claseEtiqueta}`}>{etiqueta}</span>
+      <span className={`shrink-0 px-2 py-0.5 font-label-sm text-label-sm ${claseEtiqueta}`}>{etiqueta}</span>
     </div>
   )
 }

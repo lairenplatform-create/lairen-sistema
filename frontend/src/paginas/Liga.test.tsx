@@ -8,11 +8,25 @@ describe('B16 · ligas', () => {
   it('la página pública muestra las reglas, la tabla y se llega desde la tienda', async () => {
     renderizarEn('/ligas/1')
     expect(await screen.findByRole('heading', { name: 'Liga de verano' })).toBeInTheDocument()
+    const tabla = screen.getByRole('list', { name: 'Tabla de la liga' })
+    const primero = within(tabla).getByRole('button', { name: '1.º Lucas Ferreyra, 14 puntos en 1 fecha' })
+    await userEvent.click(primero)
+    expect(primero.closest('li')).toHaveTextContent('Fecha 114')
+    await userEvent.click(screen.getByRole('button', { name: 'Fechas' }))
+    expect(screen.getByRole('list', { name: 'Fechas' })).toHaveTextContent('Antigua semana 3')
+    await userEvent.click(screen.getByRole('button', { name: 'Cómo suma' }))
     expect(screen.getByRole('list', { name: 'Reglas' })).toHaveTextContent('Ganar 3, empatar 1 y perder 0 por partida')
     expect(screen.getByRole('list', { name: 'Reglas' })).toHaveTextContent('No cuenta la peor fecha')
-    const filas = within(screen.getByRole('table', { name: 'Tabla de la liga' })).getAllByRole('row')
-    expect(filas[1]).toHaveTextContent('Lucas Ferreyra')
-    expect(filas[1]).toHaveTextContent('14')
+  })
+
+  it('la lista de ligas marca la mía con mi puesto', async () => {
+    entrarComo('JUGADOR')
+    renderizarEn('/ligas')
+    const mia = await screen.findByRole('link', { name: /Liga de verano/ })
+    await waitFor(() => expect(mia).toHaveTextContent('1.º14 puntos'))
+    expect(screen.getByRole('link', { name: /Clasificados/ })).toHaveAttribute('href', '/clasificados')
+    await userEvent.click(screen.getByRole('button', { name: 'Mis ligas' }))
+    expect(within(screen.getByRole('list', { name: 'Ligas' })).getAllByRole('link')).toHaveLength(1)
   })
 
   it('la tienda crea una liga y carga un ajuste que se ve en la tabla', async () => {

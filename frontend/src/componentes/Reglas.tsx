@@ -8,7 +8,7 @@ import { Icono } from '../ui/Icono'
 export function Reglas() {
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-2 text-primary font-label-sm text-label-sm uppercase tracking-widest">
+      <div className="flex items-center gap-2 text-primary font-label-sm text-label-sm">
         <Icono nombre="gavel" className="text-[16px]" />
         Reglamento
       </div>

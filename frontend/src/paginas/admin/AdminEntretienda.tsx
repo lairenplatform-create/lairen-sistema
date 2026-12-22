@@ -85,7 +85,7 @@ function FormEntretienda({ nombreForm, texto, inicial, ocupado, error, enviar }:
           placeholder="Temporada II" className={claseCampo()} />
       </Campo>
       <fieldset className="flex flex-col gap-1 font-body-md text-body-md text-on-surface">
-        <legend className="font-label-sm text-label-sm uppercase tracking-widest text-secondary mb-1">Ligas que suma</legend>
+        <legend className="font-label-sm text-label-sm text-secondary mb-1">Ligas que suma</legend>
         {ligas.isPending ? <Cargando /> : ligas.isError ? <MensajeError error={ligas.error} reintentar={() => void ligas.refetch()} />
           : ligas.data.length === 0 ? <p className="text-outline">Todavía no hay ligas aprobadas.</p>
           : ligas.data.map((l) => (

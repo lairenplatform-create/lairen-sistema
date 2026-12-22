@@ -56,10 +56,11 @@ public class ConsultaService {
 
     /** Eventos, del más reciente al más viejo. Los filtros son opcionales. */
     public List<EventoPublicaResponse> eventos(Long tiendaId, EstadoEvento estado) {
+        Map<Long, Long> anotados = inscripciones.contarAnotadosDeProximos();
         return eventos.listarRecientes().stream()
                 .filter(f -> tiendaId == null || f.getTienda().getId().equals(tiendaId))
                 .filter(f -> estado == null || f.getEstado() == estado)
-                .map(EventoPublicaResponse::de)
+                .map(f -> EventoPublicaResponse.de(f, f.getEstado() == EstadoEvento.PROXIMA ? anotados.getOrDefault(f.getId(), 0L) : null))
                 .toList();
     }
 

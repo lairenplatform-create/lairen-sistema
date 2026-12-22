@@ -32,7 +32,7 @@ function Mesa({ mesa }: { mesa: MesaVivo }) {
   const nombre = mesa.mesa ? `Mesa ${mesa.mesa}` : 'Mesa'
   return (
     <li aria-label={nombre} className="flex flex-col gap-1 px-space-sm py-space-xs bg-surface-container-lowest">
-      <div className="flex items-center justify-between font-label-sm text-label-sm uppercase tracking-widest text-outline">
+      <div className="flex items-center justify-between font-label-sm text-label-sm text-outline">
         <span>{nombre}</span>
         {mesa.enJuego
           ? mesa.turnoAdicional !== null && <span className="text-secondary">Turno adicional {mesa.turnoAdicional}/6</span>

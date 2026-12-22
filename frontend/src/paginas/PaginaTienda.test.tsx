@@ -2,6 +2,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { guardarSesion } from '../api/sesion'
+import { detalleDeEvento } from '../mocks/datos'
 import { TIENDA_NUEVA_DEL_MOCK } from '../mocks/handlers'
 import { renderizarEn } from '../test/renderizar'
 import { entrarComo } from '../test/sesiones'
@@ -31,11 +32,19 @@ describe('Página de una tienda', () => {
     expect(await screen.findByRole('heading', { name: 'Página no encontrada' })).toBeInTheDocument()
   })
 
-  it('el menú de tiendas incluye las nuevas', async () => {
-    renderizarEn('/')
-    await userEvent.click((await screen.findAllByRole('button', { name: 'Tiendas' }))[0])
-    const menu = screen.getByRole('navigation', { name: 'Tiendas' })
-    expect(await within(menu).findByRole('link', { name: /Dragon Shop/ })).toHaveAttribute('href', '/tiendas/4')
+  it('muestra sus ligas y los torneos que ya se jugaron, con su ganador', async () => {
+    renderizarEn('/tiendas/2')
+    const anteriores = await screen.findByRole('region', { name: 'Anteriores' })
+    expect(await within(anteriores).findByText(detalleDeEvento(7)!.standing[0].jugador.nombre)).toBeInTheDocument()
+    expect(within(await screen.findByRole('region', { name: 'Ligas' })).getByRole('link', { name: /Liga de verano/ })).toHaveAttribute('href', '/ligas/1')
+  })
+
+  it('la lista de tiendas incluye las nuevas y se busca por lugar', async () => {
+    renderizarEn('/tiendas')
+    const lista = await screen.findByRole('list', { name: 'Tiendas' })
+    expect(within(lista).getAllByRole('link')).toHaveLength(4)
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar tienda o lugar' }), 'almagro')
+    expect(within(lista).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/tiendas/4'])
   })
 })
 

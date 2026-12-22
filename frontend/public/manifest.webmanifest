@@ -1,7 +1,7 @@
 {
-  "name": "Torneo Entretienda Lairen",
+  "name": "Lairen.gg",
   "short_name": "Lairen",
-  "description": "Tablas, eventos en vivo y estadísticas del Torneo Entretienda de Lairen: La Historia.",
+  "description": "Eventos, ligas, tiendas y clasificados de Lairen: La Historia.",
   "lang": "es",
   "start_url": "/",
   "scope": "/",

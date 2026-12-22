@@ -63,7 +63,7 @@ function Contenido({ e }: { e: EstadisticasTienda }) {
             )
           })}
         </ol>
-        <p className="flex flex-wrap gap-space-md font-label-sm text-label-sm uppercase tracking-widest text-outline">
+        <p className="flex flex-wrap gap-space-md font-label-sm text-label-sm text-outline">
           <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-primary-container" /> Ya habían venido</span>
           <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-secondary" /> Primera vez en la tienda</span>
         </p>
@@ -93,7 +93,7 @@ function Contenido({ e }: { e: EstadisticasTienda }) {
 function Metrica({ icono, titulo, valor, pie }: { icono: string; titulo: string; valor: number | string; pie: string }) {
   return (
     <div className="bg-surface-container-low p-space-md flex flex-col gap-1">
-      <span className="flex items-center justify-between font-label-sm text-label-sm uppercase tracking-widest text-outline">
+      <span className="flex items-center justify-between font-label-sm text-label-sm text-outline">
         {titulo} <Icono nombre={icono} className="text-[18px] text-secondary" />
       </span>
       <span className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface datos">{valor}</span>

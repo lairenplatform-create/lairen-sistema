@@ -151,7 +151,7 @@ function MisEventos() {
   if (!mias.data?.length) return null
   return (
     <section aria-label="Mis eventos" className="flex flex-col gap-space-xs">
-      <h2 className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Mis próximos eventos</h2>
+      <h2 className="font-label-sm text-label-sm text-outline">Mis próximos eventos</h2>
       <ul className="flex flex-col gap-1">
         {mias.data.map(({ evento, lugarEspera }) => {
           const m = evento.inicio ? momentoArgentina(evento.inicio) : null

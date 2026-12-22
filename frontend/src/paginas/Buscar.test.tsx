@@ -60,6 +60,6 @@ describe('Buscador', () => {
 
   it('en el buscador no aparece el campo de búsqueda del header', async () => {
     renderizarEn('/buscar')
-    expect(screen.queryByPlaceholderText('Buscar...')).not.toBeInTheDocument()
+    expect(screen.queryByPlaceholderText('Buscar jugador, tienda o evento')).not.toBeInTheDocument()
   })
 })

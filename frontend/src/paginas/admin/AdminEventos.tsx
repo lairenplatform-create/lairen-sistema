@@ -102,7 +102,7 @@ function ListaEventos({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resu
     <div role="group" aria-label="Filtrar por tienda" className="flex flex-wrap gap-1">
       {[{ id: null, nombre: 'Todas', regla: null }, ...tiendas].map((t) => (
         <button key={t.id ?? 'todas'} type="button" aria-pressed={filtro === t.id} onClick={() => setFiltro(t.id)}
-          className={`px-3 py-1 font-label-sm text-label-sm uppercase tracking-widest transition-colors ${
+          className={`px-3 py-1 font-label-sm text-label-sm transition-colors ${
             filtro === t.id ? (t.regla ? heraldica(t.regla).pestanaActiva : 'bg-surface-container-high text-secondary') : 'bg-surface-container text-on-surface-variant hover:text-on-surface'
           }`}>
           {t.nombre}
@@ -134,13 +134,13 @@ function ListaEventos({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resu
                 <span className="md:order-last flex items-center gap-1 justify-self-end">
                   {lleva && f.cupo !== null && f.estado === 'PROXIMA' && (
                     <Link to={`${lleva}/${f.id}`} aria-label={`Lista de ${f.nombre}`} title="Anotados y presentes"
-                      className="h-9 px-3 flex items-center gap-1 bg-surface-container hover:bg-surface-container-high text-secondary font-label-sm text-label-sm uppercase tracking-wider">
+                      className="h-9 px-3 flex items-center gap-1 bg-surface-container hover:bg-surface-container-high text-secondary font-label-sm text-label-sm">
                       <Icono nombre="groups" className="text-[18px]" /> Lista
                     </Link>
                   )}
                   {lleva && f.cupo !== null && f.estado === 'EN_CURSO' && (
                     <Link to={`${lleva}/${f.id}/rondas`} aria-label={`Rondas de ${f.nombre}`} title="Rondas"
-                      className="h-9 px-3 flex items-center gap-1 bg-surface-container hover:bg-surface-container-high text-secondary font-label-sm text-label-sm uppercase tracking-wider">
+                      className="h-9 px-3 flex items-center gap-1 bg-surface-container hover:bg-surface-container-high text-secondary font-label-sm text-label-sm">
                       <Icono nombre="swap_horiz" className="text-[18px]" /> Rondas
                     </Link>
                   )}

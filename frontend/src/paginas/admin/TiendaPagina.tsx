@@ -64,7 +64,7 @@ function Formulario({ tienda }: { tienda: TiendaDetalle }) {
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
       <form onSubmit={enviar} aria-label="Mi página" className="flex flex-col gap-space-lg">
         <Tarjeta titulo="La tienda" icono="storefront"
-          acciones={<Link to={`/tiendas/${tienda.id}`} className="flex items-center gap-1 font-label-sm text-label-sm uppercase tracking-wider text-secondary hover:underline">
+          acciones={<Link to={`/tiendas/${tienda.id}`} className="flex items-center gap-1 font-label-sm text-label-sm text-secondary hover:underline">
             <Icono nombre="visibility" className="text-[16px]" /> Ver mi página</Link>}>
           <div className="flex items-center gap-space-sm">
             <LogoTienda regla={tienda.regla} subido={urlLogo(tienda)} className="h-12 w-12" />

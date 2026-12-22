@@ -105,7 +105,7 @@ describe('Admin · Tiendas', () => {
     expect(within(tiendas).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       expect.stringMatching(/^Antigua.*Pausar$/),
       expect.stringMatching(/^Card Citadel.*Pausar$/),
-      expect.stringMatching(/^Dragon Shop.*Almagro.*Pausar$/),
+      expect.stringMatching(/Dragon Shop.*Almagro.*Pausar$/),
       expect.stringMatching(/^Magic Dealers.*Pausar$/),
     ])
   })

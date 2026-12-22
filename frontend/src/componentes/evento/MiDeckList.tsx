@@ -17,7 +17,7 @@ export function MiDeckList({ evento, deckList }: { evento: Evento; deckList: str
   return (
     <form aria-label="Mi deck list" className="flex flex-col gap-space-sm"
       onSubmit={(e) => { e.preventDefault(); lista.mutate(texto) }}>
-      <label className="flex flex-col gap-1 font-label-sm text-label-sm uppercase tracking-widest text-outline">
+      <label className="flex flex-col gap-1 font-label-sm text-label-sm text-outline">
         Mi deck list
         <textarea value={texto} onChange={(e) => setTexto(e.target.value)} readOnly={cerrada} rows={10} maxLength={5000}
           placeholder={'Subtipos: ...\nReino: (total: 45)\n...'}
@@ -31,7 +31,7 @@ export function MiDeckList({ evento, deckList }: { evento: Evento; deckList: str
       {lista.isSuccess && <p role="status" className="font-body-sm text-body-sm text-antigua-claro">Lista guardada.</p>}
       {!cerrada && (
         <button type="submit" disabled={lista.isPending || texto === (deckList ?? '')}
-          className="self-start px-5 py-2.5 bg-secondary hover:bg-secondary-container text-on-secondary font-label-md text-label-md uppercase tracking-wider disabled:opacity-50">
+          className="self-start px-5 py-2.5 bg-secondary hover:bg-secondary-fixed text-on-secondary font-label-md text-label-md uppercase tracking-wider disabled:opacity-50">
           Guardar lista
         </button>
       )}

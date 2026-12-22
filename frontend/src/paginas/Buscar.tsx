@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { useBuscarJugadores, useEventos, useTiendas, useTiendasActivas } from '../api/consultas'
+import { useBuscarJugadores, useEventos, useTiendasActivas } from '../api/consultas'
 import type { Evento, JugadorBusqueda, TiendaDetalle } from '../api/tipos'
 import { useTitulo } from '../layout/useTitulo'
 import { TIPOS_EVENTO } from '../torneo/evento'
@@ -15,7 +15,7 @@ import { Icono } from '../ui/Icono'
 import { LogoTienda } from '../ui/LogoTienda'
 import { urlLogo } from '../ui/tiendas'
 import { useDemorado } from '../ui/useDemorado'
-import { TarjetaEvento } from './Eventos'
+import { FilaEvento } from '../componentes/FilaEvento'
 
 const EVENTOS_A_LA_VISTA = 9
 
@@ -60,7 +60,7 @@ export function Buscar() {
       <section className="w-full relative overflow-hidden bg-surface-container-lowest">
         <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[36rem] h-96 bg-primary-container/10 blur-[120px] pointer-events-none rounded-full" />
         <div className="contenedor relative py-space-lg md:py-space-xl flex flex-col items-center text-center gap-space-sm">
-          <span className="hidden md:flex items-center gap-1.5 px-3 py-1 bg-surface-container-high font-label-sm text-label-sm uppercase tracking-widest text-secondary">
+          <span className="hidden md:flex items-center gap-1.5 px-3 py-1 bg-surface-container-high font-label-sm text-label-sm text-secondary">
             <span className="w-1.5 h-1.5 rounded-full bg-secondary" /> Jugadores, tiendas y eventos
           </span>
           <h1 className="hidden md:block font-display-hero text-display-hero text-on-surface">Buscador</h1>
@@ -79,12 +79,12 @@ export function Buscar() {
               {texto && (
                 <button type="button" onClick={() => { setTexto(''); entrada.current?.focus() }} aria-label="Borrar búsqueda"
                   className="flex items-center gap-2 text-outline hover:text-on-surface">
-                  <span className="hidden md:inline px-2 py-0.5 bg-surface-container font-label-sm text-label-sm uppercase tracking-widest">Esc para borrar</span>
+                  <span className="hidden md:inline px-2 py-0.5 bg-surface-container font-label-sm text-label-sm">Esc para borrar</span>
                   <Icono nombre="close" />
                 </button>
               )}
             </label>
-            <div className="flex items-center justify-between px-space-sm pt-1.5 pb-0.5 font-label-sm text-label-sm uppercase tracking-widest text-outline">
+            <div className="flex items-center justify-between px-space-sm pt-1.5 pb-0.5 font-label-sm text-label-sm text-outline">
               <span className="flex items-center gap-1.5" role="status" aria-live="polite">
                 <span className="w-1.5 h-1.5 rounded-full bg-primary-container" />
                 {buscado
@@ -126,7 +126,7 @@ export function Buscar() {
 }
 
 function Subtitulo({ children }: { children: string }) {
-  return <h2 className="mt-space-sm font-label-sm text-label-sm uppercase tracking-widest text-outline">{children}</h2>
+  return <h2 className="mt-space-sm font-label-sm text-label-sm text-outline">{children}</h2>
 }
 
 function Tiendas({ tiendas }: { tiendas: TiendaDetalle[] }) {
@@ -152,14 +152,14 @@ function Tiendas({ tiendas }: { tiendas: TiendaDetalle[] }) {
 
 /** Del más reciente al más viejo; si son muchos, los primeros y un botón para ver el resto. */
 function Eventos({ eventos }: { eventos: Evento[] }) {
-  const { data: tiendas = [] } = useTiendas()
+  const { data: tiendas = [] } = useTiendasActivas()
   const [todos, setTodos] = useState(false)
   return (
     <>
       <Subtitulo>Eventos</Subtitulo>
-      <ul aria-label="Eventos" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-space-sm">
+      <ul aria-label="Eventos" className="flex flex-col gap-1">
         {(todos ? eventos : eventos.slice(0, EVENTOS_A_LA_VISTA)).map((e) => (
-          <li key={e.id}><TarjetaEvento evento={e} tienda={tiendas.find((t) => t.id === e.tiendaId)} /></li>
+          <li key={e.id}><FilaEvento evento={e} donde={[e.tienda, tiendas.find((t) => t.id === e.tiendaId)?.provincia].filter(Boolean).join(', ')} /></li>
         ))}
       </ul>
       {!todos && eventos.length > EVENTOS_A_LA_VISTA && (
@@ -190,7 +190,7 @@ function Resultado({ jugador: j }: { jugador: JugadorBusqueda }) {
           <span className="font-headline-sm text-headline-sm md:font-headline-md md:text-headline-md text-on-surface truncate group-hover:text-primary transition-colors">
             {j.nombre}
           </span>
-          <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">
+          <span className="font-label-sm text-label-sm text-outline">
             {lider ? 'Líder de la general' : j.posicionGeneral !== null ? `Puesto ${j.posicionGeneral} en la general` : 'Sin puntos todavía'}
           </span>
         </span>
@@ -198,11 +198,11 @@ function Resultado({ jugador: j }: { jugador: JugadorBusqueda }) {
       <div className="flex items-center gap-space-md shrink-0">
         <span className="flex flex-col items-end datos">
           <span className={`font-headline-sm text-headline-sm md:font-headline-md md:text-headline-md ${lider ? 'text-secondary' : 'text-on-surface'}`}>
-            {j.totalGeneral} <span className="font-label-sm text-label-sm text-outline uppercase">pts</span>
+            {j.totalGeneral} <span className="font-label-sm text-label-sm text-outline">pts</span>
           </span>
-          <span className="hidden md:inline font-label-sm text-label-sm uppercase tracking-widest text-outline">Puntos totales</span>
+          <span className="hidden md:inline font-label-sm text-label-sm text-outline">Puntos totales</span>
         </span>
-        <span className="hidden md:flex items-center gap-2 px-3 py-2 bg-surface-container-high group-hover:bg-primary-container group-hover:text-on-primary font-label-sm text-label-sm uppercase tracking-wider text-on-surface transition-colors">
+        <span className="hidden md:flex items-center gap-2 px-3 py-2 bg-surface-container-high group-hover:bg-primary-container group-hover:text-on-primary font-label-sm text-label-sm text-on-surface transition-colors">
           Ver perfil <Icono nombre="arrow_forward" className="text-[16px]" />
         </span>
         <Icono nombre="chevron_right" className="md:hidden text-outline" />

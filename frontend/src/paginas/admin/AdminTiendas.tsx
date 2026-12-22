@@ -15,7 +15,7 @@ import { AvisoResultado, CabeceraAdmin, Confirmar, Tarjeta, type Resultado } fro
 type Avisar = (r: Resultado) => void
 
 /** Como botonChico, pero con el color de fondo aparte (aprobar, rechazar). */
-const botonColor = 'px-3 py-1 font-label-sm text-label-sm uppercase tracking-wider disabled:opacity-50'
+const botonColor = 'px-3 py-1 font-label-sm text-label-sm disabled:opacity-50'
 
 export function AdminTiendas() {
   useTitulo('Admin · Tiendas')
@@ -103,7 +103,7 @@ function Pedido({ pedido: p, ocupado, aprobar, rechazar }: {
             Lo pidió {p.quien} ({p.usuario} · {p.email})
           </span>
         </div>
-        <span className={`px-2 py-0.5 font-label-sm text-label-sm uppercase tracking-wider ${espera ? 'bg-primary-container text-on-primary' : 'bg-surface-container-high text-outline'}`}>
+        <span className={`px-2 py-0.5 font-label-sm text-label-sm ${espera ? 'bg-primary-container text-on-primary' : 'bg-surface-container-high text-outline'}`}>
           {espera ? 'Para revisar' : 'Esperando que lo corrija'}
         </span>
       </div>
@@ -137,7 +137,7 @@ function Pedido({ pedido: p, ocupado, aprobar, rechazar }: {
       {espera && rechazando && (
         <form onSubmit={enviar} className="flex flex-col gap-space-sm" aria-label={`Rechazar ${p.nombre}`}>
           <label className="flex flex-col gap-1.5">
-            <span className="font-label-sm text-label-sm uppercase tracking-widest text-outline">Motivo</span>
+            <span className="font-label-sm text-label-sm text-outline">Motivo</span>
             <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={500} rows={2} autoFocus
               className={claseCampo()} placeholder="Qué tiene que corregir. Le llega por mail." />
           </label>
@@ -193,7 +193,7 @@ function Todas({ avisar }: { avisar: Avisar }) {
               </label>
               {t.pausada ? (
                 <>
-                  <span className="px-2 py-0.5 bg-error-container font-label-sm text-label-sm uppercase tracking-wider text-on-error-container">
+                  <span className="px-2 py-0.5 bg-error-container font-label-sm text-label-sm text-on-error-container">
                     Pausada
                   </span>
                   <button type="button" disabled={pausar.isPending} onClick={() => cambiar(t, false)}

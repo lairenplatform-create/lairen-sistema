@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Tema "Obsidian & Embers" (design/DESIGN.md). Los nombres de los tokens (bg-surface-container-low,
+ * Tema de la maqueta: fondo oscuro, dorado y sin bordes redondeados (design/DESIGN.md). Los nombres de los tokens (bg-surface-container-low,
  * font-headline-sm text-headline-sm, px-margin-lg...) son los de esa guía.
  */
 @theme {
@@ -17,32 +17,35 @@
   --color-surface-container-high: #2a292f;
   --color-surface-container-highest: #35343a;
   --color-surface-variant: #35343a;
-  --color-surface-tint: #ffb59a;
+  --color-surface-tint: #fcc060;
   --color-on-surface: #e4e1e9;
-  --color-on-surface-variant: #e2bfb3;
+  --color-on-surface-variant: #d9cfbd;
   --color-inverse-surface: #e4e1e9;
   --color-inverse-on-surface: #303035;
-  --color-outline: #a98a7f;
-  --color-outline-variant: #594138;
+  --color-outline: #a39a8a;
+  --color-outline-variant: #4a463d;
 
-  --color-primary: #ffb59a;
-  --color-on-primary: #5b1b00;
-  --color-primary-container: #ff6b2b; /* Forge Fire */
-  --color-on-primary-container: #5c1c00;
-  --color-inverse-primary: #a83900;
-  --color-primary-fixed: #ffdbce;
-  --color-primary-fixed-dim: #ffb59a;
-  --color-on-primary-fixed: #380d00;
-  --color-on-primary-fixed-variant: #802a00;
+  --color-primary: #fcc060;
+  --color-on-primary: #2a1c00;
+  --color-primary-container: #fcc060;
+  --color-on-primary-container: #2a1c00;
+  --color-inverse-primary: #fcd79a;
+  --color-primary-fixed: #fcd79a;
+  --color-primary-fixed-dim: #fcc060;
+  --color-on-primary-fixed: #2a1c00;
+  --color-on-primary-fixed-variant: #4a3813;
 
-  --color-secondary: #ffc640; /* Crucible Gold */
-  --color-on-secondary: #402d00;
-  --color-secondary-container: #e3aa00;
-  --color-on-secondary-container: #5a4100;
-  --color-secondary-fixed: #ffdf9f;
-  --color-secondary-fixed-dim: #f9bd22;
-  --color-on-secondary-fixed: #261a00;
-  --color-on-secondary-fixed-variant: #5c4300;
+  --color-secondary: #fcc060;
+  --color-on-secondary: #2a1c00;
+  --color-secondary-container: #4a3813;
+  --color-on-secondary-container: #fcd79a;
+  --color-secondary-fixed: #fcd79a;
+  --color-secondary-fixed-dim: #fcc060;
+  --color-on-secondary-fixed: #2a1c00;
+  --color-on-secondary-fixed-variant: #4a3813;
+
+  /* fila o tarjeta con algo mío */
+  --color-dorado-oscuro: #33270f;
 
   --color-tertiary: #ddb7ff;
   --color-on-tertiary: #490080;
@@ -91,27 +94,27 @@
   --font-label-md: var(--font-sans);
   --font-label-sm: var(--font-sans);
 
-  --text-display-hero: 56px;
-  --text-display-hero--line-height: 64px;
-  --text-display-hero--letter-spacing: 0.04em;
+  --text-display-hero: 48px;
+  --text-display-hero--line-height: 52px;
+  --text-display-hero--letter-spacing: 0;
   --text-display-hero--font-weight: 600;
   --text-display-hero-mobile: 36px;
   --text-display-hero-mobile--line-height: 44px;
   --text-display-hero-mobile--letter-spacing: 0.02em;
   --text-display-hero-mobile--font-weight: 600;
-  --text-headline-lg: 36px;
-  --text-headline-lg--line-height: 44px;
-  --text-headline-lg--letter-spacing: 0.03em;
+  --text-headline-lg: 44px;
+  --text-headline-lg--line-height: 48px;
+  --text-headline-lg--letter-spacing: 0;
   --text-headline-lg--font-weight: 600;
   --text-headline-lg-mobile: 28px;
   --text-headline-lg-mobile--line-height: 36px;
   --text-headline-lg-mobile--letter-spacing: 0.02em;
   --text-headline-lg-mobile--font-weight: 600;
-  --text-headline-md: 26px;
-  --text-headline-md--line-height: 32px;
+  --text-headline-md: 30px;
+  --text-headline-md--line-height: 36px;
   --text-headline-md--letter-spacing: 0.02em;
-  --text-headline-md--font-weight: 500;
-  --text-headline-sm: 20px;
+  --text-headline-md--font-weight: 600;
+  --text-headline-sm: 21px;
   --text-headline-sm--line-height: 28px;
   --text-headline-sm--letter-spacing: 0.01em;
   --text-headline-sm--font-weight: 500;
@@ -123,16 +126,16 @@
   --text-body-lg--line-height: 24px;
   --text-body-md: 14px;
   --text-body-md--line-height: 20px;
-  --text-body-sm: 12px;
-  --text-body-sm--line-height: 16px;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 18px;
   --text-label-md: 12px;
   --text-label-md--line-height: 16px;
   --text-label-md--letter-spacing: 0.08em;
-  --text-label-md--font-weight: 600;
-  --text-label-sm: 10px;
-  --text-label-sm--line-height: 12px;
-  --text-label-sm--letter-spacing: 0.12em;
-  --text-label-sm--font-weight: 700;
+  --text-label-md--font-weight: 700;
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--letter-spacing: 0;
+  --text-label-sm--font-weight: 600;
 
   /* ----------------------------------------------------------------------- espaciado */
   --spacing-gutter: 1rem;
@@ -150,13 +153,13 @@
   --container-contenido: 1320px;
 
   /* ---------------------------------------------------------------------- efectos */
-  --shadow-brasa: 0 0 16px rgba(255, 107, 43, 0.25), 0 0 2px rgba(255, 107, 43, 0.7);
-  --shadow-brasa-fuerte: 0 0 18px rgba(255, 107, 43, 0.4);
+  --shadow-brasa: 0 0 16px rgba(252, 192, 96, 0.25), 0 0 2px rgba(252, 192, 96, 0.7);
+  --shadow-brasa-fuerte: 0 0 18px rgba(252, 192, 96, 0.4);
 
   --animate-respirar: respirar 3s ease-in-out infinite;
   @keyframes respirar {
-    0%, 100% { box-shadow: 0 0 0 1px rgba(255, 107, 43, 0.15); }
-    50% { box-shadow: 0 0 0 1px rgba(255, 107, 43, 0.4), 0 0 16px rgba(255, 107, 43, 0.2); }
+    0%, 100% { box-shadow: 0 0 0 1px rgba(252, 192, 96, 0.15); }
+    50% { box-shadow: 0 0 0 1px rgba(252, 192, 96, 0.4), 0 0 16px rgba(252, 192, 96, 0.2); }
   }
 }
 

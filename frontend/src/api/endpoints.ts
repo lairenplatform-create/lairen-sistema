@@ -177,6 +177,7 @@ export const api = {
     pedir<Rondas>(`/api/tienda/eventos/${id}/sanciones/${sancionId}`, { metodo: 'DELETE', admin: true }),
 
   // ligas (B16)
+  ligasAbiertas: ({ signal }: Senal = {}) => pedir<TablaLiga[]>('/api/ligas', { signal }),
   tablaLiga: (id: number, { signal }: Senal = {}) => pedir<TablaLiga>(`/api/ligas/${id}`, { signal }),
   ligasDeTienda: (tiendaId: number, { signal }: Senal = {}) => pedir<Liga[]>(`/api/tiendas/${tiendaId}/ligas`, { signal }),
   misLigas: ({ signal }: Senal = {}) => pedir<Liga[]>('/api/tienda/ligas', { admin: true, signal }),

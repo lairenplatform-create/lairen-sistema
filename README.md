@@ -102,7 +102,7 @@ Estructura de `frontend/src`:
 
 ### Público (sin login)
 
-- **Tabla general (Entretienda):** suma las fechas de las ligas que eligió el admin, por semana, con el descarte semanal. El inicio muestra la del último Entretienda; los anteriores tienen su página (`/entretienda/{id}`).
+- **Tabla general (Entretienda):** suma las fechas de las ligas que eligió el admin, por semana, con el descarte semanal. `/entretienda` muestra la del último (se llega desde Ligas); los anteriores tienen su página (`/entretienda/{id}`).
 - **Tabla de cada liga:** la de cada liga de cada tienda, con sus reglas (`/ligas/{id}`).
 - **Tabla de cada evento:** el standing del evento. Si está en curso, se ve en vivo y se marca como provisoria.
 - **Perfil de jugador:**
@@ -215,8 +215,8 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
   - **Juez:** solo lleva el evento el día que se juega: lista, presentes, mesas, reloj, resultados, drops y terminar. No crea ni borra eventos, no carga premios y no ve Ligas.
   - Todos ven el equipo y cualquiera puede dejarlo. El back controla cada permiso (403 con el motivo); el front esconde lo que el rol no puede hacer.
 - **Invitaciones:** al equipo se entra por invitación. El dueño (o el admin, a cualquier tienda) invita con el mail o el usuario de una cuenta que ya existe y tiene el mail confirmado; si no tiene cuenta, que se registre primero. Le llega un mail con un link a Mi cuenta, donde la acepta o la rechaza; al aceptar, la tienda aparece en su selector de modo. Las invitaciones no vencen: el dueño las cancela si se equivocó.
-- **Tiendas nuevas (B3):** cualquiera con cuenta pide sumar su tienda desde "Registrar mi tienda" (`/tiendas/registrar`, también en el menú Tiendas y en Mi cuenta): nombre, días de juego, dirección, provincia o país, ciudad, WhatsApp (lo ve solo el admin) e Instagram. A los admins con mail les llega un aviso. El admin la aprueba en Admin → Tiendas (se crea la tienda y quien la pidió queda de dueño) o la rechaza con un motivo que le llega por mail; un pedido rechazado se corrige y vuelve a esperar. Cada persona tiene a lo sumo un pedido sin aprobar. El logo lo sube después el dueño o el admin. El admin también puede pausar una tienda nueva: su equipo pierde el modo tienda (y el panel) hasta que la reactive; no se borra nada. Cualquier tienda se puede pausar.
-- **Página de cada tienda (B4):** `/tiendas/:id` muestra dónde queda, los horarios de cada día, la presentación y el contacto (Instagram, WhatsApp público y web). También sus ligas y sus próximos eventos. El menú Tiendas las lista todas. La edita el dueño en su panel (Mi página); el logo lo sube el dueño en Mi página o el admin en Admin → Tiendas (PNG, JPG o WebP de hasta 300 KB, guardado en la base). Fotos del local no hay; seguir tiendas llega con los eventos.
+- **Tiendas nuevas (B3):** cualquiera con cuenta pide sumar su tienda desde "Registrar mi tienda" (`/tiendas/registrar`, también en Tiendas y en Mi cuenta): nombre, días de juego, dirección, provincia o país, ciudad, WhatsApp (lo ve solo el admin) e Instagram. A los admins con mail les llega un aviso. El admin la aprueba en Admin → Tiendas (se crea la tienda y quien la pidió queda de dueño) o la rechaza con un motivo que le llega por mail; un pedido rechazado se corrige y vuelve a esperar. Cada persona tiene a lo sumo un pedido sin aprobar. El logo lo sube después el dueño o el admin. El admin también puede pausar una tienda nueva: su equipo pierde el modo tienda (y el panel) hasta que la reactive; no se borra nada. Cualquier tienda se puede pausar.
+- **Página de cada tienda (B4):** `/tiendas/:id` muestra dónde queda, los horarios de cada día, la presentación y el contacto (Instagram, WhatsApp público y web). También sus próximos eventos, sus ligas y los torneos que ya se jugaron, con su ganador. `/tiendas` las lista todas, con buscador y filtro por zona. La edita el dueño en su panel (Mi página); el logo lo sube el dueño en Mi página o el admin en Admin → Tiendas (PNG, JPG o WebP de hasta 300 KB, guardado en la base). Fotos del local no hay; seguir tiendas llega con los eventos.
 - **Todas las tiendas son iguales (B19):** ya no hay tiendas "del torneo": cualquiera arma sus torneos y ligas, y entra en la tabla general si el admin suma una de sus ligas a un Entretienda.
 - **Cuentas de equipo viejas:** las que había creado el admin (sin mail) siguen andando y las sigue manejando el admin, pero ya no se crean nuevas. A una cuenta de jugador no la maneja el admin: es de esa persona.
 - **Activar / desactivar:** el admin puede desactivar una cuenta de equipo; no entra hasta que la reactive y no se borra nada.
@@ -227,7 +227,7 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 - **Desde 0 (V39):** la migración borra todo lo jugado: eventos, ligas, Entretiendas, pases y los jugadores sin cuenta. Quedan las cuentas, las tiendas, sus equipos y las temporadas.
 - **Instalable como app:** la web tiene manifiesto e íconos (`frontend/public/manifest.webmanifest`). En Android, Chrome ofrece "Instalar app"; en iPhone, Safari → Compartir → "Agregar a inicio". Se abre a pantalla completa, sin la barra del navegador. Necesita HTTPS (Vercel ya lo tiene).
 - **Clasificados para Excel:** en `/clasificados`, el admin baja las dos listas (Nacional y Cónclave) de la temporada elegida en un CSV con punto y coma, que Excel en español abre directo.
-- **Buscador (B28):** `/buscar` encuentra jugadores (en el back), tiendas (por nombre, ciudad o provincia) y eventos (por nombre, tienda o tipo), sin importar mayúsculas, acentos ni el orden de las palabras. Las tiendas y los eventos se filtran en el front, con las listas que ya usan el menú y la página Eventos.
+- **Buscador (B28):** `/buscar` encuentra jugadores (en el back), tiendas (por nombre, ciudad o provincia) y eventos (por nombre, tienda o tipo), sin importar mayúsculas, acentos ni el orden de las palabras. Las tiendas y los eventos se filtran en el front, con las listas que ya usan las páginas Tiendas y Eventos.
 - **Avisos por mail (B27):** si cambia el día o la hora de un evento, a los anotados y a los que esperan lugar; cuando el admin aprueba o rechaza una liga, al dueño y a los organizadores de la tienda. Solo a las cuentas con mail. Si Resend frena por mandar muchos juntos (429), se espera y se reintenta hasta 5 veces.
 - **Mails:** API HTTP de Resend (`RESEND_API_KEY`, `MAIL_REMITENTE`). Sin la clave, los mails se escriben en el log del back (desarrollo). Sin un dominio verificado en Resend, solo le llegan al dueño de la cuenta de Resend.
 
@@ -306,6 +306,7 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 | GET | `/api/tiendas/todas` | Todas las tiendas, menos las pausadas |
 | GET | `/api/tiendas/{id}` | La página de una tienda (horarios, presentación, contacto, `logo`); 404 si está pausada |
 | GET | `/api/tiendas/{id}/ligas` | Las ligas de la tienda (B16) |
+| GET | `/api/ligas` | Las ligas en juego (aprobadas y sin cerrar), cada una con su tabla |
 | GET | `/api/ligas/{id}` | La tabla de una liga: reglas, fechas, filas (con descartes) y ajustes |
 | GET | `/api/tiendas/{id}/logo` | El logo (la dirección lleva `?v=` con la versión, así se guarda en caché) |
 | GET | `/api/tablas/general` | Tabla general del último Entretienda, con descartes y desempates (incluye la fecha en curso, provisoria); `entretienda` null si no hay ninguno |
@@ -313,7 +314,7 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 | GET | `/api/temporadas` | Las temporadas, la más nueva primero, con cuál está abierta (B23) |
 | GET | `/api/entretiendas` | Los Entretienda, el último primero, con sus ligas (B19) |
 | GET | `/api/entretiendas/{id}/tabla` | La tabla general de uno |
-| GET | `/api/eventos?tienda=&estado=` | Listado de eventos, la más reciente primero (`estado=EN_CURSO` para los eventos en vivo) |
+| GET | `/api/eventos?tienda=&estado=` | Listado de eventos, la más reciente primero (`estado=EN_CURSO` para los eventos en vivo). En los próximos, `anotados` dice cuántos tienen lugar |
 | GET | `/api/eventos/{id}/inscriptos` | Quién va y la lista de espera en orden, el cupo y si la inscripción está abierta |
 | GET | `/api/eventos/{id}` | Standing con el récord de cada jugador, las rondas con sus mesas (en vivo si está en curso), los premios y, al terminar, el premio de cada uno |
 | GET | `/api/eventos/{id}/vivo` | La ronda en juego: vidas y games de cada mesa y el reloj (para preguntar cada 3 segundos) |
@@ -532,7 +533,7 @@ En todas las pantallas públicas hay un header con buscador, una barra inferior 
 | `PROXIES_CONFIABLES` | Cuántos proxies de confianza hay delante de la app, para sacar la IP real de `X-Forwarded-For` (opcional, por defecto `1`; `0` sin proxy) |
 | `RESEND_API_KEY` | Clave de Resend para mandar los mails de la cuenta del jugador. Sin ella, los mails se escriben en el log |
 | `GOOGLE_CLIENT_ID` | ID de cliente OAuth de Google para "Entrar con Google" (opcional: sin él, `/api/auth/google` responde 503 y el front no muestra el botón) |
-| `MAIL_REMITENTE` | Remitente de los mails (opcional, por defecto `Torneo Entretienda <onboarding@resend.dev>`; con dominio propio, por ejemplo `torneo@dominio`) |
+| `MAIL_REMITENTE` | Remitente de los mails (opcional, por defecto `Lairen.gg <onboarding@resend.dev>`; con dominio propio, por ejemplo `torneo@dominio`) |
 | `SWAGGER_HABILITADO` | `true` para tener Swagger (opcional, por defecto apagado; dejarlo apagado en producción) |
 | `SPRING_FLYWAY_USER` / `SPRING_FLYWAY_PASSWORD` | Opcionales: usuario con permisos de crear tablas, solo para las migraciones (ver "Usuario de la base" en Deploy). Si faltan, Flyway usa el de la app |
 | `PORT` | Puerto en el que escucha (`server.port=${PORT:8080}`); lo suele asignar el hosting |

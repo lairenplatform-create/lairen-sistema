@@ -98,7 +98,7 @@ function LoQueJugaron({ unos, otros }: { unos: JugadorBusqueda; otros: JugadorBu
       <div className="grid grid-cols-2 gap-space-sm">
         {[{ j: unos, p: a.data }, { j: otros, p: b.data }].map(({ j, p }) => (
           <section key={j.id} aria-label={`Lo que jugó ${j.nombre}`} className="bg-surface-container-lowest p-space-sm min-w-0">
-            <h3 className="font-label-sm text-label-sm uppercase tracking-widest text-outline truncate">{j.nombre}</h3>
+            <h3 className="font-label-sm text-label-sm text-outline truncate">{j.nombre}</h3>
             {!p?.historial.length ? (
               <p className="font-body-sm text-body-sm text-outline">Todavía no jugó ningún evento.</p>
             ) : (
@@ -132,7 +132,7 @@ function ElegirJugador({ etiqueta, icono, elegido, elegir, excluir }: {
 
   return (
     <div role="group" aria-label={etiqueta} className="bg-surface-container-lowest p-space-md flex flex-col gap-space-sm min-w-0">
-      <span className="flex items-center gap-1.5 font-label-sm text-label-sm uppercase tracking-widest text-primary">
+      <span className="flex items-center gap-1.5 font-label-sm text-label-sm text-primary">
         <Icono nombre={icono} className="text-[16px]" /> {etiqueta}
       </span>
       {elegido ? (
@@ -216,7 +216,7 @@ function Unidos({ avisar }: { avisar: (r: Resultado) => void }) {
                 <Link to={`/jugadores/${j.principal.id}`} className="text-on-surface hover:text-primary">{j.principal.nombre}</Link>
               </span>
               <button type="button" onClick={() => { avisar(null); setASeparar(j) }}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-container hover:bg-surface-container-high font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant hover:text-on-surface">
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-container hover:bg-surface-container-high font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface">
                 <Icono nombre="call_split" className="text-[16px]" /> Separar
               </button>
             </li>

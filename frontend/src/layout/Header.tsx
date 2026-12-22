@@ -1,93 +1,62 @@
-// Header público. Desktop: logo, buscador y nav, con el menú "Tiendas"
-// en lugar de las chips de tiendas. Mobile: título centrado, sin lupa (el buscador está en la barra inferior).
+// Header público. Compu: marca, buscador, secciones y mi usuario. Celular: marca, lupa y mi usuario.
 
-import { Fragment, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
-import { useEntretiendas, useEventosEnCurso } from '../api/consultas'
 import { useSesion } from '../api/useSesion'
-import { INICIO_PANEL } from './panel'
+import { inicial } from '../ui/formato'
 import { Icono } from '../ui/Icono'
-import { MenuTiendas } from './MenuTiendas'
 import { SECCIONES } from './navegacion'
+import { INICIO_PANEL } from './panel'
+
+const MODO = { JUGADOR: 'Modo jugador', TIENDA: 'Modo tienda', JUEZ: 'Modo juez', ADMIN: 'Modo admin' }
 
 export function Header() {
   return (
-    <header className="fixed top-0 left-0 w-full z-50 pt-safe bg-surface-container-lowest/90 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.6)]">
-      <HeaderMobile />
-      <HeaderDesktop />
+    <header className="fixed top-0 left-0 w-full z-50 pt-safe bg-surface-container-lowest">
+      <div className="contenedor h-16 md:h-20 flex items-center justify-between gap-3 md:gap-7">
+        <Link to="/" className="flex items-center gap-2.5 min-w-max" aria-label="Lairen.gg, inicio">
+          <img src="/lairen.webp" alt="" className="h-10 md:h-[54px] w-auto" />
+          <span className="font-headline-sm text-xl md:text-[23px] text-primary leading-none">Lairen.gg</span>
+        </Link>
+        <BuscadorHeader />
+        <nav aria-label="Principal" className="hidden lg:flex items-center gap-6">
+          {SECCIONES.map((s) => (
+            <NavLink key={s.ruta} to={s.ruta} end={s.ruta === '/'}
+              className={({ isActive }) => `font-label-md text-label-md leading-[44px] uppercase transition-colors ${isActive ? 'text-primary' : 'text-on-surface-variant hover:text-on-surface'}`}>
+              {s.etiqueta}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="flex items-center gap-1">
+          <Link to="/buscar" aria-label="Buscar" className="md:hidden w-11 h-11 grid place-items-center text-on-surface-variant hover:text-on-surface">
+            <Icono nombre="search" className="text-[22px]" />
+          </Link>
+          <MiUsuario />
+        </div>
+      </div>
     </header>
   )
 }
 
-function Marca({ centrada = false }: { centrada?: boolean }) {
-  const actual = useEntretiendas().data?.[0]
-  return (
-    <Link to="/" className="flex items-center gap-space-sm min-w-max" aria-label="Torneo Entretienda, inicio">
-      <img src="/lairen.webp" alt="" className={`w-auto shrink-0 drop-shadow-[0_0_8px_rgba(251,191,36,0.25)] ${centrada ? 'h-11' : 'h-14'}`} />
-      {/* El ancho lo marca el título; el subtítulo (w-0 min-w-full) usa ese mismo ancho y se corta si el nombre es largo */}
-      <span className="inline-flex flex-col w-max">
-        <span className="font-headline-sm text-headline-sm text-primary tracking-wide leading-none whitespace-nowrap">
-          Torneo Entretienda
-        </span>
-        <span className="block w-0 min-w-full mt-1 font-label-sm text-label-sm uppercase tracking-[0.04em] text-outline truncate">
-          {actual?.nombre ?? 'Entretienda'}
-        </span>
-      </span>
-    </Link>
-  )
-}
-
-/** Mobile: solo el título, centrado. El buscador está en la barra inferior. */
-function HeaderMobile() {
-  return (
-    <div className="md:hidden h-16 px-margin flex items-center justify-center relative">
-      <Marca centrada />
-      <div className="absolute right-margin top-1/2 -translate-y-1/2"><BotonSesion compacto /></div>
-    </div>
-  )
-}
-
-function HeaderDesktop() {
-  return (
-    <div className="hidden md:flex h-20 contenedor items-center justify-between gap-space-md">
-      <Marca />
-      <BuscadorHeader />
-      <nav aria-label="Principal" className="hidden lg:flex items-center gap-space-lg">
-        {SECCIONES.filter((s) => !s.soloMobile).map((s) => (
-          <Fragment key={s.ruta}>
-            <NavLink
-              to={s.ruta}
-              end={s.ruta === '/'}
-              className={({ isActive }) =>
-                `font-label-md text-label-md uppercase tracking-wider flex items-center gap-1.5 transition-colors ${
-                  isActive ? 'text-primary font-bold' : 'text-on-surface-variant hover:text-on-surface'
-                }`
-              }
-            >
-              {s.enVivo && <PuntoEnVivo />}
-              {s.etiqueta}
-            </NavLink>
-            {/* "Tiendas" va justo a la derecha de "Inicio" */}
-            {s.ruta === '/' && <MenuTiendas />}
-          </Fragment>
-        ))}
-      </nav>
-      <BotonSesion />
-    </div>
-  )
-}
-
-/** "Entrar" sin sesión; con sesión, el nombre (jugador: su cuenta; tienda, juez o admin: su panel). */
-function BotonSesion({ compacto = false }: { compacto?: boolean }) {
+/** "Entrar" sin sesión; con sesión, mi nombre y el modo en el que estoy (jugador: mi cuenta; los demás: su panel). */
+function MiUsuario() {
   const sesion = useSesion()
-  const destino = sesion ? INICIO_PANEL[sesion.rol] : '/entrar'
-  const texto = !sesion ? 'Entrar' : sesion.rol === 'JUGADOR' ? sesion.usuario ?? 'Mi cuenta' : 'Panel'
-  const etiqueta = !sesion ? 'Entrar' : sesion.rol === 'JUGADOR' ? 'Mi cuenta' : 'Ir al panel'
+  if (!sesion) {
+    return (
+      <Link to="/entrar" className="inline-flex items-center min-h-11 px-3 md:px-5 md:bg-surface-container-high text-primary md:text-on-surface hover:bg-surface-container-highest font-label-md text-label-md uppercase">
+        Entrar
+      </Link>
+    )
+  }
+  const nombre = sesion.nombre ?? sesion.usuario ?? ''
   return (
-    <Link to={destino} aria-label={compacto || sesion ? etiqueta : undefined} title={etiqueta}
-      className="flex items-center gap-1.5 font-label-md text-label-md uppercase tracking-wider text-on-surface-variant hover:text-primary transition-colors min-w-max">
-      <Icono nombre={sesion ? 'account_circle' : 'login'} className={compacto ? 'text-[26px]' : 'text-[20px]'} />
-      {!compacto && <span className="max-w-[10rem] truncate">{texto}</span>}
+    <Link to={INICIO_PANEL[sesion.rol]} aria-label={sesion.rol === 'JUGADOR' ? 'Mi cuenta' : 'Ir al panel'}
+      className="flex items-center gap-2.5 min-h-11 md:pl-1.5 md:pr-3.5 md:bg-surface-container-low hover:bg-surface-container-high transition-colors">
+      <span aria-hidden="true" className="w-8 h-8 grid place-items-center bg-surface-container-high text-primary font-headline-sm text-[19px] border-b-2 border-primary md:border-0">{inicial(nombre)}</span>
+      <span className="hidden md:block font-body-sm text-body-sm leading-4 text-on-surface">
+        <span className="block max-w-32 truncate">{nombre}</span>
+        <span className="text-label-sm text-outline">{MODO[sesion.rol]}</span>
+      </span>
     </Link>
   )
 }
@@ -97,7 +66,7 @@ function BuscadorHeader() {
   const { pathname } = useLocation()
   const [texto, setTexto] = useState('')
 
-  if (pathname === '/buscar') return <div className="flex-1" /> // la pantalla ya tiene su buscador
+  if (pathname === '/buscar') return <div className="hidden md:block flex-1" /> // la pantalla ya tiene su buscador
 
   const enviar = (e: FormEvent) => {
     e.preventDefault()
@@ -106,7 +75,7 @@ function BuscadorHeader() {
   }
 
   return (
-    <form role="search" onSubmit={enviar} className="flex-1 max-w-md mx-space-sm">
+    <form role="search" onSubmit={enviar} className="hidden md:block flex-1 max-w-[340px]">
       <label className="relative flex items-center w-full">
         <span className="sr-only">Buscar jugadores, tiendas o eventos</span>
         <Icono nombre="search" className="absolute left-3 text-outline text-[18px] pointer-events-none" />
@@ -114,22 +83,10 @@ function BuscadorHeader() {
           type="search"
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
-          placeholder="Buscar..."
-          className="w-full bg-surface-container-lowest text-on-surface placeholder:text-outline font-body-sm text-body-sm pl-9 pr-3 py-2 border border-transparent outline-none focus:bg-surface-container focus:border-secondary transition-colors"
+          placeholder="Buscar jugador, tienda o evento"
+          className="w-full h-11 bg-surface-container-low text-on-surface placeholder:text-outline font-body-sm text-body-sm pl-10 pr-3 outline-none focus:outline-2 focus:outline-primary"
         />
       </label>
     </form>
-  )
-}
-
-/** Punto naranja de "en vivo": late solo si hay un evento en curso. */
-export function PuntoEnVivo({ className = 'w-2 h-2' }: { className?: string }) {
-  const { data } = useEventosEnCurso()
-  const hayEnVivo = (data?.length ?? 0) > 0
-  return (
-    <span
-      aria-hidden="true"
-      className={`${className} rounded-full ${hayEnVivo ? 'bg-primary-container animate-pulse' : 'bg-outline-variant'}`}
-    />
   )
 }
