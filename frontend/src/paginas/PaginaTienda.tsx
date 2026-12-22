@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { ApiError } from '../api/cliente'
-import { useEvento, useEventos, useLigasDeTienda, useMisInscripciones, useTienda } from '../api/consultas'
+import { useEvento, useEventos, useLigasDeTienda, useMisInscripciones, useSeguirTienda, useTienda, useTiendasSeguidas } from '../api/consultas'
 import type { Evento, TiendaDetalle } from '../api/tipos'
 import { useSesion } from '../api/useSesion'
 import { FilaEvento } from '../componentes/FilaEvento'
@@ -46,7 +46,10 @@ function Tienda({ tienda: t }: { tienda: TiendaDetalle }) {
         <div className="flex items-center gap-5 md:gap-9">
           <ArcoTienda grande regla={t.regla} subido={urlLogo(t)} />
           <div className="min-w-0 flex flex-col gap-2">
-            <h1 className="font-headline-lg text-[36px] md:text-[56px] leading-[1.05] font-semibold text-balance text-on-surface">{t.nombre}</h1>
+            <div className="flex items-center gap-2 md:gap-4">
+              <h1 className="min-w-0 font-headline-lg text-[36px] md:text-[56px] leading-[1.05] font-semibold text-balance text-on-surface">{t.nombre}</h1>
+              <Estrella tienda={t} />
+            </div>
             <p className="font-body-lg text-body-lg text-on-surface-variant">{lugarDe(t)}</p>
             {t.diaJuego && <p className="font-body-lg text-body-lg text-on-surface-variant">Juega: {t.diaJuego}</p>}
           </div>
@@ -62,6 +65,25 @@ function Tienda({ tienda: t }: { tienda: TiendaDetalle }) {
         <SobreLaTienda tienda={t} />
       </div>
     </div>
+  )
+}
+
+/** Seguir la tienda: lo suyo aparece primero en Inicio, Eventos, Ligas y Tiendas. Sin sesión manda a entrar. */
+function Estrella({ tienda: t }: { tienda: TiendaDetalle }) {
+  const rol = useSesion()?.rol
+  const siguiendo = useTiendasSeguidas().sigo(t.id)
+  const seguir = useSeguirTienda(t.id)
+  const clase = 'flex-none grid place-items-center w-12 h-12 text-primary hover:bg-surface-container-high transition-colors disabled:opacity-50'
+  if (!rol) return <Link to="/entrar" state={{ volverA: `/tiendas/${t.id}` }} aria-label={`Seguir a ${t.nombre}`} title="Seguir tienda" className={clase}><Icono nombre="star" className="text-[32px]" /></Link>
+  if (rol !== 'JUGADOR') return null
+  return (
+    <>
+      <button type="button" aria-label={`Seguir a ${t.nombre}`} aria-pressed={siguiendo} title={siguiendo ? 'Dejar de seguir' : 'Seguir tienda'}
+        disabled={seguir.isPending} onClick={() => seguir.mutate(!siguiendo)} className={clase}>
+        <Icono nombre="star" relleno={siguiendo} className="text-[32px]" />
+      </button>
+      {seguir.isError && <span role="alert" className="font-body-sm text-body-sm text-error">No se pudo guardar. Probá de nuevo.</span>}
+    </>
   )
 }
 

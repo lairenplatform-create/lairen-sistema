@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useTiendasActivas } from '../api/consultas'
+import { useTiendasActivas, useTiendasSeguidas } from '../api/consultas'
 import { useTitulo } from '../layout/useTitulo'
 import { BOTON_PRINCIPAL, filaClara } from '../ui/clases'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
@@ -15,9 +15,10 @@ import { lugarDe, urlLogo } from '../ui/tiendas'
 export function Tiendas() {
   useTitulo('Tiendas')
   const tiendas = useTiendasActivas()
+  const { sigo, primero } = useTiendasSeguidas()
   const [busca, setBusca] = useState('')
   const [zona, setZona] = useState('')
-  const lista = (tiendas.data ?? []).filter((t) => (!zona || t.provincia === zona)
+  const lista = primero(tiendas.data ?? [], (t) => t.id).filter((t) => (!zona || t.provincia === zona)
     && normalizar(`${t.nombre} ${lugarDe(t)} ${t.direccion ?? ''}`).includes(normalizar(busca.trim())))
 
   return (
@@ -40,6 +41,7 @@ export function Tiendas() {
                   {lugarDe(t)}
                   {t.diaJuego && <span className="block">Juega: {t.diaJuego}</span>}
                 </span>
+                {sigo(t.id) && <><Icono nombre="star" relleno className="text-primary" /><span className="sr-only">La seguís</span></>}
                 <Icono nombre="chevron_right" className="text-outline" />
               </Link>
             </li>

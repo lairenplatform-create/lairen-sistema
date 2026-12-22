@@ -1,6 +1,7 @@
 package com.lairen.torneo.controller;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -15,6 +16,7 @@ import com.lairen.torneo.entity.ReglaEnum;
 import com.lairen.torneo.entity.RolTienda;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.ResultActions;
 
 /** La página de cada tienda (B4): la ven todos, la edita el dueño y el logo lo sube el admin. */
@@ -88,6 +90,23 @@ class PaginaTiendaTest extends PruebaDeIntegracion {
         pedir(admin, post("/api/admin/tiendas/" + dragon + "/pausar")).andExpect(status().isOk());
         pedir(null, get("/api/tiendas/todas")).andExpect(jsonPath("$.length()").value(3));
         pedir(null, get("/api/tiendas/" + dragon)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void cadaCuentaSigueSusTiendas() throws Exception {
+        long citadel = carga.tienda(ReglaEnum.CITADEL);
+        String lucia = jugador("lucia");
+        String seguida = "/api/cuenta/tiendas-seguidas/" + citadel;
+
+        pedir(null, put(seguida)).andExpect(status().isUnauthorized());
+        pedir(lucia, put(seguida)).andExpect(status().isNoContent());
+        pedir(lucia, put(seguida)).andExpect(status().isNoContent()); // dos veces es lo mismo
+        pedir(lucia, get("/api/cuenta/tiendas-seguidas")).andExpect(content().json("[" + citadel + "]", JsonCompareMode.STRICT));
+        pedir(jugador("dani"), get("/api/cuenta/tiendas-seguidas")).andExpect(jsonPath("$.length()").value(0));
+        pedir(lucia, put("/api/cuenta/tiendas-seguidas/999999")).andExpect(status().isNotFound());
+
+        pedir(lucia, delete(seguida)).andExpect(status().isNoContent());
+        pedir(lucia, get("/api/cuenta/tiendas-seguidas")).andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test

@@ -9,8 +9,11 @@ import com.lairen.torneo.entity.Horario;
 import com.lairen.torneo.entity.LogoDeTienda;
 import com.lairen.torneo.entity.Tarea;
 import com.lairen.torneo.entity.Tienda;
+import com.lairen.torneo.entity.TiendaSeguida;
 import com.lairen.torneo.repository.LogoDeTiendaRepository;
 import com.lairen.torneo.repository.TiendaRepository;
+import com.lairen.torneo.repository.TiendaSeguidaRepository;
+import com.lairen.torneo.repository.UsuarioRepository;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
@@ -31,6 +34,8 @@ public class PaginaTiendaService {
     private final TiendaRepository tiendas;
     private final LogoDeTiendaRepository logos;
     private final PanelTiendaService panel;
+    private final TiendaSeguidaRepository seguidas;
+    private final UsuarioRepository usuarios;
 
     /** Las tiendas que se ven (todas menos las pausadas), por nombre. */
     @Transactional(readOnly = true)
@@ -82,6 +87,23 @@ public class PaginaTiendaService {
         logos.guardar(logo); // después de cargarle la imagen: el id lo da la base al insertar
         log.info("Logo nuevo para {} ({})", tienda.getNombre(), tiendaId);
         return TiendaResponse.de(tienda);
+    }
+
+    /** Los ids de las tiendas que sigue la cuenta. */
+    @Transactional(readOnly = true)
+    public List<Long> seguidas(Long usuarioId) {
+        return seguidas.idsDeTiendas(usuarioId);
+    }
+
+    public void seguir(Long usuarioId, long tiendaId) {
+        Tienda tienda = visible(tiendaId);
+        if (seguidas.buscar(usuarioId, tiendaId).isEmpty()) {
+            seguidas.guardar(new TiendaSeguida(usuarios.referencia(usuarioId), tienda));
+        }
+    }
+
+    public void dejarDeSeguir(Long usuarioId, long tiendaId) {
+        seguidas.buscar(usuarioId, tiendaId).ifPresent(seguidas::borrar);
     }
 
     // ------------------------------------------------------------------ piezas

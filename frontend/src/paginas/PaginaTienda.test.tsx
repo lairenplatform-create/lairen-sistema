@@ -1,8 +1,8 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { guardarSesion } from '../api/sesion'
-import { detalleDeEvento } from '../mocks/datos'
+import { detalleDeEvento, TIENDAS } from '../mocks/datos'
 import { TIENDA_NUEVA_DEL_MOCK } from '../mocks/handlers'
 import { renderizarEn } from '../test/renderizar'
 import { entrarComo } from '../test/sesiones'
@@ -45,6 +45,31 @@ describe('Página de una tienda', () => {
     expect(within(lista).getAllByRole('link')).toHaveLength(4)
     await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar tienda o lugar' }), 'almagro')
     expect(within(lista).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/tiendas/4'])
+  })
+})
+
+describe('Seguir una tienda', () => {
+  it('con la estrella, lo de esa tienda pasa a estar primero', async () => {
+    entrarComo('JUGADOR')
+    const { router } = renderizarEn('/tiendas/3')
+    const estrella = await screen.findByRole('button', { name: /^Seguir a/ })
+    expect(estrella).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(estrella)
+    await waitFor(() => expect(estrella).toHaveAttribute('aria-pressed', 'true'))
+
+    await act(() => router.navigate('/tiendas'))
+    const lista = await screen.findByRole('list', { name: 'Tiendas' })
+    expect(within(lista).getAllByRole('link')[0]).toHaveAttribute('href', '/tiendas/3')
+
+    await act(() => router.navigate('/eventos?ver=terminados'))
+    const suyos = await screen.findByRole('region', { name: 'De las tiendas que seguís' })
+    const nombre = TIENDAS.find((t) => t.id === 3)!.nombre
+    for (const e of within(suyos).getAllByRole('link')) expect(e).toHaveTextContent(nombre)
+  })
+
+  it('sin sesión la estrella manda a entrar', async () => {
+    renderizarEn('/tiendas/3')
+    expect(await screen.findByRole('link', { name: /^Seguir a/ })).toHaveAttribute('href', '/entrar')
   })
 })
 

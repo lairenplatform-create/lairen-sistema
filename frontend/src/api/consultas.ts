@@ -3,6 +3,7 @@
 import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from './cliente'
 import { api } from './endpoints'
+import { useSesion } from './useSesion'
 import { actualizarModos, guardarSesion } from './sesion'
 import type {
   PasesExtra,
@@ -66,6 +67,7 @@ export const claves = {
   listaEvento: (id: number) => ['mi-tienda', 'lista', id] as const,
   inscriptos: (id: number) => ['eventos', 'inscriptos', id] as const,
   misInscripciones: ['miCuenta', 'inscripciones'] as const,
+  tiendasSeguidas: ['miCuenta', 'tiendas-seguidas'] as const,
   rondas: (id: number) => ['mi-tienda', 'rondas', id] as const,
   miMesa: ['miCuenta', 'mesa'] as const,
   vivo: (id: number) => ['eventos', 'vivo', id] as const,
@@ -460,6 +462,25 @@ export const useTodosPresentes = (id: number) => useCambioLista(id, () => api.to
 
 export function useMisInscripciones({ enabled = true } = {}) {
   return useQuery({ queryKey: claves.misInscripciones, queryFn: ({ signal }) => api.misInscripciones({ signal }), enabled })
+}
+
+/** Las tiendas que sigo (con cuenta de jugador). `primero` pone lo de esas tiendas adelante, sin cambiar el resto del orden. */
+export function useTiendasSeguidas() {
+  const { data: ids = [] } = useQuery({
+    queryKey: claves.tiendasSeguidas, queryFn: ({ signal }) => api.tiendasSeguidas({ signal }), enabled: useSesion()?.rol === 'JUGADOR' })
+  const sigo = (tiendaId: number) => ids.includes(tiendaId)
+  return {
+    sigo,
+    primero: <T,>(lista: T[], tiendaDe: (x: T) => number) => [...lista].sort((a, b) => Number(sigo(tiendaDe(b))) - Number(sigo(tiendaDe(a)))),
+  }
+}
+
+export function useSeguirTienda(id: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (seguir: boolean) => api.seguirTienda(id, seguir),
+    onSuccess: () => qc.invalidateQueries({ queryKey: claves.tiendasSeguidas }),
+  })
 }
 
 /** Anotarme o bajarme de un evento con mi cuenta. */

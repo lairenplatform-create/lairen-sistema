@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useLigasAbiertas, useMiCuenta, useTablaGeneral, useTiendasActivas } from '../api/consultas'
+import { useLigasAbiertas, useMiCuenta, useTablaGeneral, useTiendasActivas, useTiendasSeguidas } from '../api/consultas'
 import { useSesion } from '../api/useSesion'
 import { TarjetaLiga } from '../componentes/TarjetaLiga'
 import { useTitulo } from '../layout/useTitulo'
@@ -19,11 +19,12 @@ export function Ligas() {
   const miId = useMiCuenta({ enabled: esJugador }).data?.jugadorId
   const ligas = useLigasAbiertas()
   const { data: tiendas = [] } = useTiendasActivas()
+  const { primero } = useTiendasSeguidas()
   const [vista, setVista] = useState<'todas' | 'mias'>('todas')
   const [busca, setBusca] = useState('')
   const [zona, setZona] = useState('')
 
-  const lista = (ligas.data ?? []).map((tabla) => ({ tabla, tienda: tiendas.find((t) => t.id === tabla.liga.tiendaId) }))
+  const lista = primero(ligas.data ?? [], (t) => t.liga.tiendaId).map((tabla) => ({ tabla, tienda: tiendas.find((t) => t.id === tabla.liga.tiendaId) }))
     .filter(({ tabla: { liga, filas }, tienda }) =>
       (vista === 'todas' || filas.some((f) => f.jugadorId === miId))
       && (!zona || tienda?.provincia === zona)

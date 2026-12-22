@@ -235,6 +235,10 @@ export const api = {
   bajarme: (id: number) => pedir<void>(`/api/eventos/${id}/inscripcion`, { metodo: 'DELETE', admin: true }),
   cargarLista: (id: number, texto: string) =>
     pedir<void>(`/api/eventos/${id}/inscripcion/lista`, { metodo: 'PUT', cuerpo: { texto }, admin: true }),
+  tiendasSeguidas: ({ signal }: Senal = {}) =>
+    pedir<number[]>('/api/cuenta/tiendas-seguidas', { admin: true, signal }),
+  seguirTienda: (id: number, seguir: boolean) =>
+    pedir<void>(`/api/cuenta/tiendas-seguidas/${id}`, { metodo: seguir ? 'PUT' : 'DELETE', admin: true }),
   misInscripciones: ({ signal }: Senal = {}) =>
     pedir<MiInscripcion[]>('/api/cuenta/inscripciones', { admin: true, signal }),
   guardarPremiosMiTienda: (id: number, premios: PremioTienda[]) =>

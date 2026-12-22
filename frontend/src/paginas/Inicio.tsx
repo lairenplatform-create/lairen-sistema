@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { useEventos, useEventosEnCurso, useLigasAbiertas, useMisInscripciones, useTiendasActivas, useVivo } from '../api/consultas'
+import { useEventos, useEventosEnCurso, useLigasAbiertas, useMisInscripciones, useTiendasActivas, useTiendasSeguidas, useVivo } from '../api/consultas'
 import type { Evento, TablaLiga } from '../api/tipos'
 import { useSesion } from '../api/useSesion'
 import { Destacados } from '../componentes/Destacados'
@@ -95,7 +95,8 @@ function MiEvento() {
 
 /** Los eventos que se están jugando, con las vidas de una mesa; sin ninguno no ocupa lugar. */
 function EnVivo() {
-  const eventos = useEventosEnCurso().data ?? []
+  const { primero } = useTiendasSeguidas()
+  const eventos = primero(useEventosEnCurso().data ?? [], (e) => e.tiendaId)
   if (!eventos.length) return null
   return (
     <Bloque titulo="En vivo" oscuro enVivo verTodos={{ to: '/en-vivo', texto: 'Ver en vivo' }}>
@@ -134,9 +135,10 @@ function Proximos() {
   const { data: tiendas = [] } = useTiendasActivas()
   const esJugador = useSesion()?.rol === 'JUGADOR'
   const mias = useMisInscripciones({ enabled: esJugador }).data ?? []
+  const { primero } = useTiendasSeguidas()
   const [zona, setZona] = useState('')
   const tiendaDe = (e: Evento) => tiendas.find((t) => t.id === e.tiendaId)
-  const proximos = [...(eventos.data ?? [])].reverse() // el más próximo primero
+  const proximos = primero([...(eventos.data ?? [])].reverse(), (e) => e.tiendaId) // los de las tiendas que sigo y después el más próximo
     .filter((e) => !zona || tiendaDe(e)?.provincia === zona).slice(0, PROXIMOS_A_LA_VISTA)
   return (
     <Bloque titulo="Próximos eventos" verTodos={{ to: '/eventos', texto: 'Ver todos' }}>
@@ -159,7 +161,8 @@ function Proximos() {
 
 /** Las ligas en juego: se elige una y se ven sus primeros puestos. Sin ligas no ocupa lugar. */
 function Posiciones() {
-  const ligas = useLigasAbiertas().data ?? []
+  const { primero } = useTiendasSeguidas()
+  const ligas = primero(useLigasAbiertas().data ?? [], (t) => t.liga.tiendaId)
   const { data: tiendas = [] } = useTiendasActivas()
   const [zona, setZona] = useState('')
   const [elegida, setElegida] = useState<number>()
@@ -227,6 +230,7 @@ function TablaCorta({ tabla: { liga, filas } }: { tabla: TablaLiga }) {
 }
 
 function Tiendas() {
+  const { primero } = useTiendasSeguidas()
   const tiendas = useTiendasActivas()
   return (
     <Bloque titulo="Tiendas" verTodos={{ to: '/tiendas', texto: 'Ver todas' }}>
@@ -234,7 +238,7 @@ function Tiendas() {
         <MensajeError error={tiendas.error} reintentar={() => void tiendas.refetch()} />
       ) : (
         <ul className={GRILLA}>
-          {tiendas.data.slice(0, TIENDAS_A_LA_VISTA).map((t) => (
+          {primero(tiendas.data, (t) => t.id).slice(0, TIENDAS_A_LA_VISTA).map((t) => (
             <li key={t.id}>
               <Link to={`/tiendas/${t.id}`} className={`h-full flex items-center gap-4 p-4 md:p-5 transition-colors ${filaClara(false)}`}>
                 <LogoTienda regla={t.regla} subido={urlLogo(t)} className="h-14 w-14" />

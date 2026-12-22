@@ -2,7 +2,7 @@
 // y los míos. Los filtros quedan en la URL.
 
 import { Link, useSearchParams } from 'react-router'
-import { useEventos, useMisInscripciones, useTiendasActivas } from '../api/consultas'
+import { useEventos, useMisInscripciones, useTiendasActivas, useTiendasSeguidas } from '../api/consultas'
 import type { Evento, MiInscripcion, TiendaDetalle, TipoEvento } from '../api/tipos'
 import { useSesion } from '../api/useSesion'
 import { useTitulo } from '../layout/useTitulo'
@@ -11,6 +11,7 @@ import { filaClara } from '../ui/clases'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
 import { CampoBusqueda, Chip, FiltroZona, Pestanas } from '../ui/filtros'
 import { momentoArgentina, normalizar } from '../ui/formato'
+import { Icono } from '../ui/Icono'
 import { LogoTienda } from '../ui/LogoTienda'
 import { urlLogo } from '../ui/tiendas'
 
@@ -23,6 +24,7 @@ export function Eventos() {
   const esJugador = useSesion()?.rol === 'JUGADOR'
   const eventos = useEventos()
   const { data: tiendas = [] } = useTiendasActivas()
+  const { sigo } = useTiendasSeguidas()
   const { data: mias = [] } = useMisInscripciones({ enabled: esJugador })
 
   const de = (clave: string) => params.get(clave) ?? ''
@@ -47,6 +49,9 @@ export function Eventos() {
     && (!de('formato') || e.formato === de('formato'))
     && (!de('zona') || tiendaDe(e)?.provincia === de('zona'))
     && (!de('lugar') || hayLugar(e)))
+  // en "Mis eventos" todos son míos: no hace falta separarlos
+  const seguidos = vista === 'mios' ? [] : lista.filter((e) => sigo(e.tiendaId))
+  const resto = lista.filter((e) => !seguidos.includes(e))
   const formatos = [...new Set(todos.flatMap((e) => e.formato ?? []))].sort()
   const tipos = (Object.keys(TIPOS_EVENTO) as TipoEvento[]).filter((t) => todos.some((e) => e.tipo === t))
 
@@ -77,7 +82,18 @@ export function Eventos() {
 
       {eventos.isPending ? <Cargando texto="Cargando los eventos…" />
         : eventos.isError ? <MensajeError error={eventos.error} reintentar={() => void eventos.refetch()} />
-          : lista.length > 0 ? <PorDia eventos={lista} tiendaDe={tiendaDe} miaDe={miaDe} />
+          : lista.length > 0 ? (
+            <>
+              {seguidos.length > 0 && (
+                <section aria-labelledby="seguidos" className="flex flex-col gap-4">
+                  <h2 id="seguidos" className="flex items-center gap-2 font-headline-md text-[28px] leading-8 font-semibold text-on-surface"><Icono nombre="star" relleno className="text-primary" />De las tiendas que seguís</h2>
+                  <PorDia eventos={seguidos} tiendaDe={tiendaDe} miaDe={miaDe} />
+                </section>
+              )}
+              {seguidos.length > 0 && resto.length > 0 && <h2 className="font-headline-md text-[28px] leading-8 font-semibold text-on-surface">Los demás</h2>}
+              {resto.length > 0 && <PorDia eventos={resto} tiendaDe={tiendaDe} miaDe={miaDe} />}
+            </>
+          )
             : todos.length > 0 ? <Vacio titulo="No hay eventos con esos filtros" />
               : <Vacio titulo={vista === 'mios' ? 'No estás anotado en ningún evento' : 'Todavía no hay eventos cargados'} />}
     </div>

@@ -13,8 +13,10 @@ const YO = { jugadorId: 1, nombre: 'Juan Pérez' }
 
 interface Estado { cupo: number; abierta: boolean; lista: InscripcionTienda[]; siguiente: number }
 let estado: Estado
+let seguidas: number[]
 
 export function reiniciarInscripciones() {
+  seguidas = []
   estado = {
     cupo: 2, abierta: true, siguiente: 3,
     lista: [{ id: 1, jugadorId: 501, nombre: 'Ana Gómez', conCuenta: true, presente: false, lugarEspera: null, anotadoEn: '2026-12-01T10:00:00Z', deckList: null, gratis: false }],
@@ -103,6 +105,15 @@ export function handlersInscripcion(espera = 0) {
       if (!conToken(request)) return sinToken()
       if (!estado.abierta) return invalido('El evento ya empezó: la lista la maneja la tienda.')
       estado.lista = estado.lista.filter((i) => i.jugadorId !== YO.jugadorId)
+      return new HttpResponse(null, { status: 204 })
+    }),
+    http.get(url('/api/cuenta/tiendas-seguidas'), ({ request }) => conToken(request) ? HttpResponse.json(seguidas) : sinToken()),
+    http.put(url('/api/cuenta/tiendas-seguidas/:id'), ({ params }) => {
+      seguidas = [...new Set([...seguidas, Number(params.id)])]
+      return new HttpResponse(null, { status: 204 })
+    }),
+    http.delete(url('/api/cuenta/tiendas-seguidas/:id'), ({ params }) => {
+      seguidas = seguidas.filter((id) => id !== Number(params.id))
       return new HttpResponse(null, { status: 204 })
     }),
     http.get(url('/api/cuenta/inscripciones'), async ({ request }) => {
