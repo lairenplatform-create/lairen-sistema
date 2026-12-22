@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react'
 import { usePausarTienda, usePedidosTienda, useSubirLogo, useResolverPedidoTienda, useTodasLasTiendas } from '../../api/consultas'
 import type { PedidoTienda, TiendaDetalle } from '../../api/tipos'
 import { useTitulo } from '../../layout/useTitulo'
+import { BOTON_PELIGRO, BOTON_PRINCIPAL, BOTON_SECUNDARIO } from '../../ui/clases'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
 import { Icono } from '../../ui/Icono'
 import { LogoTienda } from '../../ui/LogoTienda'
@@ -14,20 +15,17 @@ import { AvisoResultado, CabeceraAdmin, Confirmar, Tarjeta, type Resultado } fro
 
 type Avisar = (r: Resultado) => void
 
-/** Como botonChico, pero con el color de fondo aparte (aprobar, rechazar). */
-const botonColor = 'px-3 py-1 font-label-sm text-label-sm disabled:opacity-50'
-
 export function AdminTiendas() {
   useTitulo('Admin · Tiendas')
   const [resultado, setResultado] = useState<Resultado>(null)
   return (
     <div className="flex flex-col gap-space-lg">
       <CabeceraAdmin titulo="Tiendas"
-        descripcion="Las tiendas que piden sumarse a Lairen. Al aprobar una, quien la pidió queda de dueño; no entra al torneo Entretienda." />
+        descripcion="Al aprobar una tienda, quien la pidió queda de dueño." />
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-space-lg items-start">
-        <div className="lg:col-span-3"><Pedidos avisar={setResultado} /></div>
-        <div className="lg:col-span-2"><Todas avisar={setResultado} /></div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-space-lg lg:gap-10 items-start">
+        <Pedidos avisar={setResultado} />
+        <Todas avisar={setResultado} />
       </div>
     </div>
   )
@@ -57,7 +55,7 @@ function Pedidos({ avisar }: { avisar: Avisar }) {
       ) : pedidos.data.length === 0 ? (
         <Vacio titulo="No hay pedidos de tiendas por revisar." />
       ) : (
-        <ul aria-label="Pedidos de tiendas" className="flex flex-col divide-y divide-surface-container">
+        <ul aria-label="Pedidos de tiendas" className="flex flex-col divide-y divide-surface-container-highest border-y border-surface-container-highest">
           {pedidos.data.map((p) => (
             <Pedido key={p.id} pedido={p} ocupado={resolver.isPending} aprobar={() => setAAprobar(p)}
               rechazar={(motivo, listo) => rechazar(p, motivo, listo)} />
@@ -103,7 +101,7 @@ function Pedido({ pedido: p, ocupado, aprobar, rechazar }: {
             Lo pidió {p.quien} ({p.usuario} · {p.email})
           </span>
         </div>
-        <span className={`px-2 py-0.5 font-label-sm text-label-sm ${espera ? 'bg-primary-container text-on-primary' : 'bg-surface-container-high text-outline'}`}>
+        <span className={`font-body-sm text-body-sm font-semibold ${espera ? 'text-primary-fixed' : 'text-outline'}`}>
           {espera ? 'Para revisar' : 'Esperando que lo corrija'}
         </span>
       </div>
@@ -125,11 +123,11 @@ function Pedido({ pedido: p, ocupado, aprobar, rechazar }: {
       {espera && !rechazando && (
         <div className="flex gap-space-sm">
           <button type="button" onClick={aprobar} disabled={ocupado} aria-label={`Aprobar ${p.nombre}`}
-            className={`${botonColor} bg-primary-container text-on-primary hover:bg-inverse-primary`}>
+            className={BOTON_PRINCIPAL}>
             Aprobar
           </button>
           <button type="button" onClick={() => setRechazando(true)} disabled={ocupado} aria-label={`Rechazar ${p.nombre}`}
-            className={`${botonChico} text-error`}>
+            className={BOTON_PELIGRO}>
             Rechazar
           </button>
         </div>
@@ -137,15 +135,15 @@ function Pedido({ pedido: p, ocupado, aprobar, rechazar }: {
       {espera && rechazando && (
         <form onSubmit={enviar} className="flex flex-col gap-space-sm" aria-label={`Rechazar ${p.nombre}`}>
           <label className="flex flex-col gap-1.5">
-            <span className="font-label-sm text-label-sm text-outline">Motivo</span>
+            <span className="text-sm font-semibold text-on-surface">Motivo</span>
             <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={500} rows={2} autoFocus
               className={claseCampo()} placeholder="Qué tiene que corregir. Le llega por mail." />
           </label>
           <div className="flex gap-space-sm">
-            <button type="submit" disabled={ocupado || !motivo.trim()} className={`${botonColor} bg-error-container text-on-error-container`}>
+            <button type="submit" disabled={ocupado || !motivo.trim()} className={BOTON_PELIGRO}>
               Rechazar pedido
             </button>
-            <button type="button" onClick={() => setRechazando(false)} className={`${botonChico} text-on-surface-variant`}>
+            <button type="button" onClick={() => setRechazando(false)} className={BOTON_SECUNDARIO}>
               Volver
             </button>
           </div>
@@ -176,12 +174,12 @@ function Todas({ avisar }: { avisar: Avisar }) {
       {tiendas.isPending ? <Cargando /> : tiendas.isError ? (
         <MensajeError error={tiendas.error} reintentar={() => void tiendas.refetch()} />
       ) : (
-        <ul aria-label="Tiendas" className="flex flex-col divide-y divide-surface-container">
+        <ul aria-label="Tiendas" className="flex flex-col divide-y divide-surface-container-highest border-y border-surface-container-highest">
           {tiendas.data.map((t) => (
-            <li key={t.id} className="py-space-sm flex items-center gap-space-sm">
-              <LogoTienda regla={t.regla} subido={urlLogo(t)} className="h-7 w-7" />
-              <span className="flex flex-col min-w-0 flex-1">
-                <span className="font-body-md text-body-md text-on-surface">{t.nombre}</span>
+            <li key={t.id} className="py-3 flex flex-wrap items-center gap-2">
+              <LogoTienda regla={t.regla} subido={urlLogo(t)} className="h-12 w-12" />
+              <span className="flex flex-col min-w-36 flex-1">
+                <span className="font-headline-sm text-headline-sm text-on-surface">{t.nombre}</span>
                 <span className="font-body-sm text-body-sm text-outline truncate">
                   {[t.diaJuego && `Juega los ${t.diaJuego}`, t.ciudad ?? t.provincia].filter(Boolean).join(' · ')}
                 </span>
@@ -193,7 +191,7 @@ function Todas({ avisar }: { avisar: Avisar }) {
               </label>
               {t.pausada ? (
                 <>
-                  <span className="px-2 py-0.5 bg-error-container font-label-sm text-label-sm text-on-error-container">
+                  <span className="font-body-sm text-body-sm font-semibold text-error">
                     Pausada
                   </span>
                   <button type="button" disabled={pausar.isPending} onClick={() => cambiar(t, false)}

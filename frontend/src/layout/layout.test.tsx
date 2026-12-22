@@ -82,7 +82,7 @@ describe('panel admin', () => {
   it('con sesión entra al panel y "Salir" la cierra', async () => {
     entrarComo('ADMIN', { token: 't', expiraEn: new Date(Date.now() + 3_600_000).toISOString() })
     const { router } = renderizarEn('/admin')
-    expect(router.state.location.pathname).toBe('/admin/eventos')
+    expect(router.state.location.pathname).toBe('/admin/ligas')
     await userEvent.click(screen.getByRole('button', { name: /salir/i }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/login'))
   })

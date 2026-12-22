@@ -70,7 +70,7 @@ function Contenido({ e }: { e: EstadisticasTienda }) {
       </Tarjeta>
 
       <Tarjeta titulo="Los que más vienen" subtitulo="Eventos jugados en la tienda">
-        <ol aria-label="Habituales" className="flex flex-col divide-y divide-surface-container">
+        <ol aria-label="Habituales" className="flex flex-col divide-y divide-surface-container-highest border-y border-surface-container-highest">
           {e.habituales.map((h, n) => (
             <li key={h.jugador.id} className="flex items-center gap-3 py-2">
               <span className="w-6 text-right font-label-sm text-label-sm text-outline">{n + 1}</span>

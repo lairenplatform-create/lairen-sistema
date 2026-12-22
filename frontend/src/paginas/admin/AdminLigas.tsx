@@ -1,34 +1,67 @@
-// Admin → Ligas (B17): las oficiales y las que dan pase al Nacional, para aprobarlas o rechazarlas con un motivo.
+// Admin → Pendientes: las tiendas y las ligas que esperan una respuesta, y los pases. Ligas (B17): las oficiales y las que dan pase al Nacional, para aprobarlas o rechazarlas con un motivo.
 // Rechazada, vuelve a la tienda con el motivo; la corrige y la vuelve a mandar.
 
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { useCambioLigas, useCerrarTemporada, useConfirmarPases, useEventos, useLigasAprobadas, useLigasParaCerrar, useLigasPendientes, usePasesExtra,
-  usePasesParaConfirmar, useRevisarLiga, useTemporadas } from '../../api/consultas'
+  usePasesParaConfirmar, usePedidosTienda, useRevisarLiga, useTemporadas } from '../../api/consultas'
 import type { DestinoPase, Liga, PasesEvento } from '../../api/tipos'
 import { TIPOS_EVENTO } from '../../torneo/evento'
 import { useTitulo } from '../../layout/useTitulo'
 import { textoReglas, tipoLiga } from '../../torneo/liga'
+import { BOTON_PELIGRO, BOTON_PRINCIPAL, BOTON_SECUNDARIO, filaClara } from '../../ui/clases'
+import { Icono } from '../../ui/Icono'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
 import { ErrorFormulario } from '../cuenta/piezas'
 import { botonChico, claseCampo } from './estilos'
 import { CabeceraAdmin, Confirmar, Tarjeta } from './piezas'
 
 export function AdminLigas() {
-  useTitulo('Ligas para aprobar')
+  useTitulo('Admin · Pendientes')
   const pendientes = useLigasPendientes()
   return (
     <div className="flex flex-col gap-space-lg">
-      <CabeceraAdmin titulo="Ligas para aprobar"
-        descripcion="Las oficiales y las que dan pase al Nacional no se ven en público hasta que las aprobás." />
-      {pendientes.isPending ? <Cargando /> : pendientes.isError
-        ? <MensajeError error={pendientes.error} reintentar={() => void pendientes.refetch()} />
-        : pendientes.data.length === 0 ? <Vacio titulo="No hay ligas esperando" />
-        : pendientes.data.map((l) => <Pendiente key={l.id} liga={l} />)}
+      <CabeceraAdmin titulo="Pendientes" />
+      <TiendasPendientes />
+      <section aria-label="Ligas" className="flex flex-col gap-space-sm">
+        <div>
+          <h2 className="font-headline-sm text-2xl font-semibold text-on-surface">Ligas</h2>
+          <p className="font-body-sm text-body-sm text-on-surface-variant">Las oficiales y las que dan pase al Nacional no se ven en público hasta que las aprobás.</p>
+        </div>
+        {pendientes.isPending ? <Cargando /> : pendientes.isError
+          ? <MensajeError error={pendientes.error} reintentar={() => void pendientes.refetch()} />
+          : pendientes.data.length === 0 ? <Vacio titulo="No hay ligas esperando" />
+          : pendientes.data.map((l) => <Pendiente key={l.id} liga={l} />)}
+      </section>
       <ParaCerrar />
       <PasesParaConfirmar />
       <CerrarTemporada />
       <PasesExtra />
     </div>
+  )
+}
+
+/** Las tiendas nuevas que esperan respuesta; se aprueban o rechazan en Tiendas. */
+function TiendasPendientes() {
+  const pedidos = usePedidosTienda().data?.filter((p) => p.estado === 'PENDIENTE') ?? []
+  if (pedidos.length === 0) return null
+  return (
+    <section aria-label="Tiendas para aprobar" className="flex flex-col gap-space-sm">
+      <h2 className="font-headline-sm text-2xl font-semibold text-on-surface">Tiendas</h2>
+      <ul className="flex flex-col gap-1">
+        {pedidos.map((p) => (
+          <li key={p.id}>
+            <Link to="/admin/tiendas" className={`flex items-center gap-4 p-4 md:px-5 transition-colors ${filaClara(false)}`}>
+              <span className="flex-1 min-w-0">
+                <span className="block font-headline-sm text-headline-sm text-on-surface">{p.nombre}</span>
+                <span className="block font-body-sm text-body-sm text-on-surface-variant">{[p.direccion, p.ciudad, p.provincia].filter(Boolean).join(', ')}</span>
+              </span>
+              <Icono nombre="chevron_right" className="text-outline" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -41,7 +74,7 @@ function ParaCerrar() {
   return (
     <Tarjeta titulo="Para cerrar" subtitulo="Al cerrarla se guarda la tabla final y quedan marcados los que clasifican.">
       {cambiar.error && <ErrorFormulario error={cambiar.error} />}
-      <ul aria-label="Ligas para cerrar" className="flex flex-col divide-y divide-surface-container font-body-md text-body-md">
+      <ul aria-label="Ligas para cerrar" className="flex flex-col divide-y divide-surface-container-highest border-y border-surface-container-highest text-[15px]">
         {abiertas.map((l) => (
           <li key={l.id} className="flex items-center justify-between gap-space-sm py-1.5">
             <span className="text-on-surface">{l.nombre} · {l.tienda}<span className="text-outline"> · {tipoLiga(l)} · {l.fechas.length} fechas</span></span>
@@ -97,7 +130,7 @@ function PasesParaConfirmar() {
     <Tarjeta titulo="Pases para confirmar"
       subtitulo="En el orden final; si alguno ya tiene pase o fue descalificado, baja al siguiente.">
       {confirmar.error && <ErrorFormulario error={confirmar.error} />}
-      <ul aria-label="Pases para confirmar" className="flex flex-col divide-y divide-surface-container font-body-md text-body-md">
+      <ul aria-label="Pases para confirmar" className="flex flex-col divide-y divide-surface-container-highest border-y border-surface-container-highest text-[15px]">
         {eventos.map((e) => (
           <li key={e.eventoId} className="flex items-start justify-between gap-space-sm py-1.5">
             <span className="text-on-surface">
@@ -140,8 +173,8 @@ function PasesExtra() {
     <Tarjeta titulo="Pases extra" subtitulo="Van a los siguientes sin pase del orden final.">
       {sumar.error && <ErrorFormulario error={sumar.error} />}
       {sumar.data && <p role="status" className="font-body-md text-body-md text-on-surface">Pase para {sumar.data.map((c) => c.jugador).join(', ')}.</p>}
-      <form onSubmit={enviar} aria-label="Pases extra" className="grid grid-cols-1 md:grid-cols-[1fr_8rem_6rem_1fr_auto] gap-space-sm items-end">
-        <label className="flex flex-col gap-1 font-label-sm text-label-sm text-outline">
+      <form onSubmit={enviar} aria-label="Pases extra" className="grid grid-cols-1 md:grid-cols-[1fr_9rem_6rem_1fr_auto] gap-space-sm items-end">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-on-surface">
           Evento o liga
           <select value={origen} onChange={(e) => setOrigen(e.target.value)} required className={claseCampo()}>
             <option value="">Elegí</option>
@@ -149,22 +182,22 @@ function PasesExtra() {
             <optgroup label="Eventos terminados">{eventos.map((e) => <option key={e.id} value={`evento-${e.id}`}>{e.nombre} · {e.tienda}</option>)}</optgroup>
           </select>
         </label>
-        <label className="flex flex-col gap-1 font-label-sm text-label-sm text-outline">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-on-surface">
           Pase a
           <select value={destino} onChange={(e) => setDestino(e.target.value as DestinoPase)} className={claseCampo()}>
             <option value="NACIONAL">Nacional</option>
             <option value="CONCLAVE">Cónclave</option>
           </select>
         </label>
-        <label className="flex flex-col gap-1 font-label-sm text-label-sm text-outline">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-on-surface">
           Cuántos
           <input type="number" min={1} max={16} value={cantidad} onChange={(e) => setCantidad(Number(e.target.value))} required className={claseCampo()} />
         </label>
-        <label className="flex flex-col gap-1 font-label-sm text-label-sm text-outline">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-on-surface">
           Motivo (opcional)
           <input value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={150} className={claseCampo()} />
         </label>
-        <button type="submit" className={botonChico} disabled={!origen || sumar.isPending}>Sumar pases</button>
+        <button type="submit" className={BOTON_SECUNDARIO} disabled={!origen || sumar.isPending}>Sumar pases</button>
       </form>
     </Tarjeta>
   )
@@ -179,24 +212,29 @@ function Pendiente({ liga }: { liga: Liga }) {
     if (motivo.trim()) revisar.mutate({ id: liga.id, motivo: motivo.trim() })
   }
   return (
-    <Tarjeta titulo={`${liga.nombre} · ${liga.tienda}`} subtitulo={tipoLiga(liga)}
-      acciones={<span className="flex gap-space-sm">
-        <button type="button" className={botonChico} disabled={revisar.isPending} aria-label={`Aprobar ${liga.nombre}`}
-          onClick={() => revisar.mutate({ id: liga.id })}>Aprobar</button>
-        <button type="button" className={botonChico} disabled={revisar.isPending} aria-label={`Rechazar ${liga.nombre}`}
-          onClick={() => setRechazando(true)}>Rechazar</button>
-      </span>}>
+    <Tarjeta titulo={`${liga.nombre} · ${liga.tienda}`} subtitulo={tipoLiga(liga)}>
       {revisar.error && <ErrorFormulario error={revisar.error} />}
-      <ul aria-label={`Reglas de ${liga.nombre}`} className="flex flex-col gap-1 font-body-md text-body-md text-on-surface-variant">
+      <ul aria-label={`Reglas de ${liga.nombre}`} className="flex flex-col gap-1 text-[15px] text-on-surface-variant">
         {textoReglas(liga.reglas).map((r) => <li key={r}>{r}</li>)}
       </ul>
+      {!rechazando && (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={BOTON_PRINCIPAL} disabled={revisar.isPending} aria-label={`Aprobar ${liga.nombre}`}
+            onClick={() => revisar.mutate({ id: liga.id })}>Aprobar liga</button>
+          <button type="button" className={BOTON_PELIGRO} disabled={revisar.isPending} aria-label={`Rechazar ${liga.nombre}`}
+            onClick={() => setRechazando(true)}>Rechazar</button>
+        </div>
+      )}
       {rechazando && (
-        <form onSubmit={rechazar} aria-label={`Rechazar ${liga.nombre}`} className="flex gap-space-sm items-end">
-          <label className="flex flex-col gap-1 grow font-label-sm text-label-sm text-outline">
+        <form onSubmit={rechazar} aria-label={`Rechazar ${liga.nombre}`} className="flex flex-col gap-space-sm">
+          <label className="flex flex-col gap-1.5 grow text-sm font-semibold text-on-surface">
             Motivo (lo ve la tienda)
             <input value={motivo} onChange={(e) => setMotivo(e.target.value)} required maxLength={200} className={claseCampo()} />
           </label>
-          <button type="submit" className={botonChico} disabled={revisar.isPending}>Mandar rechazo</button>
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" className={BOTON_PELIGRO} disabled={revisar.isPending}>Mandar rechazo</button>
+            <button type="button" className={BOTON_SECUNDARIO} onClick={() => setRechazando(false)}>Volver</button>
+          </div>
         </form>
       )}
     </Tarjeta>

@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 import { useCambioEntretienda, useEntretiendas, useLigasAprobadas } from '../../api/consultas'
 import type { Entretienda } from '../../api/tipos'
 import { useTitulo } from '../../layout/useTitulo'
+import { Volver } from '../../ui/Volver'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
 import { ErrorFormulario } from '../cuenta/piezas'
 import { botonChico, claseCampo } from './estilos'
@@ -19,6 +20,7 @@ export function AdminEntretienda() {
   const cambiar = useCambioEntretienda()
   return (
     <div className="flex flex-col gap-space-lg">
+      <Volver to="/admin/eventos" />
       <CabeceraAdmin titulo="Entretienda"
         descripcion="Cada uno suma las ligas que elijas, por semana (lunes a domingo): al cerrar la semana se descarta la peor fecha de cada jugador. El inicio muestra el último que creaste." />
       <Tarjeta titulo="Nuevo Entretienda">
@@ -39,12 +41,12 @@ function Existente({ entretienda, actual }: { entretienda: Entretienda; actual: 
   const [borrando, setBorrando] = useState(false)
   return (
     <Tarjeta titulo={entretienda.nombre} subtitulo={actual ? 'El que muestra el inicio' : undefined}
-      acciones={<span className="flex gap-space-sm">
+      acciones={<span className="flex flex-wrap gap-1">
         <Link to={`/entretienda/${entretienda.id}`} className={botonChico}>Ver tabla</Link>
         <button type="button" className={botonChico} aria-label={`Editar ${entretienda.nombre}`} onClick={() => setEditando(!editando)}>Editar</button>
         <button type="button" className={botonChico} aria-label={`Borrar ${entretienda.nombre}`} onClick={() => setBorrando(true)}>Borrar</button>
       </span>}>
-      <ul aria-label={`Ligas de ${entretienda.nombre}`} className="flex flex-col divide-y divide-surface-container font-body-md text-body-md">
+      <ul aria-label={`Ligas de ${entretienda.nombre}`} className="flex flex-col divide-y divide-surface-container-highest border-y border-surface-container-highest text-[15px]">
         {entretienda.ligas.map((l) => <li key={l.id} className="py-1.5 text-on-surface">{l.nombre}<span className="text-outline"> · {l.tienda}</span></li>)}
       </ul>
       {editando && (
@@ -84,13 +86,13 @@ function FormEntretienda({ nombreForm, texto, inicial, ocupado, error, enviar }:
         <input required maxLength={80} value={datos.nombre} onChange={(e) => setDatos({ ...datos, nombre: e.target.value })}
           placeholder="Temporada II" className={claseCampo()} />
       </Campo>
-      <fieldset className="flex flex-col gap-1 font-body-md text-body-md text-on-surface">
-        <legend className="font-label-sm text-label-sm text-secondary mb-1">Ligas que suma</legend>
+      <fieldset className="flex flex-col text-[15px] text-on-surface">
+        <legend className="text-sm font-semibold mb-1">Ligas que suma</legend>
         {ligas.isPending ? <Cargando /> : ligas.isError ? <MensajeError error={ligas.error} reintentar={() => void ligas.refetch()} />
           : ligas.data.length === 0 ? <p className="text-outline">Todavía no hay ligas aprobadas.</p>
           : ligas.data.map((l) => (
-            <label key={l.id} className="flex items-center gap-2">
-              <input type="checkbox" checked={datos.ligas.includes(l.id)} onChange={() => alternar(l.id)} />
+            <label key={l.id} className="flex items-center gap-2.5 min-h-11">
+              <input type="checkbox" className="w-5 h-5 accent-primary" checked={datos.ligas.includes(l.id)} onChange={() => alternar(l.id)} />
               {l.nombre}<span className="text-outline">· {l.tienda}</span>
             </label>
           ))}

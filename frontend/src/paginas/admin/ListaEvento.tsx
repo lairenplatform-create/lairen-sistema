@@ -171,7 +171,7 @@ function AgregarJugador({ id, avisarError }: { id: number; avisarError: (e: unkn
           className={claseCampo()} />
       </Campo>
       {buscando && (
-        <ul aria-label="Jugadores encontrados" className="flex flex-col divide-y divide-surface-container">
+        <ul aria-label="Jugadores encontrados" className="flex flex-col divide-y divide-surface-container-highest border-y border-surface-container-highest">
           {(resultados.data ?? []).slice(0, 8).map((j) => (
             <li key={j.id} className="flex items-center justify-between gap-space-sm py-2">
               <span className="font-body-md text-body-md text-on-surface">{j.nombre}</span>

@@ -7,10 +7,11 @@ import { useBuscarJugadores, useJugadoresUnidos, usePerfil, useSepararJugador, u
 import type { JugadorBusqueda, JugadorUnido } from '../../api/tipos'
 import { useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
-import { diaCorto, inicial } from '../../ui/formato'
+import { diaCorto } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
 import { useDemorado } from '../../ui/useDemorado'
-import { claseCampo } from './estilos'
+import { botonChico, claseCampo } from './estilos'
+import { Avatar } from './Invitaciones'
 import { AvisoResultado, BotonPrincipal, CabeceraAdmin, Confirmar, Tarjeta, type Resultado } from './piezas'
 
 export function AdminJugadores() {
@@ -20,7 +21,7 @@ export function AdminJugadores() {
   return (
     <div className="flex flex-col gap-space-lg">
       <CabeceraAdmin titulo="Jugadores"
-        descripcion="Si alguien jugó con dos registros distintos (por ejemplo, uno cargado sin cuenta y después su cuenta), uní los registros: todos sus eventos y partidos pasan a contarse como el principal. No se borra nada y se puede separar." />
+        descripcion="Si alguien jugó con dos registros, uno sin cuenta y después el suyo, unilos y todo cuenta para el principal. No se borra nada y se puede separar." />
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
       <Unir avisar={setResultado} />
       <Unidos avisar={setResultado} />
@@ -54,7 +55,7 @@ function Unir({ avisar }: { avisar: (r: Resultado) => void }) {
       <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-start gap-space-md">
         <ElegirJugador etiqueta="Cuenta duplicada (se une)" icono="person_remove" elegido={origen} elegir={setOrigen}
           excluir={destino?.id} />
-        <span className="hidden md:flex self-center w-10 h-10 rounded-full bg-surface-container items-center justify-center text-primary-container">
+        <span className="hidden md:flex self-center w-10 h-10 items-center justify-center text-primary">
           <Icono nombre="arrow_forward" />
         </span>
         <ElegirJugador etiqueta="Cuenta principal (queda)" icono="how_to_reg" elegido={destino} elegir={setDestino}
@@ -132,15 +133,15 @@ function ElegirJugador({ etiqueta, icono, elegido, elegir, excluir }: {
 
   return (
     <div role="group" aria-label={etiqueta} className="bg-surface-container-lowest p-space-md flex flex-col gap-space-sm min-w-0">
-      <span className="flex items-center gap-1.5 font-label-sm text-label-sm text-primary">
-        <Icono nombre={icono} className="text-[16px]" /> {etiqueta}
+      <span className="flex items-center gap-1.5 text-sm font-semibold text-on-surface">
+        <Icono nombre={icono} className="text-[18px] text-primary" /> {etiqueta}
       </span>
       {elegido ? (
         <div className="flex items-center justify-between gap-space-sm bg-surface-container p-space-sm">
           <span className="flex items-center gap-space-sm min-w-0">
-            <span className="w-9 h-9 shrink-0 bg-surface-container-high flex items-center justify-center font-serif text-secondary">{inicial(elegido.nombre)}</span>
+            <Avatar nombre={elegido.nombre} />
             <span className="flex flex-col min-w-0">
-              <span className="font-title-md text-title-md text-on-surface truncate">{elegido.nombre}</span>
+              <span className="text-[15px] font-semibold text-on-surface truncate">{elegido.nombre}</span>
               <span className="font-body-sm text-body-sm text-outline">
                 {elegido.posicionGeneral ? `Puesto ${elegido.posicionGeneral} · ` : ''}{elegido.totalGeneral} pts · ID {elegido.id}
               </span>
@@ -162,7 +163,7 @@ function ElegirJugador({ etiqueta, icono, elegido, elegir, excluir }: {
               {opciones.map((j) => (
                 <li key={j.id}>
                   <button type="button" onClick={() => { elegir(j); setTexto('') }}
-                    className="w-full flex items-center justify-between gap-2 px-2 py-2 text-left hover:bg-surface-container">
+                    className="w-full flex items-center justify-between gap-2 min-h-11 px-2 text-left hover:bg-surface-container">
                     <span className="font-body-md text-body-md text-on-surface truncate">{j.nombre}</span>
                     <span className="font-body-sm text-body-sm text-outline shrink-0">{j.totalGeneral} pts</span>
                   </button>
@@ -207,7 +208,7 @@ function Unidos({ avisar }: { avisar: (r: Resultado) => void }) {
       ) : !unidos.data?.length ? (
         <Vacio titulo="No hay cuentas unidas" />
       ) : (
-        <ul className="flex flex-col divide-y divide-surface-container">
+        <ul className="flex flex-col divide-y divide-surface-container-highest border-y border-surface-container-highest">
           {unidos.data.map((j) => (
             <li key={j.id} className="flex flex-wrap items-center justify-between gap-space-sm py-3">
               <span className="flex flex-wrap items-center gap-2 min-w-0 font-body-md text-body-md">
@@ -216,7 +217,7 @@ function Unidos({ avisar }: { avisar: (r: Resultado) => void }) {
                 <Link to={`/jugadores/${j.principal.id}`} className="text-on-surface hover:text-primary">{j.principal.nombre}</Link>
               </span>
               <button type="button" onClick={() => { avisar(null); setASeparar(j) }}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-container hover:bg-surface-container-high font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface">
+                className={botonChico}>
                 <Icono nombre="call_split" className="text-[16px]" /> Separar
               </button>
             </li>

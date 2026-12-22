@@ -12,12 +12,11 @@ import { SelectorModo } from './SelectorModo'
 import { Icono } from '../ui/Icono'
 
 const SECCIONES_ADMIN = [
+  { ruta: '/admin/ligas', etiqueta: 'Pendientes', icono: 'inbox' },
   { ruta: '/admin/eventos', etiqueta: 'Eventos', icono: 'event_available' },
-  { ruta: '/admin/entretienda', etiqueta: 'Entretienda', icono: 'leaderboard' },
-  { ruta: '/admin/jugadores', etiqueta: 'Jugadores', icono: 'group' },
-  { ruta: '/admin/usuarios', etiqueta: 'Equipos', icono: 'manage_accounts' },
   { ruta: '/admin/tiendas', etiqueta: 'Tiendas', icono: 'storefront' },
-  { ruta: '/admin/ligas', etiqueta: 'Ligas', icono: 'emoji_events' },
+  { ruta: '/admin/usuarios', etiqueta: 'Equipos', icono: 'manage_accounts' },
+  { ruta: '/admin/jugadores', etiqueta: 'Jugadores', icono: 'group' },
 ]
 
 /** Las del equipo de una tienda: cada una se ve si el rol puede hacer su tarea (B2). */

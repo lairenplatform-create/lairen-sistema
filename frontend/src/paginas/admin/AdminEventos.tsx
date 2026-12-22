@@ -1,7 +1,7 @@
 // Eventos del panel: los próximos y los anteriores, con ver, premios y borrar. Tocar uno es llevarlo.
 // La usan el admin (todas las tiendas) y cada tienda (solo las suyas, con la tienda fija).
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useBorrarEvento, useBorrarEventoMiTienda, useEventos, useEventosDeMiTienda, useTiendas } from '../../api/consultas'
 import type { EventoAdmin, Evento as EventoPublica } from '../../api/tipos'
@@ -13,6 +13,7 @@ import { Chip, Pestanas } from '../../ui/filtros'
 import { momentoArgentina } from '../../ui/formato'
 import { DiaEvento } from '../../componentes/FilaEvento'
 import { Icono } from '../../ui/Icono'
+import { MisArbitrajes } from '../cuenta/MisArbitrajes'
 import { EditorPremios } from './EditorPremios'
 import { JuecesDelEvento } from './JuecesDelEvento'
 import { AvisoResultado, CabeceraAdmin, Confirmar, type Resultado } from './piezas'
@@ -44,12 +45,27 @@ function PanelEventos({ tienda }: { tienda: TiendaFija }) {
 
   return (
     <div className="flex flex-col gap-space-lg">
-      <CabeceraAdmin titulo="Eventos"
+      <CabeceraAdmin titulo={manejaEventos ? 'Eventos' : 'Mis eventos'}
         descripcion={manejaEventos ? undefined : 'El día que se juegan llevás la lista, los presentes y las rondas.'}
         acciones={manejaEventos && <Link to="nuevo" className={BOTON_PRINCIPAL}>Crear evento</Link>} />
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
+      {!manejaEventos && <MisArbitrajes />}
+      {!tienda && (
+        <nav aria-label="Más de los eventos" className="flex flex-col gap-1">
+          <Atajo to="/admin/entretienda"><strong>Entretienda</strong>, la tabla general de varias ligas</Atajo>
+          <Atajo to="/clasificados"><strong>Clasificados</strong> al Nacional y al Cónclave, para bajar en Excel</Atajo>
+        </nav>
+      )}
       <ListaEventos tienda={tienda} avisar={setResultado} />
     </div>
+  )
+}
+
+function Atajo({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <Link to={to} className="flex items-center justify-between gap-3 min-h-13 px-4 bg-gradient-to-r from-secondary-container to-surface-container-low text-[15px] text-on-surface hover:brightness-125">
+      <span>{children}</span><Icono nombre="chevron_right" className="text-primary" />
+    </Link>
   )
 }
 

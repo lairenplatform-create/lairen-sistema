@@ -15,7 +15,7 @@ import type { JugadorRef, MesaRonda, RondaPanel, Rondas } from '../../api/tipos'
 import { useIdParam, useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
 import { BOTON_SECUNDARIO } from '../../ui/clases'
-import { Chip } from '../../ui/filtros'
+import { CampoBusqueda, Chip } from '../../ui/filtros'
 import { momentoArgentina } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
 import { Volver } from '../../ui/Volver'
@@ -197,7 +197,7 @@ function Borrador({ id, borrador, bye, avisarError }: {
           <Icono nombre="warning" /> Se repiten cruces de rondas anteriores: {borrador.repetidas.join(', ')}.
         </p>
       )}
-      <ol aria-label="Mesas del borrador" className="flex flex-col divide-y divide-surface-container">
+      <ol aria-label="Mesas del borrador" className="flex flex-col divide-y divide-surface-container-highest border-y border-surface-container-highest">
         {borrador.mesas.map((m) => (
           <li key={m.a.id} className="flex flex-wrap items-center gap-space-sm py-2">
             <span className="w-16 font-body-sm text-body-sm text-outline">{m.mesa ? `Mesa ${m.mesa}` : 'Bye'}</span>
@@ -256,7 +256,11 @@ function StandingPanel({ id, datos, avisarError }: { id: number; datos: Rondas; 
             {datos.jugadores.map((j) => (
               <tr key={j.jugadorId} className={j.dropEnRonda !== null ? 'text-outline' : 'text-on-surface'}>
                 <td className="h-12 pr-2 text-outline">{j.posicion}.º</td>
-                <td className="pr-2 font-semibold">{j.nombre}{j.dropEnRonda !== null && <span className="ml-2 font-label-sm text-label-sm">drop</span>}</td>
+                <td className="pr-2 font-semibold">{j.nombre}{j.dropEnRonda !== null && <span className="ml-2 font-label-sm text-label-sm">drop</span>}
+                  {datos.sanciones.filter((s) => s.jugador === j.nombre).map((s) => (
+                    <span key={s.id} className="block font-body-sm text-body-sm font-normal text-primary-fixed">{s.texto}</span>
+                  ))}
+                </td>
                 <td className="pr-2 font-bold">{j.puntos}</td>
                 <td className="pr-2">{j.victorias}-{j.derrotas}-{j.empates}</td>
                 <td className="pr-2">{(j.omw * 100).toFixed(1)}</td>
@@ -282,8 +286,11 @@ function Publicadas({ id, rondas, paraGanar, esTop, avisarError }: {
   id: number; rondas: RondaPanel[]; paraGanar: (ronda: number) => number; esTop: (ronda: number) => boolean; avisarError: (e: unknown) => void
 }) {
   const [corrigiendo, setCorrigiendo] = useState<number | null>(null)
+  const [buscado, setBuscado] = useState('')
   const [elegida, setElegida] = useState<number | null>(null)
   const r = rondas.find((x) => x.ronda === elegida) ?? rondas.at(-1)!
+  const texto = buscado.trim().toLowerCase()
+  const mesas = r.mesas.filter((m) => !texto || String(m.mesa) === texto || [m.a, m.b].some((j) => j?.nombre.toLowerCase().includes(texto)))
   return (
     <section aria-label="Rondas publicadas" className="flex flex-col gap-3">
       <h2 className="font-headline-sm text-2xl font-semibold text-on-surface">Mesas</h2>
@@ -292,8 +299,10 @@ function Publicadas({ id, rondas, paraGanar, esTop, avisarError }: {
           <Chip key={x.ronda} activo={x === r} elegir={() => { setElegida(x === rondas.at(-1) ? null : x.ronda); setCorrigiendo(null) }}>{nombreRonda(x.etiqueta)}</Chip>
         ))}
       </div>
+      <CampoBusqueda etiqueta="Buscar mesa o jugador" texto="Mesa o jugador" valor={buscado} cambiar={setBuscado} />
+      {mesas.length === 0 && <p className="text-[15px] text-on-surface-variant">Ninguna mesa coincide.</p>}
       <ul className="flex flex-col gap-1">
-        {r.mesas.map((m) => (
+        {mesas.map((m) => (
           <li key={m.a.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 bg-surface-container-low">
             <span className="w-8 font-headline-sm text-headline-sm text-on-surface-variant lining-nums">{m.mesa ?? '–'}</span>
             <span className="flex-1 min-w-32 flex flex-col text-[15px]">

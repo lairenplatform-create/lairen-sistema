@@ -14,9 +14,10 @@ import { useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
 import { Icono } from '../../ui/Icono'
 import { LogoTienda } from '../../ui/LogoTienda'
+import { urlLogo } from '../../ui/tiendas'
 import { claseCampo } from './estilos'
-import { FormInvitar, ListaInvitaciones, TextoInvitada } from './Invitaciones'
-import { AvisoResultado, CabeceraAdmin, Confirmar, Tarjeta, type Resultado } from './piezas'
+import { Avatar, FormInvitar, ListaInvitaciones, TextoInvitada } from './Invitaciones'
+import { AvisoResultado, CabeceraAdmin, Confirmar, type Resultado } from './piezas'
 
 type Avisar = (r: Resultado) => void
 
@@ -27,11 +28,11 @@ export function AdminUsuarios() {
   return (
     <div className="flex flex-col gap-space-lg">
       <CabeceraAdmin titulo="Equipos de las tiendas"
-        descripcion="Quiénes manejan cada tienda y con qué rol. Todos los del equipo pueden entrar. Una cuenta desactivada no puede entrar, pero no se borra nada." />
+        descripcion="Quiénes manejan cada tienda y con qué rol. Una cuenta desactivada no puede entrar, pero no se borra nada." />
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-space-lg items-start">
-        <div className="lg:col-span-2"><Invitar avisar={setResultado} /></div>
-        <div className="lg:col-span-3"><ListaUsuarios avisar={setResultado} /></div>
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-space-lg lg:gap-10 items-start">
+        <ListaUsuarios avisar={setResultado} />
+        <Invitar avisar={setResultado} />
       </div>
     </div>
   )
@@ -89,7 +90,7 @@ function ListaUsuarios({ avisar }: { avisar: Avisar }) {
     })
   }
   return (
-    <Tarjeta titulo="Equipos por tienda">
+    <section aria-label="Equipos por tienda" className="min-w-0">
       {usuarios.isPending ? (
         <Cargando />
       ) : usuarios.isError ? (
@@ -112,7 +113,7 @@ function ListaUsuarios({ avisar }: { avisar: Avisar }) {
         </Confirmar>
       )}
       {cambiando && <CambiarClave usuario={cambiando} cerrar={() => setCambiando(null)} avisar={avisar} />}
-    </Tarjeta>
+    </section>
   )
 }
 
@@ -129,24 +130,24 @@ function GrupoTienda({ tienda, usuarios, invitaciones, cancelar, alternarActivo,
     <section aria-label={tienda.nombre} className="flex flex-col gap-space-sm">
       <header className="flex flex-wrap items-center justify-between gap-space-sm">
         <span className="flex items-center gap-2">
-          <LogoTienda regla={tienda.regla} className="h-7 w-7" />
-          <span className="font-title-md text-title-md text-on-surface">{tienda.nombre}</span>
+          <LogoTienda regla={tienda.regla} subido={urlLogo(tienda)} className="h-10 w-10" />
+          <span className="font-headline-sm text-2xl font-semibold text-on-surface">{tienda.nombre}</span>
         </span>
       </header>
       {!usuarios.length ? (
         <Vacio titulo="Sin equipo">Invitá a su dueño con el formulario.</Vacio>
       ) : (
-        <ul aria-label={`Equipo de ${tienda.nombre}`} className="flex flex-col divide-y divide-surface-container">
+        <ul aria-label={`Equipo de ${tienda.nombre}`} className="flex flex-col gap-1">
           {usuarios.map((u) => (
-            <li key={`${u.id}-${u.tiendaId}`} className="flex flex-wrap items-center gap-space-sm py-3">
-              <Icono nombre={ROLES[u.rol].icono} className="text-outline" />
-              <span className="flex-1 min-w-0 flex flex-col">
-                <span className="font-title-md text-title-md text-on-surface truncate">{u.nombre ?? u.username}</span>
+            <li key={`${u.id}-${u.tiendaId}`} className="flex flex-wrap items-center gap-3 px-4 py-3 bg-surface-container-low">
+              <Avatar nombre={u.nombre ?? u.username} />
+              <span className="flex-1 min-w-36 flex flex-col">
+                <span className="text-[15px] font-semibold text-on-surface truncate">{u.nombre ?? u.username}</span>
                 <span className="font-body-sm text-body-sm text-outline">
                   {ROLES[u.rol].nombre} · {u.username}{u.deEquipo ? '' : ' · cuenta de jugador'}
                 </span>
               </span>
-              {!u.activo && <Etiqueta clase="bg-error-container/40 text-error">Desactivado</Etiqueta>}
+              {!u.activo && <Etiqueta clase="text-error">Desactivado</Etiqueta>}
               {u.deEquipo && <span className="flex items-center gap-1">
                 <BotonIcono icono="key" titulo="Cambiar contraseña" etiqueta={`Cambiar la contraseña de ${u.username}`} onClick={() => cambiarClave(u)} />
                 <BotonIcono icono={u.activo ? 'block' : 'check_circle'} titulo={u.activo ? 'Desactivar' : 'Activar'}
@@ -163,7 +164,7 @@ function GrupoTienda({ tienda, usuarios, invitaciones, cancelar, alternarActivo,
 }
 
 function Etiqueta({ clase, children }: { clase: string; children: React.ReactNode }) {
-  return <span className={`px-2 py-0.5 font-label-sm text-label-sm ${clase}`}>{children}</span>
+  return <span className={`font-body-sm text-body-sm font-semibold ${clase}`}>{children}</span>
 }
 
 function BotonIcono({ icono, titulo, etiqueta, onClick, peligro = false }: {
@@ -171,7 +172,7 @@ function BotonIcono({ icono, titulo, etiqueta, onClick, peligro = false }: {
 }) {
   return (
     <button type="button" onClick={onClick} aria-label={etiqueta} title={titulo}
-      className={`w-9 h-9 flex items-center justify-center bg-surface-container ${peligro ? 'hover:bg-error-container/50 text-error' : 'hover:bg-surface-container-high text-secondary'}`}>
+      className={`w-11 h-11 grid place-items-center ${peligro ? 'hover:bg-error-container/40 text-error' : 'hover:bg-surface-container-highest text-on-surface-variant'}`}>
       <Icono nombre={icono} className="text-[18px]" />
     </button>
   )

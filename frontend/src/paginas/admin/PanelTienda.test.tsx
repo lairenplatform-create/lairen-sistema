@@ -189,7 +189,7 @@ describe('Admin · Equipos', () => {
   it('un admin que abre el panel de tienda vuelve al suyo', async () => {
     comoAdmin()
     const { router } = renderizarEn('/admin/tienda/estadisticas')
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/eventos'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/ligas'))
   })
 })
 
