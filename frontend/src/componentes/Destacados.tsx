@@ -6,13 +6,13 @@ import { Icono } from '../ui/Icono'
 const DESTACADOS = [
   { tema: 'Nota de desarrollo', titulo: 'La última nota de desarrollo', texto: 'Lo nuevo del circuito, contado por el equipo de Lairen.',
     boton: 'Leer la nota', url: 'https://lairentcg.com.ar/noticias/7mBuRyLK55tDPxeYMN9Th7', imagen: '/destacados/nota.webp',
-    fondo: 'bg-[radial-gradient(70%_130%_at_10%_0%,#4a3313,#0d0907_70%)]' },
+    foco: 'object-[92%_50%]' },
   { tema: 'Estadísticas', titulo: 'Estadísticas de torneos', texto: 'Mazos, resultados y tendencias de cada torneo, en Deckero.',
     boton: 'Ver estadísticas', url: 'https://app.deckero.com/analytics', imagen: '/destacados/estadisticas.webp',
-    fondo: 'bg-[radial-gradient(80%_120%_at_80%_20%,#213a3a,#12191b_75%)]' },
+    foco: 'object-[56%_50%]' },
   { tema: 'Mercado', titulo: 'Finder, el mercado', texto: 'Buscá las cartas que te faltan y vendé las que te sobran.',
     boton: 'Ir a Finder', url: 'https://finder.deckero.com/', imagen: '/destacados/finder.webp',
-    fondo: 'bg-[radial-gradient(80%_120%_at_80%_20%,#2e2a4a,#15141d_75%)]' },
+    foco: 'object-[72%_50%]' },
 ]
 const FLECHA = 'w-11 h-11 grid place-items-center border border-secondary/40 bg-surface-container-lowest/50 text-on-surface hover:border-secondary'
 
@@ -31,8 +31,10 @@ export function Destacados() {
   return (
     <section aria-roledescription="carrusel" aria-label="Destacados" className="contenedor pt-space-lg"
       onMouseEnter={() => setPausa(true)} onMouseLeave={() => setPausa(false)} onFocus={() => setPausa(true)} onBlur={() => setPausa(false)}>
-      <div className={`relative overflow-hidden min-h-80 md:min-h-[380px] pt-60 flex flex-col justify-end gap-space-md p-space-md md:p-space-xl border border-secondary/25 ${d.fondo}`}>
-        <img key={d.imagen} src={d.imagen} alt="" className="absolute right-0 md:right-10 top-0 h-60 w-full object-contain md:h-full md:w-1/2 md:object-right" />
+      <div className="relative overflow-hidden min-h-[480px] md:min-h-[380px] flex flex-col justify-end gap-space-md p-space-md md:p-space-xl border border-secondary/25 bg-surface-container-lowest">
+        {/* la imagen llena el recuadro; en el celular `foco` elige qué parte se ve */}
+        <img key={d.imagen} src={d.imagen} alt="" className={`absolute inset-0 w-full h-full object-cover md:object-right ${d.foco}`} />
+        <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#0c0a08] from-35% via-[#0c0a08]/70 via-55% to-transparent to-85% md:bg-gradient-to-r md:from-15% md:via-40% md:to-60%" />
         <div aria-live={pausa ? 'polite' : 'off'} className="relative flex flex-col gap-space-sm md:max-w-[55%]">
           <span className="font-body-md text-body-md text-secondary">{d.tema} <span className="text-outline">· {actual + 1} de {DESTACADOS.length}</span></span>
           <h2 className="font-headline-lg-mobile text-headline-lg-mobile md:font-display-hero md:text-display-hero text-on-surface">{d.titulo}</h2>
