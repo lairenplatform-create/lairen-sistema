@@ -6,4 +6,4 @@ export function claseCampo(extra = '') {
 }
 
 /** Botón chico de las listas del panel (Elegir, Rearmar, Quitar...); el color va aparte. */
-export const botonChico = 'px-3 py-1 bg-surface-container hover:bg-surface-container-high font-label-sm text-label-sm disabled:opacity-50'
+export const botonChico = 'inline-flex items-center justify-center gap-1.5 min-h-10 px-3.5 bg-surface-container-high hover:bg-surface-container-highest font-body-sm text-body-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50'

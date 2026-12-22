@@ -17,7 +17,7 @@ export function AdminLigas() {
   useTitulo('Ligas para aprobar')
   const pendientes = useLigasPendientes()
   return (
-    <div className="flex flex-col gap-space-lg max-w-4xl">
+    <div className="flex flex-col gap-space-lg">
       <CabeceraAdmin titulo="Ligas para aprobar"
         descripcion="Las oficiales y las que dan pase al Nacional no se ven en público hasta que las aprobás." />
       {pendientes.isPending ? <Cargando /> : pendientes.isError
@@ -39,7 +39,7 @@ function ParaCerrar() {
   const [aCerrar, setACerrar] = useState<Liga | null>(null)
   if (abiertas.length === 0) return null
   return (
-    <Tarjeta titulo="Para cerrar" icono="flag" subtitulo="Al cerrarla se guarda la tabla final y quedan marcados los que clasifican.">
+    <Tarjeta titulo="Para cerrar" subtitulo="Al cerrarla se guarda la tabla final y quedan marcados los que clasifican.">
       {cambiar.error && <ErrorFormulario error={cambiar.error} />}
       <ul aria-label="Ligas para cerrar" className="flex flex-col divide-y divide-surface-container font-body-md text-body-md">
         {abiertas.map((l) => (
@@ -67,7 +67,7 @@ function CerrarTemporada() {
   const [preguntando, setPreguntando] = useState(false)
   if (!abierta) return null
   return (
-    <Tarjeta titulo={`Temporada ${abierta.anio}`} icono="event_repeat"
+    <Tarjeta titulo={`Temporada ${abierta.anio}`}
       subtitulo={`Los pases que se dan ahora son para el Nacional ${abierta.anio}.`}>
       {cerrar.error && <ErrorFormulario error={cerrar.error} />}
       <div>
@@ -94,7 +94,7 @@ function PasesParaConfirmar() {
   const [aConfirmar, setAConfirmar] = useState<PasesEvento | null>(null)
   if (eventos.length === 0) return null
   return (
-    <Tarjeta titulo="Pases para confirmar" icono="verified"
+    <Tarjeta titulo="Pases para confirmar"
       subtitulo="En el orden final; si alguno ya tiene pase o fue descalificado, baja al siguiente.">
       {confirmar.error && <ErrorFormulario error={confirmar.error} />}
       <ul aria-label="Pases para confirmar" className="flex flex-col divide-y divide-surface-container font-body-md text-body-md">
@@ -137,7 +137,7 @@ function PasesExtra() {
       { onSuccess: () => { setOrigen(''); setMotivo('') } })
   }
   return (
-    <Tarjeta titulo="Pases extra" icono="add_circle" subtitulo="Van a los siguientes sin pase del orden final.">
+    <Tarjeta titulo="Pases extra" subtitulo="Van a los siguientes sin pase del orden final.">
       {sumar.error && <ErrorFormulario error={sumar.error} />}
       {sumar.data && <p role="status" className="font-body-md text-body-md text-on-surface">Pase para {sumar.data.map((c) => c.jugador).join(', ')}.</p>}
       <form onSubmit={enviar} aria-label="Pases extra" className="grid grid-cols-1 md:grid-cols-[1fr_8rem_6rem_1fr_auto] gap-space-sm items-end">
@@ -179,7 +179,7 @@ function Pendiente({ liga }: { liga: Liga }) {
     if (motivo.trim()) revisar.mutate({ id: liga.id, motivo: motivo.trim() })
   }
   return (
-    <Tarjeta titulo={`${liga.nombre} · ${liga.tienda}`} icono="emoji_events" subtitulo={tipoLiga(liga)}
+    <Tarjeta titulo={`${liga.nombre} · ${liga.tienda}`} subtitulo={tipoLiga(liga)}
       acciones={<span className="flex gap-space-sm">
         <button type="button" className={botonChico} disabled={revisar.isPending} aria-label={`Aprobar ${liga.nombre}`}
           onClick={() => revisar.mutate({ id: liga.id })}>Aprobar</button>

@@ -55,7 +55,7 @@ describe('Anotarse a un evento (página pública)', () => {
 describe('La lista del evento en el panel de la tienda', () => {
   it('crea un evento nuevo y va a su lista', async () => {
     comoTienda()
-    const { router } = renderizarEn('/admin/tienda/eventos')
+    const { router } = renderizarEn('/admin/tienda/eventos/nuevo')
     const tarjeta = await screen.findByRole('region', { name: 'Nuevo evento' })
     expect(within(tarjeta).queryByLabelText('Tipo')).not.toBeInTheDocument() // una tienda solo arma torneos
     await userEvent.type(within(tarjeta).getByLabelText(/Día y hora/), '2026-12-20T19:00')
@@ -101,6 +101,7 @@ describe('La lista del evento en el panel de la tienda', () => {
     await userEvent.type(await screen.findByPlaceholderText('Buscar por nombre'), 'Lucas Nuevo')
     await userEvent.click(await screen.findByRole('button', { name: /como nuevo/ }))
     await screen.findByText('Anotados (2/2)')
+    await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
     const cupo = screen.getByRole('spinbutton')
     await userEvent.clear(cupo)
     await userEvent.type(cupo, '1')

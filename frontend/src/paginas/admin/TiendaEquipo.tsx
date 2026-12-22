@@ -12,8 +12,8 @@ import { useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError } from '../../ui/Estados'
 import { Icono } from '../../ui/Icono'
 import { claseCampo } from './estilos'
-import { FormInvitar, ListaInvitaciones, TextoInvitada } from './Invitaciones'
-import { AvisoResultado, CabeceraAdmin, Confirmar, Tarjeta, type Resultado } from './piezas'
+import { Avatar, FormInvitar, ListaInvitaciones, TextoInvitada } from './Invitaciones'
+import { AvisoResultado, CabeceraAdmin, Confirmar, type Resultado } from './piezas'
 
 type Avisar = (r: Resultado) => void
 
@@ -25,10 +25,10 @@ export function TiendaEquipo() {
   const armaElEquipo = puede(equipo.data?.miRol, 'EQUIPO')
 
   return (
-    <div className="flex flex-col gap-space-lg max-w-6xl">
-      <CabeceraAdmin titulo={`Equipo de ${tienda?.nombre ?? 'la tienda'}`}
+    <div className="flex flex-col gap-space-lg ">
+      <CabeceraAdmin titulo="Equipo"
         descripcion={armaElEquipo
-          ? 'Quiénes manejan tu tienda. Invitá a alguien con su mail o su usuario: le llega un mail y acepta desde su cuenta.'
+          ? 'Quiénes manejan tu tienda. Al que invites le llega un mail y acepta desde su cuenta.'
           : 'Quiénes manejan la tienda. El equipo lo arma el dueño.'} />
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
       {equipo.isPending ? (
@@ -36,11 +36,9 @@ export function TiendaEquipo() {
       ) : equipo.isError || !equipo.data ? (
         <MensajeError error={equipo.error} reintentar={() => void equipo.refetch()} />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-space-lg items-start">
-          {armaElEquipo && <div className="lg:col-span-2"><Invitar avisar={setResultado} /></div>}
-          <div className={armaElEquipo ? 'lg:col-span-3' : 'lg:col-span-5'}>
-            <Miembros equipo={equipo.data} avisar={setResultado} />
-          </div>
+        <div className={`grid grid-cols-1 gap-space-lg items-start ${armaElEquipo ? 'lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10' : ''}`}>
+          <Miembros equipo={equipo.data} avisar={setResultado} />
+          {armaElEquipo && <Invitar avisar={setResultado} />}
         </div>
       )}
     </div>
@@ -95,19 +93,19 @@ function Miembros({ equipo, avisar }: { equipo: EquipoTienda; avisar: Avisar }) 
   }
 
   return (
-    <Tarjeta titulo="Quiénes están" icono="groups">
-      <ul aria-label="Equipo" className="flex flex-col divide-y divide-surface-container">
+    <section aria-label="Quiénes están" className="min-w-0 flex flex-col gap-space-lg">
+      <ul aria-label="Equipo" className="flex flex-col gap-1">
         {equipo.miembros.map((m) => (
-          <li key={m.id} className="flex flex-wrap items-center gap-space-sm py-3">
-            <Icono nombre={ROLES[m.rol].icono} className="text-outline" />
-            <span className="flex-1 min-w-0 flex flex-col">
-              <span className="font-title-md text-title-md text-on-surface truncate">{quien(m)}{m.yo ? ' (vos)' : ''}</span>
-              <span className="font-body-sm text-body-sm text-outline">{ROLES[m.rol].nombre} · {m.username}</span>
+          <li key={m.id} className="flex flex-wrap items-center gap-3 px-4 py-3 bg-surface-container-low">
+            <Avatar nombre={quien(m)} />
+            <span className="flex-1 min-w-32 flex flex-col">
+              <span className="text-[15px] font-semibold text-on-surface truncate">{quien(m)}{m.yo ? ' (vos)' : ''}</span>
+              <span className="font-body-sm text-body-sm text-on-surface-variant">{ROLES[m.rol].nombre} · {m.username}</span>
             </span>
             {armaElEquipo && (
               <span className="w-36 shrink-0">
                 <select aria-label={`Rol de ${m.username}`} value={m.rol} disabled={cambiarRol.isPending}
-                  onChange={(e) => elegirRol(m, e.target.value as RolTienda)} className={claseCampo('py-1.5')}>
+                  onChange={(e) => elegirRol(m, e.target.value as RolTienda)} className={claseCampo()}>
                   {LISTA_ROLES.map((r) => <option key={r} value={r}>{ROLES[r].nombre}</option>)}
                 </select>
               </span>
@@ -115,16 +113,14 @@ function Miembros({ equipo, avisar }: { equipo: EquipoTienda; avisar: Avisar }) 
             {(armaElEquipo || m.yo) && (
               <button type="button" onClick={() => { avisar(null); setASacar(m) }}
                 aria-label={m.yo ? 'Dejar el equipo' : `Sacar a ${m.username}`} title={m.yo ? 'Dejar el equipo' : 'Sacar del equipo'}
-                className="w-9 h-9 flex items-center justify-center bg-surface-container hover:bg-error-container/50 text-error">
+                className="w-11 h-11 grid place-items-center text-error hover:bg-error-container/40">
                 <Icono nombre={m.yo ? 'logout' : 'person_remove'} className="text-[18px]" />
               </button>
             )}
           </li>
         ))}
       </ul>
-      <div className="mt-space-md">
-        <ListaInvitaciones invitaciones={equipo.invitaciones} cancelar={armaElEquipo ? cancelarInvitacion : undefined} />
-      </div>
+      <ListaInvitaciones invitaciones={equipo.invitaciones} cancelar={armaElEquipo ? cancelarInvitacion : undefined} />
 
       {aSacar && (
         <Confirmar titulo={aSacar.yo ? '¿Dejar el equipo?' : '¿Sacarlo del equipo?'}
@@ -136,6 +132,6 @@ function Miembros({ equipo, avisar }: { equipo: EquipoTienda; avisar: Avisar }) 
           </p>
         </Confirmar>
       )}
-    </Tarjeta>
+    </section>
   )
 }

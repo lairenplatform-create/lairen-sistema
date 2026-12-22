@@ -79,8 +79,8 @@ describe('Qué ve cada rol en el panel', () => {
   it('el juez no crea eventos, no carga premios ni borra, y no tiene Ligas', async () => {
     comoJuez()
     renderizarEn('/admin/tienda/eventos')
-    await screen.findByText('mar 24/11')
-    expect(screen.queryByRole('region', { name: 'Nuevo evento' })).not.toBeInTheDocument()
+    await screen.findByRole('link', { name: /Rondas de Antigua/ })
+    expect(screen.queryByRole('link', { name: 'Crear evento' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Premios de/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Borrar/ })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Rondas de Antigua/ })).toBeInTheDocument() // el día, sí
@@ -92,7 +92,7 @@ describe('Qué ve cada rol en el panel', () => {
   it('el organizador maneja los eventos como el dueño, pero no arma el equipo', async () => {
     comoOrganizador()
     renderizarEn('/admin/tienda/eventos')
-    expect(await screen.findByRole('region', { name: 'Nuevo evento' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Crear evento' })).toBeInTheDocument()
     expect((await screen.findAllByRole('button', { name: /^Borrar/ })).length).toBeGreaterThan(0)
     const nav = screen.getAllByRole('navigation', { name: 'Tienda' })[0]
     expect(within(nav).getByRole('link', { name: /Ligas/ })).toBeInTheDocument()

@@ -14,26 +14,38 @@ describe('Panel de una tienda', () => {
   it('entra a su propio panel, con sus secciones y sin las del admin', async () => {
     comoTienda()
     const { router } = renderizarEn('/admin')
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/eventos'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/resumen'))
     const nav = screen.getAllByRole('navigation', { name: 'Tienda' })[0]
     expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(
       expect.arrayContaining([expect.stringContaining('Eventos'), expect.stringContaining('Estadísticas')]))
     expect(within(nav).queryByRole('link', { name: /Equipos|Jugadores/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(`Eventos de ${TIENDA_DEL_MOCK.nombre}`)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(TIENDA_DEL_MOCK.nombre)
+  })
+
+  it('el resumen muestra el evento en juego y lleva a sus rondas', async () => {
+    comoTienda()
+    renderizarEn('/admin/tienda/resumen')
+    const enJuego = EVENTOS.find((x) => x.tiendaId === TIENDA_DEL_MOCK.id && x.estado === 'EN_CURSO')!
+    expect(await screen.findByText(enJuego.nombre)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ir a las rondas' })).toHaveAttribute('href', `/admin/tienda/eventos/${enJuego.id}/rondas`)
+    expect(screen.getByRole('link', { name: 'Crear evento' })).toHaveAttribute('href', '/admin/tienda/eventos/nuevo')
   })
 
   it('si intenta abrir una sección del admin, vuelve a su panel', async () => {
     comoTienda()
     const { router } = renderizarEn('/admin/usuarios')
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/eventos'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/resumen'))
   })
 
   it('lista solo sus eventos, sin filtro por tienda', async () => {
     comoTienda()
     renderizarEn('/admin/tienda/eventos')
     const lista = await screen.findByRole('region', { name: 'Eventos cargados' })
-    await waitFor(() => expect(within(lista).getAllByRole('listitem'))
-      .toHaveLength(EVENTOS.filter((f) => f.tiendaId === TIENDA_DEL_MOCK.id).length))
+    const suyos = EVENTOS.filter((f) => f.tiendaId === TIENDA_DEL_MOCK.id)
+    const jugados = suyos.filter((f) => f.estado === 'TERMINADA').length
+    await waitFor(() => expect(within(lista).getAllByRole('listitem')).toHaveLength(suyos.length - jugados))
+    await userEvent.click(screen.getByRole('button', { name: 'Anteriores' }))
+    await waitFor(() => expect(within(lista).getAllByRole('listitem')).toHaveLength(jugados))
     expect(within(lista).queryByRole('group', { name: 'Filtrar por tienda' })).not.toBeInTheDocument()
   })
 

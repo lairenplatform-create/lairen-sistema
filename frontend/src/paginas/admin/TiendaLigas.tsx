@@ -6,9 +6,13 @@ import { Link } from 'react-router'
 import { useAjusteLiga, useArmarRepechaje, useCambioLigas, useEventosDeMiTienda, useMisLigas, useTablaLiga } from '../../api/consultas'
 import type { DatosLiga, Liga, ReglasLiga } from '../../api/tipos'
 import { useTitulo } from '../../layout/useTitulo'
-import { REGLAS_POR_DEFECTO, textoReglas, tipoLiga } from '../../torneo/liga'
-import { Cargando, MensajeError } from '../../ui/Estados'
+import { REGLAS_POR_DEFECTO, textoFecha, textoReglas, tipoLiga } from '../../torneo/liga'
+import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
 import { ErrorFormulario } from '../cuenta/piezas'
+import { Arcos } from '../../ui/Arcos'
+import { BOTON_PRINCIPAL, BOTON_SECUNDARIO } from '../../ui/clases'
+import { Pestanas } from '../../ui/filtros'
+import { momentoArgentina } from '../../ui/formato'
 import { botonChico, claseCampo } from './estilos'
 import { BotonPrincipal, CabeceraAdmin, Campo, Confirmar, Tarjeta } from './piezas'
 
@@ -24,26 +28,38 @@ const CAMPOS: { clave: keyof ReglasLiga; etiqueta: string; max: number }[] = [
 export function TiendaLigas() {
   useTitulo('Ligas')
   const ligas = useMisLigas()
+  const [ver, setVer] = useState<'curso' | 'anteriores'>('curso')
+  const [creando, setCreando] = useState(false)
+  const eventos = useEventosDeMiTienda().data ?? []
+  // la cerrada que tiene un repechaje por armar o por jugar sigue teniendo algo para hacer
+  const terminada = (l: Liga) => l.cerrada && !l.repechajePendiente
+    && (l.repechajeId === null || eventos.find((e) => e.id === l.repechajeId)?.estado === 'TERMINADA')
+  const aLaVista = ligas.data?.filter((l) => terminada(l) === (ver === 'anteriores')) ?? []
   return (
-    <div className="flex flex-col gap-space-lg max-w-4xl">
-      <CabeceraAdmin titulo="Ligas"
-        descripcion="Cada fecha es un torneo de tu tienda. Las reglas se eligen al crearla y no se cambian cuando arranca la primera fecha." />
-      <NuevaLiga />
+    <div className="flex flex-col gap-space-lg">
+      <CabeceraAdmin titulo="Ligas" acciones={
+        <button type="button" aria-expanded={creando} onClick={() => setCreando(!creando)} className={creando ? BOTON_SECUNDARIO : BOTON_PRINCIPAL}>
+          {creando ? 'Cancelar' : 'Nueva liga'}
+        </button>} />
+      {creando && <NuevaLiga lista={() => { setCreando(false); setVer('curso') }} />}
+      <Pestanas etiqueta="Qué ligas" valor={ver} elegir={setVer}
+        opciones={[{ valor: 'curso', texto: 'En curso' }, { valor: 'anteriores', texto: 'Anteriores' }]} />
       {ligas.isPending ? <Cargando /> : ligas.isError ? <MensajeError error={ligas.error} reintentar={() => void ligas.refetch()} />
-        : ligas.data.map((l) => <PanelLiga key={l.id} liga={l} todas={ligas.data} />)}
+        : aLaVista.length === 0 ? <Vacio titulo={ver === 'curso' ? 'No tenés ligas en curso' : 'Todavía no cerraste ninguna liga'} />
+          : aLaVista.map((l) => <PanelLiga key={l.id} liga={l} todas={ligas.data} />)}
     </div>
   )
 }
 
 const VACIA: DatosLiga = { nombre: '', oficial: false, paseNacional: false, clasifican: null, ...REGLAS_POR_DEFECTO }
 
-function NuevaLiga() {
+function NuevaLiga({ lista }: { lista: () => void }) {
   const crear = useCambioLigas()
   return (
-    <Tarjeta titulo="Nueva liga" icono="emoji_events"
-      subtitulo="Lo que dejes en 0 no se usa. Las oficiales y las que dan pase al Nacional las aprueba el admin antes de verse.">
+    <Tarjeta titulo="Nueva liga"
+      subtitulo="Cada fecha es un torneo de tu tienda. Lo que dejes en 0 no se usa, y las reglas no se cambian cuando arranca la primera fecha. Las oficiales y las que dan pase al Nacional las aprueba el admin antes de verse.">
       <FormLiga nombre="Nueva liga" inicial={VACIA} texto="Crear liga" ocupado={crear.isPending} error={crear.error}
-        enviar={(datos, listo) => crear.mutate({ crear: datos }, { onSuccess: listo })} />
+        enviar={(datos) => crear.mutate({ crear: datos }, { onSuccess: lista })} />
     </Tarjeta>
   )
 }
@@ -51,12 +67,12 @@ function NuevaLiga() {
 /** Crear o corregir una liga (B17: corregida, vuelve a revisión si la tiene que aprobar el admin). */
 function FormLiga({ nombre, inicial, texto, ocupado, error, enviar }: {
   nombre: string; inicial: DatosLiga; texto: string; ocupado: boolean; error: unknown
-  enviar: (datos: DatosLiga, listo: () => void) => void
+  enviar: (datos: DatosLiga) => void
 }) {
   const [datos, setDatos] = useState<DatosLiga>(inicial)
   const mandar = (e: FormEvent) => {
     e.preventDefault()
-    enviar({ ...datos, nombre: datos.nombre.trim() }, () => setDatos(inicial))
+    enviar({ ...datos, nombre: datos.nombre.trim() })
   }
   return (
       <form onSubmit={mandar} aria-label={nombre} className="flex flex-col gap-space-md">
@@ -72,13 +88,13 @@ function FormLiga({ nombre, inicial, texto, ocupado, error, enviar }: {
             </Campo>
           ))}
         </div>
-        <div className="flex flex-wrap gap-space-md font-body-md text-body-md text-on-surface">
+        <div className="flex flex-wrap gap-space-md min-h-12 items-center text-[15px] text-on-surface">
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={datos.oficial} onChange={(e) => setDatos({ ...datos, oficial: e.target.checked })} />
+            <input type="checkbox" className="w-5 h-5 accent-primary" checked={datos.oficial} onChange={(e) => setDatos({ ...datos, oficial: e.target.checked })} />
             Oficial (8 fechas)
           </label>
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={datos.paseNacional} onChange={(e) => setDatos({ ...datos, paseNacional: e.target.checked })} />
+            <input type="checkbox" className="w-5 h-5 accent-primary" checked={datos.paseNacional} onChange={(e) => setDatos({ ...datos, paseNacional: e.target.checked })} />
             Da pase al Nacional
           </label>
           {datos.paseNacional && (
@@ -89,7 +105,7 @@ function FormLiga({ nombre, inicial, texto, ocupado, error, enviar }: {
             </label>
           )}
         </div>
-        <BotonPrincipal type="submit" icono="send" ocupado={ocupado}>{texto}</BotonPrincipal>
+        <BotonPrincipal type="submit" ocupado={ocupado}>{texto}</BotonPrincipal>
       </form>
   )
 }
@@ -109,8 +125,8 @@ function PanelLiga({ liga, todas }: { liga: Liga; todas: Liga[] }) {
   const laCierraLaTienda = !liga.oficial && !liga.paseNacional && liga.estado === 'APROBADO'
 
   return (
-    <Tarjeta titulo={liga.nombre} icono="emoji_events" subtitulo={`${tipoLiga(liga)} · ${textoReglas(liga.reglas).join(' · ')}`}
-      acciones={<span className="flex gap-space-sm">
+    <Tarjeta titulo={liga.nombre} subtitulo={`${tipoLiga(liga)}. ${textoReglas(liga.reglas).join('. ')}.`}
+      acciones={<span className="flex flex-wrap gap-1">
         {liga.estado === 'APROBADO' && <Link to={`/ligas/${liga.id}`} className={botonChico}>Ver tabla</Link>}
         {abierta && laCierraLaTienda && <button type="button" className={botonChico} onClick={() => setCerrando(true)}
           aria-label={`Cerrar ${liga.nombre}`}>Cerrar liga</button>}
@@ -119,10 +135,13 @@ function PanelLiga({ liga, todas }: { liga: Liga; todas: Liga[] }) {
         {!liga.arrancada && <button type="button" className={botonChico} disabled={cambiar.isPending}
           aria-label={`Borrar ${liga.nombre}`} onClick={() => cambiar.mutate({ borrar: liga.id })}>Borrar</button>}
       </span>}>
-      <p className="font-label-sm text-label-sm text-secondary">
-        {liga.cerrada ? 'Cerrada' : ESTADO[liga.estado]}{liga.oficial && ` · ${liga.fechas.length}/8 fechas`}
-        {abierta && liga.estado === 'APROBADO' && !laCierraLaTienda && ' · La cierra el admin'}
-      </p>
+      <div className="flex flex-col gap-2">
+        <Arcos liga={liga} />
+        <p className="text-[15px] font-semibold text-primary-fixed">
+          {liga.estado === 'APROBADO' ? textoFecha(liga) : ESTADO[liga.estado]}
+          {abierta && liga.estado === 'APROBADO' && !laCierraLaTienda && <span className="font-normal text-on-surface-variant">. La cierra el admin</span>}
+        </p>
+      </div>
       {cerrando && (
         <Confirmar titulo={`¿Cerrar ${liga.nombre}?`} textoConfirmar="Cerrar liga" ocupado={cambiar.isPending}
           confirmar={() => cambiar.mutate({ cerrar: liga.id }, { onSettled: () => setCerrando(false) })} cancelar={() => setCerrando(false)}>
@@ -142,10 +161,12 @@ function PanelLiga({ liga, todas }: { liga: Liga; todas: Liga[] }) {
       )}
       {repechaje.data && <p role="status" className="font-body-md text-body-md text-on-surface">{repechaje.data.mensaje}</p>}
       {liga.repechajePendiente && <ArmarRepechaje liga={liga} armar={repechaje} />}
-      <ul aria-label={`Fechas de ${liga.nombre}`} className="flex flex-col divide-y divide-surface-container font-body-md text-body-md">
+      <ul aria-label={`Fechas de ${liga.nombre}`} className="flex flex-col divide-y divide-surface-container-highest border-y border-surface-container-highest empty:hidden text-[15px]">
         {liga.fechas.map((f, i) => (
           <li key={f.id} className="flex items-center justify-between gap-space-sm py-1.5">
-            <span className="text-on-surface">Fecha {i + 1} · {f.nombre}</span>
+            <Link to={`/admin/tienda/eventos/${f.id}${f.estado === 'EN_CURSO' ? '/rondas' : ''}`} className="flex-1 min-w-0 py-1.5 text-on-surface hover:underline">
+              <span className="font-semibold">Fecha {i + 1}</span> <span className="text-on-surface-variant">{f.nombre}{f.inicio && `, ${momentoArgentina(f.inicio).largo.toLowerCase()}`}</span>
+            </Link>
             {abierta && f.estado === 'PROXIMA' && (
               <button type="button" className={botonChico} disabled={cambiar.isPending} aria-label={`Sacar ${f.nombre}`}
                 onClick={() => cambiar.mutate({ liga: liga.id, sacar: f.id })}>Sacar</button>
@@ -179,7 +200,7 @@ function ArmarRepechaje({ liga, armar }: { liga: Liga; armar: ReturnType<typeof 
   }
   return (
     <form onSubmit={enviar} aria-label={`Repechaje de ${liga.nombre}`} className="flex flex-col gap-space-sm">
-      <h3 className="font-label-sm text-label-sm text-outline">Repechaje</h3>
+      <h3 className="font-headline-sm text-headline-sm font-semibold text-on-surface">Repechaje</h3>
       <p className="font-body-md text-body-md text-on-surface-variant">
         Juegan los 4 mejores de la tabla que no tienen pase (8 si la liga la jugaron 16 o más), en eliminación directa con
         cruces y byes al azar. El ganador va al Nacional. Elegí el día ahora o volvé más tarde.
@@ -209,10 +230,10 @@ function Ajustes({ ligaId }: { ligaId: number }) {
   }
   return (
     <div className="flex flex-col gap-space-sm">
-      <h3 className="font-label-sm text-label-sm text-outline">Ajustes</h3>
+      <h3 className="font-headline-sm text-headline-sm font-semibold text-on-surface">Ajustes</h3>
       {ajustar.error && <ErrorFormulario error={ajustar.error} />}
       {tabla.ajustes.length > 0 && (
-        <ul aria-label="Ajustes" className="flex flex-col divide-y divide-surface-container font-body-md text-body-md">
+        <ul aria-label="Ajustes" className="flex flex-col divide-y divide-surface-container-highest border-y border-surface-container-highest empty:hidden text-[15px]">
           {tabla.ajustes.map((a) => (
             <li key={a.id} className="flex items-center justify-between gap-space-sm py-1.5">
               <span className="text-on-surface">{a.puntos > 0 ? '+' : ''}{a.puntos} {a.jugador}<span className="text-outline"> · {a.motivo}</span></span>
@@ -222,7 +243,7 @@ function Ajustes({ ligaId }: { ligaId: number }) {
           ))}
         </ul>
       )}
-      <form onSubmit={enviar} aria-label="Nuevo ajuste" className="grid grid-cols-1 md:grid-cols-[1fr_6rem_1fr_auto] gap-space-sm items-end">
+      <form onSubmit={enviar} aria-label="Nuevo ajuste" className="grid grid-cols-1 md:grid-cols-[1fr_7rem_1fr_auto] gap-space-sm items-end">
         <Campo etiqueta="Jugador">
           <select value={jugadorId} onChange={(e) => setJugadorId(e.target.value)} required className={claseCampo()}>
             <option value="">Elegí</option>

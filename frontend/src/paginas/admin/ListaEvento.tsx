@@ -14,9 +14,10 @@ import type { InscripcionTienda, InscripcionesTienda } from '../../api/tipos'
 import { usePuede } from '../../api/useSesion'
 import { useIdParam, useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
-import { EstadoEvento } from '../../ui/EstadoEvento'
+import { ArcosCupo } from '../../ui/Arcos'
+import { BOTON_PRINCIPAL, BOTON_SECUNDARIO } from '../../ui/clases'
+import { Volver } from '../../ui/Volver'
 import { entradaArgentina, momentoArgentina } from '../../ui/formato'
-import { Icono } from '../../ui/Icono'
 import { CampoTopCut } from './CampoTopCut'
 import { CamposDelJuego } from './CamposDelJuego'
 import { botonChico, claseCampo } from './estilos'
@@ -37,6 +38,7 @@ export function ListaEvento() {
 function Contenido({ id, datos }: { id: number; datos: InscripcionesTienda }) {
   const [resultado, setResultado] = useState<Resultado>(null)
   const [empezando, setEmpezando] = useState(false)
+  const [editando, setEditando] = useState(false)
   const empezar = useEmpezarEvento(id)
   const { evento, abierta } = datos
   const momento = evento.inicio ? momentoArgentina(evento.inicio) : null
@@ -44,41 +46,46 @@ function Contenido({ id, datos }: { id: number; datos: InscripcionesTienda }) {
   const manejaEventos = usePuede('EVENTOS')
 
   return (
-    <div className="flex flex-col gap-space-lg max-w-4xl">
-      <Link to=".." relative="path" className="self-start flex items-center gap-1 font-label-md text-label-md uppercase tracking-wider text-on-surface-variant hover:text-on-surface">
-        <Icono nombre="arrow_back" className="text-[18px]" /> Eventos
-      </Link>
-      <CabeceraAdmin titulo={evento.nombre}
-        descripcion={`${momento ? `${momento.dia} ${momento.evento} · ${momento.hora} hs. ` : ''}${datos.anotados.length} de ${evento.cupo ?? '—'} lugares · ${datos.espera.length} en espera · ${datos.presentes} presentes.`} />
-      <div className="flex flex-wrap items-center gap-space-sm">
-        <EstadoEvento estado={evento.estado} />
-        <Link to={`/eventos/${id}`} className="font-body-sm text-body-sm text-secondary hover:underline">Ver la página pública</Link>
-        {!abierta && (
-          <Link to="rondas" className="flex items-center gap-1 font-body-sm text-body-sm text-secondary hover:underline">
-            <Icono nombre="swap_horiz" className="text-[18px]" /> Ir a las rondas
-          </Link>
-        )}
+    <div className="flex flex-col gap-space-lg">
+      <Volver to=".." />
+      <CabeceraAdmin titulo={evento.nombre} antes={momento ? `${momento.largo}, ${momento.hora}` : undefined}
+        descripcion={[evento.formato, evento.mejorDeSuizo === 1 ? 'A 1 partida' : 'Al mejor de 3', evento.topCut ? `Top ${evento.topCut}` : 'Sin top',
+          evento.pideLista && 'Pide mazo'].filter(Boolean).join(', ')} />
+      <div className="flex flex-col gap-2">
+        {evento.cupo !== null && <ArcosCupo anotados={datos.anotados.length} cupo={evento.cupo} />}
+        <p className="text-[15px] font-semibold text-on-surface">
+          {datos.anotados.length} de {evento.cupo ?? '—'} anotados, {datos.presentes} presentes{datos.espera.length > 0 && `, ${datos.espera.length} en espera`}
+        </p>
+      </div>
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap gap-2">
+          {abierta
+            ? <BotonPrincipal type="button" disabled={datos.presentes < 2} onClick={() => setEmpezando(true)}>Empezar evento</BotonPrincipal>
+            : <Link to="rondas" className={BOTON_PRINCIPAL}>Ir a las rondas</Link>}
+          {abierta && manejaEventos && (
+            <button type="button" aria-expanded={editando} onClick={() => setEditando(!editando)} className={BOTON_SECUNDARIO}>Editar</button>
+          )}
+          <Link to={`/eventos/${id}`} className={BOTON_SECUNDARIO}>Página pública</Link>
+        </div>
+        {abierta && <p className="font-body-sm text-body-sm text-on-surface-variant">
+          {datos.presentes < 2 ? 'Para empezar, marcá al menos 2 presentes.' : 'Al empezar se cierra la inscripción y juegan solo los presentes.'}
+        </p>}
       </div>
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
+      {abierta && editando && <EditarEvento id={id} datos={datos} avisar={setResultado} />}
 
-      {abierta && <CompartirLink id={id} />}
-      {abierta && manejaEventos && <EditarEvento id={id} datos={datos} avisar={setResultado} />}
-      {abierta && <AgregarJugador id={id} avisarError={avisarError} />}
-      <Anotados id={id} datos={datos} avisarError={avisarError} />
-      {datos.espera.length > 0 && <Espera id={id} datos={datos} avisarError={avisarError} />}
-
-      {abierta && (
-        <Tarjeta titulo="Empezar el evento" icono="play_arrow" subtitulo="Cuando estén todos">
-          <p className="font-body-md text-body-md text-on-surface-variant">
-            Al empezar se cierra la inscripción: nadie más se puede anotar ni bajar, y juegan solo los
-            <strong className="text-on-surface"> {datos.presentes} presentes</strong>.
-          </p>
-          <BotonPrincipal type="button" icono="play_arrow" disabled={datos.presentes < 2} onClick={() => setEmpezando(true)}>
-            Empezar evento
-          </BotonPrincipal>
-          {datos.presentes < 2 && <span className="font-body-sm text-body-sm text-outline">Marcá al menos 2 presentes.</span>}
-        </Tarjeta>
-      )}
+      <div className={`grid grid-cols-1 gap-space-lg items-start ${abierta ? 'lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10' : ''}`}>
+        {abierta && (
+          <div className="flex flex-col gap-space-md lg:order-last">
+            <CompartirLink id={id} />
+            <AgregarJugador id={id} avisarError={avisarError} />
+          </div>
+        )}
+        <div className="flex flex-col gap-space-lg min-w-0">
+          <Anotados id={id} datos={datos} avisarError={avisarError} />
+          {datos.espera.length > 0 && <Espera id={id} datos={datos} avisarError={avisarError} />}
+        </div>
+      </div>
 
       {empezando && (
         <Confirmar titulo="¿Empezar el evento?" textoConfirmar="Empezar" ocupado={empezar.isPending}
@@ -106,10 +113,10 @@ function CompartirLink({ id }: { id: number }) {
     })
   }
   return (
-    <Tarjeta titulo="Link para anotarse" icono="link" subtitulo="Pasalo por WhatsApp o por el grupo">
-      <div className="flex flex-col sm:flex-row gap-space-sm">
-        <input readOnly value={link} aria-label="Link para anotarse" onFocus={(e) => e.target.select()} className={claseCampo('flex-1')} />
-        <BotonPrincipal type="button" icono={copiado ? 'check' : 'content_copy'} onClick={copiar}>
+    <Tarjeta titulo="Link para anotarse" subtitulo="Pasalo por WhatsApp o por el grupo">
+      <div className="flex flex-col gap-space-sm">
+        <input readOnly value={link} aria-label="Link para anotarse" onFocus={(e) => e.target.select()} className={claseCampo()} />
+        <BotonPrincipal type="button" onClick={copiar}>
           {copiado ? 'Copiado' : 'Copiar link'}
         </BotonPrincipal>
       </div>
@@ -133,8 +140,8 @@ function EditarEvento({ id, datos, avisar }: { id: number; datos: InscripcionesT
     })
   }
   return (
-    <Tarjeta titulo="Día, hora, cupo y cómo se juega" icono="edit_calendar">
-      <form onSubmit={enviar} className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-space-md">
+    <Tarjeta titulo="Día, hora, cupo y cómo se juega">
+      <form onSubmit={enviar} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 items-start gap-x-3 gap-y-5">
         <Campo etiqueta="Día y hora" ayuda="Hora de Argentina">
           <input type="datetime-local" required value={inicio} onChange={(e) => setInicio(e.target.value)} className={claseCampo()} />
         </Campo>
@@ -143,7 +150,7 @@ function EditarEvento({ id, datos, avisar }: { id: number; datos: InscripcionesT
         </Campo>
         <CampoTopCut valor={topCut} cambiar={setTopCut} />
         <CamposDelJuego valor={juego} cambiar={setJuego} conTop={topCut !== null} />
-        <BotonPrincipal type="submit" icono="save" ocupado={editar.isPending}>Guardar</BotonPrincipal>
+        <div className="sm:col-span-2 lg:col-span-4"><BotonPrincipal type="submit" ocupado={editar.isPending}>Guardar</BotonPrincipal></div>
       </form>
     </Tarjeta>
   )
@@ -158,7 +165,7 @@ function AgregarJugador({ id, avisarError }: { id: number; avisarError: (e: unkn
     agregar.mutate(quien, { onSuccess: () => setTexto(''), onError: avisarError })
 
   return (
-    <Tarjeta titulo="Anotar a alguien" icono="person_add" subtitulo="Para los que no tienen cuenta o llegan sin anotarse">
+    <Tarjeta titulo="Anotar a alguien" subtitulo="Para los que no tienen cuenta o llegan sin anotarse">
       <Campo etiqueta="Nombre" ayuda="Si ya jugó, elegilo de la lista así suma en el mismo jugador.">
         <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar por nombre"
           className={claseCampo()} />
@@ -169,7 +176,7 @@ function AgregarJugador({ id, avisarError }: { id: number; avisarError: (e: unkn
             <li key={j.id} className="flex items-center justify-between gap-space-sm py-2">
               <span className="font-body-md text-body-md text-on-surface">{j.nombre}</span>
               <button type="button" disabled={agregar.isPending} onClick={() => anotar({ jugadorId: j.id })}
-                className={`${botonChico} text-secondary`}>
+                className={botonChico}>
                 Anotar
               </button>
             </li>
@@ -177,7 +184,7 @@ function AgregarJugador({ id, avisarError }: { id: number; avisarError: (e: unkn
           <li className="flex items-center justify-between gap-space-sm py-2">
             <span className="font-body-md text-body-md text-on-surface-variant">Es la primera vez que juega</span>
             <button type="button" disabled={agregar.isPending} onClick={() => anotar({ nombre: texto })}
-              className={`${botonChico} text-secondary`}>
+              className={botonChico}>
               Anotar a «{texto.trim()}» como nuevo
             </button>
           </li>
@@ -192,22 +199,22 @@ function Anotados({ id, datos, avisarError }: { id: number; datos: Inscripciones
   const todos = useTodosPresentes(id)
   const acciones = datos.abierta && datos.anotados.length > 0 ? (
     <button type="button" disabled={todos.isPending} onClick={() => todos.mutate(undefined, { onError: avisarError })}
-      className={`${botonChico} text-secondary`}>
+      className={botonChico}>
       Todos presentes
     </button>
   ) : undefined
 
   return (
-    <Tarjeta titulo={`Anotados (${datos.anotados.length}/${datos.evento.cupo ?? '—'})`} icono="groups" acciones={acciones}
+    <Listado titulo={`Anotados (${datos.anotados.length}/${datos.evento.cupo ?? '—'})`} acciones={acciones}
       subtitulo={datos.abierta ? 'Tildá a los que llegaron' : 'La inscripción está cerrada'}>
       {datos.anotados.length === 0 ? (
         <Vacio titulo="Todavía no se anotó nadie">Pasá el link o anotalos desde acá.</Vacio>
       ) : (
-        <ul aria-label="Anotados" className="flex flex-col divide-y divide-surface-container">
+        <ul aria-label="Anotados" className="flex flex-col divide-y divide-surface-container-highest border-y border-surface-container-highest">
           {datos.anotados.map((i) => (
             <Fila key={i.id} id={id} inscripcion={i} abierta={datos.abierta} pideLista={datos.evento.pideLista} avisarError={avisarError}>
-              <label className="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant">
-                <input type="checkbox" checked={i.presente} disabled={!datos.abierta || presente.isPending}
+              <label className="flex items-center gap-2 min-h-11 font-body-sm text-body-sm text-on-surface-variant">
+                <input type="checkbox" className="w-5 h-5 accent-primary" checked={i.presente} disabled={!datos.abierta || presente.isPending}
                   aria-label={`${i.nombre} presente`}
                   onChange={(e) => presente.mutate({ inscripcionId: i.id, presente: e.target.checked }, { onError: avisarError })} />
                 Presente
@@ -216,22 +223,37 @@ function Anotados({ id, datos, avisarError }: { id: number; datos: Inscripciones
           ))}
         </ul>
       )}
-    </Tarjeta>
+    </Listado>
   )
 }
 
 function Espera({ id, datos, avisarError }: { id: number; datos: InscripcionesTienda; avisarError: (e: unknown) => void }) {
   return (
-    <Tarjeta titulo={`Lista de espera (${datos.espera.length})`} icono="hourglass_top"
+    <Listado titulo={`Lista de espera (${datos.espera.length})`}
       subtitulo="Si se libera un lugar, sube el primero y le llega un mail">
-      <ol aria-label="Lista de espera" className="flex flex-col divide-y divide-surface-container">
+      <ol aria-label="Lista de espera" className="flex flex-col divide-y divide-surface-container-highest border-y border-surface-container-highest">
         {datos.espera.map((i) => (
           <Fila key={i.id} id={id} inscripcion={i} abierta={datos.abierta} avisarError={avisarError}>
             <span className="font-label-sm text-label-sm text-outline">#{i.lugarEspera}</span>
           </Fila>
         ))}
       </ol>
-    </Tarjeta>
+    </Listado>
+  )
+}
+
+function Listado({ titulo, subtitulo, acciones, children }: { titulo: string; subtitulo: string; acciones?: ReactNode; children: ReactNode }) {
+  return (
+    <section aria-label={titulo} className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="font-headline-sm text-2xl font-semibold text-on-surface">{titulo}</h2>
+          <p className="font-body-sm text-body-sm text-on-surface-variant">{subtitulo}</p>
+        </div>
+        {acciones}
+      </div>
+      {children}
+    </section>
   )
 }
 
@@ -240,33 +262,22 @@ function Fila({ id, inscripcion, abierta, pideLista = false, avisarError, childr
 }) {
   const sacar = useSacarDeLista(id)
   return (
-    <li className="flex flex-wrap items-center justify-between gap-space-sm py-2">
-      <span className="flex items-center gap-space-sm min-w-0">
-        <Link to={`/jugadores/${inscripcion.jugadorId}`} className="font-body-md text-body-md text-on-surface hover:underline truncate">
-          {inscripcion.nombre}
-        </Link>
-        <span className="font-label-sm text-label-sm text-outline">
-          {inscripcion.conCuenta ? 'Se anotó' : 'Lo anotó la tienda'}
+    <li className="flex flex-wrap items-center justify-between gap-x-4 min-h-13 py-1">
+      <span className="flex-1 min-w-36">
+        <Link to={`/jugadores/${inscripcion.jugadorId}`} className="block text-[15px] font-semibold text-on-surface hover:underline">{inscripcion.nombre}</Link>
+        <span className="block font-body-sm text-body-sm text-outline">
+          {inscripcion.conCuenta ? 'Se anotó' : 'Lo anotó la tienda'}{inscripcion.gratis && <span className="text-primary-fixed"> · Inscripción gratis</span>}
         </span>
-        {inscripcion.gratis && (
-          <span className="font-label-sm text-label-sm text-secondary">
-            Inscripción gratis
-          </span>
-        )}
-        {pideLista && !inscripcion.deckList && (
-          <span className="font-label-sm text-label-sm text-error">Sin lista</span>
-        )}
       </span>
-      <span className="flex items-center gap-space-sm">
-        {children}
-        {abierta && (
-          <button type="button" disabled={sacar.isPending} aria-label={`Sacar a ${inscripcion.nombre}`} title="Sacar"
-            onClick={() => sacar.mutate(inscripcion.id, { onError: avisarError })}
-            className="w-8 h-8 flex items-center justify-center bg-surface-container hover:bg-error-container/50 text-error">
-            <Icono nombre="person_remove" className="text-[18px]" />
-          </button>
-        )}
-      </span>
+      {pideLista && !inscripcion.deckList && <span className="font-body-sm text-body-sm font-semibold text-primary-fixed">Sin mazo</span>}
+      {children}
+      {abierta && (
+        <button type="button" disabled={sacar.isPending} aria-label={`Sacar a ${inscripcion.nombre}`}
+          onClick={() => sacar.mutate(inscripcion.id, { onError: avisarError })}
+          className="min-h-11 font-body-sm text-body-sm font-semibold text-error hover:underline disabled:opacity-50">
+          Quitar
+        </button>
+      )}
       {pideLista && inscripcion.deckList && <VerLista titulo={`Lista de ${inscripcion.nombre}`} lista={inscripcion.deckList} />}
     </li>
   )

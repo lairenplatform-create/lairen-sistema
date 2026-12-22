@@ -4,9 +4,19 @@
 import { useState, type FormEvent } from 'react'
 import { LISTA_ROLES, ROLES } from '../../api/permisos'
 import type { InvitacionEquipo, NuevaInvitacion, RolTienda } from '../../api/tipos'
+import { inicial } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
 import { claseCampo } from './estilos'
 import { BotonPrincipal, Campo, Tarjeta } from './piezas'
+
+/** La inicial en un arco, como en la maqueta. */
+export function Avatar({ nombre }: { nombre: string }) {
+  return (
+    <span aria-hidden="true" className="flex-none w-10 h-12 grid place-items-center rounded-t-full border-[1.5px] border-primary bg-surface-container-lowest font-headline-sm text-headline-sm text-primary">
+      {inicial(nombre)}
+    </span>
+  )
+}
 
 /** Lo que se avisa cuando sale una invitación. */
 export function TextoInvitada({ i }: { i: InvitacionEquipo }) {
@@ -33,7 +43,7 @@ export function FormInvitar({ tiendas, enviando, enviar }: {
   }
 
   return (
-    <Tarjeta titulo="Invitar al equipo" icono="person_add">
+    <Tarjeta titulo="Invitar al equipo">
       <form onSubmit={mandar} className="flex flex-col gap-space-md">
         <Campo etiqueta="Mail o usuario" ayuda="Tiene que tener cuenta. Si no tiene, pedile que se registre primero.">
           <input value={usuario} onChange={(e) => setUsuario(e.target.value)} required maxLength={254} autoComplete="off"
@@ -52,7 +62,7 @@ export function FormInvitar({ tiendas, enviando, enviar }: {
             {LISTA_ROLES.map((r) => <option key={r} value={r}>{ROLES[r].nombre}</option>)}
           </select>
         </Campo>
-        <BotonPrincipal type="submit" icono="send" ocupado={enviando} disabled={!usuario.trim() || (!!tiendas && !tiendaId)}>
+        <BotonPrincipal type="submit" ocupado={enviando} disabled={!usuario.trim() || (!!tiendas && !tiendaId)}>
           Mandar invitación
         </BotonPrincipal>
       </form>
@@ -67,21 +77,21 @@ export function ListaInvitaciones({ invitaciones, cancelar }: {
 }) {
   if (!invitaciones.length) return null
   return (
-    <div className="flex flex-col gap-1">
-      <span className="font-label-sm text-label-sm text-outline">Invitaciones pendientes</span>
-      <ul aria-label="Invitaciones pendientes" className="flex flex-col divide-y divide-surface-container">
+    <div className="flex flex-col gap-2">
+      <h3 className="font-headline-sm text-headline-sm font-semibold text-on-surface">Invitaciones pendientes</h3>
+      <ul aria-label="Invitaciones pendientes" className="flex flex-col gap-1">
         {invitaciones.map((i) => (
-          <li key={i.id} className="flex flex-wrap items-center gap-space-sm py-2">
-            <Icono nombre="schedule_send" className="text-outline" />
+          <li key={i.id} className="flex flex-wrap items-center gap-3 px-4 py-3 bg-surface-container-low">
+            <Avatar nombre={i.nombre ?? i.username} />
             <span className="flex-1 min-w-0 flex flex-col">
-              <span className="font-body-md text-body-md text-on-surface truncate">{i.nombre ?? i.username}</span>
+              <span className="text-[15px] font-semibold text-on-surface truncate">{i.nombre ?? i.username}</span>
               <span className="font-body-sm text-body-sm text-outline">
                 {ROLES[i.rol].nombre} · {i.username}{i.invitadoPor ? ` · la mandó ${i.invitadoPor}` : ''}
               </span>
             </span>
             {cancelar && (
               <button type="button" onClick={() => cancelar(i)} aria-label={`Cancelar la invitación de ${i.username}`}
-                className="h-9 px-3 flex items-center gap-1 bg-surface-container hover:bg-error-container/50 text-error font-label-sm text-label-sm">
+                className="min-h-11 px-3 flex items-center gap-1 text-error hover:underline font-body-sm text-body-sm font-semibold">
                 <Icono nombre="close" className="text-[18px]" /> Cancelar
               </button>
             )}

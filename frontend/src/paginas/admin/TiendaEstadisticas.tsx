@@ -17,7 +17,7 @@ export function TiendaEstadisticas() {
   const consulta = useEstadisticasMiTienda()
 
   return (
-    <div className="flex flex-col gap-space-lg max-w-5xl">
+    <div className="flex flex-col gap-space-lg">
       <CabeceraAdmin titulo="Estadísticas"
         descripcion="Cuántos jugadores vienen a tus eventos. Se cuentan personas: si alguien jugó con dos cuentas que el admin unió, cuenta una vez." />
       {consulta.isPending ? (
@@ -43,7 +43,7 @@ function Contenido({ e }: { e: EstadisticasTienda }) {
         <Metrica icono="trending_up" titulo="Récord" valor={e.asistenciaMaxima} pie="Jugadores en un evento" />
       </section>
 
-      <Tarjeta titulo="Asistencia por evento" icono="bar_chart" subtitulo="Del más viejo al más nuevo">
+      <Tarjeta titulo="Asistencia por evento" subtitulo="Del más viejo al más nuevo">
         <ol aria-label="Asistencia" className="flex flex-col gap-2">
           {e.asistencia.map((a) => {
             const ancho = (n: number) => `${e.asistenciaMaxima ? (n * 100) / e.asistenciaMaxima : 0}%`
@@ -53,7 +53,7 @@ function Contenido({ e }: { e: EstadisticasTienda }) {
                   <span className="block truncate">{a.nombre}</span><span className="block text-outline">{diaCorto(a.dia)}</span>
                 </Link>
                 <span className="h-6 bg-surface-container flex" aria-hidden="true">
-                  <span className="h-full bg-primary-container" style={{ width: ancho(a.jugadores - a.nuevos) }} />
+                  <span className="h-full bg-secondary-container" style={{ width: ancho(a.jugadores - a.nuevos) }} />
                   <span className="h-full bg-secondary" style={{ width: ancho(a.nuevos) }} />
                 </span>
                 <span className="font-body-sm text-body-sm text-on-surface w-28 text-right">
@@ -64,12 +64,12 @@ function Contenido({ e }: { e: EstadisticasTienda }) {
           })}
         </ol>
         <p className="flex flex-wrap gap-space-md font-label-sm text-label-sm text-outline">
-          <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-primary-container" /> Ya habían venido</span>
+          <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-secondary-container" /> Ya habían venido</span>
           <span className="flex items-center gap-1.5"><span className="w-3 h-3 bg-secondary" /> Primera vez en la tienda</span>
         </p>
       </Tarjeta>
 
-      <Tarjeta titulo="Los que más vienen" icono="military_tech" subtitulo="Eventos jugados en la tienda">
+      <Tarjeta titulo="Los que más vienen" subtitulo="Eventos jugados en la tienda">
         <ol aria-label="Habituales" className="flex flex-col divide-y divide-surface-container">
           {e.habituales.map((h, n) => (
             <li key={h.jugador.id} className="flex items-center gap-3 py-2">

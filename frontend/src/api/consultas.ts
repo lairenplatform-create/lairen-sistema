@@ -825,6 +825,6 @@ export function useSubirLogo() {
 }
 
 /** Todas las tiendas (para el admin): las del torneo y las nuevas. */
-export function useTodasLasTiendas() {
-  return useQuery({ queryKey: claves.todasLasTiendas, queryFn: ({ signal }) => api.todasLasTiendas({ signal }) })
+export function useTodasLasTiendas({ enabled = true } = {}) {
+  return useQuery({ queryKey: claves.todasLasTiendas, queryFn: ({ signal }) => api.todasLasTiendas({ signal }), enabled })
 }

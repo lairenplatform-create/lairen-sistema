@@ -39,11 +39,11 @@ test('un evento completo: inscripción, suizo con vidas y reportes, top 4 y resu
     await juez.getByRole('button', { name: 'Aceptar la invitación de Magic Dealers' }).click()
     await expect(juez.getByText(/Ya estás en el equipo de Magic Dealers como dueño/)).toBeVisible()
     await juez.getByRole('combobox', { name: 'Modo' }).selectOption('Tienda: Magic Dealers')
-    await expect(juez).toHaveURL(/\/admin\/tienda\/eventos$/)
+    await expect(juez).toHaveURL(/\/admin\/tienda\/resumen$/)
   })
 
   await test.step('la tienda crea el evento de mañana con top 4', async () => {
-    await juez.goto('/admin/tienda/eventos')
+    await juez.goto('/admin/tienda/eventos/nuevo')
     const nueva = juez.getByRole('region', { name: 'Nuevo evento' })
     await nueva.getByLabel(/Día y hora/).fill(mananaALas19())
     await nueva.getByLabel(/Cupo/).fill('16')

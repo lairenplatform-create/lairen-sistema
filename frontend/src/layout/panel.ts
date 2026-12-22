@@ -3,7 +3,7 @@ import type { Rol } from '../api/tipos'
 /** Primera pantalla de cada modo. */
 export const INICIO_PANEL: Record<Rol, string> = {
   ADMIN: '/admin/eventos',
-  TIENDA: '/admin/tienda/eventos',
+  TIENDA: '/admin/tienda/resumen',
   JUEZ: '/admin/tienda/eventos',
   JUGADOR: '/cuenta',
 }

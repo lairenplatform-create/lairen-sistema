@@ -18,7 +18,7 @@ export function JuecesDelEvento({ id, titulo, cerrar }: { id: number; titulo: st
   }
 
   return (
-    <Tarjeta titulo={`Jueces de ${titulo}`} icono="gavel"
+    <Tarjeta titulo={`Jueces de ${titulo}`}
       subtitulo="Con alguno aceptado, los jueces de la tienda no llevan este evento (el dueño y los organizadores sí)."
       acciones={<button type="button" className={botonChico} onClick={cerrar}>Cerrar</button>}>
       {cambiar.error && <ErrorFormulario error={cambiar.error} />}

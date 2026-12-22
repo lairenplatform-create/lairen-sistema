@@ -25,7 +25,7 @@ describe('layout público', () => {
     cleanup()
     entrarComo('TIENDA')
     renderizarEn('/')
-    expect(screen.getByRole('link', { name: 'Ir al panel' })).toHaveAttribute('href', '/admin/tienda/eventos')
+    expect(screen.getByRole('link', { name: 'Ir al panel' })).toHaveAttribute('href', '/admin/tienda/resumen')
   })
 
   it('el buscador del header lleva a /buscar con el texto', async () => {

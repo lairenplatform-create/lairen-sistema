@@ -1,44 +1,45 @@
 // Piezas comunes del panel admin: cabecera, tarjetas, avisos de resultado, confirmación y campos.
-// Estilo: DESIGN.md (inputs #0a0a0c con borde #27272a, foco dorado).
 
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { ApiError } from '../../api/cliente'
-import { useSesion } from '../../api/useSesion'
+import { BOTON_PELIGRO, BOTON_PRINCIPAL, BOTON_SECUNDARIO } from '../../ui/clases'
 import { Icono } from '../../ui/Icono'
 
-export function CabeceraAdmin({ titulo, descripcion }: { titulo: string; descripcion: string }) {
-  const tienda = useSesion()?.tienda
+export function CabeceraAdmin({ titulo, descripcion, antes, acciones }: {
+  titulo: string
+  descripcion?: string
+  /** Arriba del título, en dorado: el día y la hora de un evento. */
+  antes?: string
+  acciones?: ReactNode
+}) {
   return (
-    <header className="flex flex-col gap-1 mb-space-lg">
-      <span className="flex items-center gap-1.5 font-label-sm text-label-sm text-secondary">
-        <span className="w-1.5 h-1.5 rounded-full bg-secondary" /> {tienda ? `Panel de ${tienda.nombre}` : 'Panel admin'}
-      </span>
-      <h1 className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface">{titulo}</h1>
-      <p className="font-body-md text-body-md text-on-surface-variant max-w-2xl">{descripcion}</p>
+    <header className="flex flex-wrap items-center justify-between gap-space-md">
+      <div className="flex flex-col gap-1 min-w-0">
+        {antes && <span className="text-[15px] font-semibold text-primary-fixed">{antes}</span>}
+        <h1 className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface">{titulo}</h1>
+        {descripcion && <p className="text-[15px] text-on-surface-variant max-w-2xl">{descripcion}</p>}
+      </div>
+      {acciones}
     </header>
   )
 }
 
-export function Tarjeta({ titulo, icono, subtitulo, children, acciones }: {
+export function Tarjeta({ titulo, subtitulo, children, acciones }: {
   titulo: string
-  icono: string
   subtitulo?: string
   children: ReactNode
   acciones?: ReactNode
 }) {
   return (
-    <section aria-label={titulo} className="bg-surface-container-low flex flex-col">
-      <div className="flex flex-wrap items-start justify-between gap-space-sm p-space-md border-b border-surface-container">
-        <div className="flex items-start gap-space-sm">
-          <Icono nombre={icono} className="text-primary-container mt-0.5" />
-          <div>
-            <h2 className="font-headline-sm text-headline-sm text-on-surface">{titulo}</h2>
-            {subtitulo && <span className="font-label-sm text-label-sm text-outline">{subtitulo}</span>}
-          </div>
+    <section aria-label={titulo} className="min-w-0 bg-surface-container-low flex flex-col gap-space-md p-4 md:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-space-sm">
+        <div className="min-w-0">
+          <h2 className="font-headline-sm text-2xl font-semibold text-on-surface">{titulo}</h2>
+          {subtitulo && <p className="font-body-sm text-body-sm text-on-surface-variant">{subtitulo}</p>}
         </div>
         {acciones}
       </div>
-      <div className="p-space-md flex flex-col gap-space-md">{children}</div>
+      {children}
     </section>
   )
 }
@@ -105,13 +106,11 @@ export function Confirmar({ titulo, children, textoConfirmar, peligro = false, o
         <div className="font-body-md text-body-md text-on-surface-variant flex flex-col gap-2">{children}</div>
         <div className="flex justify-end gap-space-sm">
           <button type="button" onClick={cancelar}
-            className="px-4 py-2 font-label-md text-label-md uppercase tracking-wider text-on-surface-variant hover:text-on-surface">
+            className={BOTON_SECUNDARIO}>
             Cancelar
           </button>
           <button ref={boton} type="button" onClick={confirmar} disabled={ocupado}
-            className={`px-4 py-2 font-label-md text-label-md uppercase tracking-wider transition-colors disabled:opacity-50 ${
-              peligro ? 'bg-error-container text-on-error-container hover:bg-[#b3000d]' : 'bg-primary-container text-on-primary hover:bg-inverse-primary'
-            }`}>
+            className={peligro ? BOTON_PELIGRO : BOTON_PRINCIPAL}>
             {ocupado ? 'Un momento…' : textoConfirmar}
           </button>
         </div>
@@ -123,24 +122,18 @@ export function Confirmar({ titulo, children, textoConfirmar, peligro = false, o
 export function Campo({ etiqueta, children, ayuda }: { etiqueta: string; children: ReactNode; ayuda?: string }) {
   return (
     <label className="flex flex-col gap-1.5 min-w-0">
-      <span className="font-label-sm text-label-sm text-outline">{etiqueta}</span>
+      <span className="text-sm font-semibold text-on-surface">{etiqueta}</span>
       {children}
       {ayuda && <span className="font-body-sm text-body-sm text-outline">{ayuda}</span>}
     </label>
   )
 }
 
-
-/** Botón principal del panel (dorado, como "Validar y cargar evento" de Stitch). */
-export function BotonPrincipal({ children, ocupado, icono, ...props }: {
-  children: ReactNode
-  ocupado?: boolean
-  icono: string
-} & ButtonHTMLAttributes<HTMLButtonElement>) {
+/** Botón principal del panel. */
+export function BotonPrincipal({ children, ocupado, ...props }: { children: ReactNode; ocupado?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button {...props} disabled={props.disabled || ocupado}
-      className="self-start flex items-center gap-2 px-5 py-2.5 bg-secondary hover:bg-secondary-fixed text-on-secondary font-label-md text-label-md uppercase tracking-wider transition-colors disabled:opacity-50 disabled:pointer-events-none">
-      <Icono nombre={ocupado ? 'progress_activity' : icono} className={`text-[18px] ${ocupado ? 'animate-spin' : ''}`} />
+    <button {...props} disabled={props.disabled || ocupado} className={`${BOTON_PRINCIPAL} self-start`}>
+      {ocupado && <Icono nombre="progress_activity" className="text-[18px] animate-spin" />}
       {children}
     </button>
   )

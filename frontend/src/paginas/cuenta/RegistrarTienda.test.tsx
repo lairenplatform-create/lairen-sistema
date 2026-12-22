@@ -157,10 +157,10 @@ describe('Una tienda que se registró sola', () => {
   it('tiene el mismo panel y crea sus torneos', async () => {
     guardarSesion({ token: 'token-de-dragon', expiraEn: new Date(Date.now() + 3_600_000).toISOString(), usuario: 'dragon',
       nombre: null, modos: { jugador: false, admin: false, tiendas: [{ ...TIENDA_NUEVA_DEL_MOCK, rol: 'DUENO' }] } })
-    const { router } = renderizarEn('/admin/tienda/eventos')
+    const { router } = renderizarEn('/admin/tienda/eventos/nuevo')
     const nav = (await screen.findAllByRole('navigation', { name: 'Tienda' }))[0]
     expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      expect.stringContaining('Eventos'), expect.stringContaining('Estadísticas'), expect.stringContaining('Ligas'), expect.stringContaining('Mi página'), expect.stringContaining('Equipo'),
+      'Resumen', expect.stringContaining('Eventos'), expect.stringContaining('Estadísticas'), expect.stringContaining('Ligas'), expect.stringContaining('Mi página'), expect.stringContaining('Equipo'),
     ])
     // solo torneos: después se suman a una liga como fechas
     const nuevo = await screen.findByRole('region', { name: 'Nuevo evento' })

@@ -25,7 +25,7 @@ export function AdminUsuarios() {
   const [resultado, setResultado] = useState<Resultado>(null)
 
   return (
-    <div className="flex flex-col gap-space-lg max-w-6xl">
+    <div className="flex flex-col gap-space-lg">
       <CabeceraAdmin titulo="Equipos de las tiendas"
         descripcion="Quiénes manejan cada tienda y con qué rol. Todos los del equipo pueden entrar. Una cuenta desactivada no puede entrar, pero no se borra nada." />
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
@@ -89,7 +89,7 @@ function ListaUsuarios({ avisar }: { avisar: Avisar }) {
     })
   }
   return (
-    <Tarjeta titulo="Equipos por tienda" icono="manage_accounts">
+    <Tarjeta titulo="Equipos por tienda">
       {usuarios.isPending ? (
         <Cargando />
       ) : usuarios.isError ? (

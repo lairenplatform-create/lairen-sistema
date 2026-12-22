@@ -64,6 +64,12 @@ export function comoSeJuega(e: { topCut: number | null; mejorDeSuizo: MejorDe; m
 }
 
 /** "12 de 24 anotados". */
+/** Los que faltan jugar: primero el que se juega ahora y después el más próximo. */
+export function porJugar<T extends Pick<Evento, 'estado' | 'inicio'>>(eventos: T[]): T[] {
+  const orden = (e: T) => (e.estado === 'EN_CURSO' ? '' : e.inicio ?? '9999')
+  return eventos.filter((e) => e.estado !== 'TERMINADA').sort((a, b) => orden(a).localeCompare(orden(b)))
+}
+
 export const textoAnotados = (e: Evento) =>
   e.anotados == null ? null : e.cupo === null ? `${e.anotados} anotados` : `${e.anotados} de ${e.cupo} anotados`
 

@@ -18,10 +18,10 @@ export function AdminEntretienda() {
   const todos = useEntretiendas()
   const cambiar = useCambioEntretienda()
   return (
-    <div className="flex flex-col gap-space-lg max-w-4xl">
+    <div className="flex flex-col gap-space-lg">
       <CabeceraAdmin titulo="Entretienda"
         descripcion="Cada uno suma las ligas que elijas, por semana (lunes a domingo): al cerrar la semana se descarta la peor fecha de cada jugador. El inicio muestra el último que creaste." />
-      <Tarjeta titulo="Nuevo Entretienda" icono="add_circle">
+      <Tarjeta titulo="Nuevo Entretienda">
         <FormEntretienda nombreForm="Nuevo Entretienda" texto="Crear" inicial={{ nombre: '', ligas: [] }} ocupado={cambiar.isPending}
           error={cambiar.error} enviar={(datos, listo) => cambiar.mutate({ crear: datos }, { onSuccess: listo })} />
       </Tarjeta>
@@ -38,7 +38,7 @@ function Existente({ entretienda, actual }: { entretienda: Entretienda; actual: 
   const [editando, setEditando] = useState(false)
   const [borrando, setBorrando] = useState(false)
   return (
-    <Tarjeta titulo={entretienda.nombre} icono="leaderboard" subtitulo={actual ? 'El que muestra el inicio' : undefined}
+    <Tarjeta titulo={entretienda.nombre} subtitulo={actual ? 'El que muestra el inicio' : undefined}
       acciones={<span className="flex gap-space-sm">
         <Link to={`/entretienda/${entretienda.id}`} className={botonChico}>Ver tabla</Link>
         <button type="button" className={botonChico} aria-label={`Editar ${entretienda.nombre}`} onClick={() => setEditando(!editando)}>Editar</button>
@@ -96,7 +96,7 @@ function FormEntretienda({ nombreForm, texto, inicial, ocupado, error, enviar }:
           ))}
       </fieldset>
       {error && <ErrorFormulario error={error} />}
-      <BotonPrincipal type="submit" icono="save" ocupado={ocupado} disabled={datos.ligas.length === 0}>{texto}</BotonPrincipal>
+      <BotonPrincipal type="submit" ocupado={ocupado} disabled={datos.ligas.length === 0}>{texto}</BotonPrincipal>
     </form>
   )
 }

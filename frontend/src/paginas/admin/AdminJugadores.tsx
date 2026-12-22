@@ -18,7 +18,7 @@ export function AdminJugadores() {
   const [resultado, setResultado] = useState<Resultado>(null)
 
   return (
-    <div className="flex flex-col gap-space-lg max-w-6xl">
+    <div className="flex flex-col gap-space-lg">
       <CabeceraAdmin titulo="Jugadores"
         descripcion="Si alguien jugó con dos registros distintos (por ejemplo, uno cargado sin cuenta y después su cuenta), uní los registros: todos sus eventos y partidos pasan a contarse como el principal. No se borra nada y se puede separar." />
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
@@ -50,7 +50,7 @@ function Unir({ avisar }: { avisar: (r: Resultado) => void }) {
   }
 
   return (
-    <Tarjeta titulo="Unir jugadores duplicados" icono="merge">
+    <Tarjeta titulo="Unir jugadores duplicados">
       <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-start gap-space-md">
         <ElegirJugador etiqueta="Cuenta duplicada (se une)" icono="person_remove" elegido={origen} elegir={setOrigen}
           excluir={destino?.id} />
@@ -64,7 +64,7 @@ function Unir({ avisar }: { avisar: (r: Resultado) => void }) {
         <Icono nombre="info" className="text-[14px] mt-0.5" />
         Las tablas se recalculan solas. Si la cuenta duplicada ya tenía otras unidas, pasan todas al principal.
       </p>
-      <BotonPrincipal type="button" icono="merge" disabled={!origen || !destino} onClick={() => { avisar(null); setConfirmando(true) }}>
+      <BotonPrincipal type="button" disabled={!origen || !destino} onClick={() => { avisar(null); setConfirmando(true) }}>
         Unir jugadores
       </BotonPrincipal>
 
@@ -199,7 +199,7 @@ function Unidos({ avisar }: { avisar: (r: Resultado) => void }) {
   }
 
   return (
-    <Tarjeta titulo="Cuentas unidas" icono="link" subtitulo="Se cuentan como su principal">
+    <Tarjeta titulo="Cuentas unidas" subtitulo="Se cuentan como su principal">
       {unidos.isPending ? (
         <Cargando />
       ) : unidos.isError ? (

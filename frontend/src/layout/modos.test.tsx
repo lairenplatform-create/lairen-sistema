@@ -28,8 +28,8 @@ describe('una cuenta con varios modos', () => {
 
     await userEvent.selectOptions(selector, 'Tienda: Antigua')
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/eventos'))
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Eventos de Antigua')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/resumen'))
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Antigua')
   })
 
   it('en modo tienda o juez, cada pedido dice de qué tienda', async () => {

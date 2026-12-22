@@ -24,7 +24,7 @@ export function PremiosDelJuez({ id, jugadores, avisarError }: {
     : { desde, hasta, jugadorId: null, descripcion } }, { onSuccess: () => setDescripcion(''), onError: avisarError })
 
   return (
-    <Tarjeta titulo="Premios del juez" icono="redeem" subtitulo="Se suman a los de la tienda. Solo sacás los que sumaste vos.">
+    <Tarjeta titulo="Premios del juez" subtitulo="Se suman a los de la tienda. Solo sacás los que sumaste vos.">
       {premios.length > 0 && (
         <ul aria-label="Premios del evento" className="flex flex-col divide-y divide-surface-container font-body-md text-body-md">
           {premios.map((p) => (

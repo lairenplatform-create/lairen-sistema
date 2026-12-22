@@ -1,9 +1,9 @@
-import { Navigate, type RouteObject } from 'react-router'
+import { type RouteObject } from 'react-router'
 import { InicioPanel, RutaProtegida, SoloRol, SoloSiPuede } from './layout/LayoutAdmin'
 import { LayoutPublico } from './layout/LayoutPublico'
 import {
   AdminEventos, AdminJugadores, AdminEntretienda, AdminLigas, AdminTiendas, AdminUsuarios, TiendaEquipo, TiendaEstadisticas, TiendaEventos, TiendaPagina, TiendaLigas,
-  ListaEvento, TiendaRondas,
+  ListaEvento, NuevoEvento, TiendaResumen, TiendaRondas,
 } from './paginas/admin/secciones'
 import { Login } from './paginas/admin/Login'
 import { CompletarGoogle } from './paginas/cuenta/CompletarGoogle'
@@ -83,6 +83,7 @@ export const rutas: RouteObject[] = [
         element: <SoloRol roles={['ADMIN']} />,
         children: [
           { path: 'eventos', element: <AdminEventos /> },
+          { path: 'eventos/nuevo', element: <NuevoEvento /> },
           // los especiales los lleva también el admin (B6)
           { path: 'eventos/:eventoId', element: <ListaEvento /> },
           { path: 'eventos/:eventoId/rondas', element: <TiendaRondas /> },
@@ -97,8 +98,10 @@ export const rutas: RouteObject[] = [
         path: 'tienda',
         element: <SoloRol roles={['TIENDA', 'JUEZ']} />,
         children: [
-          { index: true, element: <Navigate to="eventos" replace /> },
+          { index: true, element: <InicioPanel /> },
+          { path: 'resumen', element: <SoloSiPuede tarea="EVENTOS"><TiendaResumen /></SoloSiPuede> },
           { path: 'eventos', element: <TiendaEventos /> },
+          { path: 'eventos/nuevo', element: <SoloSiPuede tarea="EVENTOS"><NuevoEvento /></SoloSiPuede> },
           { path: 'eventos/:eventoId', element: <ListaEvento /> },
           { path: 'eventos/:eventoId/rondas', element: <TiendaRondas /> },
           { path: 'estadisticas', element: <TiendaEstadisticas /> },

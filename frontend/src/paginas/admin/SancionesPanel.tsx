@@ -19,7 +19,7 @@ export function SancionesPanel({ id, datos, avisarError }: { id: number; datos: 
     { onSuccess: () => setMotivo(''), onError: avisarError })
 
   return (
-    <Tarjeta titulo="Sanciones" icono="gavel" subtitulo="Las ven el juez, la tienda, el admin y el jugador sancionado.">
+    <Tarjeta titulo="Sanciones" subtitulo="Las ven el juez, la tienda, el admin y el jugador sancionado.">
       {datos.sanciones.length > 0 && (
         <ul aria-label="Sanciones del evento" className="flex flex-col divide-y divide-surface-container font-body-md text-body-md">
           {datos.sanciones.map((s) => (

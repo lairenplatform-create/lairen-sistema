@@ -21,7 +21,7 @@ export function AdminTiendas() {
   useTitulo('Admin · Tiendas')
   const [resultado, setResultado] = useState<Resultado>(null)
   return (
-    <div className="flex flex-col gap-space-lg max-w-6xl">
+    <div className="flex flex-col gap-space-lg">
       <CabeceraAdmin titulo="Tiendas"
         descripcion="Las tiendas que piden sumarse a Lairen. Al aprobar una, quien la pidió queda de dueño; no entra al torneo Entretienda." />
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
@@ -50,7 +50,7 @@ function Pedidos({ avisar }: { avisar: Avisar }) {
   })
 
   return (
-    <Tarjeta titulo="Pedidos" icono="inbox"
+    <Tarjeta titulo="Pedidos"
       subtitulo={pendientes ? `${pendientes} para revisar` : 'Ninguna tienda se publica hasta que la apruebes'}>
       {pedidos.isPending ? <Cargando /> : pedidos.isError ? (
         <MensajeError error={pedidos.error} reintentar={() => void pedidos.refetch()} />
@@ -172,7 +172,7 @@ function Todas({ avisar }: { avisar: Avisar }) {
     onSettled: () => setAPausar(null),
   })
   return (
-    <Tarjeta titulo="Todas las tiendas" icono="storefront">
+    <Tarjeta titulo="Todas las tiendas">
       {tiendas.isPending ? <Cargando /> : tiendas.isError ? (
         <MensajeError error={tiendas.error} reintentar={() => void tiendas.refetch()} />
       ) : (

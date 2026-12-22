@@ -4,8 +4,18 @@ import { Link } from 'react-router'
 import type { Evento, MiInscripcion } from '../api/tipos'
 import { miEstado, textoAnotados, TIPOS_EVENTO } from '../torneo/evento'
 import { filaClara } from '../ui/clases'
-import { momentoArgentina } from '../ui/formato'
+import { diaCorto, momentoArgentina } from '../ui/formato'
 import { Icono } from '../ui/Icono'
+
+/** "Vie 18 dic", en columna, a la izquierda de cada evento del panel. */
+export function DiaEvento({ inicio, dia }: { inicio: string | null; dia: string | null }) {
+  const m = inicio ? momentoArgentina(inicio) : null
+  return (
+    <span className="flex-none w-13 text-center font-body-sm text-body-sm leading-[17px] text-on-surface-variant datos">
+      {m ? <>{m.semana}<span className="block font-headline-md text-[28px] leading-[30px] text-on-surface lining-nums">{m.numero}</span>{m.mes}</> : diaCorto(dia) || 'Sin día'}
+    </span>
+  )
+}
 
 export function FilaEvento({ evento: e, donde, mia }: { evento: Evento; donde?: string; mia?: MiInscripcion }) {
   const m = e.inicio ? momentoArgentina(e.inicio) : null

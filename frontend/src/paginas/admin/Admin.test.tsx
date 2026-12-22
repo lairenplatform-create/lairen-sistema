@@ -14,13 +14,13 @@ describe('Admin · Eventos', () => {
   it('lista los eventos cargados, sin alta por link ni sincronización', async () => {
     renderizarEn('/admin/eventos')
     const lista = await screen.findByRole('region', { name: 'Eventos cargados' })
-    await waitFor(() => expect(within(lista).getAllByRole('listitem')).toHaveLength(EVENTOS.length))
+    await waitFor(() => expect(within(lista).getAllByRole('listitem')).toHaveLength(EVENTOS.filter((f) => f.estado !== 'TERMINADA').length))
     expect(screen.queryByRole('region', { name: 'Cargar evento' })).not.toBeInTheDocument()
     expect(within(lista).queryByRole('button', { name: /Sincronizar/ })).not.toBeInTheDocument()
   })
 
   it('arma un especial en una tienda y va a su lista (B6)', async () => {
-    const { router } = renderizarEn('/admin/eventos')
+    const { router } = renderizarEn('/admin/eventos/nuevo')
     const nuevo = await screen.findByRole('region', { name: 'Nuevo especial' })
     expect(within(nuevo).getByLabelText('Tipo')).toHaveValue('COPA')
     await userEvent.selectOptions(within(nuevo).getByLabelText('Tipo'), 'REGIONAL')
@@ -33,7 +33,7 @@ describe('Admin · Eventos', () => {
   })
 
   it('arma un especial en una convención, con el nombre del lugar', async () => {
-    const { router } = renderizarEn('/admin/eventos')
+    const { router } = renderizarEn('/admin/eventos/nuevo')
     const nuevo = await screen.findByRole('region', { name: 'Nuevo especial' })
     await userEvent.selectOptions(within(nuevo).getByLabelText('Tienda'), 'En una convención…')
     await userEvent.type(within(nuevo).getByLabelText(/^Convención/), 'Comic-Con')
@@ -48,6 +48,7 @@ describe('Admin · Eventos', () => {
     renderizarEn('/admin/eventos')
     const lista = await screen.findByRole('region', { name: 'Eventos cargados' })
     const f = EVENTOS.find((x) => x.estado === 'TERMINADA')!
+    await userEvent.click(screen.getByRole('button', { name: 'Anteriores' }))
     await userEvent.click(await within(lista).findByRole('button', { name: `Borrar ${f.nombre}` }))
     const dialogo = screen.getByRole('alertdialog', { name: '¿Borrar este evento?' })
     expect(dialogo).toHaveTextContent(`${f.nombre}`)
@@ -65,7 +66,7 @@ describe('Admin · Eventos', () => {
     await userEvent.click(await within(within(lista).getByRole('group', { name: 'Filtrar por tienda' })).findByRole('button', { name: 'Antigua' }))
     await waitFor(() => {
       const items = within(lista).getAllByRole('listitem')
-      expect(items).toHaveLength(EVENTOS.filter((f) => f.tiendaId === 2).length)
+      expect(items).toHaveLength(EVENTOS.filter((f) => f.tiendaId === 2 && f.estado !== 'TERMINADA').length)
       expect(items.every((li) => li.textContent?.includes('Antigua'))).toBe(true)
     })
   })
