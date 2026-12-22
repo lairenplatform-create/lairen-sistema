@@ -63,7 +63,7 @@ describe('Detalle de evento', () => {
     expect(screen.getByText('Ganador').parentElement).toHaveTextContent(detalle.standing[0].jugador.nombre)
     expect(screen.getByText(/Resultados definitivos/)).toBeInTheDocument()
 
-    const standing = screen.getByRole('region', { name: 'Standing' })
+    const standing = screen.getByRole('region', { name: 'Posiciones' })
     expect(within(within(standing).getByRole('table')).getAllByRole('row')).toHaveLength(detalle.standing.length + 1)
     expect(screen.getByRole('list', { name: `Mesas de Ronda ${detalle.rondas.length}` })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Todos los eventos/ })).toHaveAttribute('href', '/eventos')
@@ -94,7 +94,7 @@ describe('Detalle de evento', () => {
 
   it('en un evento terminado cada premio aparece al lado de su puesto en el standing', async () => {
     renderizarEn('/eventos/9') // Magic Dealers: da crédito
-    const standing = await screen.findByRole('region', { name: 'Standing' })
+    const standing = await screen.findByRole('region', { name: 'Posiciones' })
     const filas = within(within(standing).getByRole('table')).getAllByRole('row').slice(1)
     expect(filas[0]).toHaveTextContent('$20.000 en crédito de la tienda')
     expect(filas[3]).toHaveTextContent('$5.000 en crédito de la tienda')

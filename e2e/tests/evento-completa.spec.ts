@@ -99,7 +99,7 @@ test('un evento completo: inscripción, suizo con vidas y reportes, top 4 y resu
   async function reportanLosJugadores() {
     for (const j of jugadores) {
       await j.page.goto('/mesa')
-      const aMano = j.page.getByRole('button', { name: 'Reportar el resultado a mano' })
+      const aMano = j.page.getByRole('button', { name: 'Cargar resultado' })
       const listo = j.page.getByRole('region', { name: 'Resultado' }).or(j.page.getByText(/tenés bye|No estás jugando|Dejaste el torneo/))
       await expect(aMano.or(listo).first()).toBeVisible()
       if (await aMano.isVisible()) {
@@ -134,16 +134,17 @@ test('un evento completo: inscripción, suizo con vidas y reportes, top 4 y resu
   await test.step('ronda 1: Ana lleva las vidas y el público las ve en vivo', async () => {
     const ana = jugadores[0].page
     await ana.goto('/mesa')
-    await expect(ana.getByRole('heading', { name: /^Ronda 1 · Mesa \d$/ })).toBeVisible()
+    await expect(ana.getByRole('heading', { name: /^Mesa \d$/ })).toBeVisible()
     await expect(ana.getByRole('timer')).toContainText('Tiempo de partida')
-    const rival = (await ana.getByRole('region', { name: /^Vidas de / }).first().getAttribute('aria-label'))!.replace('Vidas de ', '')
+    await ana.getByRole('button', { name: 'Entrar a la partida' }).click()
+    const rival = (await ana.getByRole('status', { name: /^Vidas de / }).first().getAttribute('aria-label'))!.replace('Vidas de ', '')
 
     await ana.getByRole('button', { name: `Restar 5 vidas a ${rival}` }).click()
     await expect(ana.getByRole('status', { name: `Vidas de ${rival}` })).toHaveText('15')
 
     const publico = await (await browser.newContext()).newPage()
     await publico.goto(`/eventos/${eventoId}`)
-    const vivo = publico.getByRole('region', { name: 'Vidas en vivo' })
+    const vivo = publico.getByRole('region', { name: 'Mesas' })
     await expect(vivo).toContainText('Ronda 1')
     await expect(vivo.getByLabel(`${rival}: 15 vidas`)).toBeVisible()
 
@@ -153,7 +154,7 @@ test('un evento completo: inscripción, suizo con vidas y reportes, top 4 y resu
     await ana.getByRole('button', { name: 'Reportar resultado' }).click()
     await ana.getByRole('form', { name: 'Reportar resultado' }).getByRole('button', { name: 'Gané 2-0' }).click()
     await expect(ana.getByRole('region', { name: 'Resultado' })).toContainText(`Ganaste 2-0 a ${rival}`)
-    await expect(vivo).toContainText('Terminada') // el público ve la mesa terminada en unos segundos
+    await expect(vivo).toContainText(/Terminada|Ganó/) // el público ve la mesa terminada en unos segundos
     await publico.context().close()
   })
 
@@ -215,9 +216,9 @@ test('un evento completo: inscripción, suizo con vidas y reportes, top 4 y resu
   await test.step('el resultado se ve en la página del evento y en el perfil del campeón', async () => {
     const publico = await (await browser.newContext()).newPage()
     await publico.goto(`/eventos/${eventoId}`)
-    const standing = publico.getByRole('region', { name: 'Standing' })
+    const standing = publico.getByRole('region', { name: 'Posiciones' })
     await expect(standing.getByRole('row').nth(1)).toContainText(campeon)
-    await expect(publico.getByRole('region', { name: 'Vidas en vivo' })).toBeHidden()
+    await expect(publico.getByRole('list', { name: 'Llaves' })).toContainText(campeon)
     await standing.getByRole('link', { name: campeon }).first().click()
     await expect(publico.getByRole('heading', { level: 1 })).toContainText(campeon)
   })

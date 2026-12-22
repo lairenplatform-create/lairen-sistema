@@ -107,7 +107,7 @@ function QueSigue({ id, datos, avisarError, avisar }: {
           )}
           <p className="font-body-sm text-body-sm text-outline">
             35 minutos de partida y después el tiempo adicional (10 minutos o 6 turnos). Los jugadores reportan desde su
-            celular en "Mi mesa"; si alguna mesa no tiene cuenta o hay un error, cargá el resultado abajo, en la ronda.
+            celular en "Mi partida"; si alguna mesa no tiene cuenta o hay un error, cargá el resultado abajo, en la ronda.
           </p>
         </Tarjeta>
       )

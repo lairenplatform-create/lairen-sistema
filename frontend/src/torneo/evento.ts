@@ -73,3 +73,6 @@ export function miEstado(m: MiInscripcion | undefined) {
   if (m.lugarEspera !== null) return `En espera, ${m.lugarEspera}.º`
   return m.evento.pideLista && !m.deckList ? 'Te falta el mazo' : 'Estás anotado'
 }
+
+/** Las rondas del top tienen nombre ("Cuartos", "Final"); las suizas, número. */
+export const esDelTop = (r: { etiqueta: string }) => !/^\d+$/.test(r.etiqueta)

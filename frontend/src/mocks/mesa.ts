@@ -4,8 +4,8 @@
 
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
-import type { LadoMesa, MiMesa, Reloj, Vivo } from '../api/tipos'
-import { EVENTOS } from './datos'
+import type { JugadorRef, LadoMesa, MiMesa, Reloj, Vivo } from '../api/tipos'
+import { DETALLE_EN_CURSO, EVENTOS } from './datos'
 
 const url = (ruta: string) => API_URL + ruta
 const EN_CURSO = EVENTOS.find((f) => f.estado === 'EN_CURSO')!
@@ -119,13 +119,14 @@ export function handlersMesa(espera = 0) {
       await esperar()
       const id = Number(params.id)
       if (id !== EN_CURSO.id || !mesa) return HttpResponse.json({ eventoId: id, ronda: null, etiqueta: null, reloj: null, mesas: [] } satisfies Vivo)
-      const lado = (l: LadoMesa) => l
+      const otra = DETALLE_EN_CURSO.rondas.at(-1)!.partidos.find((p) => p.resultado === 'EN_JUEGO')!
+      const lado = (j: JugadorRef, vidas: number): LadoMesa => ({ jugadorId: j.id, nombre: j.nombre, vidas, games: 0 })
       const vivo: Vivo = {
         eventoId: id, ronda: mesa.ronda, etiqueta: mesa.etiqueta, reloj: mesa.reloj,
         mesas: [
-          { mesa: 1, a: { jugadorId: 801, nombre: 'Caro Vivo', vidas: 7, games: 1 }, b: { jugadorId: 802, nombre: 'Dani Vivo', vidas: 12, games: 0 },
+          { mesa: otra.mesa, a: lado(otra.jugadorA, 7), b: lado(otra.jugadorB!, 12),
             enJuego: true, ganadorId: null, gamesGanador: null, gamesPerdedor: null, turnoAdicional: null },
-          { mesa: mesa.mesa, a: lado(mesa.yo), b: mesa.rival, enJuego: mesa.enJuego, ganadorId: mesa.ganadorId,
+          { mesa: mesa.mesa, a: mesa.yo, b: mesa.rival, enJuego: mesa.enJuego, ganadorId: mesa.ganadorId,
             gamesGanador: mesa.gamesGanador, gamesPerdedor: mesa.gamesPerdedor, turnoAdicional: mesa.turnoAdicional },
           { mesa: null, a: { jugadorId: 803, nombre: 'Eze Bye', vidas: 20, games: 0 }, b: null,
             enJuego: false, ganadorId: 803, gamesGanador: 2, gamesPerdedor: 0, turnoAdicional: null },

@@ -2,10 +2,11 @@
 
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { useEventos, useEventosEnCurso, useLigasAbiertas, useMisInscripciones, useTiendasActivas, useTiendasSeguidas, useVivo } from '../api/consultas'
-import type { Evento, TablaLiga } from '../api/tipos'
+import { useEventos, useEventosEnCurso, useLigasAbiertas, useMiMesa, useMisInscripciones, useTiendasActivas, useTiendasSeguidas, useVivo } from '../api/consultas'
+import type { Evento, LadoMesa, MiMesa, TablaLiga } from '../api/tipos'
 import { useSesion } from '../api/useSesion'
 import { Destacados } from '../componentes/Destacados'
+import { RelojRonda } from '../componentes/evento/RelojRonda'
 import { FilaEvento } from '../componentes/FilaEvento'
 import { TextoFecha } from '../componentes/TarjetaLiga'
 import { useTitulo } from '../layout/useTitulo'
@@ -67,6 +68,8 @@ function MiEvento() {
   const mia = mias.filter((m) => m.evento.estado !== 'TERMINADA')
     .sort((a, b) => orden(a.evento).localeCompare(orden(b.evento)))[0]
   const m = mia?.evento.inicio ? momentoArgentina(mia.evento.inicio) : null
+  const mesa = useMiMesa({ enabled: mia?.evento.estado === 'EN_CURSO' }).data
+  if (mesa?.rival && mesa.enJuego) return <Jugando mesa={mesa} rival={mesa.rival} evento={mia.evento.nombre} />
 
   return (
     <section aria-label="Mi evento" className="contenedor py-space-xl">
@@ -88,6 +91,37 @@ function MiEvento() {
             : <Link to="/eventos" className={BOTON_PRINCIPAL}>Ver eventos</Link>}
           {!sesion && <Link to="/entrar" className={BOTON_SECUNDARIO}>Entrar</Link>}
         </div>
+      </div>
+    </section>
+  )
+}
+
+/** Estoy en plena partida: mi mesa, contra quién y las vidas. */
+function Jugando({ mesa, rival, evento }: { mesa: MiMesa; rival: LadoMesa; evento: string }) {
+  const lado = (l: LadoMesa, mio: boolean) => (
+    <span className={`min-w-0 flex-1 ${mio ? '' : 'text-right'}`}>
+      <span className="block truncate text-[15px] font-semibold">{mio ? 'Vos' : l.nombre}</span>
+      <span className={`block font-headline-lg text-[56px] leading-none font-semibold lining-nums ${mio ? 'text-primary' : 'text-[#eadfca]'}`}>{l.vidas}</span>
+    </span>
+  )
+  return (
+    <section aria-label="Mi evento" className="contenedor py-space-xl">
+      <div className="flex flex-col gap-5 p-space-md md:p-space-xl bg-gradient-to-br from-secondary-container to-surface-container-low to-70%">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <span className="flex items-center gap-2.5 font-semibold text-primary"><span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />Estás jugando</span>
+            <h1 className="font-headline-lg text-[44px] md:text-[56px] leading-[1.1] font-semibold text-on-surface">{mesa.mesa ? `Mesa ${mesa.mesa}` : nombreRonda(mesa.etiqueta)}</h1>
+            <p className="font-body-lg text-body-lg">Jugás contra <strong>{rival.nombre}</strong></p>
+            <p className="text-on-surface-variant">{evento}. {nombreRonda(mesa.etiqueta)}</p>
+          </div>
+          <RelojRonda reloj={mesa.reloj} derecha />
+        </div>
+        <div className="flex items-center gap-4 px-5 py-4 bg-surface-container-lowest">
+          {lado(mesa.yo, true)}
+          <span className="text-center font-body-sm text-body-sm text-on-surface-variant">Vidas<span className="block">{mesa.paraGanar === 1 ? 'Se juega a 1' : 'Al mejor de 3'}</span></span>
+          {lado(rival, false)}
+        </div>
+        <Link to="/mesa" className={BOTON_PRINCIPAL}>Panel de partida</Link>
       </div>
     </section>
   )

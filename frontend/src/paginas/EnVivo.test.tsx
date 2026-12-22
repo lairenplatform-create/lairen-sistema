@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { DETALLE_EN_CURSO } from '../mocks/datos'
 import { textoRecord } from '../torneo/evento'
 import { renderizarEn } from '../test/renderizar'
-import { EVENTOS, servidor, url } from '../test/servidor'
+import { EVENTO_EN_CURSO, EVENTOS, servidor, url } from '../test/servidor'
 
 const ultimaRonda = DETALLE_EN_CURSO.rondas.at(-1)!
 const conMesa = ultimaRonda.partidos.filter((p) => p.mesa !== null)
@@ -14,20 +14,20 @@ const enJuego = conMesa.filter((p) => p.resultado === 'EN_JUEGO')
 describe('En vivo', () => {
   it('muestra el evento en curso con su ronda y las mesas en juego', async () => {
     renderizarEn('/en-vivo')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Evento en curso' })).toBeInTheDocument()
-    expect(await screen.findByText(`${enJuego.length} / ${conMesa.length}`)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'En vivo' })).toBeInTheDocument()
+    expect(await screen.findByText(new RegExp(`${enJuego.length} de ${conMesa.length} mesas en juego`))).toBeInTheDocument()
     expect(screen.getAllByText(/Ronda 3/).length).toBeGreaterThan(0)
   })
 
   it('muestra el standing del evento con puntos, récord y la mesa de la ronda actual', async () => {
     renderizarEn('/en-vivo')
-    const standing = await screen.findByRole('region', { name: 'Standing' })
+    const standing = await screen.findByRole('region', { name: 'Posiciones' })
     const filas = within(await within(standing).findByRole('table')).getAllByRole('row').slice(1)
     expect(filas).toHaveLength(DETALLE_EN_CURSO.standing.length)
 
     const primero = DETALLE_EN_CURSO.standing[0]
     expect(filas[0]).toHaveTextContent(primero.jugador.nombre)
-    expect(filas[0]).toHaveTextContent(`${primero.puntos} pts`)
+    expect(filas[0]).toHaveTextContent(new RegExp(`${primero.puntos}$`))
     expect(filas[0]).toHaveTextContent(textoRecord(primero.record))
     const mesaDelPrimero = ultimaRonda.partidos.find((p) => p.jugadorA.id === primero.jugador.id || p.jugadorB?.id === primero.jugador.id)!
     expect(filas[0]).toHaveTextContent(mesaDelPrimero.mesa ? `Mesa ${mesaDelPrimero.mesa}` : 'Bye')
@@ -36,6 +36,7 @@ describe('En vivo', () => {
   it('muestra las mesas de la ronda: a un partido, con ganador, en juego o bye', async () => {
     renderizarEn('/en-vivo')
     const mesas = await screen.findByRole('list', { name: 'Mesas de Ronda 3' })
+    await screen.findByLabelText(/: 7 vidas/)
     const tarjetas = within(mesas).getAllByRole('article')
     expect(tarjetas).toHaveLength(ultimaRonda.partidos.length)
 
@@ -43,10 +44,9 @@ describe('En vivo', () => {
     if (terminada) {
       const tarjeta = within(mesas).getByRole('article', { name: `Mesa ${terminada.mesa}` })
       const ganador = terminada.ganadorId === terminada.jugadorA.id ? terminada.jugadorA : terminada.jugadorB!
-      expect(within(tarjeta).getByText('Ganó').closest('div')!.parentElement).toHaveTextContent(ganador.nombre)
+      expect(within(tarjeta).getByText('Ganó').parentElement).toHaveTextContent(ganador.nombre)
     }
-    const enJuegoTarjeta = within(mesas).getByRole('article', { name: `Mesa ${enJuego[0].mesa}` })
-    expect(enJuegoTarjeta).toHaveTextContent('En juego')
+    expect(within(mesas).getAllByText('En juego')).toHaveLength(enJuego.length - 1) // la otra ya muestra las vidas
     expect(within(mesas).getByRole('article', { name: 'Bye' })).toHaveTextContent('Pasa con bye')
 
     // siempre a un partido: nada de games ni BO3
@@ -61,23 +61,20 @@ describe('En vivo', () => {
     expect(within(mesas).queryByText('En juego')).not.toBeInTheDocument()
   })
 
-  it('en mobile se alterna entre standing y mesas', async () => {
+  it('en el celular se alterna entre mesas y posiciones', async () => {
     renderizarEn('/en-vivo')
-    const mesasTab = await screen.findByRole('tab', { name: /^Mesas$/ })
-    expect(screen.getByRole('tab', { name: /Standing provisorio/ })).toHaveAttribute('aria-selected', 'true')
-    await userEvent.click(mesasTab)
-    expect(mesasTab).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('region', { name: 'Standing' }).className).toContain('hidden')
+    await userEvent.click(await screen.findByRole('button', { name: 'Posiciones' }))
+    expect(screen.getByRole('button', { name: 'Posiciones' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('region', { name: 'Mesas' }).className).toContain('hidden')
+    expect(screen.getByRole('region', { name: 'Posiciones' }).className).not.toContain('hidden')
   })
 
-  it('muestra solo la tienda que está jugando, no las otras de la semana', async () => {
-    renderizarEn('/en-vivo')
-    await screen.findByRole('list', { name: 'Mesas de Ronda 3' })
-    expect(screen.getByText('● En vivo').closest('div')!.parentElement).toHaveTextContent('Antigua')
-    expect(screen.queryByText('Concluida')).not.toBeInTheDocument()
-    expect(screen.queryByText('Programada')).not.toBeInTheDocument()
-    expect(screen.queryByText('Magic Dealers')).not.toBeInTheDocument()
-    expect(screen.queryByText('Card Citadel')).not.toBeInTheDocument()
+  it('con dos eventos en curso se elige cuál ver', async () => {
+    servidor.use(http.get(url('/api/eventos'), () => HttpResponse.json([EVENTO_EN_CURSO, { ...EVENTO_EN_CURSO, id: 9, nombre: 'Otro torneo' }])))
+    const { router } = renderizarEn('/en-vivo')
+    const lista = await screen.findByRole('list', { name: 'Eventos en curso' })
+    await userEvent.click(within(lista).getByRole('button', { name: /Otro torneo/ }))
+    expect(router.state.location.search).toBe('?evento=9')
   })
 
   it('sin evento en curso avisa, dice cuál es la próxima y tiene el botón "Ver eventos"', async () => {

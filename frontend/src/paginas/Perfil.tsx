@@ -1,23 +1,25 @@
-// Perfil del jugador.
-// Sin foto, arquetipo, ID DCI ni mazos (el back no los tiene). En lugar de la "tienda insignia" va la tienda
-// donde más puntos hizo. Los enfrentamientos son a un partido (sin games).
+// Perfil del jugador: a la izquierda su ficha (clasificaciones, ganadas y perdidas, torneos ganados) y a la derecha
+// los resultados de cada evento, sus rivales y los números. Sin foto: el back no la tiene.
 
 import { useState, type ReactNode } from 'react'
 import { Link, Navigate } from 'react-router'
 import { ApiError } from '../api/cliente'
-import { usePartidos, usePerfil, useTiendas } from '../api/consultas'
-import type { EventoJugado, PartidoJugador, Perfil as DatosPerfil, ResultadoPartido, Tienda } from '../api/tipos'
+import { useCaraACara, useMiCuenta, usePartidos, usePerfil, useTiendasActivas } from '../api/consultas'
+import type { EventoJugado, PartidoJugador, Perfil as DatosPerfil, ResultadoPartido, TiendaDetalle as Tienda } from '../api/tipos'
+import { useSesion } from '../api/useSesion'
 import { useIdParam, useTitulo } from '../layout/useTitulo'
-import { nombreRonda, textoRecord } from '../torneo/evento'
+import { nombreRonda } from '../torneo/evento'
 import { rivalidadesDe, type Rivalidad } from '../torneo/rivales'
+import { BOTON_CHICO, BOTON_SECUNDARIO, filaClara } from '../ui/clases'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
 import { EstadoEvento } from '../ui/EstadoEvento'
-import { inicial, porcentaje } from '../ui/formato'
+import { Pestanas } from '../ui/filtros'
+import { diaCorto, inicial, porcentaje } from '../ui/formato'
 import { IconoBiberon } from '../ui/IconoBiberon'
 import { Icono } from '../ui/Icono'
 import { LogoTienda } from '../ui/LogoTienda'
 import { Selector } from '../ui/Selector'
-import { heraldica } from '../ui/tiendas'
+import { heraldica, urlLogo } from '../ui/tiendas'
 import { NoEncontrada } from './Errores'
 
 export function Perfil() {
@@ -37,92 +39,194 @@ export function Perfil() {
 }
 
 function ContenidoPerfil({ perfil }: { perfil: DatosPerfil }) {
-  const { data: tiendas = [] } = useTiendas()
+  const { data: tiendas = [] } = useTiendasActivas()
+  const [ver, setVer] = useState<'resultados' | 'rivales' | 'numeros'>('resultados')
+  const miId = useMiCuenta({ enabled: useSesion()?.rol === 'JUGADOR' }).data?.jugadorId
   return (
-    <div className="flex flex-col w-full">
-      <Cabecera perfil={perfil} tiendas={tiendas} />
-      <div className="contenedor py-space-lg flex flex-col gap-space-lg">
-        <Metricas perfil={perfil} />
-        <Rivales jugadorId={perfil.id} />
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
-          <div className="lg:col-span-5"><PuntosPorTienda perfil={perfil} tiendas={tiendas} /></div>
-          <div className="lg:col-span-7"><Historial historial={perfil.historial} tiendas={tiendas} /></div>
-        </div>
-        <Enfrentamientos perfil={perfil} tiendas={tiendas} />
+    <div className="contenedor py-space-xl grid grid-cols-1 lg:grid-cols-[340px_1fr] items-start gap-8 lg:gap-14">
+      <Ficha perfil={perfil} tiendas={tiendas} soyYo={miId === perfil.id} />
+      <div className="min-w-0 flex flex-col gap-5">
+        {miId != null && miId !== perfil.id && <ContraVos miId={miId} rivalId={perfil.id} />}
+        <Pestanas etiqueta="Qué ver del jugador" valor={ver} elegir={setVer} opciones={[
+          { valor: 'resultados', texto: 'Resultados' }, { valor: 'rivales', texto: 'Rivales' }, { valor: 'numeros', texto: 'Números' }]} />
+        {ver === 'resultados' ? <Resultados perfil={perfil} tiendas={tiendas} />
+          : ver === 'rivales' ? <><Rivales jugadorId={perfil.id} /><Enfrentamientos perfil={perfil} tiendas={tiendas} /></>
+            : <><Metricas perfil={perfil} /><PuntosPorTienda perfil={perfil} tiendas={tiendas} /></>}
       </div>
     </div>
   )
 }
 
-// ------------------------------------------------------------------ cabecera
+// ------------------------------------------------------------------ ficha
 
-function Cabecera({ perfil, tiendas }: { perfil: DatosPerfil; tiendas: Tienda[] }) {
+function Ficha({ perfil, tiendas, soyYo }: { perfil: DatosPerfil; tiendas: Tienda[]; soyYo: boolean }) {
   const fuerte = [...perfil.porTienda].sort((a, b) => b.puntosBrutos - a.puntosBrutos)[0]
   const tiendaFuerte = fuerte?.puntosBrutos ? tiendas.find((t) => t.id === fuerte.tiendaId) : undefined
-  const lider = perfil.posicionGeneral === 1
-
+  const ganados = perfil.historial.filter((h) => h.estado === 'TERMINADA' && h.posicion === 1)
   return (
-    <section className="w-full relative overflow-hidden bg-surface-container-lowest">
-      <div className="absolute -top-24 right-1/3 w-96 h-96 bg-primary-container/10 blur-[120px] pointer-events-none rounded-full" />
-      <div className="contenedor relative py-space-lg md:py-space-xl flex flex-col lg:flex-row lg:items-center justify-between gap-space-lg">
-        <div className="flex flex-col md:flex-row items-center md:items-center gap-space-md text-center md:text-left">
-          <div className={`relative shrink-0 w-24 h-28 bg-gradient-to-b from-surface-container-high to-surface-container flex flex-col items-center justify-center border-b-4 ${lider ? 'border-secondary' : 'border-outline-variant'}`}>
-            {lider && <Icono nombre="trophy" relleno className="text-secondary text-[28px]" />}
-            <span className={`font-display-hero-mobile text-display-hero-mobile leading-none ${lider ? 'text-secondary' : 'text-on-surface'}`}>
-              {inicial(perfil.nombre)}
-            </span>
-          </div>
-          <div className="flex flex-col gap-space-xs items-center md:items-start">
-            <div className="flex flex-wrap justify-center md:justify-start gap-space-xs">
-              {perfil.pasesNacional.length > 0 && (
-                <span title={perfil.pasesNacional.join(' · ')}
-                  className="flex items-center gap-1 px-2 py-1 bg-secondary text-on-secondary font-label-sm text-label-sm">
-                  <Icono nombre="verified" className="text-[14px]" /> Clasificado al Nacional · {perfil.pasesNacional[0]}
-                </span>
-              )}
-              {perfil.pasesConclave.length > 0 && (
-                <span title={perfil.pasesConclave.join(' · ')}
-                  className="flex items-center gap-1 px-2 py-1 bg-secondary text-on-secondary font-label-sm text-label-sm">
-                  <Icono nombre="verified" className="text-[14px]" /> Clasificado al Cónclave · {perfil.pasesConclave[0]}
-                </span>
-              )}
-              {perfil.clasificatorioGratis && (
-                <span className="flex items-center gap-1 px-2 py-1 bg-secondary/15 text-secondary font-label-sm text-label-sm">
-                  <Icono nombre="confirmation_number" className="text-[14px]" /> Un Clasificatorio gratis
-                </span>
-              )}
-              {perfil.nacional && (
-                <Link to={`/eventos/${perfil.nacional.eventoId}`}
-                  className="flex items-center gap-1 px-2 py-1 bg-secondary/15 text-secondary font-label-sm text-label-sm hover:underline">
-                  <Icono nombre="emoji_events" className="text-[14px]" /> {perfil.nacional.posicion}° en {perfil.nacional.evento}
-                </Link>
-              )}
-              {perfil.posicionGeneral !== null && (
-                <span className="flex items-center gap-1 px-2 py-1 bg-secondary/15 text-secondary font-label-sm text-label-sm">
-                  <Icono nombre="military_tech" className="text-[14px]" /> #{perfil.posicionGeneral} en la general
-                </span>
-              )}
-              {tiendaFuerte && (
-                <Link to={`/tiendas/${tiendaFuerte.id}`}
-                  className={`flex items-center gap-1.5 px-2 py-1 bg-surface-container font-label-sm text-label-sm ${heraldica(tiendaFuerte.regla).texto}`}>
-                  <LogoTienda regla={tiendaFuerte.regla} className="h-4 w-4" /> Su tienda fuerte: {tiendaFuerte.nombre}
-                </Link>
-              )}
-            </div>
-            <h1 className="font-display-hero-mobile text-display-hero-mobile md:font-display-hero md:text-display-hero text-on-surface">{perfil.nombre}</h1>
-          </div>
-        </div>
-
-        <div className="flex items-baseline lg:flex-col lg:items-start justify-between gap-1 bg-surface-container-low px-space-md py-3 lg:px-space-lg lg:py-space-md">
-          <span className="font-label-sm text-label-sm text-outline">Total en la general</span>
-          <span className="datos">
-            <span className="font-display-hero-mobile text-display-hero-mobile text-secondary">{perfil.totalGeneral}</span>
-            <span className="font-label-md text-label-md text-outline uppercase"> pts</span>
-          </span>
+    <aside aria-label="Ficha" className="flex flex-col gap-6 p-5 md:p-7 bg-gradient-to-b from-dorado-oscuro to-surface-container-low to-40%">
+      <div className="flex lg:flex-col items-center lg:items-start gap-5">
+        <span aria-hidden="true" className="flex-none grid place-items-center w-20 h-24 lg:w-30 lg:h-37 border-[1.5px] border-primary/60 rounded-t-full bg-[radial-gradient(80%_60%_at_50%_100%,#4a3813,#17130c)] font-headline-lg text-[44px] lg:text-[72px] font-semibold text-primary">
+          {inicial(perfil.nombre)}
+        </span>
+        <div className="min-w-0">
+          <h1 className="font-headline-lg text-[32px] lg:text-[44px] leading-[1.1] font-semibold text-balance text-on-surface">{perfil.nombre}</h1>
+          {tiendaFuerte && <p className="text-on-surface-variant">Juega en <Link to={`/tiendas/${tiendaFuerte.id}`} className="hover:underline">{tiendaFuerte.nombre}</Link></p>}
+          {perfil.posicionGeneral !== null && <p className="text-on-surface-variant">{perfil.posicionGeneral}.º en el Entretienda</p>}
         </div>
       </div>
+      {soyYo && <Link to="/cuenta" className={`${BOTON_CHICO} self-start`}>Mi cuenta</Link>}
+      <div className="flex flex-col gap-3">
+        <ul aria-label="Clasificaciones" className="flex flex-col gap-0.5">
+          <Pase nombre="Nacional" motivos={perfil.pasesNacional} soyYo={soyYo} />
+          <Pase nombre="Cónclave" motivos={perfil.pasesConclave} soyYo={soyYo} />
+          {perfil.clasificatorioGratis && <Renglon activo><strong>Un Clasificatorio gratis</strong></Renglon>}
+          {perfil.nacional && <Renglon activo><Link to={`/eventos/${perfil.nacional.eventoId}`} className="hover:underline"><strong>{perfil.nacional.evento}:</strong> {perfil.nacional.posicion}.º</Link></Renglon>}
+        </ul>
+        <Link to="/clasificados" className="self-start text-primary underline hover:text-primary-fixed">Ver clasificados</Link>
+      </div>
+      <Balance perfil={perfil} />
+      <p className="flex items-center gap-4 border-t border-surface-container-highest pt-5 text-[15px] font-semibold">
+        <span className="font-headline-md text-[40px] leading-none lining-nums">{perfil.eventosJugados}</span>{perfil.eventosJugados === 1 ? 'Torneo jugado' : 'Torneos jugados'}
+      </p>
+      {ganados.length > 0 && (
+        <section aria-label="Torneos ganados" className="border-t border-surface-container-highest pt-5">
+          <h2 className="pb-3 text-[15px] font-semibold">Torneos ganados</h2>
+          <ul className="grid grid-cols-4 lg:grid-cols-3 gap-3">
+            {ganados.map((h) => {
+              const t = tiendas.find((x) => x.id === h.tiendaId)
+              return (
+                <li key={h.eventoId}>
+                  <Link to={`/eventos/${h.eventoId}`} className="flex flex-col items-center gap-1.5 text-center font-body-sm text-body-sm leading-4 hover:underline">
+                    <LogoTienda regla={t?.regla} subido={t && urlLogo(t)} className="h-12 w-12" />{h.nombre}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
+    </aside>
+  )
+}
+
+function Renglon({ activo, children }: { activo: boolean; children: ReactNode }) {
+  return (
+    <li className={`flex items-center gap-3.5 min-h-12 px-3.5 py-2 text-[15px] ${activo ? 'bg-dorado-oscuro text-primary-fixed' : 'bg-surface-container-low text-on-surface-variant'}`}>
+      <span aria-hidden="true" className={`flex-none w-2.5 h-2.5 rounded-full ${activo ? 'bg-primary' : 'bg-outline/50'}`} /><span>{children}</span>
+    </li>
+  )
+}
+
+function Pase({ nombre, motivos, soyYo }: { nombre: string; motivos: string[]; soyYo: boolean }) {
+  return (
+    <Renglon activo={motivos.length > 0}>
+      <strong className="text-on-surface">{nombre}:</strong> {motivos.length ? `Clasificado. ${motivos.join(' · ')}` : `Todavía no ${soyYo ? 'clasificaste' : 'clasificó'}.`}
+    </Renglon>
+  )
+}
+
+/** Partidas ganadas, perdidas y empatadas, con su porcentaje y la barra. */
+function Balance({ perfil: { record: r } }: { perfil: DatosPerfil }) {
+  const total = r.victorias + r.derrotas + r.empates
+  const partes = [
+    { texto: 'Ganadas', n: r.victorias, color: 'text-primary', barra: 'bg-primary' },
+    { texto: 'Perdidas', n: r.derrotas, color: 'text-error', barra: 'bg-error-container' },
+    { texto: 'Empatadas', n: r.empates, color: 'text-on-surface', barra: 'bg-outline' },
+  ].map((p) => ({ ...p, pct: total ? Math.round((p.n * 100) / total) : 0 }))
+  return (
+    <div className="flex flex-col gap-4 border-t border-surface-container-highest pt-5">
+      <dl className="grid grid-cols-3 gap-2">
+        {partes.map((p) => (
+          <div key={p.texto}>
+            <dt className="font-body-sm text-body-sm text-on-surface-variant">{p.texto}</dt>
+            <dd className={`font-headline-md text-[38px] leading-10 font-semibold lining-nums ${p.color}`}>{p.n}</dd>
+            <dd className="text-[15px] font-semibold">{p.pct}%</dd>
+          </div>
+        ))}
+      </dl>
+      <span aria-hidden="true" className="flex gap-0.5 h-1.5 bg-surface-container-highest">{partes.map((p) => <span key={p.texto} className={p.barra} style={{ width: `${p.pct}%` }} />)}</span>
+    </div>
+  )
+}
+
+function ContraVos({ miId, rivalId }: { miId: number; rivalId: number }) {
+  const { data } = useCaraACara(miId, rivalId)
+  if (!data?.partidos.length) return null
+  const cuantos = (r: ResultadoPartido) => data.partidos.filter((p) => p.resultado === r).length
+  const [gane, perdi, empate] = [cuantos('VICTORIA'), cuantos('DERROTA'), cuantos('EMPATE')]
+  return (
+    <section aria-label="Contra vos" className="p-5 md:p-7 bg-gradient-to-br from-dorado-oscuro to-surface-container-low to-70%">
+      <h2 className="font-headline-md text-[28px] leading-8 font-semibold">Contra vos</h2>
+      <p className="py-1 font-headline-sm text-[22px] font-semibold text-primary">Le ganaste {gane} {gane === 1 ? 'vez' : 'veces'}, perdiste {perdi}, empataste {empate}</p>
+      <Link to={`/jugadores/${miId}/vs/${rivalId}`} className="text-on-surface-variant underline hover:text-on-surface">Ver todas</Link>
     </section>
   )
+}
+
+// -------------------------------------------------------------- resultados
+
+const RESULTADOS_A_LA_VISTA = 5
+
+function Resultados({ perfil, tiendas }: { perfil: DatosPerfil; tiendas: Tienda[] }) {
+  const { data: partidos = [] } = usePartidos(perfil.id)
+  const [cuantos, setCuantos] = useState(RESULTADOS_A_LA_VISTA)
+  const { historial } = perfil
+  if (historial.length === 0) return <Vacio titulo="Todavía no jugó ningún evento" />
+  return (
+    <>
+      <ul aria-label="Resultados" className="flex flex-col gap-1">
+        {historial.slice(0, cuantos).map((h) => (
+          <Resultado key={h.eventoId} evento={h} tienda={tiendas.find((t) => t.id === h.tiendaId)}
+            partidos={partidos.filter((p) => p.eventoId === h.eventoId).sort((a, b) => a.ronda - b.ronda)} />
+        ))}
+      </ul>
+      {historial.length > cuantos && <button type="button" onClick={() => setCuantos(historial.length)} className={`${BOTON_SECUNDARIO} self-start`}>Ver los {historial.length}</button>}
+    </>
+  )
+}
+
+function Resultado({ evento: h, tienda, partidos }: { evento: EventoJugado; tienda: Tienda | undefined; partidos: PartidoJugador[] }) {
+  const [abierto, setAbierto] = useState(false)
+  const gano = h.estado === 'TERMINADA' && h.posicion === 1
+  return (
+    <li className="bg-surface-container-low">
+      <button type="button" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}
+        className={`w-full flex items-center gap-4 min-h-17 px-4 md:px-5 py-2.5 text-left transition-colors ${filaClara(abierto)}`}>
+        <LogoTienda regla={tienda?.regla} subido={tienda && urlLogo(tienda)} className="h-11 w-11" />
+        <span className="flex-1 min-w-0">
+          <span className="block font-headline-sm text-headline-sm text-on-surface">{h.nombre}</span>
+          <span className="block font-body-sm text-body-sm text-on-surface-variant">{[h.dia && diaCorto(h.dia), textoBalance(h.record)].filter(Boolean).join('. ')}</span>
+        </span>
+        <span className={`flex-none flex items-center gap-1.5 font-headline-sm text-2xl font-semibold lining-nums ${gano ? 'text-primary' : 'text-on-surface'}`}>
+          {gano && <Icono nombre="crown" relleno className="text-[18px]" />}{h.estado === 'EN_CURSO' ? <EstadoEvento estado="EN_CURSO" /> : `${h.posicion}.º`}
+        </span>
+      </button>
+      {abierto && (
+        <div className="px-4 md:px-5 pb-3">
+          <ul>
+            {partidos.map((p) => {
+              const r = RESULTADO[p.resultado]
+              return (
+                <li key={p.ronda} className="grid grid-cols-[84px_1fr_auto] items-center gap-2 min-h-11 border-t border-surface-container-highest text-[15px] first:border-t-0">
+                  <span className="font-body-sm text-body-sm text-outline">{nombreRonda(p.etiquetaRonda)}</span>
+                  {p.rival ? <Link to={`/jugadores/${p.rival.id}`} className="truncate hover:underline">{p.rival.nombre}</Link> : <span className="text-outline">Bye</span>}
+                  <span className={`flex items-center gap-1.5 font-semibold ${r.clase}`}>{p.resultado === 'VICTORIA' && <Icono nombre="crown" relleno className="text-[18px]" />}{r.texto}</span>
+                </li>
+              )
+            })}
+          </ul>
+          <Link to={`/eventos/${h.eventoId}`} className="inline-block pt-2 text-primary underline hover:text-primary-fixed">Ver el evento</Link>
+        </div>
+      )}
+    </li>
+  )
+}
+
+/** "3 ganadas, 1 perdida". */
+function textoBalance(r: DatosPerfil['record']) {
+  const parte = (n: number, uno: string) => (n ? `${n} ${uno}${n === 1 ? '' : 's'}` : null)
+  return [parte(r.victorias, 'ganada'), parte(r.empates, 'empatada'), parte(r.derrotas, 'perdida')].filter(Boolean).join(', ')
 }
 
 // ------------------------------------------------------------------ métricas
@@ -131,36 +235,26 @@ function Metricas({ perfil }: { perfil: DatosPerfil }) {
   const asistencia = perfil.eventosDisputados ? Math.round((perfil.eventosJugados * 100) / perfil.eventosDisputados) : 0
   const r = perfil.record
   return (
-    <div className="grid grid-cols-3 gap-space-xs md:gap-space-md">
-      <Metrica riel="border-secondary" titulo="Promedio de oponente" tituloCorto="OMW%" icono="analytics"
+    <div className="grid grid-cols-2 xl:grid-cols-4 gap-1 md:gap-2">
+      <Metrica titulo="Puntos en el Entretienda" valor={perfil.totalGeneral} pie={perfil.posicionGeneral ? `${perfil.posicionGeneral}.º en la tabla` : 'Fuera de la tabla'} />
+      <Metrica titulo="Promedio de oponente"
         valor={porcentaje(perfil.promedioOponente)} pie="En los eventos que cuentan" />
-      <Metrica riel="border-primary-container" titulo="Eventos jugados" tituloCorto="Eventos" icono="event_available"
+      <Metrica titulo="Eventos jugados"
         valor={<>{perfil.eventosJugados}<span className="font-title-md text-title-md text-outline"> /{perfil.eventosDisputados}</span></>}
         pie={`${asistencia}% de asistencia`} />
-      <Metrica riel="border-antigua" titulo="% de victorias" tituloCorto="Victorias" icono="trophy"
+      <Metrica titulo="% de victorias"
         valor={perfil.porcentajeVictorias === null ? '—' : `${perfil.porcentajeVictorias}%`}
         pie={`${r.victorias}V · ${r.derrotas}D · ${r.empates}E${r.byes ? ` · ${r.byes} bye` : ''}`} />
     </div>
   )
 }
 
-function Metrica({ riel, titulo, tituloCorto, icono, valor, pie }: {
-  riel: string
-  titulo: string
-  tituloCorto: string
-  icono: string
-  valor: ReactNode
-  pie: string
-}) {
+function Metrica({ titulo, valor, pie }: { titulo: string; valor: ReactNode; pie: string }) {
   return (
-    <div className={`bg-surface-container-low p-3 md:p-space-md border-l-2 md:border-l-4 ${riel} flex flex-col gap-space-sm`}>
-      <span className="flex items-center justify-between font-label-sm text-label-sm text-outline">
-        <span className="hidden md:inline">{titulo}</span>
-        <span className="md:hidden">{tituloCorto}</span>
-        <Icono nombre={icono} className="hidden md:inline text-[18px]" />
-      </span>
-      <span className="font-headline-md text-headline-md md:font-headline-lg md:text-headline-lg text-on-surface datos">{valor}</span>
-      <span className="font-body-sm text-body-sm text-on-surface-variant">{pie}</span>
+    <div className="p-4 md:p-5 bg-surface-container-low flex flex-col gap-1">
+      <span className="font-body-sm text-body-sm text-on-surface-variant">{titulo}</span>
+      <span className="font-headline-md text-[34px] leading-10 font-semibold text-on-surface lining-nums datos">{valor}</span>
+      <span className="font-body-sm text-body-sm text-outline">{pie}</span>
     </div>
   )
 }
@@ -173,31 +267,30 @@ function Rivales({ jugadorId }: { jugadorId: number }) {
   const r = rivalidadesDe(data)
   return (
     <section aria-label="Rivales" className="grid grid-cols-1 md:grid-cols-3 gap-space-xs md:gap-space-md">
-      <TarjetaRival titulo="Su hijo" descripcion="Al que más veces le ganó" icono={<IconoBiberon />} color="text-secondary" riel="border-secondary"
+      <TarjetaRival titulo="Su hijo" descripcion="Al que más veces le ganó" icono={<IconoBiberon />} color="text-secondary"
         jugadorId={jugadorId} rivalidad={r.hijo} detalle={(x) => `Le ganó ${x.victorias} ${x.victorias === 1 ? 'vez' : 'veces'}`} />
-      <TarjetaRival titulo="Su papá" descripcion="Contra quien más perdió" icono={<Icono nombre="skull" relleno className="text-[22px]" />} color="text-error" riel="border-error"
+      <TarjetaRival titulo="Su papá" descripcion="Contra quien más perdió" icono={<Icono nombre="skull" relleno className="text-[22px]" />} color="text-error"
         jugadorId={jugadorId} rivalidad={r.bestiaNegra} detalle={(x) => `Perdió ${x.derrotas} ${x.derrotas === 1 ? 'vez' : 'veces'}`} />
-      <TarjetaRival titulo="La fija" descripcion="Contra quien más jugó" icono={<Icono nombre="swords" relleno className="text-[22px]" />} color="text-primary-container" riel="border-primary-container"
+      <TarjetaRival titulo="La fija" descripcion="Contra quien más jugó" icono={<Icono nombre="swords" relleno className="text-[22px]" />} color="text-primary"
         jugadorId={jugadorId} rivalidad={r.masFrecuente} detalle={(x) => `${x.partidos} ${x.partidos === 1 ? 'partido' : 'partidos'}`} />
     </section>
   )
 }
 
-function TarjetaRival({ titulo, descripcion, icono, color, riel, jugadorId, rivalidad, detalle }: {
+function TarjetaRival({ titulo, descripcion, icono, color, jugadorId, rivalidad, detalle }: {
   titulo: string
   descripcion: string
   icono: ReactNode
   color: string
-  riel: string
   jugadorId: number
   rivalidad: Rivalidad | null
   detalle: (r: Rivalidad) => string
 }) {
   return (
-    <article aria-label={titulo} className={`bg-surface-container-low p-space-md border-t-2 ${riel} flex flex-col gap-space-sm`}>
+    <article aria-label={titulo} className="bg-surface-container-low p-5 flex flex-col gap-space-sm">
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col">
-          <span className={`font-label-sm text-label-sm ${color}`}>{titulo}</span>
+          <span className={`font-headline-sm text-[22px] leading-7 font-semibold ${color}`}>{titulo}</span>
           <span className="font-body-sm text-body-sm text-outline">{descripcion}</span>
         </div>
         <span className={`shrink-0 ${color}`}>{icono}</span>
@@ -229,7 +322,6 @@ function PuntosPorTienda({ perfil, tiendas }: { perfil: DatosPerfil; tiendas: Ti
     <section aria-label="Puntos por tienda" className="bg-surface-container-low p-space-md flex flex-col gap-space-md">
       <div className="flex items-end justify-between">
         <div>
-          <span className="font-label-sm text-label-sm text-outline">Rendimiento por tienda</span>
           <h2 className="font-headline-sm text-headline-sm text-on-surface">Puntos por tienda</h2>
         </div>
         <span className="font-label-sm text-label-sm text-outline datos">Total: {total} pts</span>
@@ -263,74 +355,14 @@ function PuntosPorTienda({ perfil, tiendas }: { perfil: DatosPerfil; tiendas: Ti
   )
 }
 
-// ---------------------------------------------------------------- historial
-
-function Historial({ historial, tiendas }: { historial: EventoJugado[]; tiendas: Tienda[] }) {
-  const brutos = historial.reduce((s, h) => s + h.puntos, 0)
-  const descartados = historial.filter((h) => h.descartadaGeneral).reduce((s, h) => s + h.puntos, 0)
-
-  return (
-    <section aria-label="Historial de eventos" className="bg-surface-container-low p-space-md flex flex-col gap-space-md">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <span className="font-label-sm text-label-sm text-outline">Registro de eventos</span>
-          <h2 className="font-headline-sm text-headline-sm text-on-surface">Historial de eventos</h2>
-        </div>
-        <span className="px-2 py-1 bg-surface-container font-label-sm text-label-sm text-secondary">
-          {historial.length} {historial.length === 1 ? 'evento jugado' : 'eventos jugados'}
-        </span>
-      </div>
-
-      {historial.length === 0 ? (
-        <Vacio titulo="Todavía no jugó ningún evento" />
-      ) : (
-        <ul className="flex flex-col">
-          {historial.map((h) => {
-            const t = tiendas.find((x) => x.id === h.tiendaId)
-            return (
-              <li key={h.eventoId}>
-                <Link to={`/eventos/${h.eventoId}`}
-                  className={`grid grid-cols-[1fr_auto] md:grid-cols-[7rem_1fr_6rem_5rem_7rem] items-center gap-x-space-sm gap-y-0.5 px-2 py-2.5 border-b border-surface-container hover:bg-surface-container transition-colors ${
-                    h.descartadaGeneral ? 'opacity-60' : ''
-                  }`}>
-                  <span className={`font-title-md text-title-md text-on-surface ${h.descartadaGeneral ? 'line-through' : ''}`}>{h.nombre}</span>
-                  <span className={`md:order-last justify-self-end font-label-sm text-label-sm px-2 py-0.5 ${
-                    h.estado === 'EN_CURSO' ? '' : h.descartadaGeneral ? 'bg-surface-container text-outline' : 'text-antigua-claro'
-                  }`}>
-                    {h.estado === 'EN_CURSO' ? <EstadoEvento estado="EN_CURSO" /> : h.descartadaGeneral ? 'Descartado' : 'Válido'}
-                  </span>
-                  <span className={`flex items-center gap-1.5 font-body-md text-body-md text-on-surface-variant ${h.descartadaGeneral ? 'line-through' : ''}`}>
-                    <span className={`w-2 h-2 rounded-full ${heraldica(t?.regla).punto}`} /> {h.tienda}
-                    <span className="md:hidden text-outline"> · {h.posicion}° · {textoRecord(h.record)}</span>
-                  </span>
-                  <span className="hidden md:inline font-body-md text-body-md text-on-surface-variant datos">
-                    {h.posicion}° · {textoRecord(h.record)}
-                  </span>
-                  <span className={`justify-self-end font-title-md text-title-md text-secondary datos ${h.descartadaGeneral ? 'line-through text-outline' : ''}`}>
-                    {h.puntos} pts
-                  </span>
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-
-      <p className="font-body-sm text-body-sm text-outline text-right datos">
-        Puntos brutos: {brutos} · Descartados en la general: <span className="text-primary">−{descartados}</span>
-      </p>
-    </section>
-  )
-}
-
 // ------------------------------------------------------------ enfrentamientos
 
 const RESULTADO: Record<ResultadoPartido, { texto: string; clase: string }> = {
-  VICTORIA: { texto: 'Victoria', clase: 'bg-antigua/15 text-antigua-claro' },
-  DERROTA: { texto: 'Derrota', clase: 'bg-error-container/40 text-error' },
-  EMPATE: { texto: 'Empate', clase: 'bg-surface-container-high text-on-surface-variant' },
-  BYE: { texto: 'Bye', clase: 'bg-surface-container-high text-outline' },
-  EN_JUEGO: { texto: 'En juego', clase: 'bg-primary-container/15 text-primary-container' },
+  VICTORIA: { texto: 'Victoria', clase: 'text-primary' },
+  DERROTA: { texto: 'Derrota', clase: 'text-error' },
+  EMPATE: { texto: 'Empate', clase: 'text-on-surface-variant' },
+  BYE: { texto: 'Bye', clase: 'text-outline' },
+  EN_JUEGO: { texto: 'En juego', clase: 'text-on-surface' },
 }
 
 const VISIBLES = 10
@@ -350,7 +382,6 @@ function Enfrentamientos({ perfil, tiendas }: { perfil: DatosPerfil; tiendas: Ti
     <section aria-label="Enfrentamientos" className="bg-surface-container-low p-space-md flex flex-col gap-space-md">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-space-sm">
         <div>
-          <span className="font-label-sm text-label-sm text-outline">Partido por partido</span>
           <h2 className="font-headline-sm text-headline-sm md:font-headline-md md:text-headline-md text-on-surface">Enfrentamientos</h2>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-space-xs md:w-[40rem]">
@@ -422,7 +453,7 @@ function TarjetaPartido({ partido: p, jugadorId, tienda }: { partido: PartidoJug
           </Link>
         </div>
       </div>
-      <span className={`shrink-0 px-2 py-1 font-label-sm text-label-sm ${r.clase}`}>{r.texto}</span>
+      <span className={`shrink-0 text-[15px] font-semibold ${r.clase}`}>{r.texto}</span>
     </article>
   )
 }

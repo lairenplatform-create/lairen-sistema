@@ -3,31 +3,24 @@
 // no hay límite y cuenta para arriba. Usa la hora del servidor para que no importe si el celular está corrido.
 
 import type { Reloj } from '../../api/tipos'
-import { Icono } from '../../ui/Icono'
 import { mmss, useReloj } from './reloj'
 
-/** El reloj grande (en "Mi mesa" y en la vista en vivo). */
-export function RelojRonda({ reloj, compacto = false }: { reloj: Reloj | null; compacto?: boolean }) {
+/** El reloj de la ronda: el número y abajo en qué parte va. `derecha` lo alinea a ese lado en la compu. */
+export function RelojRonda({ reloj, derecha = false, centrado = false }: { reloj: Reloj | null; derecha?: boolean; centrado?: boolean }) {
   const estado = useReloj(reloj)
   if (!estado) {
-    return compacto ? null : (
-      <p className="flex items-center gap-2 font-body-md text-body-md text-outline">
-        <Icono nombre="timer_off" className="text-[20px]" /> El juez todavía no largó el tiempo.
-      </p>
-    )
+    return <p className={`font-body-sm text-body-sm text-outline ${centrado ? 'text-center' : ''}`}>El juez todavía no largó el tiempo.</p>
   }
   const { fase, quedan } = estado
   const texto = { mazo: 'Ver mazo rival y sidear', partida: 'Tiempo de partida', adicional: 'Tiempo adicional · o 6 turnos',
     cumplido: 'Tiempo cumplido', libre: 'Top · sin límite' }[fase]
   const cuenta = fase === 'cumplido' ? '' : fase === 'libre' ? `: van ${mmss(quedan)}` : `: quedan ${mmss(quedan)}`
   return (
-    <div role="timer" aria-label={`${texto}${cuenta}`}
-      className={`flex items-center gap-space-sm ${fase === 'partida' || fase === 'libre' ? 'text-on-surface' : 'text-secondary'}`}>
-      <Icono nombre={fase === 'cumplido' ? 'alarm' : 'timer'} className={compacto ? 'text-[20px]' : 'text-[28px]'} />
-      {fase !== 'cumplido' && (
-        <span className={`tabular-nums font-headline-sm ${compacto ? 'text-title-md' : 'text-headline-md'}`}>{mmss(quedan)}</span>
-      )}
-      <span className="font-label-sm text-label-sm">{texto}</span>
+    <div role="timer" aria-label={`${texto}${cuenta}`} className={`flex flex-col ${centrado ? 'items-center' : derecha ? 'md:items-end' : ''}`}>
+      <span className={`font-headline-lg text-[40px] leading-none lining-nums datos ${fase === 'partida' || fase === 'libre' ? centrado ? 'text-on-surface' : 'text-primary' : 'text-error'}`}>
+        {fase === 'cumplido' ? '0:00' : mmss(quedan)}
+      </span>
+      <span className="font-body-sm text-body-sm text-on-surface-variant">{texto}</span>
     </div>
   )
 }

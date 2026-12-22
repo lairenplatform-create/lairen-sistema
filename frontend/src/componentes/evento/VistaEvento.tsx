@@ -1,75 +1,59 @@
-// Standing y mesas de un evento. En desktop van uno al lado del otro; en mobile, con las pestañas
-// "Standing" / "Mesas". Se usa en En vivo y en el detalle de evento.
+// Posiciones, mesas y, si hay top, las llaves de un evento. En la compu van una al lado de la otra; en el celular
+// (y siempre si es `angosta`), en pestañas. Se usa en En vivo, en el detalle del evento y en Mi partida.
 
 import { useState } from 'react'
+import { useMiCuenta, useVivo } from '../../api/consultas'
 import type { EventoDetalle } from '../../api/tipos'
-import { crucesDe, nombreRonda } from '../../torneo/evento'
+import { useSesion } from '../../api/useSesion'
+import { crucesDe, esDelTop } from '../../torneo/evento'
 import { Vacio } from '../../ui/Estados'
-import { Icono } from '../../ui/Icono'
+import { Pestanas } from '../../ui/filtros'
+import { Llaves } from './Llaves'
 import { MesasEvento } from './MesasEvento'
 import { StandingEvento } from './StandingEvento'
-import { VidasEnVivo } from './VidasEnVivo'
 
-type Panel = 'standing' | 'mesas'
+type Panel = 'mesas' | 'llaves' | 'posiciones'
+const TITULO = 'pb-4 font-headline-md text-[28px] leading-8 font-semibold text-on-surface'
 
-export function VistaEvento({ detalle }: { detalle: EventoDetalle }) {
+export function VistaEvento({ detalle, angosta = false }: { detalle: EventoDetalle; angosta?: boolean }) {
   const enCurso = detalle.evento.estado === 'EN_CURSO'
-  const [panel, setPanel] = useState<Panel>('standing')
+  const hayTop = detalle.rondas.some(esDelTop)
+  const [panel, setPanel] = useState<Panel>(hayTop ? 'llaves' : enCurso ? 'mesas' : 'posiciones')
   const [rondaElegida, setRondaElegida] = useState<number | null>(null)
+  const vivas = useVivo(detalle.evento.id, { enabled: enCurso }).data?.mesas
+  const yo = useMiCuenta({ enabled: useSesion()?.rol === 'JUGADOR' }).data?.jugadorId
 
   const actual = detalle.rondas.at(-1)
   const ronda = detalle.rondas.find((r) => r.ronda === rondaElegida) ?? actual
-  const cruces = crucesDe(actual)
 
   if (detalle.standing.length === 0 && detalle.rondas.length === 0) {
-    return (
-      <Vacio titulo="Todavía no hay emparejamientos">
-        Cuando empiece la primera ronda, el standing y las mesas aparecen acá.
-      </Vacio>
-    )
+    return <Vacio titulo="Todavía no hay emparejamientos">Cuando empiece la primera ronda, las posiciones y las mesas aparecen acá.</Vacio>
   }
 
-  const pestana = (id: Panel, icono: string, texto: string) => (
-    <button type="button" role="tab" aria-selected={panel === id} onClick={() => setPanel(id)}
-      className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 font-label-md text-label-md uppercase tracking-wider transition-colors ${
-        panel === id ? 'bg-primary-container text-on-primary shadow-brasa' : 'text-on-surface-variant hover:text-on-surface'
-      }`}>
-      <Icono nombre={icono} className="text-[18px]" /> {texto}
-    </button>
-  )
-
+  const clase = (p: Panel, extra = '') => `min-w-0 ${extra} ${panel === p ? '' : angosta ? 'hidden' : 'hidden lg:block'}`
+  const titulo = `${TITULO} ${angosta ? 'sr-only' : 'max-lg:sr-only'}`
   return (
-    <div className="flex flex-col gap-space-md">
-      {enCurso && <VidasEnVivo eventoId={detalle.evento.id} />}
-      <div role="tablist" aria-label="Ver" className="lg:hidden flex gap-1 bg-surface-container-low p-1">
-        {pestana('standing', 'format_list_numbered', enCurso ? 'Standing provisorio' : 'Standing')}
-        {pestana('mesas', 'swords', 'Mesas')}
+    <div className="flex flex-col gap-5">
+      <div className={angosta ? '' : 'lg:hidden'}>
+        <Pestanas<Panel> etiqueta="Qué ver del evento" valor={panel} elegir={setPanel} opciones={[
+          ...(hayTop ? [{ valor: 'llaves' as const, texto: 'Llaves' }] : []),
+          { valor: 'mesas', texto: 'Mesas' }, { valor: 'posiciones', texto: 'Posiciones' }]} />
       </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
-        <section aria-label="Standing" className={`lg:col-span-7 ${panel === 'standing' ? '' : 'hidden lg:block'}`}>
-          <h2 className="hidden lg:flex items-center gap-2 font-headline-sm text-headline-sm text-on-surface mb-space-sm">
-            <Icono nombre="format_list_numbered" className="text-secondary" />
-            {enCurso ? 'Standing provisorio' : 'Standing'}
-          </h2>
-          <StandingEvento
-            standing={detalle.standing}
-            cruces={cruces}
-            enCurso={enCurso}
-            titulo={`${detalle.standing.length} jugadores${actual ? ` · ${nombreRonda(actual.etiqueta)}` : ''}`}
-          />
+      <div className={`grid grid-cols-1 items-start gap-y-12 gap-x-14 ${angosta ? '' : 'lg:grid-cols-2'}`}>
+        {hayTop && (
+          <section aria-label="Top" className={clase('llaves', angosta ? '' : 'lg:col-span-2')}>
+            <h2 className={titulo}>Top</h2>
+            <Llaves rondas={detalle.rondas} yo={yo} />
+          </section>
+        )}
+        <section aria-label="Mesas" className={clase('mesas')}>
+          <h2 className={titulo}>Mesas</h2>
+          {ronda ? <MesasEvento rondas={detalle.rondas} elegida={ronda} elegir={setRondaElegida} vivas={ronda === actual ? vivas : undefined} yo={yo} />
+            : <Vacio titulo="Sin mesas todavía" />}
         </section>
-
-        <section aria-label="Mesas" className={`lg:col-span-5 ${panel === 'mesas' ? '' : 'hidden lg:block'}`}>
-          <h2 className="hidden lg:flex items-center gap-2 font-headline-sm text-headline-sm text-on-surface mb-space-sm">
-            <Icono nombre="swords" className="text-secondary" />
-            Mesas y partidos
-          </h2>
-          {ronda ? (
-            <MesasEvento rondas={detalle.rondas} elegida={ronda} elegir={setRondaElegida} standing={detalle.standing} />
-          ) : (
-            <Vacio titulo="Sin mesas todavía" />
-          )}
+        <section aria-label="Posiciones" className={clase('posiciones')}>
+          <h2 className={titulo}>Posiciones</h2>
+          <StandingEvento standing={detalle.standing} cruces={crucesDe(actual)} enCurso={enCurso} yo={yo} />
         </section>
       </div>
     </div>

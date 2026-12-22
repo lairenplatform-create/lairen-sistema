@@ -1,18 +1,19 @@
-// En vivo.
-// El evento en curso con su standing y sus mesas, que se actualizan solos cada minuto.
-// Sin la columna "Duelo en vivo / Sede / Otras mesas relevantes", y sin games ni BO3: cada mesa es a un partido.
-// Solo aparece la tienda que está jugando (no las otras de la semana).
+// En vivo: el evento que se está jugando, con sus mesas, sus posiciones y el reloj de la ronda. Si hay más de uno,
+// arriba se elige cuál ver. Las vidas se actualizan cada 3 segundos y el resto cada minuto.
 
 import { Link, useSearchParams } from 'react-router'
-import { useEvento, useEventos, useEventosEnCurso, useTiendas } from '../api/consultas'
-import type { Evento, EventoDetalle, Tienda } from '../api/tipos'
+import { useEvento, useEventos, useEventosEnCurso, useTiendasActivas, useVivo } from '../api/consultas'
+import type { Evento } from '../api/tipos'
+import { RelojRonda } from '../componentes/evento/RelojRonda'
 import { VistaEvento } from '../componentes/evento/VistaEvento'
 import { useTitulo } from '../layout/useTitulo'
 import { nombreRonda } from '../torneo/evento'
+import { BOTON_PRINCIPAL, filaClara } from '../ui/clases'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
 import { momentoArgentina } from '../ui/formato'
 import { Icono } from '../ui/Icono'
 import { LogoTienda } from '../ui/LogoTienda'
+import { urlLogo } from '../ui/tiendas'
 
 export function EnVivo() {
   useTitulo('En vivo')
@@ -24,130 +25,50 @@ export function EnVivo() {
   if (enCurso.isPending) return <Cargando texto="Buscando eventos en curso…" />
   if (enCurso.isError) return <section className="contenedor py-space-xl"><MensajeError error={enCurso.error} reintentar={() => void enCurso.refetch()} /></section>
   if (!evento) return <SinEventoEnCurso />
-
   const actual = detalle.data?.rondas.at(-1)
-  const mesas = actual?.partidos.filter((p) => p.mesa !== null) ?? []
-  const enJuego = mesas.filter((p) => p.resultado === 'EN_JUEGO').length
 
   return (
-    <div className="contenedor py-space-lg flex flex-col gap-space-lg">
-      {/* Cabecera */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-space-md">
-        <div className="flex flex-col gap-2">
-          <span className="flex items-center gap-2 font-label-sm text-label-sm text-primary-container">
-            <span className="w-2 h-2 rounded-full bg-primary-container animate-pulse" />
-            En vivo
-          </span>
-          <h1 className="font-display-hero-mobile text-display-hero-mobile md:font-display-hero md:text-display-hero text-on-surface">
-            {(enCurso.data?.length ?? 0) > 1 ? 'Eventos en curso' : 'Evento en curso'}
-          </h1>
-          <p className="font-body-md text-body-md text-on-surface-variant max-w-2xl">
-            Standing provisorio y mesas de la ronda. Se actualiza solo cada minuto.
-          </p>
-        </div>
-        <div className="flex bg-surface-container-low divide-x divide-surface-container-highest self-start lg:self-auto">
-          <div className="px-space-md py-3 flex flex-col">
-            <span className="font-label-sm text-label-sm text-outline">Ronda</span>
-            <span className="font-headline-sm text-headline-sm text-on-surface">{actual ? nombreRonda(actual.etiqueta) : '—'}</span>
-          </div>
-          <div className="px-space-md py-3 flex flex-col">
-            <span className="font-label-sm text-label-sm text-outline">Mesas en juego</span>
-            <span className="font-headline-sm text-headline-sm text-primary-container datos">
-              {detalle.data ? `${enJuego} / ${mesas.length}` : '—'}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <TiendasEnVivo evento={evento} enCurso={enCurso.data ?? []} detalle={detalle.data}
-        elegir={(id) => setParams({ evento: String(id) }, { replace: true, preventScrollReset: true })} />
-
-      {/* Aviso */}
-      <div className="relative bg-surface-container-low p-space-md pl-6 flex items-center gap-space-md overflow-hidden">
-        <div className="absolute top-0 left-0 w-1 h-full bg-primary-container" />
-        <Icono nombre="info" className="text-primary-container shrink-0" />
-        <div className="flex flex-col">
-          <span className="font-label-sm text-label-sm text-primary">Resultados provisorios</span>
-          <span className="font-body-md text-body-md text-on-surface-variant">
-            Cambian con cada ronda y quedan fijos cuando termina el evento. La tabla general ya los suma en vivo.
-          </span>
-        </div>
-      </div>
-
-      {detalle.isPending ? (
-        <Cargando texto="Cargando el evento…" />
-      ) : detalle.isError || !detalle.data ? (
-        <MensajeError error={detalle.error} reintentar={() => void detalle.refetch()} />
-      ) : (
-        <VistaEvento key={detalle.data.evento.id} detalle={detalle.data} />
+    <div className="contenedor py-space-xl flex flex-col gap-space-xl">
+      <h1 className="flex items-center gap-4 font-headline-lg-mobile text-headline-lg-mobile md:font-display-hero md:text-display-hero text-on-surface">
+        <span aria-hidden="true" className="w-3 h-3 rounded-full bg-primary shadow-brasa animate-pulse" />En vivo
+      </h1>
+      {enCurso.data.length > 1 && (
+        <ul aria-label="Eventos en curso" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          {enCurso.data.map((e) => (
+            <li key={e.id}>
+              <button type="button" aria-pressed={e.id === evento.id} onClick={() => setParams({ evento: String(e.id) }, { replace: true, preventScrollReset: true })}
+                className={`w-full h-full p-4 text-left transition-colors ${e.id === evento.id ? 'bg-secondary-container' : filaClara(false)}`}>
+                <span className="block font-headline-sm text-headline-sm">{e.nombre}</span>
+                <span className="block font-body-sm text-body-sm text-on-surface-variant">{e.tienda}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
+      <Cabecera evento={evento} detalle={[detalle.data && `${detalle.data.standing.length} jugadores`, actual && nombreRonda(actual.etiqueta)].filter(Boolean).join('. ')} />
+      {detalle.isPending ? <Cargando texto="Cargando el evento…" />
+        : detalle.isError || !detalle.data ? <MensajeError error={detalle.error} reintentar={() => void detalle.refetch()} />
+          : <VistaEvento key={detalle.data.evento.id} detalle={detalle.data} />}
     </div>
   )
 }
 
-/** Solo las tiendas que están jugando ahora (si hay más de una, se elige cuál ver). */
-function TiendasEnVivo({ evento, enCurso, detalle, elegir }: {
-  evento: Evento
-  enCurso: Evento[]
-  detalle: EventoDetalle | undefined
-  elegir: (id: number) => void
-}) {
-  const { data: tiendas = [] } = useTiendas()
+function Cabecera({ evento: e, detalle }: { evento: Evento; detalle: string }) {
+  const tienda = useTiendasActivas().data?.find((t) => t.id === e.tiendaId)
+  const reloj = useVivo(e.id).data?.reloj ?? null
   return (
-    <div className={`grid grid-cols-1 gap-space-sm ${enCurso.length > 1 ? 'md:grid-cols-2 lg:grid-cols-3' : ''}`}>
-      {enCurso.map((f) => {
-        const tienda = tiendas.find((t) => t.id === f.tiendaId)
-        if (!tienda) return null
-        const actual = f.id === evento.id
-        return (
-          <TarjetaEnVivo key={f.id} tienda={tienda} evento={f} elegido={actual} detalle={actual ? detalle : undefined}
-            elegir={enCurso.length > 1 ? () => elegir(f.id) : undefined} />
-        )
-      })}
-    </div>
-  )
-}
-
-function Encabezado({ tienda, etiqueta, claseEtiqueta }: { tienda: Tienda; etiqueta: string; claseEtiqueta: string }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <span className="flex items-center gap-2 min-w-0">
-        <LogoTienda regla={tienda.regla} className="h-6 w-6" />
-        <span className="font-label-md text-label-md uppercase tracking-wider text-on-surface truncate">{tienda.nombre}</span>
-      </span>
-      <span className={`shrink-0 px-2 py-0.5 font-label-sm text-label-sm ${claseEtiqueta}`}>{etiqueta}</span>
-    </div>
-  )
-}
-
-function TarjetaEnVivo({ tienda, evento, elegido, detalle, elegir }: {
-  tienda: Tienda
-  evento: Evento
-  elegido: boolean
-  detalle: EventoDetalle | undefined
-  elegir?: () => void
-}) {
-  const actual = detalle?.rondas.at(-1)
-  const contenido = (
-    <>
-      <div className="absolute top-0 left-0 w-full h-0.5 bg-gradient-to-r from-transparent via-primary-container to-transparent" />
-      <Encabezado tienda={tienda} etiqueta="● En vivo" claseEtiqueta="bg-primary-container/15 text-primary-container" />
-      <span className="font-headline-sm text-headline-sm text-on-surface">
-        {evento.nombre}{actual ? ` • ${nombreRonda(actual.etiqueta)}` : ''}
-      </span>
-      <span className="flex items-center gap-2 bg-surface-container-lowest px-3 py-2 font-label-md text-label-md text-on-surface-variant">
-        <Icono nombre="groups" className="text-[18px]" />
-        {detalle ? `${detalle.standing.length} jugadores` : 'Cargando…'}
-      </span>
-    </>
-  )
-  const clase = `relative overflow-hidden p-space-md flex flex-col gap-space-sm bg-surface-container-low border ${
-    elegido ? 'border-primary-container shadow-brasa' : 'border-transparent'
-  }`
-  return elegir ? (
-    <button type="button" onClick={elegir} aria-pressed={elegido} className={`${clase} text-left`}>{contenido}</button>
-  ) : (
-    <div className={clase}>{contenido}</div>
+    <header className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex items-center gap-4 min-w-0">
+        <LogoTienda regla={tienda?.regla} subido={tienda && urlLogo(tienda)} className="h-12 w-12 md:h-16 md:w-16" />
+        <div className="min-w-0">
+          <h2 className="font-headline-md text-[26px] leading-8 md:text-[36px] md:leading-10 font-semibold text-balance text-on-surface">
+            <Link to={`/eventos/${e.id}`} className="hover:underline">{e.nombre}</Link>
+          </h2>
+          <p className="text-on-surface-variant">{[e.tienda, tienda?.provincia].filter(Boolean).join(', ')}. {detalle}</p>
+        </div>
+      </div>
+      <RelojRonda reloj={reloj} derecha />
+    </header>
   )
 }
 
@@ -164,10 +85,7 @@ function SinEventoEnCurso() {
           ? `El próximo es el de ${proxima.tienda}: ${m.dia.toLowerCase()} ${m.evento} a las ${m.hora} hs.`
           : 'Cuando empiece un evento, el standing y las mesas se ven acá en vivo.'}
       </Vacio>
-      <Link to="/eventos"
-        className="flex items-center gap-2 px-6 py-3 bg-primary-container hover:bg-inverse-primary text-on-primary font-label-md text-label-md uppercase tracking-wider shadow-brasa-fuerte transition-colors">
-        <Icono nombre="event_available" className="text-[18px]" /> Ver eventos
-      </Link>
+      <Link to="/eventos" className={BOTON_PRINCIPAL}>Ver eventos</Link>
     </section>
   )
 }

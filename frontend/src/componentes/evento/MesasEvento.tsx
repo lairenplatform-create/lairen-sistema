@@ -1,127 +1,81 @@
-// Mesas de una ronda: cada mesa es un partido 1 contra 1 a un solo game (sin BO3 ni marcador de games).
-// Estilo de las tarjetas: Matchup Card de DESIGN.md (dos lados y un rombo "VS" en el medio).
+// Las mesas de una ronda: una fila por mesa, con las vidas de cada uno si se está jugando y la corona del que ganó.
 
 import { Link } from 'react-router'
-import type { FilaStanding, JugadorRef, Partido, Ronda } from '../../api/tipos'
+import type { JugadorRef, LadoMesa, MesaVivo, Partido, Ronda } from '../../api/tipos'
 import { nombreRonda } from '../../torneo/evento'
 import { Icono } from '../../ui/Icono'
 
-export function MesasEvento({ rondas, elegida, elegir, standing }: {
+export function MesasEvento({ rondas, elegida, elegir, vivas = [], yo }: {
   rondas: Ronda[]
   elegida: Ronda
   elegir: (ronda: number) => void
-  standing: FilaStanding[]
+  /** Las mesas en juego, con las vidas (se actualizan cada 3 segundos). */
+  vivas?: MesaVivo[]
+  yo?: number | null
 }) {
-  const puntos = new Map(standing.map((f) => [f.jugador.id, f.puntos]))
   const partidos = [...elegida.partidos].sort((a, b) => (a.mesa ?? Infinity) - (b.mesa ?? Infinity))
   const enJuego = partidos.filter((p) => p.resultado === 'EN_JUEGO').length
   const conMesa = partidos.filter((p) => p.mesa !== null).length
 
   return (
-    <div className="flex flex-col gap-space-sm">
-      <div className="flex items-center justify-between gap-space-sm px-1">
-        <span className="font-label-sm text-label-sm text-outline">
-          {conMesa} {conMesa === 1 ? 'mesa' : 'mesas'}
-          {enJuego > 0 && <span className="text-primary-container"> · {enJuego} en juego</span>}
-        </span>
-      </div>
-
+    <div className="flex flex-col gap-4">
       {rondas.length > 1 && (
-        <div role="tablist" aria-label="Ronda" className="flex flex-wrap gap-1 bg-surface-container-lowest p-1">
+        <div role="tablist" aria-label="Ronda" className="flex flex-wrap gap-1">
           {rondas.map((r) => (
             <button key={r.ronda} type="button" role="tab" aria-selected={r.ronda === elegida.ronda} onClick={() => elegir(r.ronda)}
-              className={`px-3 py-1.5 font-label-sm text-label-sm transition-colors ${
-                r.ronda === elegida.ronda
-                  ? 'bg-surface-container-high text-secondary'
-                  : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+              className={`flex-1 min-h-11 px-3 font-body-sm text-body-sm font-semibold whitespace-nowrap transition-colors ${
+                r.ronda === elegida.ronda ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-on-surface hover:bg-surface-container-highest'
               }`}>
               {nombreRonda(r.etiqueta)}
             </button>
           ))}
         </div>
       )}
-
-      <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-space-xs" aria-label={`Mesas de ${nombreRonda(elegida.etiqueta)}`}>
+      <p className="font-body-md text-body-md text-on-surface-variant">
+        {rondas.length === 1 && `${nombreRonda(elegida.etiqueta)}. `}
+        {enJuego > 0 ? `${enJuego} de ${conMesa} mesas en juego.${vivas.length ? ' El número es la vida de cada uno.' : ''}` : `${conMesa} ${conMesa === 1 ? 'mesa' : 'mesas'}.`}
+      </p>
+      <ul className="flex flex-col gap-1" aria-label={`Mesas de ${nombreRonda(elegida.etiqueta)}`}>
         {partidos.map((p, i) => (
-          <li key={p.mesa ?? `bye-${i}`}><Mesa partido={p} puntos={puntos} /></li>
+          <li key={p.mesa ?? `bye-${i}`}><Mesa partido={p} viva={vivas.find((m) => m.a.jugadorId === p.jugadorA.id)} yo={yo} /></li>
         ))}
       </ul>
     </div>
   )
 }
 
-const ESTADO: Record<Partido['resultado'], { texto: string; clase: string }> = {
-  EN_JUEGO: { texto: 'En juego', clase: 'text-primary-container' },
-  VICTORIA: { texto: 'Terminada', clase: 'text-outline' },
-  DERROTA: { texto: 'Terminada', clase: 'text-outline' },
-  EMPATE: { texto: 'Empate', clase: 'text-secondary' },
-  BYE: { texto: 'Bye', clase: 'text-outline' },
-}
-
-function Mesa({ partido: p, puntos }: { partido: Partido; puntos: Map<number, number> }) {
+function Mesa({ partido: p, viva, yo }: { partido: Partido; viva?: MesaVivo; yo?: number | null }) {
   const enJuego = p.resultado === 'EN_JUEGO'
-  const estado = ESTADO[p.resultado]
-
+  const mia = !!yo && (p.jugadorA.id === yo || p.jugadorB?.id === yo)
+  const vidas = (l: LadoMesa) => <span aria-label={`${l.nombre}: ${l.vidas} vidas`}>{l.vidas}</span>
   return (
-    <article
-      aria-label={p.mesa ? `Mesa ${p.mesa}` : 'Bye'}
-      className={`bg-surface-container-low p-space-sm flex flex-col gap-2 ${enJuego ? 'animate-respirar' : ''}`}
-    >
-      <div className="flex items-center justify-between">
-        <span className="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant">
-          {p.mesa ? `Mesa ${p.mesa}` : 'Sin mesa'}
-        </span>
-        <span className={`flex items-center gap-1.5 font-label-sm text-label-sm ${estado.clase}`}>
-          {enJuego && <span className="w-1.5 h-1.5 rounded-full bg-primary-container animate-pulse" />}
-          {estado.texto}
-        </span>
-      </div>
-
-      {p.jugadorB === null ? (
-        <Lado jugador={p.jugadorA} puntos={puntos.get(p.jugadorA.id)} gano={false} perdio={false} nota="Pasa con bye (gana la ronda)" />
-      ) : (
-        <div className="flex flex-col gap-1">
-          <Lado jugador={p.jugadorA} puntos={puntos.get(p.jugadorA.id)} gano={p.ganadorId === p.jugadorA.id}
-            perdio={p.ganadorId !== null && p.ganadorId !== p.jugadorA.id} />
-          <div aria-hidden="true" className="flex items-center gap-2 text-outline-variant">
-            <span className="h-px flex-1 bg-surface-container-highest" />
-            <span className="w-6 h-6 rotate-45 bg-surface-container-high flex items-center justify-center">
-              <span className="-rotate-45 font-label-sm text-label-sm text-outline">VS</span>
-            </span>
-            <span className="h-px flex-1 bg-surface-container-highest" />
-          </div>
-          <Lado jugador={p.jugadorB} puntos={puntos.get(p.jugadorB.id)} gano={p.ganadorId === p.jugadorB.id}
-            perdio={p.ganadorId !== null && p.ganadorId !== p.jugadorB.id} />
-        </div>
+    <article aria-label={p.mesa ? `Mesa ${p.mesa}` : 'Bye'}
+      className={`grid grid-cols-[56px_1fr_auto_1fr] items-center gap-x-3 min-h-14 px-3 md:px-4 text-[15px] ${mia ? 'bg-secondary-container' : 'bg-surface-container-low'}`}>
+      <span className={`font-body-sm text-body-sm ${mia ? 'font-semibold text-primary' : 'text-outline'}`}>{p.mesa ? `Mesa ${p.mesa}` : 'Bye'}</span>
+      <Jugador jugador={p.jugadorA} partido={p} yo={yo} derecha />
+      {p.jugadorB === null ? <span className="col-span-2 text-on-surface-variant">Pasa con bye</span> : (
+        <>
+          <span className="min-w-12 text-center font-headline-sm text-2xl lining-nums datos whitespace-nowrap">
+            {viva?.b && viva.enJuego ? <>{vidas(viva.a)} – {vidas(viva.b)}</>
+              : <span className="font-body-sm text-body-sm text-outline">{enJuego ? (viva && !viva.enJuego ? 'Terminada' : 'En juego') : p.resultado === 'EMPATE' ? 'Empate' : 'vs'}</span>}
+            {viva?.enJuego && !!viva.turnoAdicional && <span className="block font-body-sm text-body-sm text-primary">Turno {viva.turnoAdicional}/6</span>}
+          </span>
+          <Jugador jugador={p.jugadorB} partido={p} yo={yo} />
+        </>
       )}
     </article>
   )
 }
 
-function Lado({ jugador, puntos, gano, perdio, nota }: {
-  jugador: JugadorRef
-  puntos: number | undefined
-  gano: boolean
-  perdio: boolean
-  nota?: string
-}) {
+function Jugador({ jugador, partido, yo, derecha = false }: { jugador: JugadorRef; partido: Partido; yo?: number | null; derecha?: boolean }) {
+  const gano = partido.ganadorId === jugador.id && partido.jugadorB !== null
+  const perdio = partido.ganadorId !== null && partido.ganadorId !== jugador.id
   return (
-    <div className={`flex items-center justify-between gap-space-sm px-2 py-1.5 ${gano ? 'bg-secondary/10' : ''}`}>
-      <div className="flex flex-col min-w-0">
-        <Link to={`/jugadores/${jugador.id}`}
-          className={`font-title-md text-title-md truncate hover:text-primary transition-colors ${perdio ? 'text-outline' : 'text-on-surface'}`}>
-          {jugador.nombre}
-        </Link>
-        {nota && <span className="font-body-sm text-body-sm text-outline">{nota}</span>}
-      </div>
-      <span className="flex items-center gap-2 shrink-0">
-        {puntos !== undefined && <span className="font-body-sm text-body-sm text-outline datos">{puntos} pts</span>}
-        {gano && (
-          <span className="flex items-center gap-1 font-label-sm text-label-sm text-secondary">
-            <Icono nombre="emoji_events" relleno className="text-[16px]" /> Ganó
-          </span>
-        )}
-      </span>
-    </div>
+    <span className={`min-w-0 flex items-center gap-1.5 ${derecha ? 'justify-end' : 'flex-row-reverse justify-end'}`}>
+      {gano && <><Icono nombre="crown" relleno className="text-primary text-[18px]" /><span className="sr-only">Ganó</span></>}
+      <Link to={`/jugadores/${jugador.id}`} className={`truncate hover:underline ${gano ? 'font-bold text-primary' : perdio ? 'text-outline line-through' : 'font-semibold text-on-surface'}`}>
+        {jugador.id === yo ? 'Vos' : jugador.nombre}
+      </Link>
+    </span>
   )
 }

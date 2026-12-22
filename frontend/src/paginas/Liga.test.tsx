@@ -181,7 +181,7 @@ describe('B16 · ligas', () => {
     cleanup()
 
     renderizarEn('/jugadores/1')
-    expect(await screen.findByText(/Clasificado al Cónclave · Puesto 1 en Clasificatorio Sur/)).toBeInTheDocument()
+    expect(await screen.findByText(/Clasificado\. Puesto 1 en Clasificatorio Sur/)).toBeInTheDocument()
     expect(screen.getByText(/Un Clasificatorio gratis/)).toBeInTheDocument()
   })
 
@@ -202,6 +202,6 @@ describe('B16 · ligas', () => {
 
   it('B23: el perfil muestra el puesto en el Nacional anterior', async () => {
     renderizarEn('/jugadores/1')
-    expect(await screen.findByRole('link', { name: /5° en Nacional 2026/ })).toHaveAttribute('href', '/eventos/4')
+    expect(await screen.findByRole('link', { name: 'Nacional 2026: 5.º' })).toHaveAttribute('href', '/eventos/4')
   })
 })

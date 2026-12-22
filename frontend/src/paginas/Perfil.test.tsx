@@ -1,40 +1,45 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { partidosDe, perfilDe } from '../mocks/jugadores'
 import { rivalidadesDe } from '../torneo/rivales'
 import { renderizarEn } from '../test/renderizar'
+import { entrarComo } from '../test/sesiones'
 import { servidor, url } from '../test/servidor'
 
 const perfil = perfilDe(1)!
+const verPestana = async (name: string) => userEvent.click(await screen.findByRole('button', { name }))
 
 describe('Perfil del jugador', () => {
-  it('muestra la cabecera con posición, tienda fuerte y total', async () => {
+  it('la ficha muestra dónde juega, sus clasificaciones y sus ganadas y perdidas', async () => {
     renderizarEn('/jugadores/1')
     expect(await screen.findByRole('heading', { level: 1, name: 'Rodrigo Alarcón' })).toBeInTheDocument()
-    expect(screen.getByText('#1 en la general')).toBeInTheDocument()
-    expect(screen.getByText(/Clasificado al Nacional · Clasificado en Liga de verano/)).toBeInTheDocument()
+    const ficha = screen.getByRole('complementary', { name: 'Ficha' })
     const fuerte = [...perfil.porTienda].sort((a, b) => b.puntosBrutos - a.puntosBrutos)[0]
-    expect(await screen.findByRole('link', { name: new RegExp(`Su tienda fuerte: ${fuerte.tienda}`) }))
-      .toHaveAttribute('href', `/tiendas/${fuerte.tiendaId}`)
-    expect(screen.getByText('Total en la general').parentElement).toHaveTextContent(`${perfil.totalGeneral} pts`)
+    expect(await within(ficha).findByRole('link', { name: fuerte.tienda })).toHaveAttribute('href', `/tiendas/${fuerte.tiendaId}`)
+    expect(within(ficha).getByRole('list', { name: 'Clasificaciones' })).toHaveTextContent('Nacional: Clasificado. Clasificado en Liga de verano')
+    const r = perfil.record
+    const total = r.victorias + r.derrotas + r.empates
+    expect(ficha).toHaveTextContent(`Ganadas${r.victorias}${Math.round((r.victorias * 100) / total)}%`)
+    expect(ficha).toHaveTextContent(`Perdidas${r.derrotas}`)
+    expect(within(ficha).queryByRole('link', { name: 'Mi cuenta' })).not.toBeInTheDocument()
   })
 
-  it('muestra OMW, asistencia y % de victorias con el récord', async () => {
+  it('en Números van los puntos, la asistencia y el promedio de los rivales', async () => {
     renderizarEn('/jugadores/1')
-    await screen.findByRole('heading', { level: 1 })
+    await verPestana('Números')
     expect(screen.getByText('68.4%')).toBeInTheDocument()
     const asistencia = Math.round((perfil.eventosJugados * 100) / perfil.eventosDisputados)
     expect(screen.getByText(`${asistencia}% de asistencia`).parentElement)
       .toHaveTextContent(`${perfil.eventosJugados} /${perfil.eventosDisputados}`)
-    const r = perfil.record
-    expect(screen.getByText(new RegExp(`${r.victorias}V · ${r.derrotas}D · ${r.empates}E`))).toBeInTheDocument()
+    expect(screen.getByText('Puntos en el Entretienda').parentElement).toHaveTextContent(String(perfil.totalGeneral))
   })
 
   it('muestra los puntos por tienda con su posición en cada tabla', async () => {
     renderizarEn('/jugadores/1')
-    const seccion = await screen.findByRole('region', { name: 'Puntos por tienda' })
+    await verPestana('Números')
+    const seccion = screen.getByRole('region', { name: 'Puntos por tienda' })
     const items = within(seccion).getAllByRole('listitem')
     expect(items).toHaveLength(3)
     for (const pt of perfil.porTienda) {
@@ -43,19 +48,34 @@ describe('Perfil del jugador', () => {
     }
   })
 
-  it('el historial marca los eventos descartados y cada fila lleva a su evento', async () => {
+  it('cada resultado se abre y muestra sus rondas', async () => {
     renderizarEn('/jugadores/1')
-    const seccion = await screen.findByRole('region', { name: 'Historial de eventos' })
-    const links = within(seccion).getAllByRole('link')
-    expect(links).toHaveLength(perfil.historial.length)
-    expect(links[0]).toHaveAttribute('href', `/eventos/${perfil.historial[0].eventoId}`)
-    const descartadas = perfil.historial.filter((h) => h.descartadaGeneral)
-    expect(within(seccion).queryAllByText('Descartado')).toHaveLength(descartadas.length)
+    const lista = await screen.findByRole('list', { name: 'Resultados' })
+    const primero = perfil.historial[0]
+    const suyos = partidosDe(1).filter((p) => p.eventoId === primero.eventoId)
+    const [fila] = within(lista).getAllByRole('button')
+    expect(fila).toHaveTextContent(primero.nombre)
+    await userEvent.click(fila)
+    expect(within(fila.closest('li')!).getByRole('link', { name: 'Ver el evento' })).toHaveAttribute('href', `/eventos/${primero.eventoId}`)
+    await waitFor(() => expect(within(fila.closest('li')!).getAllByRole('listitem')).toHaveLength(suyos.length))
+    await userEvent.click(screen.getByRole('button', { name: `Ver los ${perfil.historial.length}` }))
+    expect(within(lista).getAllByRole('button')).toHaveLength(perfil.historial.length)
+  })
+
+  it('con mi cuenta, el perfil de otro muestra cómo nos fue y el mío lleva a mi cuenta', async () => {
+    entrarComo('JUGADOR')
+    const { router } = renderizarEn('/jugadores/2')
+    const entre = partidosDe(1).filter((p) => p.rival?.id === 2)
+    const gane = entre.filter((p) => p.resultado === 'VICTORIA').length
+    if (entre.length) expect(await screen.findByRole('region', { name: 'Contra vos' })).toHaveTextContent(`Le ganaste ${gane}`)
+    await act(() => router.navigate('/jugadores/1'))
+    expect(await screen.findByRole('link', { name: 'Mi cuenta' })).toHaveAttribute('href', '/cuenta')
   })
 
   it('lista los enfrentamientos, a un partido, con link al cara a cara', async () => {
     renderizarEn('/jugadores/1')
-    const seccion = await screen.findByRole('region', { name: 'Enfrentamientos' })
+    await verPestana('Rivales')
+    const seccion = screen.getByRole('region', { name: 'Enfrentamientos' })
     const tarjetas = await within(seccion).findAllByRole('article')
     const todos = partidosDe(1)
     expect(tarjetas).toHaveLength(Math.min(10, todos.length))
@@ -71,7 +91,8 @@ describe('Perfil del jugador', () => {
 
   it('filtra los enfrentamientos por tienda', async () => {
     renderizarEn('/jugadores/1')
-    const seccion = await screen.findByRole('region', { name: 'Enfrentamientos' })
+    await verPestana('Rivales')
+    const seccion = screen.getByRole('region', { name: 'Enfrentamientos' })
     await within(seccion).findAllByRole('article')
     await userEvent.click(within(seccion).getByRole('button', { name: 'Tienda: Todas' }))
     await userEvent.click(within(screen.getByRole('listbox', { name: 'Tienda' })).getByRole('button', { name: /Card Citadel/ }))
@@ -84,7 +105,8 @@ describe('Perfil del jugador', () => {
 
   it('filtra los enfrentamientos por resultado', async () => {
     renderizarEn('/jugadores/1')
-    const seccion = await screen.findByRole('region', { name: 'Enfrentamientos' })
+    await verPestana('Rivales')
+    const seccion = screen.getByRole('region', { name: 'Enfrentamientos' })
     await within(seccion).findAllByRole('article')
     await userEvent.click(within(seccion).getByRole('button', { name: 'Resultado: Todos' }))
     await userEvent.click(within(screen.getByRole('listbox', { name: 'Resultado' })).getByRole('button', { name: /Derrota/ }))
@@ -96,6 +118,7 @@ describe('Perfil del jugador', () => {
 
   it('muestra a su hijo, su papá y la fija, con link al cara a cara', async () => {
     renderizarEn('/jugadores/1')
+    await verPestana('Rivales')
     const rivales = await screen.findByRole('region', { name: 'Rivales' })
     const r = rivalidadesDe(partidosDe(1))
     const casos = [['Su hijo', r.hijo], ['Su papá', r.bestiaNegra], ['La fija', r.masFrecuente]] as const

@@ -62,3 +62,15 @@ describe('Inicio', () => {
     expect(within(carrusel).getByRole('link', { name: 'Ir a Finder' })).toHaveAttribute('href', 'https://finder.deckero.com/')
   })
 })
+
+describe('Inicio en plena partida', () => {
+  it('muestra mi mesa, el rival y las vidas, y lleva a la partida', async () => {
+    entrarComo('JUGADOR')
+    servidor.use(http.get(url('/api/cuenta/inscripciones'), () => HttpResponse.json([{ evento: EVENTO_EN_CURSO, lugarEspera: null, deckList: null }])))
+    renderizarEn('/')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mesa 3' })).toBeInTheDocument()
+    const mio = screen.getByRole('region', { name: 'Mi evento' })
+    expect(mio).toHaveTextContent('Jugás contra Beto Rival')
+    expect(within(mio).getByRole('link', { name: 'Panel de partida' })).toHaveAttribute('href', '/mesa')
+  })
+})
