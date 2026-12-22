@@ -8,7 +8,9 @@ import type { DatosTiendaNueva, PedidoTienda } from '../../api/tipos'
 import { useSesion } from '../../api/useSesion'
 import { useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError } from '../../ui/Estados'
+import { BOTON_PELIGRO, BOTON_PRINCIPAL, BOTON_SECUNDARIO } from '../../ui/clases'
 import { Icono } from '../../ui/Icono'
+import { Volver } from '../../ui/Volver'
 import { claseCampo } from '../admin/estilos'
 import { AvisoOk, BotonCuenta, CampoTexto, ErrorFormulario } from './piezas'
 import { erroresDe } from './validar'
@@ -22,9 +24,10 @@ export function RegistrarTienda() {
   const sesion = useSesion()
   if (!sesion) return <Navigate to="/entrar" replace state={{ volverA: '/tiendas/registrar' }} />
   return (
-    <div className="contenedor py-space-xl flex justify-center">
-      <section aria-label="Registrar mi tienda" className="w-full max-w-xl bg-surface-container-low border border-surface-container-highest p-space-lg flex flex-col gap-space-md">
-        <h1 className="font-headline-sm text-headline-sm text-primary">Registrar mi tienda</h1>
+    <div className="contenedor py-space-lg">
+      <section aria-label="Registrar mi tienda" className="w-full max-w-xl flex flex-col gap-space-md">
+        <Volver to="/tiendas" />
+        <h1 className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface">Registrar mi tienda</h1>
         {sesion.modos.jugador ? <Contenido /> : (
           <p className="font-body-md text-body-md text-on-surface-variant">
             Para registrar una tienda necesitás una cuenta con mail: <Link to="/registro" className="text-primary underline hover:text-primary-fixed">creá la tuya</Link>.
@@ -55,8 +58,8 @@ function Enviado({ pedido, corregir }: { pedido: PedidoTienda; corregir: () => v
   const [seguro, setSeguro] = useState(false)
   return (
     <div className="flex flex-col gap-space-md">
-      <div role="status" className="flex flex-col gap-1 border-l-[3px] border-primary bg-surface-container-lowest px-space-sm py-space-sm">
-        <span className="font-headline-sm text-headline-sm text-primary">Pedido enviado</span>
+      <div role="status" className="flex flex-col gap-1 p-space-md md:p-7 bg-gradient-to-br from-secondary-container to-surface-container-low to-60%">
+        <span className="font-headline-md text-[32px] leading-10 font-semibold text-primary">Pedido enviado</span>
         <span className="font-body-md text-body-md text-on-surface">
           Pediste sumar <strong>{pedido.nombre}</strong>. Te avisamos por mail a {pedido.email}.
         </span>
@@ -78,17 +81,17 @@ function Enviado({ pedido, corregir }: { pedido: PedidoTienda; corregir: () => v
       <ErrorFormulario error={cancelar.error} />
       <div className="flex flex-wrap gap-space-sm">
         <button type="button" onClick={corregir}
-          className="flex-1 min-w-32 px-4 py-3 bg-surface-container-high text-on-surface font-label-md text-label-md uppercase tracking-wider">
+          className={`${BOTON_SECUNDARIO} flex-1`}>
           Corregir
         </button>
         {seguro ? (
           <button type="button" onClick={() => cancelar.mutate()} disabled={cancelar.isPending}
-            className="flex-1 min-w-32 px-4 py-3 bg-error-container text-on-error-container font-label-md text-label-md uppercase tracking-wider disabled:opacity-50">
+            className={`${BOTON_PELIGRO} flex-1`}>
             Sí, cancelar el pedido
           </button>
         ) : (
           <button type="button" onClick={() => setSeguro(true)}
-            className="flex-1 min-w-32 px-4 py-3 bg-surface-container-high text-on-surface-variant font-label-md text-label-md uppercase tracking-wider">
+            className={`${BOTON_SECUNDARIO} flex-1`}>
             Cancelar pedido
           </button>
         )}
@@ -103,7 +106,7 @@ function Aprobado({ pedido, otra }: { pedido: PedidoTienda; otra: () => void }) 
       <AvisoOk>
         ¡{pedido.nombre} ya está aprobada! Sos su dueño: elegí el modo tienda en Mi cuenta para armar tu equipo.
       </AvisoOk>
-      <Link to="/cuenta" className="flex items-center justify-center gap-2 px-5 py-3 bg-secondary text-on-secondary font-label-md text-label-md uppercase tracking-wider">
+      <Link to="/cuenta" className={BOTON_PRINCIPAL}>
         <Icono nombre="person" className="text-[18px]" /> Ir a mi cuenta
       </Link>
       <button type="button" onClick={otra} className="self-start font-body-md text-body-md text-primary underline hover:text-primary-fixed">
@@ -197,7 +200,7 @@ function Formulario({ pedido, listo }: { pedido: PedidoTienda | null; listo: () 
 function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <fieldset className="flex flex-col gap-space-md min-w-0">
-      <legend className="pb-space-sm font-headline-sm text-headline-sm text-on-surface">{titulo}</legend>
+      <legend className="pb-space-sm font-headline-sm text-2xl font-semibold text-on-surface">{titulo}</legend>
       {children}
     </fieldset>
   )
@@ -207,13 +210,13 @@ function Dias({ elegidos, tocar, error }: { elegidos: string[]; tocar: (dia: str
   const id = useId()
   return (
     <div className="flex flex-col gap-1.5">
-      <span id={id} className="font-label-sm text-label-sm text-outline">Días de juego</span>
+      <span id={id} className="text-sm font-semibold text-on-surface">Días de juego</span>
       <div role="group" aria-labelledby={id} className="flex flex-wrap gap-1">
         {DIAS.map((dia) => {
           const on = elegidos.includes(dia)
           return (
             <button key={dia} type="button" onClick={() => tocar(dia)} aria-pressed={on} aria-label={dia}
-              className={`flex-1 min-w-11 h-11 font-label-md text-label-md ${on ? 'bg-primary-container text-on-primary' : 'bg-surface-container-high text-on-surface-variant'}`}>
+              className={`flex-1 min-w-11 h-11 font-label-md text-label-md ${on ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-on-surface hover:bg-surface-container-highest'}`}>
               {dia.slice(0, 2)}
             </button>
           )
@@ -228,7 +231,7 @@ function Provincia({ valor, cambiar }: { valor: string; cambiar: (v: string) => 
   const id = useId()
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="font-label-sm text-label-sm text-outline">Provincia o país</label>
+      <label htmlFor={id} className="text-sm font-semibold text-on-surface">Provincia o país</label>
       <select id={id} value={valor} onChange={(e) => cambiar(e.target.value)} className={claseCampo()}>
         {(PROVINCIAS.includes(valor) ? PROVINCIAS : [valor, ...PROVINCIAS]).map((p) => <option key={p}>{p}</option>)}
       </select>
