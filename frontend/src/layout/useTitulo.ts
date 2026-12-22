@@ -4,7 +4,7 @@ import { useParams } from 'react-router'
 /** Título de la pestaña del navegador. */
 export function useTitulo(titulo: string | undefined) {
   useEffect(() => {
-    document.title = titulo ? `${titulo} · Lairen.gg` : 'Lairen.gg'
+    document.title = titulo ? `${titulo} · Lairen La Historia` : 'Lairen La Historia'
   }, [titulo])
 }
 

@@ -20,7 +20,7 @@ public class OpenApiConfig {
     OpenAPI openApi() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("Lairen.gg")
+                        .title("Lairen La Historia")
                         .description("API del torneo de Lairen: La Historia entre Magic Dealers, Antigua y Card Citadel.")
                         .version("1"))
                 .components(new Components().addSecuritySchemes(ESQUEMA_JWT, new SecurityScheme()

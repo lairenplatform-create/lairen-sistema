@@ -32,7 +32,7 @@ public class CorreosCuenta {
 
     public Mail confirmacion(Usuario usuario, String codigo) {
         String link = front + "/cuenta/confirmar?codigo=" + URLEncoder.encode(codigo, StandardCharsets.UTF_8);
-        return armar(usuario, "Confirmá tu cuenta de Lairen.gg",
+        return armar(usuario, "Confirmá tu cuenta de Lairen La Historia",
                 "Para terminar de crear tu cuenta (usuario %s), confirmá tu email con este link:"
                         .formatted(usuario.getUsername()),
                 "Confirmar mi cuenta", link, "El link vence en 24 horas. Si no creaste esta cuenta, ignorá este mail.");
@@ -40,7 +40,7 @@ public class CorreosCuenta {
 
     public Mail nuevaClave(Usuario usuario, String codigo) {
         String link = front + "/cuenta/nueva-clave?codigo=" + URLEncoder.encode(codigo, StandardCharsets.UTF_8);
-        return armar(usuario, "Cambiá tu contraseña de Lairen.gg",
+        return armar(usuario, "Cambiá tu contraseña de Lairen La Historia",
                 "Pediste cambiar la contraseña de tu cuenta (usuario %s). Elegí una nueva con este link:"
                         .formatted(usuario.getUsername()),
                 "Elegir contraseña nueva", link,
@@ -150,11 +150,11 @@ public class CorreosCuenta {
 
                 %s
 
-                Lairen.gg
+                Lairen La Historia
                 """.formatted(nombre, intro, link, pie);
         String html = """
                 <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#1f1f1f">
-                  <h2 style="color:#8a6d1f">Lairen.gg</h2>
+                  <h2 style="color:#8a6d1f">Lairen La Historia</h2>
                   <p>Hola %s:</p>
                   <p>%s</p>
                   <p style="margin:28px 0"><a href="%s" style="background:#c9a646;color:#111;padding:12px 20px;text-decoration:none;font-weight:bold">%s</a></p>

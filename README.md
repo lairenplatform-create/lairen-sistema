@@ -535,7 +535,7 @@ En todas las pantallas públicas hay un header con buscador, una barra inferior 
 | `PROXIES_CONFIABLES` | Cuántos proxies de confianza hay delante de la app, para sacar la IP real de `X-Forwarded-For` (opcional, por defecto `1`; `0` sin proxy) |
 | `RESEND_API_KEY` | Clave de Resend para mandar los mails de la cuenta del jugador. Sin ella, los mails se escriben en el log |
 | `GOOGLE_CLIENT_ID` | ID de cliente OAuth de Google para "Entrar con Google" (opcional: sin él, `/api/auth/google` responde 503 y el front no muestra el botón) |
-| `MAIL_REMITENTE` | Remitente de los mails (opcional, por defecto `Lairen.gg <onboarding@resend.dev>`; con dominio propio, por ejemplo `torneo@dominio`) |
+| `MAIL_REMITENTE` | Remitente de los mails (opcional, por defecto `Lairen La Historia <onboarding@resend.dev>`; con dominio propio, por ejemplo `torneo@dominio`) |
 | `SWAGGER_HABILITADO` | `true` para tener Swagger (opcional, por defecto apagado; dejarlo apagado en producción) |
 | `SPRING_FLYWAY_USER` / `SPRING_FLYWAY_PASSWORD` | Opcionales: usuario con permisos de crear tablas, solo para las migraciones (ver "Usuario de la base" en Deploy). Si faltan, Flyway usa el de la app |
 | `PORT` | Puerto en el que escucha (`server.port=${PORT:8080}`); lo suele asignar el hosting |

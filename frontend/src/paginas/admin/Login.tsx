@@ -31,7 +31,7 @@ export function Login() {
           <img src="/lairen.webp" alt="" className="h-12 w-auto" />
           <div className="flex flex-col">
             <h1 className="font-headline-sm text-headline-sm text-primary leading-none">Panel Admin</h1>
-            <span className="font-label-sm text-label-sm text-outline mt-1">Lairen.gg</span>
+            <img src="/lairen-letras.webp" alt="Lairen La Historia" className="mt-2 h-8 w-auto self-start" />
           </div>
         </div>
 

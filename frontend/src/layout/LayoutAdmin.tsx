@@ -118,7 +118,7 @@ function LayoutAdmin() {
           <div className="h-16 flex items-center justify-between px-margin lg:px-8">
             <span className="font-label-sm text-label-sm text-outline">
               <span className="lg:hidden">{deTienda ? titulo : 'Panel admin'}</span>
-              <span className="hidden lg:inline">Lairen.gg • {deTienda ? `Panel de ${titulo}` : 'Panel admin'}</span>
+              <span className="hidden lg:inline">Lairen La Historia • {deTienda ? `Panel de ${titulo}` : 'Panel admin'}</span>
             </span>
             <div className="flex items-center gap-space-md">
               <Link to="/" className="lg:hidden text-on-surface-variant hover:text-on-surface" aria-label="Volver al inicio">

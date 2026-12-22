@@ -14,9 +14,10 @@ export function Header() {
   return (
     <header className="fixed top-0 left-0 w-full z-50 pt-safe bg-surface-container-lowest">
       <div className="contenedor h-16 md:h-20 flex items-center justify-between gap-3 md:gap-7">
-        <Link to="/" className="flex items-center gap-2.5 min-w-max" aria-label="Lairen.gg, inicio">
+        <Link to="/" className="flex items-center gap-2.5 min-w-max" aria-label="Lairen La Historia, inicio">
           <img src="/lairen.webp" alt="" className="h-10 md:h-[54px] w-auto" />
-          <span className="font-headline-sm text-xl md:text-[23px] text-primary leading-none">Lairen.gg</span>
+          {/* las letras del logo, recortadas de lairen.webp: no hay una fuente igual */}
+          <img src="/lairen-letras.webp" alt="" className="h-8 md:h-11 w-auto" />
         </Link>
         <BuscadorHeader />
         <nav aria-label="Principal" className="hidden lg:flex items-center gap-6">

@@ -24,7 +24,7 @@ describe('Inicio', () => {
 
     const tiendas = screen.getByRole('region', { name: 'Tiendas' })
     expect(await within(tiendas).findByRole('link', { name: /Dragon Shop/ })).toHaveAttribute('href', '/tiendas/4')
-    expect(document.title).toBe('Lairen.gg')
+    expect(document.title).toBe('Lairen La Historia')
   })
 
   it('sin eventos lo avisa y no muestra "En vivo"', async () => {
