@@ -50,6 +50,7 @@ torneo:
   # Dominios del front que pueden llamar a la API (CORS), separados por coma.
   # Por defecto, el servidor de desarrollo de Vite.
   front-url: ${FRONT_URL:http://localhost:5173}
+  ligas-guardadas: 30s   # cada cuánto se vuelve a armar la lista pública de ligas
 
 # Mails de la cuenta del jugador (S3), con la API de Resend. Sin RESEND_API_KEY se escriben en el log.
 mail:

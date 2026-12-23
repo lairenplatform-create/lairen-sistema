@@ -9,6 +9,7 @@ import com.lairen.torneo.dto.CuandoRequest;
 import com.lairen.torneo.dto.RepechajeResponse;
 import com.lairen.torneo.security.TokenService;
 import com.lairen.torneo.service.LigaService;
+import com.lairen.torneo.service.LigasAbiertas;
 import com.lairen.torneo.service.PanelTiendaService;
 import com.lairen.torneo.service.RepechajeService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -38,12 +39,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class LigaController {
 
     private final LigaService ligas;
+    private final LigasAbiertas abiertas;
     private final RepechajeService repechajes;
 
-    @Operation(summary = "Ligas en juego", description = "Las aprobadas que no cerraron, cada una con su tabla. Pública.")
+    @Operation(summary = "Ligas en juego", description = "Las aprobadas que no cerraron, cada una con su tabla. Pública; puede atrasarse unos segundos.")
     @GetMapping("/api/ligas")
     public List<LigaResponse.Tabla> abiertas() {
-        return ligas.abiertas();
+        return abiertas.listar();
     }
 
     @Operation(summary = "Tabla de una liga", description = "Con sus reglas, fechas y ajustes. Pública.")

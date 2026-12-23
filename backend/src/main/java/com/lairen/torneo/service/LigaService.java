@@ -76,10 +76,11 @@ public class LigaService {
         return ligas.listarDeTienda(tiendaId).stream().filter(Liga::aprobada).map(this::respuesta).toList();
     }
 
-    // shortcut: calcula la tabla de cada liga en cada pedido, guardarla cuando haya decenas de ligas abiertas
+    /** Arma la tabla de cada una: la página la pide por LigasAbiertas, que la guarda unos segundos. */
     @Transactional(readOnly = true)
     public List<LigaResponse.Tabla> abiertas() {
-        return ligas.listarPorEstado(EstadoPedido.APROBADO).stream().filter(l -> !l.cerrada()).map(this::tabla).toList();
+        Map<Long, Long> van = anotados.contarDeProximos(false);
+        return ligas.listarPorEstado(EstadoPedido.APROBADO).stream().filter(l -> !l.cerrada()).map(l -> tabla(l, van)).toList();
     }
 
     @Transactional(readOnly = true)
@@ -92,15 +93,20 @@ public class LigaService {
     }
 
     private LigaResponse.Tabla tabla(Liga liga) {
+        return tabla(liga, anotados.contarDeProximos(false));
+    }
+
+    /** @param van los anotados de cada evento próximo */
+    private LigaResponse.Tabla tabla(Liga liga, Map<Long, Long> van) {
         long ligaId = liga.getId();
         List<Evento> fechas = eventos.listarFechasDe(ligaId);
         List<AjusteLiga> suyos = ajustes.listarDeLiga(ligaId);
         List<LigaResponse.Ajuste> conMotivo = suyos.stream().map(LigaResponse.Ajuste::de).toList();
         if (liga.cerrada()) {
-            return new LigaResponse.Tabla(LigaResponse.de(liga, fechas, anotados.contarDeProximos(false)), calcular(liga, fechas, suyos), conMotivo,
+            return new LigaResponse.Tabla(LigaResponse.de(liga, fechas, van), calcular(liga, fechas, suyos), conMotivo,
                     posiciones.listarDeLiga(ligaId).stream().map(LigaResponse.Final::de).toList());
         }
-        return new LigaResponse.Tabla(LigaResponse.de(liga, fechas, anotados.contarDeProximos(false)), calcular(liga, fechas, suyos), conMotivo, List.of());
+        return new LigaResponse.Tabla(LigaResponse.de(liga, fechas, van), calcular(liga, fechas, suyos), conMotivo, List.of());
     }
 
     private List<FilaTabla> calcular(Liga liga, List<Evento> fechas, List<AjusteLiga> suyos) {
