@@ -756,7 +756,10 @@ export function useResponderArbitraje() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ id, acepta }: { id: number; acepta: boolean }) => acepta ? api.aceptarArbitraje(id) : api.rechazarArbitraje(id),
-    onSuccess: (lista) => qc.setQueryData(claves.misArbitrajes, lista),
+    onSuccess: (lista) => {
+      qc.setQueryData(claves.misArbitrajes, lista)
+      void qc.invalidateQueries({ queryKey: claves.miTiendaEventos }) // si aceptó, ya está entre los suyos
+    },
   })
 }
 

@@ -4,14 +4,17 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink, Navigate, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import type { Tarea } from '../api/permisos'
-import type { Rol } from '../api/tipos'
+import { useEventosDeMiTienda } from '../api/consultas'
+import type { EventoDeTienda, Rol } from '../api/tipos'
 import { INICIO_PANEL } from './panel'
 import { useModosAlDia, usePuede, useSalir, useSesion } from '../api/useSesion'
 import { Footer } from './Footer'
 import { EN_MI_CUENTA } from '../paginas/cuenta/hojas'
 import { Icono } from '../ui/Icono'
 
-const SECCIONES_ADMIN = [
+interface Seccion { ruta: string; etiqueta: string; icono: string; /** Solo se marca en esa ruta justa. */ end?: boolean }
+
+const SECCIONES_ADMIN: Seccion[] = [
   { ruta: '/admin/ligas', etiqueta: 'Pendientes', icono: 'inbox' },
   { ruta: '/admin/eventos', etiqueta: 'Eventos', icono: 'event_available' },
   { ruta: '/admin/tiendas', etiqueta: 'Tiendas', icono: 'storefront' },
@@ -19,7 +22,7 @@ const SECCIONES_ADMIN = [
 ]
 
 /** Las del equipo de una tienda: cada una se ve si el rol puede hacer su tarea (B2). */
-const SECCIONES_TIENDA: { ruta: string; etiqueta: string; icono: string; tarea: Tarea }[] = [
+const SECCIONES_TIENDA: (Seccion & { tarea: Tarea })[] = [
   { ruta: '/admin/tienda/resumen', etiqueta: 'Resumen', icono: 'home', tarea: 'EVENTOS' },
   { ruta: '/admin/tienda/eventos', etiqueta: 'Eventos', icono: 'calendar_today', tarea: 'EL_DIA' },
   { ruta: '/admin/tienda/estadisticas', etiqueta: 'Estadísticas', icono: 'monitoring', tarea: 'EL_DIA' },
@@ -27,6 +30,15 @@ const SECCIONES_TIENDA: { ruta: string; etiqueta: string; icono: string; tarea: 
   { ruta: '/admin/tienda/pagina', etiqueta: 'Mi página', icono: 'description', tarea: 'PAGINA' },
   { ruta: '/admin/tienda/equipo', etiqueta: 'Equipo', icono: 'group', tarea: 'EL_DIA' },
 ]
+
+/** Las del juez: "En curso" va derecho al evento que se juega (con varios, al que está mirando). */
+function seccionesDelJuez(vivo: EventoDeTienda | undefined, pathname: string): Seccion[] {
+  const enCurso = vivo ? `/admin/tienda/eventos/${vivo.id}` : '/admin/tienda/en-curso'
+  return [
+    { ruta: '/admin/tienda/eventos', etiqueta: 'Mis eventos', icono: 'calendar_today', end: `${pathname}/`.startsWith(`${enCurso}/`) },
+    { ruta: enCurso, etiqueta: 'En curso', icono: 'gavel' },
+  ]
+}
 
 /** Solo deja pasar con sesión del panel (admin, tienda o juez); si no, manda al login y vuelve después. */
 export function RutaProtegida() {
@@ -59,12 +71,14 @@ function LayoutAdmin() {
   const sesion = useSesion()
   useModosAlDia()
   const deTienda = sesion?.rol === 'TIENDA' || sesion?.rol === 'JUEZ'
-  const puedeEventos = usePuede('EVENTOS')
+  const esJuez = sesion?.rol === 'JUEZ'
   const puedePagina = usePuede('PAGINA')
-  const SECCIONES = deTienda
-    ? SECCIONES_TIENDA.filter((s) => (s.tarea !== 'EVENTOS' || puedeEventos) && (s.tarea !== 'PAGINA' || puedePagina))
-    : SECCIONES_ADMIN
-  const modo = `Modo ${sesion?.rol === 'JUEZ' ? 'juez' : deTienda ? 'tienda' : 'admin'}`
+  const { pathname } = useLocation()
+  const vivos = (useEventosDeMiTienda({ enabled: esJuez }).data ?? []).filter((e) => e.estado === 'EN_CURSO')
+  const vivo = vivos.find((e) => `${pathname}/`.startsWith(`/admin/tienda/eventos/${e.id}/`)) ?? vivos[0]
+  const SECCIONES = esJuez ? seccionesDelJuez(vivo, pathname)
+    : deTienda ? SECCIONES_TIENDA.filter((s) => s.tarea !== 'PAGINA' || puedePagina) : SECCIONES_ADMIN
+  const modo = `Modo ${esJuez ? 'juez' : deTienda ? 'tienda' : 'admin'}`
   const quien = sesion?.nombre ?? sesion?.usuario ?? ''
   // las cuentas que solo son del panel no tienen Mi cuenta
   const conCuenta = sesion?.modos.jugador
@@ -82,7 +96,7 @@ function LayoutAdmin() {
           </Link>
           <nav aria-label={nombreNav} className="hidden lg:flex items-center gap-7">
             {SECCIONES.map((s) => (
-              <NavLink key={s.ruta} to={s.ruta}
+              <NavLink key={s.etiqueta} to={s.ruta} end={s.end}
                 className={({ isActive }) => `font-label-md text-label-md leading-[44px] uppercase whitespace-nowrap transition-colors ${isActive ? 'text-primary' : 'text-on-surface-variant hover:text-on-surface'}`}>
                 {s.etiqueta}
               </NavLink>
@@ -117,7 +131,7 @@ function LayoutAdmin() {
       <nav aria-label={nombreNav} className="lg:hidden fixed bottom-0 left-0 w-full z-50 pb-safe bg-surface-container-lowest border-t border-surface-container-highest">
         <div className="grid grid-flow-col auto-cols-fr h-16">
           {SECCIONES.map((s) => (
-            <NavLink key={s.ruta} to={s.ruta}
+            <NavLink key={s.etiqueta} to={s.ruta} end={s.end}
               className={({ isActive }) => `min-w-0 flex flex-col items-center justify-center gap-0.5 transition-colors ${isActive ? 'text-primary' : 'text-outline hover:text-on-surface'}`}>
               <Icono nombre={s.icono} className="text-[22px]" />
               <span className="text-[11px] leading-4 font-semibold">{s.etiqueta}</span>

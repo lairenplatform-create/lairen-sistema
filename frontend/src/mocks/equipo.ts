@@ -32,7 +32,7 @@ export function reiniciarEquipo() {
     ],
     // B15: asignaciones del admin; la de juanp (la cuenta del mock) está pendiente
     jueces: [
-      { id: 20, eventoId: 1, evento: null, tienda: 'Antigua', inicio: '2026-12-20T22:00:00Z', juez: 'Juan Pérez', aceptado: false },
+      { id: 20, eventoId: 1, evento: null, tienda: 'Antigua', direccion: 'Av. Cabildo 3652, CABA', inicio: '2026-12-20T22:00:00Z', juez: 'Juan Pérez', aceptado: false },
     ],
   }
 }
@@ -175,7 +175,7 @@ export function handlersEquipo(espera: number) {
       const eventoId = Number(params.id)
       const juez = m.nombre ?? m.username
       if (estado.jueces.some((j) => j.eventoId === eventoId && j.juez === juez)) return invalido(`${m.username} ya está asignado a este evento.`)
-      estado.jueces.push({ id: estado.siguiente++, eventoId, evento: null, tienda: 'Antigua', inicio: new Date().toISOString(), juez, aceptado: false })
+      estado.jueces.push({ id: estado.siguiente++, eventoId, evento: null, tienda: 'Antigua', direccion: 'Av. Cabildo 3652, CABA', inicio: new Date().toISOString(), juez, aceptado: false })
       return HttpResponse.json(estado.jueces.filter((j) => j.eventoId === eventoId))
     }),
     http.delete(url('/api/admin/jueces/:id'), async ({ params }) => {

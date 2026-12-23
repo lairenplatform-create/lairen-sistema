@@ -43,6 +43,9 @@ public class Sancion extends EntidadBase {
     @Column(nullable = false)
     private Instant creadaEn = Instant.now();
 
+    /** La que se jugaba; null en las advertencias de antes de guardarla. */
+    private Integer ronda;
+
     /** La mesa que perdió; null en una advertencia o si no tenía mesa (bye). */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "partido_id")
@@ -60,12 +63,13 @@ public class Sancion extends EntidadBase {
 
     private Integer antesDropEnRonda;
 
-    public Sancion(Evento evento, Inscripcion inscripcion, TipoSancion tipo, String motivo, Usuario cargadaPor) {
+    public Sancion(Evento evento, Inscripcion inscripcion, TipoSancion tipo, String motivo, Usuario cargadaPor, int ronda) {
         this.evento = evento;
         this.inscripcion = inscripcion;
         this.tipo = tipo;
         this.motivo = motivo;
         this.cargadaPor = cargadaPor;
+        this.ronda = ronda;
         this.antesDropEnRonda = inscripcion.getDropEnRonda();
     }
 

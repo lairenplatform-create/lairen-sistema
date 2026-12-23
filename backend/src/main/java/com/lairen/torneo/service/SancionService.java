@@ -43,7 +43,8 @@ public class SancionService {
         if (tipo == TipoSancion.DESCALIFICACION && descalificado(eventoId, inscripcion)) {
             throw new DatoInvalidoException("Ya está descalificado.");
         }
-        Sancion sancion = new Sancion(evento, inscripcion, tipo, pedido.motivo().strip(), usuarios.referencia(usuarioId));
+        Sancion sancion = new Sancion(evento, inscripcion, tipo, pedido.motivo().strip(), usuarios.referencia(usuarioId),
+                s.rondasPublicadas);
         Optional<Partido> mesa = tipo.pierdeLaMesa() ? mesaEnJuego(s, inscripcion.getJugador()) : Optional.empty();
         if (tipo == TipoSancion.PIERDE_PARTIDA && mesa.isEmpty()) {
             throw new DatoInvalidoException("No tiene mesa con rival en la ronda en juego.");

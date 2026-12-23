@@ -816,7 +816,7 @@ class RondaTest extends PruebaDeIntegracion {
 
         // advertencia: no cambia nada
         pedir(dealers, post(base).content(sancion.formatted(inscA, "ADVERTENCIA"))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.sanciones[0].texto").value("Advertencia"));
+                .andExpect(jsonPath("$.sanciones[0].texto").value("Advertencia")).andExpect(jsonPath("$.sanciones[0].ronda").value(1));
         assertThat(jdbc.queryForObject("select en_juego from partido where id = ?", Boolean.class, partido)).isTrue();
 
         // pierde la partida con la mesa ya reportada (ganaba A): gana B; al sacarla vuelve a ganar A

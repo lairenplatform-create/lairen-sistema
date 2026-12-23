@@ -82,7 +82,12 @@ public class JuezEventoService {
     }
 
     public List<JuezEventoResponse> rechazar(Long usuarioId, long asignacionId) {
-        jueces.borrar(suya(usuarioId, asignacionId));
+        JuezEvento asignacion = suya(usuarioId, asignacionId);
+        Usuario admin = asignacion.getAsignadoPor();
+        if (admin != null && admin.getEmail() != null) {
+            publicador.publishEvent(new MailPendiente(correos.juezRechazo(admin, asignacion)));
+        }
+        jueces.borrar(asignacion);
         jueces.flush();
         return mias(usuarioId);
     }

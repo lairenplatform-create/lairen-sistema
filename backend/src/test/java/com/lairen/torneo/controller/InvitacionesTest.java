@@ -234,6 +234,8 @@ class InvitacionesTest extends PruebaDeIntegracion {
         // pendiente no cuenta: la de otra tienda todavía no entra y el de la tienda sí
         pedir(deAntigua, get(lista)).andExpect(status().isForbidden());
         pedir(deLaTienda, get(lista)).andExpect(status().isOk());
+        pedir(deLaTienda, get("/api/tienda/eventos")).andExpect(jsonPath("$[0].id").value(evento));
+        pedir(deAntigua, get("/api/tienda/eventos")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
 
         long asignacion = dato(pedir(deAntigua, get("/api/cuenta/jueces")).andExpect(status().isOk()), "$[0].id");
         pedir(noJuez, post("/api/cuenta/jueces/" + asignacion + "/aceptar")).andExpect(status().isNotFound());
@@ -245,6 +247,8 @@ class InvitacionesTest extends PruebaDeIntegracion {
         pedir(deLaTienda, get(lista)).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.detail").value(containsString("asignó el admin")));
         pedir(organizador, get(lista)).andExpect(status().isOk());
+        pedir(deAntigua, get("/api/tienda/eventos")).andExpect(jsonPath("$[0].id").value(evento));
+        pedir(deLaTienda, get("/api/tienda/eventos")).andExpect(jsonPath("$.length()").value(0));
         pedir(deAntigua, post("/api/tienda/eventos/" + evento + "/premios").content("{\"premios\":[]}")).andExpect(status().isForbidden());
         pedir(deAntigua, get("/api/tienda/eventos/" + evento + "/premios")).andExpect(status().isForbidden());
 

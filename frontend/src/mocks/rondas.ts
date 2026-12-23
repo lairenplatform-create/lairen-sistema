@@ -9,7 +9,7 @@ import { EVENTOS } from './datos'
 
 const url = (ruta: string) => API_URL + ruta
 const EN_CURSO = EVENTOS.find((f) => f.estado === 'EN_CURSO')!
-const JUGADORES_RONDA: JugadorRef[] = ['Ana', 'Beto', 'Caro', 'Dani', 'Eze'].map((nombre, i) => ({ id: 601 + i, nombre }))
+export const JUGADORES_RONDA: JugadorRef[] = ['Ana', 'Beto', 'Caro', 'Dani', 'Eze'].map((nombre, i) => ({ id: 601 + i, nombre }))
 
 interface Estado {
   rondasSuizas: number
@@ -173,7 +173,7 @@ export function handlersRondas(espera = 0) {
       const jugador = JUGADORES_RONDA.find((j) => j.id - 600 === p.inscripcionId)!
       const texto = { ADVERTENCIA: 'Advertencia', PIERDE_PARTIDA: 'Pierde la partida', DESCALIFICACION: 'Descalificación' }[p.tipo]
       estado.sanciones.push({ id: estado.sanciones.length + 1, inscripcionId: p.inscripcionId, jugador: jugador.nombre, tipo: p.tipo, texto,
-        motivo: p.motivo, ronda: p.tipo === 'ADVERTENCIA' ? null : estado.rondas.length || null })
+        motivo: p.motivo, ronda: estado.rondas.length })
       return HttpResponse.json(respuesta())
     }),
     http.delete(url(`${base}/sanciones/:sancion`), async ({ params }) => {

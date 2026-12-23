@@ -3,6 +3,7 @@
 
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
+import { JUGADORES_RONDA } from './rondas'
 import type { DatosEvento, HistorialSinCuenta, InscripcionesTienda, InscripcionTienda, Inscriptos, MiInscripcion } from '../api/tipos'
 import { EVENTOS } from './datos'
 
@@ -167,7 +168,10 @@ export function handlersInscripcion(espera = 0) {
     http.get(url('/api/tienda/eventos/:id/inscripciones'), async ({ params }) => {
       await esperar()
       const enCurso = EVENTOS.some((e) => e.id === Number(params.id) && e.estado !== 'PROXIMA')
-      return HttpResponse.json(enCurso ? { ...lista(), abierta: false } : lista())
+      return HttpResponse.json(enCurso ? {
+        ...lista(), abierta: false, evento: { ...lista().evento, id: Number(params.id), estado: 'EN_CURSO' as const },
+        anotados: JUGADORES_RONDA.map((j, i) => ({ id: j.id - 600, jugadorId: j.id, nombre: j.nombre, conCuenta: true, presente: true, lugarEspera: null, anotadoEn: '2026-12-01T12:00:00Z', deckList: i ? null : '4 Dragón', gratis: null })),
+      } : lista())
     }),
     http.patch(url('/api/tienda/eventos/:id'), async ({ request }) => {
       await esperar()

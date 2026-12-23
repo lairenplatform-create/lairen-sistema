@@ -747,7 +747,7 @@ export interface Sancion {
   tipo: TipoSancion
   texto: string
   motivo: string
-  /** La ronda de la mesa que perdió; null en una advertencia. */
+  /** La que se jugaba; null en las advertencias viejas. */
   ronda: number | null
 }
 
@@ -843,6 +843,7 @@ export interface JuezEvento {
   eventoId: number
   evento: string | null
   tienda: string
+  direccion: string | null
   inicio: string
   juez: string
   aceptado: boolean

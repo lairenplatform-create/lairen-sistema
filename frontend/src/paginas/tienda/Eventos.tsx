@@ -13,12 +13,16 @@ import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
 import { Pestanas } from '../../ui/filtros'
 import { diaMes, momentoArgentina } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
-import { MisArbitrajes } from '../cuenta/MisArbitrajes'
+import { MisEventos } from '../juez/MisEventos'
 import { Corona } from './piezas'
 
+/** El juez tiene la suya. */
 export function Eventos() {
+  return usePuede('EVENTOS') ? <DeLaTienda /> : <MisEventos />
+}
+
+function DeLaTienda() {
   useTitulo('Eventos')
-  const manejaEventos = usePuede('EVENTOS')
   const eventos = useEventosDeMiTienda()
   const aviso = (useLocation().state as { aviso?: string } | null)?.aviso
   const [ver, setVer] = useState<'proximos' | 'anteriores'>('proximos')
@@ -26,10 +30,9 @@ export function Eventos() {
   return (
     <div className="flex flex-col gap-4.5 md:gap-7">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4.5">
-        <h1 className={TITULO}>{manejaEventos ? 'Eventos' : 'Mis eventos'}</h1>
-        {manejaEventos && <Link to="nuevo" className={BOTON_PRINCIPAL}>Crear evento</Link>}
+        <h1 className={TITULO}>Eventos</h1>
+        <Link to="nuevo" className={BOTON_PRINCIPAL}>Crear evento</Link>
       </div>
-      {!manejaEventos && <MisArbitrajes />}
       <Pestanas etiqueta="Qué ver" valor={ver} elegir={setVer}
         opciones={[{ valor: 'proximos', texto: 'Próximos' }, { valor: 'anteriores', texto: 'Anteriores' }]} />
       {aviso && ver === 'proximos' && <p role="status" className={AVISO}>{aviso}</p>}

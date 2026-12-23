@@ -66,6 +66,21 @@ public class EventoRepository extends RepositorioBase<Evento> {
                 .getResultList();
     }
 
+    /** Los que le faltan arbitrar: los de las tiendas donde es juez, si no los llevan otros, y los que le asignó el admin. */
+    public List<Evento> listarParaArbitrar(Long usuarioId) {
+        return em.createQuery("""
+                        from Evento f
+                        join fetch f.tienda t
+                        left join fetch f.cargadaPor
+                        where f.publicado and f.estado <> TERMINADA and (
+                            exists (from JuezEvento j where j.evento = f and j.usuario.id = :usuarioId and j.aceptado)
+                            or (exists (from MiembroTienda m where m.tienda = t and m.usuario.id = :usuarioId and m.rol = JUEZ and not t.pausada)
+                                and not exists (from JuezEvento j where j.evento = f and j.aceptado)))
+                        order by f.inicio, f.id""", Evento.class)
+                .setParameter("usuarioId", usuarioId)
+                .getResultList();
+    }
+
     /** Eventos de una tienda, del más reciente al más viejo, listos para la API (con quién lo cargó). */
     public List<Evento> listarDeTienda(Long tiendaId) {
         return em.createQuery("""

@@ -91,14 +91,11 @@ describe('Equipo de la tienda', () => {
 })
 
 describe('Qué ve cada rol en el panel', () => {
-  it('el juez no crea eventos y no tiene Ligas', async () => {
+  it('el juez solo ve sus eventos y no los crea', async () => {
     comoJuez()
     renderizarEn('/admin/tienda/eventos')
-    expect(await screen.findByRole('link', { name: /En juego/ })).toBeInTheDocument() // el día, sí
+    expect(await screen.findByRole('link', { name: 'Ir al evento' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Crear evento' })).not.toBeInTheDocument()
-    const nav = screen.getAllByRole('navigation', { name: 'Tienda' })[0]
-    expect(within(nav).queryByRole('link', { name: /Ligas/ })).not.toBeInTheDocument()
-    expect(within(nav).getByRole('link', { name: /Equipo/ })).toBeInTheDocument()
   })
 
   it('el organizador maneja los eventos como el dueño, pero no arma el equipo', async () => {

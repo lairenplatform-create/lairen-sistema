@@ -94,9 +94,12 @@ public class PanelTiendaService {
         return TiendaResponse.de(tiendaDe(usuarioId, tiendaId, Tarea.EL_DIA));
     }
 
+    /** Los de la tienda; a un juez, los que le faltan arbitrar, sean de la tienda que sean. */
     @Transactional(readOnly = true)
     public List<EventoDeTiendaResponse> eventos(Long usuarioId, Long tiendaId) {
-        List<Evento> suyos = eventos.listarDeTienda(tiendaDe(usuarioId, tiendaId, Tarea.EL_DIA).getId());
+        MiembroTienda miembro = miembroDe(usuarioId, tiendaId, Tarea.EL_DIA);
+        List<Evento> suyos = miembro.getRol() == RolTienda.JUEZ ? eventos.listarParaArbitrar(usuarioId)
+                : eventos.listarDeTienda(miembro.getTienda().getId());
         Map<Long, Long> anotados = inscripciones.contarDeProximos(false);
         List<Long> terminados = idsDe(suyos, EstadoEvento.TERMINADA);
         Map<Long, Integer> jugaron = resultados.contarPorEvento(terminados);

@@ -3,7 +3,7 @@ import { InicioPanel, RutaProtegida, SoloRol, SoloSiPuede } from './layout/Layou
 import { LayoutPublico } from './layout/LayoutPublico'
 import {
   AdminEventos, AdminJugadores, AdminEntretienda, AdminLigas, AdminTiendas, TiendaEquipo, Invitar, TiendaEstadisticas, TiendaPagina, LigasDeTienda, LigaDeTienda, EditarLiga,
-  EditarEvento, EventosDeTienda, EventoDeTienda, NuevoEvento, Sumar, TiendaResumen,
+  EditarEvento, EnCurso, JugadorDelEvento, EventosDeTienda, EventoDeTienda, NuevoEvento, Sumar, TiendaResumen,
 } from './paginas/admin/secciones'
 import { Login } from './paginas/admin/Login'
 import { CompletarGoogle } from './paginas/cuenta/CompletarGoogle'
@@ -94,6 +94,7 @@ export const rutas: RouteObject[] = [
           // los especiales los lleva también el admin (B6)
           { path: 'eventos/:eventoId', element: <EventoDeTienda /> },
           { path: 'eventos/:eventoId/sumar', element: <Sumar /> },
+          { path: 'eventos/:eventoId/jugadores/:inscripcionId', element: <JugadorDelEvento /> },
           { path: 'entretienda', element: <AdminEntretienda /> },
           { path: 'jugadores', element: <AdminJugadores /> },
           { path: 'tiendas', element: <AdminTiendas /> },
@@ -111,6 +112,8 @@ export const rutas: RouteObject[] = [
           { path: 'eventos/:eventoId', element: <EventoDeTienda /> },
           { path: 'eventos/:eventoId/editar', element: <SoloSiPuede tarea="EVENTOS"><EditarEvento /></SoloSiPuede> },
           { path: 'eventos/:eventoId/sumar', element: <Sumar /> },
+          { path: 'eventos/:eventoId/jugadores/:inscripcionId', element: <JugadorDelEvento /> },
+          { path: 'en-curso', element: <EnCurso /> },
           { path: 'estadisticas', element: <TiendaEstadisticas /> },
           { path: 'ligas', element: <SoloSiPuede tarea="EVENTOS"><LigasDeTienda /></SoloSiPuede> },
           { path: 'ligas/nueva', element: <SoloSiPuede tarea="EVENTOS"><EditarLiga /></SoloSiPuede> },

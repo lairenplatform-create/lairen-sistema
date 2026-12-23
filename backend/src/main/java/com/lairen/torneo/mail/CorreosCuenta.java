@@ -166,6 +166,15 @@ public class CorreosCuenta {
                 "Si aceptás, vas a llevar ese evento en lugar de los jueces de la tienda.");
     }
 
+    /** Al admin que lo asignó: ese juez no puede. */
+    public Mail juezRechazo(Usuario admin, com.lairen.torneo.entity.JuezEvento asignacion) {
+        Evento evento = asignacion.getEvento();
+        String juez = asignacion.getUsuario().nombreParaMostrar();
+        return armar(admin, juez + " no puede arbitrar " + evento.getNombre(),
+                "%s no puede arbitrar %s, en %s (%s).".formatted(juez, evento.getNombre(), evento.getTienda().getNombre(), cuando(evento)),
+                "Ver los eventos", front + "/admin/eventos", "Podés asignar a otro.");
+    }
+
     /** A un admin: hay una tienda nueva (o corregida) para revisar. */
     public Mail pedidoTienda(Usuario admin, PedidoTienda pedido, boolean corregido) {
         Usuario quien = pedido.getUsuario();

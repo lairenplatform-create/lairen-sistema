@@ -87,7 +87,7 @@ describe('El juez en el panel de tienda', () => {
     const { router } = renderizarEn('/admin')
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/eventos'))
     const nav = screen.getAllByRole('navigation', { name: 'Tienda' })[0]
-    expect(within(nav).getByRole('link', { name: /Eventos/ })).toBeInTheDocument()
+    await waitFor(() => expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Mis eventos', 'En curso']))
     expect(screen.getAllByText('Modo juez').length).toBeGreaterThan(0)
   })
 })
