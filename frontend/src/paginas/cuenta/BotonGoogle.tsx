@@ -69,7 +69,8 @@ export function BotonGoogle({ alEntrar, texto = 'continue_with' }: {
   if (!clientId) return null
   return (
     <div className="flex flex-col gap-1">
-      <div ref={contenedor} data-testid="boton-google" className="w-full min-h-[44px] flex justify-center" />
+      {/* scheme-light: con la página en oscuro, el navegador le pinta fondo blanco al iframe de Google */}
+      <div ref={contenedor} data-testid="boton-google" className="scheme-light w-full min-h-[44px] flex justify-center" />
       {error && <span role="alert" className="font-body-sm text-body-sm text-error">No se pudo cargar el botón de Google. Revisá la conexión.</span>}
     </div>
   )
