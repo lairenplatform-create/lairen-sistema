@@ -101,14 +101,12 @@ test('un evento completo: inscripción, suizo con vidas y reportes, top 4 y resu
     for (const j of jugadores) {
       await j.page.goto('/mesa')
       const aMano = j.page.getByRole('button', { name: 'Cargar resultado' })
-      const listo = j.page.getByRole('region', { name: 'Resultado' }).or(j.page.getByText(/tenés bye|No estás jugando|Dejaste el torneo/))
+      const listo = j.page.getByRole('region', { name: 'Resultado' }).or(j.page.getByText(/Pase gratis|No estás jugando|Dejaste el torneo|No entraste|Terminaste|Quedaste|Pasaste|Entraste al top|Ganaste/))
       await expect(aMano.or(listo).first()).toBeVisible()
       if (await aMano.isVisible()) {
         await aMano.click()
-        const form = j.page.getByRole('form', { name: 'Reportar resultado' })
-        await form.getByRole('combobox', { name: 'Mis games' }).selectOption('2')
-        await form.getByRole('button', { name: 'Gané 2-0' }).click()
-        await expect(j.page.getByRole('region', { name: 'Resultado' })).toContainText('Ganaste 2-0')
+        await j.page.getByRole('button', { name: /^Gané/ }).first().click()
+        await expect(aMano).toBeHidden()
       }
     }
   }
@@ -136,11 +134,12 @@ test('un evento completo: inscripción, suizo con vidas y reportes, top 4 y resu
     const ana = jugadores[0].page
     await ana.goto('/mesa')
     await expect(ana.getByRole('heading', { name: /^Mesa \d$/ })).toBeVisible()
-    await expect(ana.getByRole('timer')).toContainText('Tiempo de partida')
+    await expect(ana.getByRole('timer')).toContainText('Ronda 1 de 3')
     await ana.getByRole('button', { name: 'Entrar a la partida' }).click()
     const rival = (await ana.getByRole('status', { name: /^Vidas de / }).first().getAttribute('aria-label'))!.replace('Vidas de ', '')
 
-    await ana.getByRole('button', { name: `Restar 5 vidas a ${rival}` }).click()
+    const restar = ana.getByRole('button', { name: `Restar 1 vida a ${rival}` })
+    for (let i = 0; i < 5; i++) await restar.click()
     await expect(ana.getByRole('status', { name: `Vidas de ${rival}` })).toHaveText('15')
 
     const publico = await (await browser.newContext()).newPage()
@@ -150,11 +149,10 @@ test('un evento completo: inscripción, suizo con vidas y reportes, top 4 y resu
     await expect(vivo.getByLabel(`${rival}: 15 vidas`)).toBeVisible()
 
     // dos games: el rival llega a 0 dos veces
-    for (let i = 0; i < 7; i++) await ana.getByRole('button', { name: `Restar 5 vidas a ${rival}` }).click()
-    await expect(ana.getByLabel('2 games ganados')).toBeVisible()
-    await ana.getByRole('button', { name: 'Reportar resultado' }).click()
-    await ana.getByRole('form', { name: 'Reportar resultado' }).getByRole('button', { name: 'Gané 2-0' }).click()
-    await expect(ana.getByRole('region', { name: 'Resultado' })).toContainText(`Ganaste 2-0 a ${rival}`)
+    for (let i = 0; i < 35; i++) await restar.click()
+    await expect(ana.getByText(`${rival} se quedó sin vidas. Quedó 2 a 0.`)).toBeVisible()
+    await ana.getByRole('button', { name: 'Cargar resultado' }).click()
+    await expect(ana.getByRole('region', { name: 'Resultado' })).toContainText('Ganaste 2 a 0')
     await expect(vivo).toContainText(/Terminada|Ganó/) // el público ve la mesa terminada en unos segundos
     await publico.context().close()
   })
@@ -178,8 +176,8 @@ test('un evento completo: inscripción, suizo con vidas y reportes, top 4 y resu
     const dani = jugadores[3].page
     await dani.goto('/mesa')
     await dani.getByRole('button', { name: 'Dejar el torneo' }).click()
-    await dani.getByRole('alertdialog').getByRole('button', { name: 'Dejar el torneo' }).click()
-    await expect(dani.getByText('Dejaste el torneo.')).toBeVisible()
+    await dani.getByRole('alertdialog').getByRole('button', { name: 'Sí, dejarlo' }).click()
+    await expect(dani.getByText(/Dejaste el torneo\./)).toBeVisible()
     jugadores = jugadores.filter((j) => j !== jugadores[3])
   })
 

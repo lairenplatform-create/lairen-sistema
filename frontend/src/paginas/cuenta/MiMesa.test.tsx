@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
@@ -14,83 +14,74 @@ const comoJugador = () => entrarComo('JUGADOR', { token: 't', expiraEn: expira()
 const vidasDe = (nombre: string) => screen.getByRole('status', { name: `Vidas de ${nombre}` })
 
 describe('Mi mesa', () => {
-  it('las vidas llegan a 0, suman el game y con dos aparece Reportar resultado ya cargado', async () => {
+  it('las vidas llegan a 0, suman la partida, se deshace y con dos se carga el resultado', async () => {
     comoJugador()
     renderizarEn('/mesa')
     expect(await screen.findByRole('heading', { name: 'Mesa 3' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Entrar a la partida' }))
-    expect(screen.getByText('El juez todavía no largó el tiempo.')).toBeInTheDocument()
-    expect(vidasDe('Juan Pérez')).toHaveTextContent('20')
+    const restar = () => userEvent.click(screen.getByRole('button', { name: 'Restar 1 vida a Beto Rival' }))
+    expect(screen.queryByRole('button', { name: 'Deshacer' })).not.toBeInTheDocument()
+    await restar()
+    await waitFor(() => expect(vidasDe('Beto Rival')).toHaveTextContent('19'))
+    await userEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
+    await waitFor(() => expect(vidasDe('Beto Rival')).toHaveTextContent('20'))
 
-    await userEvent.click(screen.getByRole('button', { name: 'Restar 5 vidas a Juan Pérez' }))
-    await waitFor(() => expect(vidasDe('Juan Pérez')).toHaveTextContent('15'))
-    await userEvent.click(screen.getByRole('button', { name: 'Sumar 1 vida a Juan Pérez' }))
-    await waitFor(() => expect(vidasDe('Juan Pérez')).toHaveTextContent('16'))
+    cleanup()
+    cambiarMesa({ yo: { jugadorId: 1, nombre: 'Juan Pérez', vidas: 13, games: 1 }, rival: { jugadorId: 702, nombre: 'Beto Rival', vidas: 2, games: 0 } })
+    renderizarEn('/mesa')
+    await userEvent.click(await screen.findByRole('button', { name: 'Entrar a la partida' }))
+    await restar(); await restar()
+    expect(await screen.findByText('Beto Rival se quedó sin vidas. Quedó 2 a 0.')).toBeInTheDocument()
 
-    expect(screen.queryByRole('button', { name: 'Reportar resultado' })).not.toBeInTheDocument()
-    for (let game = 1; game <= 2; game++) {
-      for (let i = 0; i < 4; i++) {
-        await userEvent.click(screen.getByRole('button', { name: 'Restar 5 vidas a Beto Rival' }))
-      }
-      await waitFor(() => expect(screen.getByLabelText(`${game} ${game === 1 ? 'game ganado' : 'games ganados'}`)).toBeInTheDocument())
-      await waitFor(() => expect(vidasDe('Beto Rival')).toHaveTextContent('20'))
-    }
+    await userEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
+    await waitFor(() => expect(vidasDe('Beto Rival')).toHaveTextContent('1'))
+    expect(vidasDe('Juan Pérez')).toHaveTextContent('13')
+    expect(screen.getByLabelText('1 partida ganada')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Reportar resultado' }))
-    const form = screen.getByRole('form', { name: 'Reportar resultado' })
-    expect(within(form).getByRole('combobox', { name: 'Mis games' })).toHaveValue('2')
-    await userEvent.click(within(form).getByRole('button', { name: 'Gané 2-0' }))
-
+    await restar()
+    await userEvent.click(await screen.findByRole('button', { name: 'Cargar resultado' }))
     const resultado = await screen.findByRole('region', { name: 'Resultado' })
-    expect(resultado).toHaveTextContent('Ganaste 2-0 a Beto Rival')
-    expect(resultado).toHaveTextContent('Reportó Juan Pérez')
+    expect(resultado).toHaveTextContent('Ganaste 2 a 0')
+    expect(resultado).toHaveTextContent('Resultado confirmado.')
   })
 
-  it('se reporta a mano, no deja un 2-2 y después se puede dejar el torneo', async () => {
+  it('se carga a mano y se puede dejar el torneo', async () => {
+    cambiarMesa({ puedeDrop: true })
     comoJugador()
     renderizarEn('/mesa')
     await userEvent.click(await screen.findByRole('button', { name: 'Cargar resultado' }))
-    const form = screen.getByRole('form', { name: 'Reportar resultado' })
-    await userEvent.selectOptions(within(form).getByRole('combobox', { name: 'Mis games' }), '2')
-    await userEvent.selectOptions(within(form).getByRole('combobox', { name: 'Games de Beto Rival' }), '2')
-    expect(within(form).getByRole('alert')).toHaveTextContent('Un 2-2 no puede ser.')
-    expect(within(form).getByRole('button', { name: 'Empate 2-2' })).toBeDisabled()
-    await userEvent.selectOptions(within(form).getByRole('combobox', { name: 'Mis games' }), '1')
-    await userEvent.click(within(form).getByRole('button', { name: 'Perdí 1-2' }))
-    expect(await screen.findByText('Perdiste 2-1 con Beto Rival')).toBeInTheDocument()
+    const como = screen.getByRole('region', { name: 'Cargar resultado' })
+    expect(within(como).getAllByRole('button').map((b) => b.textContent)).toEqual(['Cancelar', 'Gané 2 a 0', 'Gané 2 a 1', 'Empate 1 a 1', 'Perdí 1 a 2', 'Perdí 0 a 2'])
+    await userEvent.click(within(como).getByRole('button', { name: 'Perdí 1 a 2' }))
+    expect(await screen.findByRole('heading', { name: 'Perdiste 1 a 2' })).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Dejar el torneo' }))
-    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Dejar el torneo' }))
-    expect(await screen.findByText('Dejaste el torneo. Seguís en el standing con lo que jugaste.')).toBeInTheDocument()
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sí, dejarlo' }))
+    expect(await screen.findByText(/Dejaste el torneo/)).toBeInTheDocument()
   })
 
-  it('a 1, un game gana el match y el empate es 0-0 (B7)', async () => {
-    cambiarMesa({ paraGanar: 1 })
+  it('a 1 se elige Gané, Empate o Perdí; en el top no hay empate', async () => {
+    cambiarMesa({ paraGanar: 1, corte: true })
     comoJugador()
     renderizarEn('/mesa')
     await userEvent.click(await screen.findByRole('button', { name: 'Cargar resultado' }))
-    const form = screen.getByRole('form', { name: 'Reportar resultado' })
-    const mios = within(form).getByRole('combobox', { name: 'Mis games' })
-    expect(within(mios).getAllByRole('option').map((o) => o.textContent)).toEqual(['0', '1'])
-    await userEvent.selectOptions(mios, '1')
-    await userEvent.selectOptions(within(form).getByRole('combobox', { name: 'Games de Beto Rival' }), '1')
-    expect(within(form).getByRole('alert')).toHaveTextContent('A 1, el empate es 0-0.')
-    await userEvent.selectOptions(within(form).getByRole('combobox', { name: 'Games de Beto Rival' }), '0')
-    expect(within(form).getByRole('button', { name: 'Gané 1-0' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Gané' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Empate' })).not.toBeInTheDocument()
   })
 
   it('B9: primero los 5 minutos de ver el mazo rival', async () => {
-    cambiarMesa({ reloj: relojDeHace(1, { mazo: true }) })
+    cambiarMesa({ reloj: relojDeHace(1, { mazo: true }), listaRival: '4 Carta de prueba' })
     comoJugador()
     renderizarEn('/mesa')
-    expect(await screen.findByRole('timer', { name: /Ver mazo rival y sidear: quedan [34]:/ })).toBeInTheDocument()
+    expect(await screen.findByRole('timer', { name: /Para sidear: quedan 0[34]:/ })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Mazo rival' })).toHaveTextContent('4 cartas4 Carta de prueba')
   })
 
   it('B9: en el top el reloj cuenta para arriba', async () => {
     cambiarMesa({ reloj: relojDeHace(50, { top: true }) })
     comoJugador()
     renderizarEn('/mesa')
-    expect(await screen.findByRole('timer', { name: /Top · sin límite: van 50:/ })).toBeInTheDocument()
+    expect(await screen.findByRole('timer', { name: /sin límite: van 50:/ })).toBeInTheDocument()
   })
 
   it('B13: el jugador ve su sanción con el motivo', async () => {
@@ -104,11 +95,11 @@ describe('Mi mesa', () => {
     cambiarMesa({ reloj: relojDeHace(37) })
     comoJugador()
     renderizarEn('/mesa')
-    expect(await screen.findByRole('timer', { name: /Tiempo adicional · o 6 turnos: quedan [78]:/ })).toBeInTheDocument()
+    expect(await screen.findByRole('timer', { name: /Tiempo adicional: quedan 0[78]:/ })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Entrar a la partida' }))
-    expect(screen.getByText(/Turno adicional/)).toHaveTextContent('Turno adicional 0 de 6')
+    expect(screen.getByText(/Turno \d de 6/)).toHaveTextContent('Turno 0 de 6')
     await userEvent.click(screen.getByRole('button', { name: 'Turno siguiente' }))
-    await waitFor(() => expect(screen.getByText(/Turno adicional/)).toHaveTextContent('Turno adicional 1 de 6'))
+    await waitFor(() => expect(screen.getByText(/Turno \d de 6/)).toHaveTextContent('Turno 1 de 6'))
   })
 
   it('sin mesa avisa', async () => {
@@ -122,7 +113,7 @@ describe('Mi mesa', () => {
     cambiarMesa({ rival: null, enJuego: false, ganadorId: 1, gamesGanador: 2, gamesPerdedor: 0 })
     comoJugador()
     renderizarEn('/mesa')
-    expect(await screen.findByText(/Esta ronda tenés bye/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Pase gratis' })).toBeInTheDocument()
   })
 
   it('sin sesión manda a entrar; desde mi cuenta se llega a la mesa', async () => {
@@ -158,7 +149,7 @@ describe('Las llaves del top', () => {
     ] } satisfies EventoDetalle)))
     renderizarEn(`/eventos/${evento.id}`)
     const llaves = await screen.findByRole('list', { name: 'Llaves' })
-    expect(within(llaves).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Cuartos', 'Semifinal', 'Final'])
+    expect(within(llaves).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Cuartos', 'Semifinales', 'Final'])
     expect(within(llaves).getAllByText('Ganó')).toHaveLength(4)
     expect(within(llaves).getAllByText('Por definir')).toHaveLength(3) // el estado de la final y sus dos lugares
   })

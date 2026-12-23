@@ -5,15 +5,18 @@ import type { JugadorRef, LadoMesa, MesaVivo, Partido, Ronda } from '../../api/t
 import { nombreRonda } from '../../torneo/evento'
 import { Icono } from '../../ui/Icono'
 
-export function MesasEvento({ rondas, elegida, elegir, vivas = [], yo }: {
+export function MesasEvento({ rondas, elegida, elegir, vivas = [], viendoMazos = false, yo }: {
   rondas: Ronda[]
   elegida: Ronda
   elegir: (ronda: number) => void
   /** Las mesas en juego, con las vidas (se actualizan cada 3 segundos). */
   vivas?: MesaVivo[]
+  /** Los 5 minutos de ver el mazo rival (B9). */
+  viendoMazos?: boolean
   yo?: number | null
 }) {
-  const partidos = [...elegida.partidos].sort((a, b) => (a.mesa ?? Infinity) - (b.mesa ?? Infinity))
+  const orden = (p: Partido) => (esMia(p, yo) ? 0 : p.mesa ?? Infinity) // la mía, primera
+  const partidos = [...elegida.partidos].sort((a, b) => orden(a) - orden(b))
   const enJuego = partidos.filter((p) => p.resultado === 'EN_JUEGO').length
   const conMesa = partidos.filter((p) => p.mesa !== null).length
 
@@ -33,31 +36,33 @@ export function MesasEvento({ rondas, elegida, elegir, vivas = [], yo }: {
       )}
       <p className="font-body-md text-body-md text-on-surface-variant">
         {rondas.length === 1 && `${nombreRonda(elegida.etiqueta)}. `}
-        {enJuego > 0 ? `${enJuego} de ${conMesa} mesas en juego.${vivas.length ? ' El número es la vida de cada uno.' : ''}` : `${conMesa} ${conMesa === 1 ? 'mesa' : 'mesas'}.`}
+        {viendoMazos ? 'Están viendo los mazos. La partida empieza cuando termina el tiempo.' : enJuego > 0 ? `${enJuego} de ${conMesa} mesas en juego.${vivas.length ? ' El número es la vida de cada uno.' : ''}` : `${conMesa} ${conMesa === 1 ? 'mesa' : 'mesas'}.`}
       </p>
       <ul className="flex flex-col gap-1" aria-label={`Mesas de ${nombreRonda(elegida.etiqueta)}`}>
         {partidos.map((p, i) => (
-          <li key={p.mesa ?? `bye-${i}`}><Mesa partido={p} viva={vivas.find((m) => m.a.jugadorId === p.jugadorA.id)} yo={yo} /></li>
+          <li key={p.mesa ?? `bye-${i}`}><Mesa partido={p} viendoMazos={viendoMazos} viva={viendoMazos ? undefined : vivas.find((m) => m.a.jugadorId === p.jugadorA.id)} yo={yo} /></li>
         ))}
       </ul>
     </div>
   )
 }
 
-function Mesa({ partido: p, viva, yo }: { partido: Partido; viva?: MesaVivo; yo?: number | null }) {
+const esMia = (p: Partido, yo?: number | null) => !!yo && (p.jugadorA.id === yo || p.jugadorB?.id === yo)
+
+function Mesa({ partido: p, viva, viendoMazos, yo }: { partido: Partido; viva?: MesaVivo; viendoMazos: boolean; yo?: number | null }) {
   const enJuego = p.resultado === 'EN_JUEGO'
-  const mia = !!yo && (p.jugadorA.id === yo || p.jugadorB?.id === yo)
+  const mia = esMia(p, yo)
   const vidas = (l: LadoMesa) => <span aria-label={`${l.nombre}: ${l.vidas} vidas`}>{l.vidas}</span>
   return (
-    <article aria-label={p.mesa ? `Mesa ${p.mesa}` : 'Bye'}
+    <article aria-label={p.mesa ? `Mesa ${p.mesa}` : 'Pase gratis'}
       className={`grid grid-cols-[56px_1fr_auto_1fr] items-center gap-x-3 min-h-14 px-3 md:px-4 text-[15px] ${mia ? 'bg-secondary-container' : 'bg-surface-container-low'}`}>
-      <span className={`font-body-sm text-body-sm ${mia ? 'font-semibold text-primary' : 'text-outline'}`}>{p.mesa ? `Mesa ${p.mesa}` : 'Bye'}</span>
+      <span className={`font-body-sm text-body-sm ${mia ? 'font-semibold text-primary' : 'text-outline'}`}>{p.mesa ? `Mesa ${p.mesa}` : ''}</span>
       <Jugador jugador={p.jugadorA} partido={p} yo={yo} derecha />
-      {p.jugadorB === null ? <span className="col-span-2 text-on-surface-variant">Pasa con bye</span> : (
+      {p.jugadorB === null ? <span className="col-span-2 text-on-surface-variant">Pase gratis</span> : (
         <>
           <span className="min-w-12 text-center font-headline-sm text-2xl lining-nums datos whitespace-nowrap">
             {viva?.b && viva.enJuego ? <>{vidas(viva.a)} – {vidas(viva.b)}</>
-              : <span className="font-body-sm text-body-sm text-outline">{enJuego ? (viva && !viva.enJuego ? 'Terminada' : 'En juego') : p.resultado === 'EMPATE' ? 'Empate' : 'vs'}</span>}
+              : <span className="font-body-sm text-body-sm text-outline">{enJuego ? (viva && !viva.enJuego ? 'Terminada' : viendoMazos ? 'vs' : 'En juego') : p.resultado === 'EMPATE' ? 'Empate' : 'vs'}</span>}
             {viva?.enJuego && !!viva.turnoAdicional && <span className="block font-body-sm text-body-sm text-primary">Turno {viva.turnoAdicional}/6</span>}
           </span>
           <Jugador jugador={p.jugadorB} partido={p} yo={yo} />

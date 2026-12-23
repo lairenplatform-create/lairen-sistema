@@ -27,8 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * S7: "Mi mesa" del jugador en el evento en curso. Los dos jugadores mueven el mismo contador de vidas
  * (arrancan en 20); cuando alguien llega a 0, el game es para el rival y las vidas vuelven a 20. El
- * resultado vale con el primero que lo reporta; si hay un error, lo corrige el juez. Después de tener
- * su resultado, el jugador puede dejar el torneo (drop).
+ * resultado vale con el primero que lo reporta; si hay un error, lo corrige el juez. En las rondas suizas
+ * el jugador puede dejar el torneo (drop): termina la que está jugando y no lo emparejan más.
  *
  * Cada cambio bloquea la fila del partido: dos celulares tocando a la vez no se pisan.
  */
@@ -108,14 +108,14 @@ public class MesaService {
         return respuesta(p, m.yo);
     }
 
-    /** Dejar el torneo: solo con la mesa ya terminada. Sigue en el standing con lo que jugó. */
+    /** Dejar el torneo: si está jugando, termina esa mesa. Sigue en el standing con lo que jugó. */
     public MesaResponse drop(Long usuarioId) {
         Jugador yo = jugadorDe(usuarioId);
         Partido p = partidos.ultimoEnCurso(yo.getId())
                 .orElseThrow(() -> new DatoInvalidoException("No estás jugando ningún evento."));
         Evento evento = eventos.bloquear(p.getEvento().getId()).orElseThrow();
-        if (p.isEnJuego()) {
-            throw new DatoInvalidoException("Primero reportá el resultado de tu mesa; después podés dejar el torneo.");
+        if (p.isEnJuego() && p.esCorte()) {
+            throw new DatoInvalidoException("En el top avisale al juez: tu rival pasa.");
         }
         if (!borradores.listarDeEvento(evento.getId()).isEmpty()) {
             throw new DatoInvalidoException("El juez ya está armando la ronda siguiente: avisale a él que te vas.");
@@ -205,7 +205,7 @@ public class MesaService {
                 p.getId(), soyA ? a : b, soyA ? b : a, rivalConCuenta, p.isEnJuego(),
                 p.getGanador() == null ? null : p.getGanador().getId(), p.getGamesGanador(), p.getGamesPerdedor(),
                 p.quienReporto(), p.getTurnoAdicional(),
-                RelojResponse.de(evento, p.getRonda()), p.esCorte(), !p.isEnJuego() && !drop && evento.getEstado() == EstadoEvento.EN_CURSO,
+                RelojResponse.de(evento, p.getRonda()), p.esCorte(), !p.esCorte() && !drop && evento.getEstado() == EstadoEvento.EN_CURSO,
                 drop, p.gamesParaGanar(), listaDe(evento, p.getRonda(), rival),
                 sanciones.listarPorEvento(evento.getId()).stream()
                         .filter(x -> x.getInscripcion().getJugador().getId().equals(yo.getId())).map(SancionResponse::de).toList());

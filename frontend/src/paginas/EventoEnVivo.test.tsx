@@ -18,7 +18,7 @@ describe('Evento en curso', () => {
     expect(screen.getAllByText(/Ronda 3/).length).toBeGreaterThan(0)
   })
 
-  it('muestra el standing del evento con puntos, récord y la mesa de la ronda actual', async () => {
+  it('muestra el standing del evento con puntos y récord, y cuándo cambia', async () => {
     renderizarEn(RUTA)
     const standing = await screen.findByRole('region', { name: 'Posiciones' })
     const filas = within(await within(standing).findByRole('table')).getAllByRole('row').slice(1)
@@ -28,8 +28,7 @@ describe('Evento en curso', () => {
     expect(filas[0]).toHaveTextContent(primero.jugador.nombre)
     expect(filas[0]).toHaveTextContent(new RegExp(`${primero.puntos}$`))
     expect(filas[0]).toHaveTextContent(textoRecord(primero.record))
-    const mesaDelPrimero = ultimaRonda.partidos.find((p) => p.jugadorA.id === primero.jugador.id || p.jugadorB?.id === primero.jugador.id)!
-    expect(filas[0]).toHaveTextContent(mesaDelPrimero.mesa ? `Mesa ${mesaDelPrimero.mesa}` : 'Bye')
+    expect(standing).toHaveTextContent('Con 2 rondas terminadas. Cambian cuando cierra la ronda 3.')
   })
 
   it('muestra las mesas de la ronda: a un partido, con ganador, en juego o bye', async () => {
@@ -46,7 +45,7 @@ describe('Evento en curso', () => {
       expect(within(tarjeta).getByText('Ganó').parentElement).toHaveTextContent(ganador.nombre)
     }
     expect(within(mesas).getAllByText('En juego')).toHaveLength(enJuego.length - 1) // la otra ya muestra las vidas
-    expect(within(mesas).getByRole('article', { name: 'Bye' })).toHaveTextContent('Pasa con bye')
+    expect(within(mesas).getByRole('article', { name: 'Pase gratis' })).toHaveTextContent('Pase gratis')
 
     // siempre a un partido: nada de games ni BO3
     expect(screen.queryByText(/BO3|game/i)).not.toBeInTheDocument()

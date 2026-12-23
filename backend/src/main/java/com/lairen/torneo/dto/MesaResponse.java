@@ -11,7 +11,7 @@ import com.lairen.torneo.entity.Partido;
  * @param ganadorId    con el resultado reportado (null = empate)
  * @param reportadoPor quién reportó (nombre), o null
  * @param corte        true en el top cut: no puede haber empate
- * @param puedeDrop    true si ya tiene resultado y puede dejar el torneo
+ * @param puedeDrop    true si puede dejar el torneo (en el top, no)
  * @param drop         true si ya dejó el torneo
  * @param paraGanar    games que gana el match: 1 si se juega a 1, 2 al mejor de 3 (B7)
  * @param listaRival   la deck list del rival durante los 5 minutos de ver el mazo (B9), o null

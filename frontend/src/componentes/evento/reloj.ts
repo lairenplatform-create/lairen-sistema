@@ -33,7 +33,7 @@ export function useReloj(reloj: Reloj | null) {
   return { fase, quedan }
 }
 
-/** 125 → "2:05". */
+/** 125 → "02:05". */
 export function mmss(segundos: number) {
-  return `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, '0')}`
+  return `${String(Math.floor(segundos / 60)).padStart(2, '0')}:${String(segundos % 60).padStart(2, '0')}`
 }

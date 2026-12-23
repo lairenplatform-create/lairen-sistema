@@ -168,12 +168,10 @@ class MesaTest extends PruebaDeIntegracion {
     }
 
     @Test
-    void elJugadorDejaElTorneoRecienConSuMesaReportada() throws Exception {
-        pedir(ana, post("/api/cuenta/mesa/drop")).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail", containsString("Primero reportá")));
-        reportar(ana, 0, 2).andExpect(status().isOk());
+    void elJugadorDejaElTorneoYTerminaSuMesa() throws Exception {
         pedir(ana, post("/api/cuenta/mesa/drop")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.drop").value(true)).andExpect(jsonPath("$.puedeDrop").value(false));
+        reportar(ana, 0, 2).andExpect(status().isOk());
         pedir(ana, post("/api/cuenta/mesa/drop")).andExpect(status().isBadRequest());
 
         // con todas las mesas reportadas, la ronda 2 se arma sin Ana: 3 jugadores, uno con bye

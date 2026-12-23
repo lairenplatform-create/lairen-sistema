@@ -15,23 +15,18 @@ function EnLinea({ fase, quedan }: NonNullable<ReturnType<typeof useReloj>>) {
   )
 }
 
-/** El reloj de la ronda: el número y abajo en qué parte va. `derecha` lo alinea a ese lado en la compu. */
-export function RelojRonda({ reloj, derecha = false, centrado = false, enLinea = false }: { reloj: Reloj | null; derecha?: boolean; centrado?: boolean; enLinea?: boolean }) {
+/** El número y abajo en qué parte va: `ronda` ("Ronda 3 de 4", "Semifinales") mientras se juega. */
+export function RelojRonda({ reloj, ronda = 'Tiempo de partida', derecha = false, enLinea = false }: { reloj: Reloj | null; ronda?: string; derecha?: boolean; enLinea?: boolean }) {
   const estado = useReloj(reloj)
   if (enLinea) return estado && <EnLinea {...estado} />
-  if (!estado) {
-    return <p className={`font-body-sm text-body-sm text-outline ${centrado ? 'text-center' : ''}`}>El juez todavía no largó el tiempo.</p>
-  }
-  const { fase, quedan } = estado
-  const texto = { mazo: 'Ver mazo rival y sidear', partida: 'Tiempo de partida', adicional: 'Tiempo adicional · o 6 turnos',
-    cumplido: 'Tiempo cumplido', libre: 'Top · sin límite' }[fase]
-  const cuenta = fase === 'cumplido' ? '' : fase === 'libre' ? `: van ${mmss(quedan)}` : `: quedan ${mmss(quedan)}`
+  const texto = !estado ? `${ronda}, sin empezar`
+    : { mazo: 'Para sidear', partida: ronda, adicional: 'Tiempo adicional', cumplido: 'Tiempo cumplido', libre: `${ronda}, sin límite` }[estado.fase]
+  const numero = !estado || estado.fase === 'cumplido' ? '00:00' : mmss(estado.quedan)
+  const cuenta = !estado || estado.fase === 'cumplido' ? '' : estado.fase === 'libre' ? `: van ${numero}` : `: quedan ${numero}`
   return (
-    <div role="timer" aria-label={`${texto}${cuenta}`} className={`flex flex-col ${centrado ? 'items-center' : derecha ? 'md:items-end' : ''}`}>
-      <span className={`font-headline-lg text-[40px] leading-none lining-nums datos ${fase === 'partida' || fase === 'libre' ? centrado ? 'text-on-surface' : 'text-primary' : 'text-error'}`}>
-        {fase === 'cumplido' ? '0:00' : mmss(quedan)}
-      </span>
-      <span className="font-body-sm text-body-sm text-on-surface-variant">{texto}</span>
+    <div role="timer" aria-label={`${texto}${cuenta}`} className={`flex flex-col ${derecha ? 'items-end text-right' : ''}`}>
+      <span className="font-headline-lg text-[34px] md:text-[52px] leading-none font-medium lining-nums datos text-primary">{numero}</span>
+      <span className="text-[13px] md:text-[15px] leading-5 whitespace-nowrap text-on-surface-variant">{texto}</span>
     </div>
   )
 }

@@ -1,9 +1,9 @@
 // Formatos para mostrar datos (siempre en español de Argentina).
 
-/** 0.684 → "68.4%"; null → "—". El back manda el dato de oponente entre 0 y 1. */
+/** 0.684 → "68,4"; null → "—". El back manda el dato de oponente entre 0 y 1. */
 export function porcentaje(valor: number | null | undefined): string {
   if (valor === null || valor === undefined) return '—'
-  return `${(valor * 100).toFixed(1)}%`
+  return (valor * 100).toFixed(1).replace('.', ',')
 }
 
 /** "Rodrigo Alarcón" → "Rodrigo A." (para tarjetas angostas en mobile). */

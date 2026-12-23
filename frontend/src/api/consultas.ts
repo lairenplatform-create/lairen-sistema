@@ -8,7 +8,7 @@ import { achicarFoto } from '../ui/achicarFoto'
 import { actualizarModos, cerrarSesion, guardarSesion } from './sesion'
 import type {
   PasesExtra,
-  AgregarJugador, Cuenta, DatosEvento, DatosLiga, DatosTiendaNueva, DestinoPase, FiltrosEventos, FiltrosPartidos, NuevaCuenta, NuevaInvitacion, PremioJuez, PremioTienda, RolTienda, TipoSancion,
+  AgregarJugador, Cuenta, DatosEvento, DatosLiga, DatosTiendaNueva, DestinoPase, FiltrosEventos, FiltrosPartidos, LadoMesa, MiMesa, NuevaCuenta, NuevaInvitacion, PremioJuez, PremioTienda, RolTienda, TipoSancion,
 } from './tipos'
 
 /** Cada cuánto se refresca lo que está en vivo. */
@@ -722,7 +722,7 @@ export function useMiMesa({ enabled = true, enVivo = true } = {}) {
 }
 
 /** Un cambio en mi mesa: la respuesta ya es la mesa nueva. */
-function useCambioMesa<V>(cambio: (variables: V) => Promise<import('./tipos').MiMesa>) {
+function useCambioMesa<V>(cambio: (variables: V) => Promise<MiMesa>) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: cambio,
@@ -730,8 +730,36 @@ function useCambioMesa<V>(cambio: (variables: V) => Promise<import('./tipos').Mi
   })
 }
 
-export const useVidas = () => useCambioMesa(({ jugadorId, cambio }: { jugadorId: number; cambio: number }) => api.vidas(jugadorId, cambio))
-export const useGames = () => useCambioMesa(({ jugadorId, cambio }: { jugadorId: number; cambio: number }) => api.games(jugadorId, cambio))
+interface CambioLado { jugadorId: number; cambio: number }
+
+/** Vidas y games: se ven al toque y se mandan de a uno, así se puede tocar rápido. */
+function useCambioLado(enviar: (jugadorId: number, cambio: number) => Promise<MiMesa>, aplicar: (mesa: MiMesa, v: CambioLado) => MiMesa) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationKey: ['lado'],
+    scope: { id: 'lado' },
+    mutationFn: ({ jugadorId, cambio }: CambioLado) => enviar(jugadorId, cambio),
+    onMutate: async (v) => {
+      await qc.cancelQueries({ queryKey: claves.miMesa })
+      qc.setQueryData<MiMesa | null>(claves.miMesa, (m) => m && aplicar(m, v))
+    },
+    onSuccess: (mesa) => { if (qc.isMutating({ mutationKey: ['lado'] }) === 1) qc.setQueryData(claves.miMesa, mesa) }, // la última manda
+    onError: () => qc.invalidateQueries({ queryKey: claves.miMesa }),
+  })
+}
+const conLado = (m: MiMesa, jugadorId: number, cambio: Partial<LadoMesa>): MiMesa =>
+  (jugadorId === m.yo.jugadorId ? { ...m, yo: { ...m.yo, ...cambio } } : { ...m, rival: m.rival && { ...m.rival, ...cambio } })
+
+export const useVidas = () => useCambioLado(api.vidas, (m, { jugadorId, cambio }) => {
+  const [lado, otro] = jugadorId === m.yo.jugadorId ? [m.yo, m.rival] : [m.rival, m.yo]
+  if (!lado || !otro) return m
+  if (lado.vidas + cambio > 0) return conLado(m, jugadorId, { vidas: lado.vidas + cambio })
+  return conLado(conLado(m, jugadorId, { vidas: 20 }), otro.jugadorId, { vidas: 20, games: Math.min(m.paraGanar, otro.games + 1) }) // como MesaService
+})
+export const useGames = () => useCambioLado(api.games, (m, { jugadorId, cambio }) => {
+  const lado = jugadorId === m.yo.jugadorId ? m.yo : m.rival
+  return lado ? conLado(m, jugadorId, { games: Math.max(0, Math.min(m.paraGanar, lado.games + cambio)) }) : m
+})
 export const useTurno = () => useCambioMesa((cambio: number) => api.turno(cambio))
 export const useReportar = () => useCambioMesa(({ mios, rival }: { mios: number; rival: number }) => api.reportar(mios, rival))
 export const useDejarTorneo = () => useCambioMesa(() => api.dejarTorneo())

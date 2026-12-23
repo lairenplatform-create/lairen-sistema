@@ -1,61 +1,96 @@
-// Posiciones, mesas y, si hay top, las llaves de un evento. En la compu van una al lado de la otra; en el celular
-// (y siempre si es `angosta`), en pestañas. Se usa en En vivo, en el detalle del evento y en Mi partida.
+// Mesas (o las llaves, si hay top) y posiciones de un evento. En el detalle del evento van una al lado de la otra en
+// la compu y en pestañas en el celular. En Mi partida, `partida` es la primera pestaña del celular y la columna
+// izquierda de la compu.
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useMiCuenta, useVivo } from '../../api/consultas'
 import type { EventoDetalle } from '../../api/tipos'
 import { useSesion } from '../../api/useSesion'
-import { crucesDe, esDelTop } from '../../torneo/evento'
+import { esDelTop } from '../../torneo/evento'
 import { Vacio } from '../../ui/Estados'
 import { Pestanas } from '../../ui/filtros'
 import { Llaves } from './Llaves'
 import { MesasEvento } from './MesasEvento'
 import { StandingEvento } from './StandingEvento'
+import { useReloj } from './reloj'
 
-type Panel = 'mesas' | 'llaves' | 'posiciones'
+type Panel = 'partida' | 'mesas' | 'llaves' | 'posiciones'
 const TITULO = 'pb-4 font-headline-md text-[28px] leading-8 font-semibold text-on-surface'
 
-export function VistaEvento({ detalle, angosta = false }: { detalle: EventoDetalle; angosta?: boolean }) {
+export function VistaEvento({ detalle, partida }: { detalle: EventoDetalle; partida?: ReactNode }) {
   const enCurso = detalle.evento.estado === 'EN_CURSO'
   const hayTop = detalle.rondas.some(esDelTop)
-  const [panel, setPanel] = useState<Panel>(hayTop ? 'llaves' : enCurso ? 'mesas' : 'posiciones')
+  const primero: Panel = hayTop ? 'llaves' : enCurso ? 'mesas' : 'posiciones'
+  const [panel, setPanel] = useState<Panel>(partida ? 'partida' : primero)
   const [rondaElegida, setRondaElegida] = useState<number | null>(null)
-  const vivas = useVivo(detalle.evento.id, { enabled: enCurso }).data?.mesas
+  const vivo = useVivo(detalle.evento.id, { enabled: enCurso }).data
+  const viendoMazos = useReloj(vivo?.reloj ?? null)?.fase === 'mazo'
   const yo = useMiCuenta({ enabled: useSesion()?.rol === 'JUGADOR' }).data?.jugadorId
 
   const actual = detalle.rondas.at(-1)
   const ronda = detalle.rondas.find((r) => r.ronda === rondaElegida) ?? actual
 
   if (detalle.standing.length === 0 && detalle.rondas.length === 0) {
-    return <Vacio titulo="Todavía no hay emparejamientos">Cuando empiece la primera ronda, las posiciones y las mesas aparecen acá.</Vacio>
+    return partida ?? <Vacio titulo="Todavía no hay emparejamientos">Cuando empiece la primera ronda, las posiciones y las mesas aparecen acá.</Vacio>
   }
 
-  const clase = (p: Panel, extra = '') => `min-w-0 ${extra} ${panel === p ? '' : angosta ? 'hidden' : 'hidden lg:block'}`
-  const titulo = `${TITULO} ${angosta ? 'sr-only' : 'max-lg:sr-only'}`
-  return (
-    <div className="flex flex-col gap-5">
-      <div className={angosta ? '' : 'lg:hidden'}>
-        <Pestanas<Panel> etiqueta="Qué ver del evento" valor={panel} elegir={setPanel} opciones={[
-          ...(hayTop ? [{ valor: 'llaves' as const, texto: 'Llaves' }] : []),
-          { valor: 'mesas', texto: 'Mesas' }, { valor: 'posiciones', texto: 'Posiciones' }]} />
-      </div>
-      <div className={`grid grid-cols-1 items-start gap-y-12 gap-x-14 ${angosta ? '' : 'lg:grid-cols-2'}`}>
-        {hayTop && (
-          <section aria-label="Top" className={clase('llaves', angosta ? '' : 'lg:col-span-2')}>
-            <h2 className={titulo}>Top</h2>
-            <Llaves rondas={detalle.rondas} yo={yo} />
-          </section>
-        )}
-        <section aria-label="Mesas" className={clase('mesas')}>
+  const opciones: { valor: Panel; texto: string }[] = [
+    ...(hayTop ? [{ valor: 'llaves' as const, texto: 'Llaves' }] : []),
+    ...(hayTop && partida ? [] : [{ valor: 'mesas' as const, texto: 'Mesas' }]),
+    { valor: 'posiciones', texto: 'Posiciones' }]
+  const enCompu = panel === 'partida' ? primero : panel
+  const clase = (p: Panel) => (panel === p ? '' : !partida || p === enCompu ? 'hidden lg:block' : 'hidden')
+  const titulo = `${TITULO} ${partida ? 'sr-only' : 'max-lg:sr-only'}`
+  const tablas = (
+    <>
+      {hayTop && (
+        <section aria-label="Top" className={`min-w-0 ${clase('llaves')} ${partida ? '' : 'lg:col-span-2'}`}>
+          <h2 className={titulo}>Top</h2>
+          <Llaves rondas={detalle.rondas} standing={detalle.standing} yo={yo} />
+        </section>
+      )}
+      {!(hayTop && partida) && (
+        <section aria-label="Mesas" className={`min-w-0 ${clase('mesas')}`}>
           <h2 className={titulo}>Mesas</h2>
-          {ronda ? <MesasEvento rondas={detalle.rondas} elegida={ronda} elegir={setRondaElegida} vivas={ronda === actual ? vivas : undefined} yo={yo} />
+          {ronda ? <MesasEvento rondas={detalle.rondas} elegida={ronda} elegir={setRondaElegida} yo={yo}
+            vivas={ronda === actual ? vivo?.mesas : undefined} viendoMazos={ronda === actual && viendoMazos} />
             : <Vacio titulo="Sin mesas todavía" />}
         </section>
-        <section aria-label="Posiciones" className={clase('posiciones')}>
-          <h2 className={titulo}>Posiciones</h2>
-          <StandingEvento standing={detalle.standing} cruces={crucesDe(actual)} enCurso={enCurso} yo={yo} />
-        </section>
+      )}
+      <section aria-label="Posiciones" className={`min-w-0 ${clase('posiciones')}`}>
+        <h2 className={titulo}>Posiciones</h2>
+        {enCurso && <p className="pb-3 text-[15px] leading-[22px] text-on-surface-variant">{cuandoCambian(detalle)}</p>}
+        <StandingEvento standing={detalle.standing} enCurso={enCurso} yo={yo} />
+      </section>
+    </>
+  )
+  if (partida) {
+    return (
+      <div className={`grid grid-cols-1 items-start gap-4 lg:gap-12 ${hayTop ? 'lg:grid-cols-[minmax(0,446px)_1fr]' : 'lg:grid-cols-[1fr_minmax(0,550px)]'}`}>
+        <div className="lg:hidden">
+          <Pestanas<Panel> etiqueta="Qué ver" valor={panel} elegir={setPanel} opciones={[{ valor: 'partida', texto: 'Mi partida' }, ...opciones]} />
+        </div>
+        <div className={`min-w-0 ${panel === 'partida' ? '' : 'hidden lg:block'}`}>{partida}</div>
+        <div className={`min-w-0 flex flex-col gap-4.5 ${panel === 'partida' ? 'max-lg:hidden' : ''}`}>
+          <div className="hidden lg:block"><Pestanas<Panel> etiqueta="Qué ver del evento" valor={enCompu} elegir={setPanel} opciones={opciones} /></div>
+          {tablas}
+        </div>
       </div>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="lg:hidden"><Pestanas<Panel> etiqueta="Qué ver del evento" valor={panel} elegir={setPanel} opciones={opciones} /></div>
+      <div className="grid grid-cols-1 items-start gap-y-12 gap-x-14 lg:grid-cols-2">{tablas}</div>
     </div>
   )
+}
+
+/** "Con 2 rondas terminadas. Cambian cuando cierra la ronda 3.", o cómo quedaron si ya empezó el top. */
+function cuandoCambian({ evento, rondas }: EventoDetalle) {
+  const suizas = rondas.filter((r) => !esDelTop(r))
+  if (suizas.length < rondas.length) return `Así quedaron las ${suizas.length} rondas. Los ${evento.topCut} primeros entraron al top.`
+  const cerradas = suizas.filter((r) => r.partidos.every((p) => p.resultado !== 'EN_JUEGO')).length
+  const cuantas = cerradas === 1 ? 'Con 1 ronda terminada.' : `Con ${cerradas} rondas terminadas.`
+  return `${cerradas ? `${cuantas} ` : ''}${cerradas < suizas.length ? `Cambian cuando cierra la ronda ${suizas.length}.` : ''}`
 }
