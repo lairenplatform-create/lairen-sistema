@@ -257,6 +257,30 @@ class RondaTest extends PruebaDeIntegracion {
     }
 
     @Test
+    void borrarUnaLigaQueNoArrancoBorraSusFechasYLesAvisaALosAnotados() throws Exception {
+        LocalDateTime dia = LocalDateTime.parse(MANANA);
+        String creada = pedir(dealers, post("/api/tienda/ligas").content("{\"nombre\":\"Por error\",\"fechas\":[\"%s\",\"%s\"]}".formatted(dia, dia.plusDays(7))))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String base = "/api/tienda/ligas/" + JsonPath.<Number>read(creada, "$.id");
+        long fecha = JsonPath.<Number>read(creada, "$.fechas[0].id").longValue();
+        pedir(dealers, post(base + "/fechas/" + fecha + "/abrir")).andExpect(status().isOk());
+        pedir(jugador("ana"), post("/api/eventos/" + fecha + "/inscripcion")).andExpect(status().isCreated());
+        pedir(antigua, delete(base)).andExpect(status().isForbidden());
+
+        jdbc.update("update evento set estado = 'EN_CURSO' where id = ?", fecha);
+        pedir(dealers, delete(base)).andExpect(status().isBadRequest());
+        jdbc.update("update evento set estado = 'PROXIMA' where id = ?", fecha);
+
+        buzon.vaciar();
+        pedir(dealers, delete(base)).andExpect(status().isNoContent());
+        Mail aviso = buzon.esperar();
+        assertThat(aviso.para()).isEqualTo("ana@mail.com");
+        assertThat(aviso.asunto()).startsWith("Se canceló Por error");
+        assertThat(jdbc.queryForObject("select count(*) from liga", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from evento", Long.class)).isZero();
+    }
+
+    @Test
     void alCerrarLaLigaConPaseLaTiendaArmaElRepechajeYElGanadorVaAlNacional() throws Exception {
         long liga = dato(pedir(dealers, post("/api/tienda/ligas")
                 .content("{\"nombre\":\"Liga con pase\",\"paseNacional\":true}")), "$.id");

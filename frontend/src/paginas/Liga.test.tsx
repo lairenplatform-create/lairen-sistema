@@ -105,6 +105,20 @@ describe('B16 · ligas', () => {
     await aprobarLaOficial()
   })
 
+  it('la tienda borra una liga que no empezó, preguntando antes; si empezó, no se ofrece', async () => {
+    entrarComo('TIENDA', { token: 'token-de-tienda' })
+    renderizarEn('/admin/tienda/ligas/2/editar')
+    await userEvent.click(await screen.findByRole('button', { name: 'Borrar la liga' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('¿Borrás Oficial 2027?')
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, borrarla' }))
+    expect(await screen.findByText('Borraste Oficial 2027.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('link', { name: /Oficial 2027/ })).not.toBeInTheDocument())
+    cleanup()
+    renderizarEn('/admin/tienda/ligas/1/editar')
+    expect(await screen.findByRole('button', { name: 'Guardar cambios' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Borrar la liga' })).not.toBeInTheDocument()
+  })
+
   it('la tienda cierra una liga con pase, arma el repechaje y la puede reabrir', async () => {
     entrarComo('ADMIN', { token: 'token-de-ejemplo' })
     renderizarEn('/admin/pendientes')

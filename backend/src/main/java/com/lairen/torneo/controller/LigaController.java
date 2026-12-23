@@ -103,7 +103,7 @@ public class LigaController {
         return ligas.editar(TokenService.usuarioId(usuario), id, pedido);
     }
 
-    @Operation(summary = "Borrar una liga", description = "Solo si no arrancó; sus fechas quedan como torneos sueltos.")
+    @Operation(summary = "Borrar una liga", description = "Solo si no arrancó. Borra también sus fechas y les avisa por mail a los anotados.")
     @DeleteMapping("/api/tienda/ligas/{id}")
     public ResponseEntity<Void> borrar(@AuthenticationPrincipal Jwt usuario, @PathVariable long id) {
         ligas.borrar(TokenService.usuarioId(usuario), id);

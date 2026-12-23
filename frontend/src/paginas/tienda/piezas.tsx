@@ -37,23 +37,32 @@ export function Falla({ error }: { error: unknown }) {
   return <p role="alert" className={ALERTA}>{error instanceof ApiError ? [error.message, ...Object.values(error.errores)].join(' ') : 'No se pudo hacer. Probá de nuevo.'}</p>
 }
 
-/** Cancelar un evento que no empezó, preguntando antes. Lo usan la tienda y el admin (que también le avisa a la tienda). */
+/** Cancelar un evento que no empezó. Lo usan la tienda y el admin (que también le avisa a la tienda). */
 export function Cancelar({ evento: v, admin = false }: { evento: Pick<EventoAdmin, 'id' | 'nombre' | 'publicado' | 'tienda'> & { anotados: number }; admin?: boolean }) {
   const navegar = useNavigate()
   const borrar = useBorrarEvento(admin)
-  const [seguro, setSeguro] = useState(false)
-  if (!seguro) return <button type="button" onClick={() => setSeguro(true)} className={`${BOTON_PELIGRO} md:self-start`}>Cancelar evento</button>
   const aQuien = !v.publicado ? 'Todavía no lo vio nadie.' : !v.anotados ? (admin ? `Le avisamos a ${v.tienda} por mail.` : 'No hay anotados.')
     : `${v.anotados === 1 ? 'Hay 1 anotado. Le' : `Hay ${v.anotados} anotados. Les`} avisamos por mail${admin ? `, y también a ${v.tienda}` : ''}.`
   return (
-    <div role="alertdialog" aria-label={`¿Cancelás ${v.nombre}?`} className="flex flex-col gap-3.5 p-4 bg-surface-container-low">
-      <p className="text-[15px] leading-[22px]">¿Cancelás {v.nombre}? {aQuien}</p>
+    <PreguntarAntes boton="Cancelar evento" pregunta={`¿Cancelás ${v.nombre}?`} detalle={aQuien} si="Sí, cancelarlo" ocupado={borrar.isPending} error={borrar.error}
+      hacer={() => borrar.mutate(v.id, { onSuccess: () => void navegar(admin ? '/admin/eventos' : '/admin/tienda/eventos', { state: { aviso: `${v.nombre} quedó cancelado.` } }) })} />
+  )
+}
+
+/** Un botón peligroso que pregunta antes de hacerlo. */
+export function PreguntarAntes({ boton, pregunta, detalle, si, ocupado, error, hacer }: {
+  boton: string; pregunta: string; detalle: string; si: string; ocupado: boolean; error: unknown; hacer: () => void
+}) {
+  const [seguro, setSeguro] = useState(false)
+  if (!seguro) return <button type="button" onClick={() => setSeguro(true)} className={`${BOTON_PELIGRO} md:self-start`}>{boton}</button>
+  return (
+    <div role="alertdialog" aria-label={pregunta} className="flex flex-col gap-3.5 p-4 bg-surface-container-low">
+      <p className="text-[15px] leading-[22px]">{pregunta} {detalle}</p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={borrar.isPending} className={`${BOTON_PELIGRO} flex-[1_1_120px]`}
-          onClick={() => borrar.mutate(v.id, { onSuccess: () => void navegar(admin ? '/admin/eventos' : '/admin/tienda/eventos', { state: { aviso: `${v.nombre} quedó cancelado.` } }) })}>Sí, cancelarlo</button>
+        <button type="button" disabled={ocupado} onClick={hacer} className={`${BOTON_PELIGRO} flex-[1_1_120px]`}>{si}</button>
         <button type="button" onClick={() => setSeguro(false)} className={`${BOTON_SECUNDARIO} flex-[1_1_80px]`}>No</button>
       </div>
-      <Falla error={borrar.error} />
+      <Falla error={error} />
     </div>
   )
 }

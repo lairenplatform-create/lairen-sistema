@@ -207,6 +207,7 @@ export const api = {
   aprobarLiga: (id: number) => pedir<Liga>(`/api/admin/ligas/${id}/aprobar`, { metodo: 'POST', admin: true }),
   rechazarLiga: (id: number, motivo: string) =>
     pedir<Liga>(`/api/admin/ligas/${id}/rechazar`, { metodo: 'POST', cuerpo: { motivo }, admin: true }),
+  borrarLiga: (id: number) => pedir<void>(`/api/tienda/ligas/${id}`, { metodo: 'DELETE', admin: true }),
   reabrirLiga: (id: number) => pedir<TablaLiga>(`/api/tienda/ligas/${id}/reabrir`, { metodo: 'POST', admin: true }),
   quienesRepechaje: (id: number, { signal }: Senal = {}) => pedir<FinalLiga[]>(`/api/tienda/ligas/${id}/repechaje`, { admin: true, signal }),
   agregarFecha: (id: number, inicio: string) => pedir<Liga>(`/api/tienda/ligas/${id}/fechas`, { metodo: 'POST', cuerpo: { inicio }, admin: true }),

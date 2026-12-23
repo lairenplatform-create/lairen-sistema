@@ -674,6 +674,11 @@ export function useCerrarLiga(id: number) {
   return useMutation({ mutationFn: (que: 'cerrar' | 'reabrir') => que === 'cerrar' ? api.cerrarLiga(id) : api.reabrirLiga(id), onSuccess: alCambiar })
 }
 
+export function useBorrarLiga() {
+  const invalidar = useInvalidarTodo()
+  return useMutation({ mutationFn: api.borrarLiga, onSuccess: () => void invalidar() }) // sin esperar, igual que useBorrarEvento
+}
+
 function useAlCambiarLigas() {
   const qc = useQueryClient()
   return () => Promise.all([['miTienda'], ['ligas'], ['pases']].map((queryKey) => qc.invalidateQueries({ queryKey })))

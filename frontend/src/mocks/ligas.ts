@@ -111,6 +111,11 @@ export function handlersLigas(espera: number) {
       guardar(liga, (await request.json()) as DatosLiga)
       return HttpResponse.json(liga)
     }),
+    http.delete(url('/api/tienda/ligas/:id'), async ({ params }) => {
+      await esperar()
+      estado.ligas = estado.ligas.filter((l) => l.id !== Number(params.id))
+      return new HttpResponse(null, { status: 204 })
+    }),
     http.post(url('/api/tienda/ligas/:id/cerrar'), async ({ params }) => {
       await esperar()
       const liga = buscar(params.id)

@@ -295,13 +295,15 @@ public class LigaService {
         }
     }
 
+    /** Solo si no arrancó. Sus fechas se cancelan y les avisa a los anotados. */
     public void borrar(Long usuarioId, long ligaId) {
         Liga liga = abierta(usuarioId, ligaId);
         List<Evento> fechas = eventos.listarFechasDe(ligaId);
         if (LigaResponse.arrancada(fechas)) {
             throw new DatoInvalidoException("La liga ya arrancó: no se puede borrar.");
         }
-        fechas.forEach(f -> f.setLiga(null));
+        fechas.forEach(inscripciones::cancelar);
+        eventos.flush(); // las fechas apuntan a la liga: se borran antes
         ligas.borrar(liga);
     }
 

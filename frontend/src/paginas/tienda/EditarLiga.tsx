@@ -3,7 +3,7 @@
 
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { useGuardarLiga, useMisLigas, useTemporadas } from '../../api/consultas'
+import { useBorrarLiga, useGuardarLiga, useMisLigas, useTemporadas } from '../../api/consultas'
 import type { CadaCuanto, Liga } from '../../api/tipos'
 import { useIdParam, useTitulo } from '../../layout/useTitulo'
 import { errorPremios, leerDia, premiosDe, renglonDe, type RenglonPremio } from '../../torneo/formulario'
@@ -15,7 +15,7 @@ import { Icono } from '../../ui/Icono'
 import { Volver } from '../../ui/Volver'
 import { Calendario } from './Calendario'
 import { Campo, clase, Premios, Selector, Tilde } from './campos'
-import { Falla } from './piezas'
+import { Falla, PreguntarAntes } from './piezas'
 
 const FORMATOS = ['Construido', 'Sellado', 'Draft', 'Chaos draft', 'Qubo']
 const LEYENDA = 'pb-2.5 font-headline-sm text-[22px] leading-[1.2] font-semibold'
@@ -209,8 +209,21 @@ function Formulario({ v, otras }: { v?: Liga; otras: Liga[] }) {
           {intento && hayMal && <span role="alert" className={ALERTA}>Revisá lo que está marcado en rojo.</span>}
           <Falla error={guardar.error} />
         </div>
+        {v && !empezo && <Borrar liga={v} />}
       </form>
     </div>
+  )
+}
+
+function Borrar({ liga }: { liga: Liga }) {
+  const navegar = useNavigate()
+  const borrar = useBorrarLiga()
+  const anotados = liga.fechas.reduce((s, f) => s + f.anotados, 0)
+  const fechas = liga.fechas.length === 1 ? 'Se borra también su fecha' : `Se borran también sus ${liga.fechas.length} fechas`
+  return (
+    <PreguntarAntes boton="Borrar la liga" pregunta={`¿Borrás ${liga.nombre}?`} si="Sí, borrarla" ocupado={borrar.isPending} error={borrar.error}
+      detalle={`${fechas}${!anotados ? '.' : anotados === 1 ? ' y le avisamos por mail al anotado.' : ' y les avisamos por mail a los anotados.'}`}
+      hacer={() => borrar.mutate(liga.id, { onSuccess: () => void navegar('/admin/tienda/ligas', { state: { aviso: `Borraste ${liga.nombre}.` } }) })} />
   )
 }
 
