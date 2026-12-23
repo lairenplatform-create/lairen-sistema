@@ -48,6 +48,7 @@ test('una tienda nueva: pedido, rechazo, corrección y aprobación', async ({ pa
     await dueno.page.context().clearCookies()
     await dueno.page.evaluate(() => localStorage.clear())
     await entrarAlPanel(dueno.page, 'gonzae2e', CLAVE_JUGADOR)
+    await dueno.page.getByRole('button', { name: 'Mi cuenta' }).click()
     await dueno.page.getByRole('combobox', { name: 'Modo' }).selectOption('Tienda: Goblin Games')
     await expect(dueno.page).toHaveURL(/\/admin\/tienda\/resumen$/)
     await dueno.page.getByRole('link', { name: 'Crear evento' }).click()

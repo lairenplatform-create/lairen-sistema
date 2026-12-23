@@ -38,18 +38,22 @@ export function Perfil() {
   return <ContenidoPerfil perfil={perfil.data} />
 }
 
-function ContenidoPerfil({ perfil }: { perfil: DatosPerfil }) {
+/** El perfil. En Usuario (/cuenta) es el mío: suma los avisos arriba, mis próximos eventos y la pestaña Mi cuenta. */
+export function ContenidoPerfil({ perfil, mio }: { perfil: DatosPerfil; mio?: { avisos: ReactNode; eventos: ReactNode; cuenta: ReactNode } }) {
   const { data: tiendas = [] } = useTiendasActivas()
-  const [ver, setVer] = useState<'resultados' | 'rivales' | 'numeros'>('resultados')
+  const [ver, setVer] = useState<'resultados' | 'rivales' | 'numeros' | 'cuenta'>('resultados')
   const miId = useMiCuenta({ enabled: useSesion()?.rol === 'JUGADOR' }).data?.jugadorId
   return (
     <div className="contenedor py-space-xl grid grid-cols-1 lg:grid-cols-[340px_1fr] items-start gap-8 lg:gap-14">
-      <Ficha perfil={perfil} tiendas={tiendas} soyYo={miId === perfil.id} />
+      {mio && <div className="lg:col-span-2 flex flex-col gap-5 empty:hidden">{mio.avisos}</div>}
+      <Ficha perfil={perfil} tiendas={tiendas} soyYo={!!mio || miId === perfil.id} linkCuenta={!mio} />
       <div className="min-w-0 flex flex-col gap-5">
+        {mio?.eventos}
         {miId != null && miId !== perfil.id && <ContraVos miId={miId} rivalId={perfil.id} />}
         <Pestanas etiqueta="Qué ver del jugador" valor={ver} elegir={setVer} opciones={[
-          { valor: 'resultados', texto: 'Resultados' }, { valor: 'rivales', texto: 'Rivales' }, { valor: 'numeros', texto: 'Números' }]} />
-        {ver === 'resultados' ? <Resultados perfil={perfil} tiendas={tiendas} />
+          { valor: 'resultados', texto: 'Resultados' }, { valor: 'rivales', texto: 'Rivales' }, { valor: 'numeros', texto: 'Números' },
+          ...(mio ? [{ valor: 'cuenta' as const, texto: 'Mi cuenta' }] : [])]} />
+        {ver === 'cuenta' ? mio?.cuenta : ver === 'resultados' ? <Resultados perfil={perfil} tiendas={tiendas} />
           : ver === 'rivales' ? <><Rivales jugadorId={perfil.id} /><Enfrentamientos perfil={perfil} tiendas={tiendas} /></>
             : <><Metricas perfil={perfil} /><PuntosPorTienda perfil={perfil} tiendas={tiendas} /></>}
       </div>
@@ -59,7 +63,7 @@ function ContenidoPerfil({ perfil }: { perfil: DatosPerfil }) {
 
 // ------------------------------------------------------------------ ficha
 
-function Ficha({ perfil, tiendas, soyYo }: { perfil: DatosPerfil; tiendas: Tienda[]; soyYo: boolean }) {
+function Ficha({ perfil, tiendas, soyYo, linkCuenta }: { perfil: DatosPerfil; tiendas: Tienda[]; soyYo: boolean; linkCuenta: boolean }) {
   const fuerte = [...perfil.porTienda].sort((a, b) => b.puntosBrutos - a.puntosBrutos)[0]
   const tiendaFuerte = fuerte?.puntosBrutos ? tiendas.find((t) => t.id === fuerte.tiendaId) : undefined
   const ganados = perfil.historial.filter((h) => h.estado === 'TERMINADA' && h.posicion === 1)
@@ -75,7 +79,7 @@ function Ficha({ perfil, tiendas, soyYo }: { perfil: DatosPerfil; tiendas: Tiend
           {perfil.posicionGeneral !== null && <p className="text-on-surface-variant">{perfil.posicionGeneral}.º en el Entretienda</p>}
         </div>
       </div>
-      {soyYo && <Link to="/cuenta" className={`${BOTON_CHICO} self-start`}>Mi cuenta</Link>}
+      {soyYo && linkCuenta && <Link to="/cuenta" className={`${BOTON_CHICO} self-start`}>Mi cuenta</Link>}
       <div className="flex flex-col gap-3">
         <ul aria-label="Clasificaciones" className="flex flex-col gap-0.5">
           <Pase nombre="Nacional" motivos={perfil.pasesNacional} soyYo={soyYo} />
@@ -87,7 +91,7 @@ function Ficha({ perfil, tiendas, soyYo }: { perfil: DatosPerfil; tiendas: Tiend
       </div>
       <Balance perfil={perfil} />
       <p className="flex items-center gap-4 border-t border-surface-container-highest pt-5 text-[15px] font-semibold">
-        <span className="font-headline-md text-[40px] leading-none lining-nums">{perfil.eventosJugados}</span>{perfil.eventosJugados === 1 ? 'Torneo jugado' : 'Torneos jugados'}
+        <span className="font-headline-md text-[40px] leading-none lining-nums">{perfil.historial.length}</span>{perfil.historial.length === 1 ? 'Torneo jugado' : 'Torneos jugados'}
       </p>
       {ganados.length > 0 && (
         <section aria-label="Torneos ganados" className="border-t border-surface-container-highest pt-5">

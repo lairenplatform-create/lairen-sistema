@@ -62,6 +62,8 @@ describe('Entrar', () => {
     await userEvent.type(screen.getByLabelText('Contraseña'), 'clave-segura-1')
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/cuenta'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Mis datos/ }))
     expect(await screen.findByText(CUENTA_DE_EJEMPLO.email)).toBeInTheDocument()
     expect(leerSesion()?.rol).toBe('JUGADOR')
   })
@@ -97,8 +99,8 @@ describe('Links de los mails', () => {
   it('confirmar la cuenta la deja logueada en su cuenta', async () => {
     const { router } = renderizarEn(`/cuenta/confirmar?codigo=${CODIGO_VALIDO}`)
     await waitFor(() => expect(router.state.location.pathname).toBe('/cuenta'))
-    expect(await screen.findByRole('status')).toHaveTextContent('Tu cuenta quedó confirmada')
-    expect(screen.getByRole('link', { name: /Ver mi perfil/ })).toHaveAttribute('href', `/jugadores/${CUENTA_DE_EJEMPLO.jugadorId}`)
+    expect(await screen.findByText(/Tu cuenta quedó confirmada/)).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: 'Ficha' })).toBeInTheDocument() // Usuario es mi perfil
   })
 
   it('un link de confirmación que no sirve deja pedir otro', async () => {
@@ -125,7 +127,7 @@ describe('Links de los mails', () => {
     await userEvent.type(screen.getByLabelText('Contraseña nueva'), 'nueva-clave-2')
     await userEvent.click(screen.getByRole('button', { name: 'Guardar y entrar' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/cuenta'))
-    expect(await screen.findByRole('status')).toHaveTextContent('Contraseña cambiada')
+    expect(await screen.findByText(/Contraseña cambiada/)).toBeInTheDocument()
   })
 })
 
@@ -138,7 +140,9 @@ describe('Mi cuenta', () => {
   it('cambia la contraseña y sale', async () => {
     comoJugador()
     const { router } = renderizarEn('/cuenta')
-    expect(await screen.findByText(CUENTA_DE_EJEMPLO.nombre)).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Mis datos/ }))
+    expect(await screen.findByText(CUENTA_DE_EJEMPLO.username)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Cambiar la contraseña' }))
     const form = screen.getByRole('form', { name: 'Cambiar la contraseña' })
     await userEvent.type(within(form).getByLabelText('Contraseña actual'), 'mala')
@@ -151,7 +155,7 @@ describe('Mi cuenta', () => {
     await userEvent.click(within(form).getByRole('button', { name: 'Guardar' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Contraseña cambiada')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Salir' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/entrar'))
     expect(leerSesion()).toBeNull()
   })

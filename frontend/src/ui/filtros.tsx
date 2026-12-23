@@ -11,7 +11,7 @@ export function Pestanas<T extends string>({ etiqueta, opciones, valor, elegir }
   elegir: (valor: T) => void
 }) {
   return (
-    <div role="group" aria-label={etiqueta} className="flex gap-7 overflow-x-auto border-b border-surface-container-highest">
+    <div role="group" aria-label={etiqueta} className="flex gap-5 md:gap-7 overflow-x-auto border-b border-surface-container-highest">
       {opciones.map((o) => (
         <button key={o.valor} type="button" aria-pressed={o.valor === valor} onClick={() => elegir(o.valor)}
           className={`min-h-12 px-0.5 border-b-2 text-[15px] font-semibold whitespace-nowrap ${

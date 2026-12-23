@@ -21,8 +21,8 @@ export function MisInvitaciones() {
     <section aria-label="Invitaciones" className="flex flex-col gap-space-xs">
       {aceptada && (
         <AvisoOk>
-          Ya estás en el equipo de {aceptada.tienda} como {ROLES[aceptada.rol].nombre.toLowerCase()}. Elegí el modo arriba
-          para entrar a su panel.
+          Ya estás en el equipo de {aceptada.tienda} como {ROLES[aceptada.rol].nombre.toLowerCase()}. Para entrar a su panel, elegí
+          el modo en la pestaña Mi cuenta.
         </AvisoOk>
       )}
       {error && <ErrorFormulario error={error} />}

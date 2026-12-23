@@ -38,6 +38,7 @@ test('un evento completo: inscripción, suizo con vidas y reportes, top 4 y resu
     await expect(juez).toHaveURL(/\/cuenta$/)
     await juez.getByRole('button', { name: 'Aceptar la invitación de Magic Dealers' }).click()
     await expect(juez.getByText(/Ya estás en el equipo de Magic Dealers como dueño/)).toBeVisible()
+    await juez.getByRole('button', { name: 'Mi cuenta' }).click()
     await juez.getByRole('combobox', { name: 'Modo' }).selectOption('Tienda: Magic Dealers')
     await expect(juez).toHaveURL(/\/admin\/tienda\/resumen$/)
   })

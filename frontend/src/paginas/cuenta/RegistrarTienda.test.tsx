@@ -83,6 +83,7 @@ describe('Registrar mi tienda', () => {
   it('desde Mi cuenta se llega a registrar la tienda', async () => {
     comoJugador()
     renderizarEn('/cuenta')
+    await userEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }))
     await userEvent.click(await screen.findByRole('link', { name: /¿Tenés una tienda\? Registrala/ }))
     expect(await screen.findByRole('button', { name: 'Enviar pedido' })).toBeInTheDocument()
   })

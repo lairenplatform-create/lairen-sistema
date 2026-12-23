@@ -114,6 +114,7 @@ describe('Invitaciones en Mi cuenta', () => {
     await userEvent.click(within(invitaciones).getByRole('button', { name: 'Aceptar la invitación de Card Citadel' }))
 
     expect(await screen.findByText(/Ya estás en el equipo de Card Citadel como juez/)).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }))
     const selector = await screen.findByRole('combobox', { name: 'Modo' })
     expect(within(selector).getAllByRole('option').map((o) => o.textContent)).toEqual(['Jugador', 'Juez: Card Citadel'])
     expect(leerSesion()?.rol).toBe('JUGADOR') // sigue donde estaba hasta que elija

@@ -21,6 +21,7 @@ describe('una cuenta con varios modos', () => {
   it('entra como jugador y elige otro modo en Mi cuenta', async () => {
     entrarConTodos()
     const { router } = renderizarEn('/cuenta')
+    await userEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }))
     const selector = await screen.findByRole('combobox', { name: 'Modo' })
     expect(within(selector).getAllByRole('option').map((o) => o.textContent))
       .toEqual(['Jugador', 'Tienda: Antigua', 'Juez: Card Citadel', 'Admin'])

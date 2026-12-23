@@ -23,6 +23,7 @@ describe('Perfil del jugador', () => {
     const total = r.victorias + r.derrotas + r.empates
     expect(ficha).toHaveTextContent(`Ganadas${r.victorias}${Math.round((r.victorias * 100) / total)}%`)
     expect(ficha).toHaveTextContent(`Perdidas${r.derrotas}`)
+    expect(ficha).toHaveTextContent(`${perfil.historial.length}Torneos jugados`) // todos, no solo los del Entretienda
     expect(within(ficha).queryByRole('link', { name: 'Mi cuenta' })).not.toBeInTheDocument()
   })
 

@@ -97,6 +97,8 @@ describe('Mi cuenta creada con Google', () => {
     servidor.use(http.get(url('/api/cuenta'), () =>
       HttpResponse.json({ ...CUENTA_DE_EJEMPLO, conGoogle: true, tieneClave: false })))
     renderizarEn('/cuenta')
+    await userEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Mis datos/ }))
     expect(await screen.findByText('Google')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Me olvidé la contraseña' })).toHaveAttribute('href', '/cuenta/olvide')
     expect(screen.queryByRole('button', { name: 'Cambiar la contraseña' })).not.toBeInTheDocument()
