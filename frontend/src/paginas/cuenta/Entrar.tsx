@@ -42,6 +42,7 @@ export function Entrar() {
       <form onSubmit={enviar} className="flex flex-col gap-space-md">
         <CampoTexto etiqueta="Usuario o email" valor={usuario} cambiar={setUsuario} autoComplete="username" required maxLength={254} />
         <CampoClave valor={clave} cambiar={setClave} autoComplete="current-password" />
+        <Link to="/cuenta/olvide" className="self-start text-[15px] text-primary underline hover:text-primary-fixed">Me olvidé la contraseña</Link>
         {sinConfirmar ? (
           <div className="flex flex-col gap-space-sm">
             {reenviar.isSuccess
@@ -57,13 +58,12 @@ export function Entrar() {
         ) : (
           <ErrorFormulario error={error} />
         )}
-        <BotonCuenta ocupado={login.isPending} disabled={!usuario.trim() || !clave}>Entrar</BotonCuenta>
+        <BotonCuenta ocupado={login.isPending}>Entrar</BotonCuenta>
       </form>
       <EntrarConGoogle volverA={volverA} />
-      <nav aria-label="Otras opciones" className="flex flex-col gap-2 font-body-md text-body-md text-on-surface-variant">
-        <Link to="/cuenta/olvide" className="text-primary underline hover:text-primary-fixed">Me olvidé la contraseña</Link>
-        <span>¿No tenés cuenta? <Link to="/registro" className="text-primary underline hover:text-primary-fixed">Creá una</Link></span>
-      </nav>
+      <p className="font-body-md text-body-md text-on-surface-variant">
+        ¿No tenés cuenta? <Link to="/registro" className="text-primary underline hover:text-primary-fixed">Creá una</Link>
+      </p>
     </PantallaCuenta>
   )
 }

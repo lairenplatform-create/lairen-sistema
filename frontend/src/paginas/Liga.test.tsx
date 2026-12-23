@@ -185,7 +185,7 @@ describe('B16 · ligas', () => {
 
     renderizarEn('/jugadores/1')
     expect(await screen.findByText(/Clasificado\. Puesto 1 en Clasificatorio Sur/)).toBeInTheDocument()
-    expect(screen.getByText(/Un Clasificatorio gratis/)).toBeInTheDocument()
+    expect(screen.getByText(/Pase gratis por ganar una Copa/)).toBeInTheDocument()
   })
 
   it('el admin baja los clasificados para Excel; los demás no ven el botón', async () => {
@@ -205,6 +205,6 @@ describe('B16 · ligas', () => {
 
   it('B23: el perfil muestra el puesto en el Nacional anterior', async () => {
     renderizarEn('/jugadores/1')
-    expect(await screen.findByRole('link', { name: 'Nacional 2026: 5.º' })).toHaveAttribute('href', '/eventos/4')
+    expect(await screen.findByRole('list', { name: 'Clasificaciones' })).toHaveTextContent('Nacional 2026: 5.º')
   })
 })

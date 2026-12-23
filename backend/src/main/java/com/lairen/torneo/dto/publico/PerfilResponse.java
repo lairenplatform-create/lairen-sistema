@@ -23,6 +23,8 @@ import java.util.List;
  * @param tiendaId         su tienda de siempre, si la eligió y la muestra
  * @param verResultados    false si eligió no mostrarlos (y no es el que mira): vienen vacíos
  * @param verRivales       lo mismo con sus rivales
+ * @param temporada        el año del Nacional al que va su pase, o el de la temporada abierta
+ * @param ligas            cómo va en cada liga que jugó (y en el último Entretienda); vacío si no muestra sus resultados
  * @param porTienda        cómo repartió sus puntos entre las tiendas del último Entretienda
  */
 public record PerfilResponse(long id, String nombre, Integer posicionGeneral, int totalGeneral,
@@ -30,7 +32,12 @@ public record PerfilResponse(long id, String nombre, Integer posicionGeneral, in
                              Balance record, Double porcentajeVictorias, List<PorTienda> porTienda,
                              List<EventoJugado> historial, List<String> pasesNacional,
                              List<String> pasesConclave, boolean clasificatorioGratis, Nacional nacional,
-                             String foto, String provincia, Long tiendaId, boolean verResultados, boolean verRivales) {
+                             String foto, String provincia, Long tiendaId, boolean verResultados, boolean verRivales,
+                             int temporada, List<SuLiga> ligas) {
+
+    /** @param ganada la liga cerró y salió primero */
+    public record SuLiga(String nombre, List<String> tiendas, int puntos, int posicion, boolean ganada, LocalDate desde, LocalDate hasta) {
+    }
 
     public record Nacional(long eventoId, String evento, int posicion) {
     }
@@ -45,10 +52,12 @@ public record PerfilResponse(long id, String nombre, Integer posicionGeneral, in
     /**
      * Un evento que jugó.
      *
+     * @param jugaron           cuántos jugaron
      * @param descartadaGeneral true si es la que se descarta de su semana en la tabla general
      */
     public record EventoJugado(long eventoId, long tiendaId, String tienda, LocalDate dia,
                               EstadoEvento estado, int posicion, int puntos, Balance record,
-                              boolean descartadaGeneral, TipoEvento tipo, String nombre) {
+                              boolean descartadaGeneral, TipoEvento tipo, String nombre,
+                              int jugaron, boolean deLiga) {
     }
 }

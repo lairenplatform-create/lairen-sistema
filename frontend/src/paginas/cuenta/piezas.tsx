@@ -1,29 +1,34 @@
 // Piezas de las pantallas de la cuenta del jugador (entrar, registrarse, confirmar, recuperar la clave).
 
 import { useId, useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { ApiError } from '../../api/cliente'
 import { BOTON_PRINCIPAL } from '../../ui/clases'
 import { Icono } from '../../ui/Icono'
+import { DEPARTAMENTOS_URUGUAY, PROVINCIAS_ARGENTINA } from '../../ui/tiendas'
 import { claseCampo } from '../admin/estilos'
 
 /** Una pantalla de la cuenta. Con `portada` (entrar, registrarse), en la compu va el logo grande a la izquierda. */
 export function PantallaCuenta({ titulo, bajada, portada = false, children }: { titulo: string; bajada?: ReactNode; portada?: boolean; children: ReactNode }) {
+  const contenido = (
+    <section aria-label={titulo} className="w-full max-w-[420px] flex flex-col gap-5.5">
+      <header className="flex flex-col gap-1.5">
+        <h1 className="font-headline-lg text-[34px] lg:text-[40px] leading-[1.1] font-semibold text-on-surface">{titulo}</h1>
+        {bajada && <p className="text-[15px] text-on-surface-variant">{bajada}</p>}
+      </header>
+      {children}
+    </section>
+  )
+  if (!portada) return <div className="contenedor pt-5 pb-8 md:py-space-xl flex justify-center">{contenido}</div>
   return (
-    <div className={portada ? 'grid lg:grid-cols-2 lg:min-h-[calc(100dvh-5rem)]' : ''}>
-      {portada && (
-        <div className="hidden lg:grid place-items-center p-12 bg-[radial-gradient(60%_60%_at_50%_50%,#33270f,#0e0e13)]">
-          <img src="/lairen.webp" alt="" className="w-full max-w-md" />
+    <div className="min-h-dvh flex flex-col lg:grid lg:grid-cols-2">
+      <header className="relative flex flex-col lg:bg-[radial-gradient(60%_60%_at_50%_50%,#33270f,#0e0e13)]">
+        <div className="h-16 lg:h-auto flex items-center px-4 lg:p-10 max-lg:bg-surface-container-lowest">
+          <Link to="/" className="inline-flex items-center min-h-11 text-sm text-primary underline hover:text-primary-fixed">Volver al inicio</Link>
         </div>
-      )}
-      <div className="contenedor pt-5 pb-8 md:py-space-xl flex justify-center lg:items-center">
-        <section aria-label={titulo} className="w-full max-w-[460px] flex flex-col gap-5">
-          <header className="flex flex-col gap-1.5">
-            <h1 className="font-headline-lg text-[40px] leading-[1.1] font-semibold text-on-surface">{titulo}</h1>
-            {bajada && <p className="text-[15px] text-on-surface-variant">{bajada}</p>}
-          </header>
-          {children}
-        </section>
-      </div>
+        <img src="/lairen.webp" alt="Lairen La Historia" className="mx-auto pt-4 lg:pt-0 lg:my-auto w-32 lg:w-full lg:max-w-md" />
+      </header>
+      <main className="flex-1 px-4 pt-4 pb-10 lg:p-12 flex justify-center lg:items-center">{contenido}</main>
     </div>
   )
 }
@@ -71,16 +76,39 @@ export function CampoClave({ etiqueta = 'Contraseña', valor, cambiar, autoCompl
       <div className="relative">
         <input id={id} type={ver ? 'text' : 'password'} value={valor} onChange={(e) => cambiar(e.target.value)} required maxLength={72}
           autoComplete={autoComplete} aria-invalid={error ? true : undefined}
-          aria-describedby={error || ayuda ? `${id}-ayuda` : undefined} className={claseCampo(`pr-11 ${error ? 'border-error' : ''}`)} />
-        <button type="button" onClick={() => setVer((v) => !v)} aria-label={ver ? 'Ocultar contraseña' : 'Ver contraseña'}
-          aria-pressed={ver} className="absolute right-0 top-0 h-full w-11 flex items-center justify-center text-outline hover:text-on-surface">
-          <Icono nombre={ver ? 'visibility_off' : 'visibility'} className="text-[20px]" />
+          aria-describedby={error || ayuda ? `${id}-ayuda` : undefined} className={claseCampo(`pr-22 ${error ? 'border-error' : ''}`)} />
+        <button type="button" onClick={() => setVer((v) => !v)} aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+          className="absolute right-0 top-0 h-full px-3.5 text-sm font-semibold text-primary hover:text-primary-fixed">
+          {ver ? 'Ocultar' : 'Mostrar'}
         </button>
       </div>
       {(error || ayuda) && (
         <span id={`${id}-ayuda`} className={`font-body-sm text-body-sm ${error ? 'text-error' : 'text-outline'}`}>{error ?? ayuda}</span>
       )}
     </div>
+  )
+}
+
+export function CampoLista({ etiqueta, valor, cambiar, ayuda, children }: { etiqueta: string; valor: string; cambiar: (v: string) => void; ayuda?: string; children: ReactNode }) {
+  return (
+    <label className="flex flex-col gap-1.5">
+      <span className="text-sm font-semibold text-on-surface">{etiqueta}</span>
+      <select value={valor} onChange={(e) => cambiar(e.target.value)} className={claseCampo()}>{children}</select>
+      {ayuda && <span className="font-body-sm text-body-sm text-outline">{ayuda}</span>}
+    </label>
+  )
+}
+
+/** Las provincias de Argentina y los departamentos de Uruguay; `valor` por si quedó uno de una lista anterior. */
+export function DondeJugas({ valor, cambiar, ayuda }: { valor: string; cambiar: (v: string) => void; ayuda?: string }) {
+  const conocido = !valor || PROVINCIAS_ARGENTINA.includes(valor) || DEPARTAMENTOS_URUGUAY.includes(valor)
+  return (
+    <CampoLista etiqueta="Dónde jugás" valor={valor} cambiar={cambiar} ayuda={ayuda}>
+      <option value="">Elegí tu provincia o departamento</option>
+      {!conocido && <option>{valor}</option>}
+      <optgroup label="Argentina">{PROVINCIAS_ARGENTINA.map((p) => <option key={p}>{p}</option>)}</optgroup>
+      <optgroup label="Uruguay">{DEPARTAMENTOS_URUGUAY.map((p) => <option key={p}>{p}</option>)}</optgroup>
+    </CampoLista>
   )
 }
 

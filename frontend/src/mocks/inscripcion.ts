@@ -3,7 +3,7 @@
 
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
-import type { InscripcionesTienda, InscripcionTienda, Inscriptos, MiInscripcion } from '../api/tipos'
+import type { HistorialSinCuenta, InscripcionesTienda, InscripcionTienda, Inscriptos, MiInscripcion } from '../api/tipos'
 import { EVENTOS } from './datos'
 
 const url = (ruta: string) => API_URL + ruta
@@ -14,9 +14,15 @@ const YO = { jugadorId: 1, nombre: 'Juan Pérez' }
 interface Estado { cupo: number; abierta: boolean; lista: InscripcionTienda[]; siguiente: number }
 let estado: Estado
 let seguidas: number[]
+let pedido: HistorialSinCuenta | null
+const SIN_CUENTA: HistorialSinCuenta[] = [
+  { jugadorId: 501, nombre: 'Rodri A.', tiendas: ['Antigua'], eventos: 3, desde: '2026-08-04', hasta: '2026-09-15' },
+  { jugadorId: 502, nombre: 'Rodrigo T.', tiendas: ['Magic Dealers'], eventos: 1, desde: '2026-10-05', hasta: '2026-10-05' },
+]
 
 export function reiniciarInscripciones() {
   seguidas = []
+  pedido = null
   estado = {
     cupo: 2, abierta: true, siguiente: 3,
     lista: [{ id: 1, jugadorId: 501, nombre: 'Ana Gómez', conCuenta: true, presente: false, lugarEspera: null, anotadoEn: '2026-12-01T10:00:00Z', deckList: null, gratis: false }],
@@ -114,6 +120,20 @@ export function handlersInscripcion(espera = 0) {
     }),
     http.delete(url('/api/cuenta/tiendas-seguidas/:id'), ({ params }) => {
       seguidas = seguidas.filter((id) => id !== Number(params.id))
+      return new HttpResponse(null, { status: 204 })
+    }),
+    http.get(url('/api/cuenta/historial/buscar'), ({ request }) => {
+      const q = new URL(request.url).searchParams.get('q')!.toLowerCase()
+      return HttpResponse.json(SIN_CUENTA.filter((h) => h.nombre.toLowerCase().includes(q)))
+    }),
+    http.get(url('/api/cuenta/historial'), () => pedido ? HttpResponse.json(pedido) : new HttpResponse(null, { status: 204 })),
+    http.post(url('/api/cuenta/historial'), async ({ request }) => {
+      const { jugadorId } = (await request.json()) as { jugadorId: number }
+      pedido = SIN_CUENTA.find((h) => h.jugadorId === jugadorId)!
+      return HttpResponse.json(pedido)
+    }),
+    http.delete(url('/api/cuenta/historial'), () => {
+      pedido = null
       return new HttpResponse(null, { status: 204 })
     }),
     http.get(url('/api/cuenta/inscripciones'), async ({ request }) => {

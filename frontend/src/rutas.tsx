@@ -36,9 +36,12 @@ import { Tiendas } from './paginas/Tiendas'
  *     Ligas y tiendas (listados)   /ligas, /ligas/:id, /tiendas
  *     Entretienda (general)        /entretienda, /entretienda/:id
  *   4 Buscador                     /buscar?q=
- *     Cuenta de jugador            /entrar, /registro, /registro/google, /cuenta, /cuenta/datos, /cuenta/clave, /cuenta/privacidad, /cuenta/confirmar, /cuenta/olvide, /cuenta/nueva-clave
+ *     Cuenta de jugador            /entrar, /registro, /registro/google, /cuenta, /cuenta/datos, /cuenta/clave, /cuenta/privacidad, /cuenta/tiendas, /cuenta/historial, /cuenta/vitrina, /cuenta/confirmar, /cuenta/olvide, /cuenta/nueva-clave
  */
 export const rutas: RouteObject[] = [
+  // sin menú: solo "Volver al inicio"
+  { path: 'entrar', element: <Entrar />, errorElement: <ErrorDeRuta /> },
+  { path: 'registro', element: <Registro />, errorElement: <ErrorDeRuta /> },
   {
     element: <LayoutPublico />,
     errorElement: <ErrorDeRuta />,
@@ -57,13 +60,14 @@ export const rutas: RouteObject[] = [
       { path: 'entretienda/:entretiendaId', element: <Entretienda /> },
       { path: 'buscar', element: <Buscar /> },
       { path: 'jugadores/:jugadorId', element: <Perfil /> },
-      { path: 'entrar', element: <Entrar /> },
-      { path: 'registro', element: <Registro /> },
       { path: 'registro/google', element: <CompletarGoogle /> },
       { path: 'cuenta', element: <MiCuenta /> },
       { path: 'cuenta/datos', element: <MiCuenta hoja="datos" /> },
       { path: 'cuenta/clave', element: <MiCuenta hoja="clave" /> },
       { path: 'cuenta/privacidad', element: <MiCuenta hoja="privacidad" /> },
+      { path: 'cuenta/tiendas', element: <MiCuenta hoja="tiendas" /> },
+      { path: 'cuenta/historial', element: <MiCuenta hoja="historial" /> },
+      { path: 'cuenta/vitrina', element: <MiCuenta hoja="vitrina" /> },
       { path: 'mesa', element: <MiMesa /> },
       { path: 'cuenta/confirmar', element: <Confirmar /> },
       { path: 'cuenta/olvide', element: <OlvideClave /> },

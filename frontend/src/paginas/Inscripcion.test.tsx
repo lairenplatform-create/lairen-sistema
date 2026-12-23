@@ -116,20 +116,6 @@ describe('La lista del evento en el panel de la tienda', () => {
   })
 })
 
-describe('Mi cuenta', () => {
-  it('muestra mis próximos eventos', async () => {
-    comoJugador()
-    const { qc } = renderizarEn(RUTA)
-    await userEvent.click(await screen.findByRole('button', { name: 'Anotarme' }))
-    await screen.findByText('Estás anotado')
-    qc.clear()
-    document.body.innerHTML = ''
-    renderizarEn('/cuenta')
-    const mias = await screen.findByRole('region', { name: 'Mis eventos' })
-    expect(mias).toHaveTextContent(EVENTO_PROXIMA.tienda)
-  })
-})
-
 describe('Enviar mazo (B8)', () => {
   it('el jugador anotado pega su mazo y queda enviado', async () => {
     EVENTO_PROXIMA.pideLista = true

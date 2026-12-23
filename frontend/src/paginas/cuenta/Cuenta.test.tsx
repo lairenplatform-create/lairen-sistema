@@ -39,7 +39,7 @@ describe('Crear cuenta', () => {
     renderizarEn('/registro')
     const clave = await screen.findByLabelText('Contraseña')
     expect(clave).toHaveAttribute('type', 'password')
-    await userEvent.click(screen.getByRole('button', { name: 'Ver contraseña' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar contraseña' }))
     expect(clave).toHaveAttribute('type', 'text')
     await userEvent.click(screen.getByRole('button', { name: 'Ocultar contraseña' }))
     expect(clave).toHaveAttribute('type', 'password')
@@ -102,7 +102,7 @@ describe('Links de los mails', () => {
     const { router } = renderizarEn(`/cuenta/confirmar?codigo=${CODIGO_VALIDO}`)
     await waitFor(() => expect(router.state.location.pathname).toBe('/cuenta'))
     expect(await screen.findByText(/Tu email quedó confirmado/)).toBeInTheDocument()
-    expect(screen.getByRole('complementary', { name: 'Ficha' })).toBeInTheDocument() // Usuario es mi perfil
+    expect(screen.getByRole('complementary', { name: 'Mi perfil' })).toBeInTheDocument() // Usuario es mi perfil
   })
 
   it('un link de confirmación que no sirve deja pedir otro', async () => {
@@ -164,9 +164,10 @@ describe('Mi cuenta', () => {
   it('elige y saca su foto', async () => {
     comoJugador()
     renderizarEn('/cuenta/datos')
-    await userEvent.upload(await screen.findByLabelText('Elegir foto'), new File(['x'], 'yo.jpg', { type: 'image/jpeg' }))
+    // la ficha de al lado también la cambia
+    await userEvent.upload((await screen.findAllByLabelText('Elegir foto')).at(-1)!, new File(['x'], 'yo.jpg', { type: 'image/jpeg' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Sacarla' }))
-    expect(await screen.findByLabelText('Elegir foto')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getAllByLabelText('Elegir foto')).toHaveLength(2))
   })
 
   it('cambia la contraseña', async () => {
@@ -182,6 +183,32 @@ describe('Mi cuenta', () => {
     await userEvent.type(within(form).getByLabelText('Contraseña actual'), 'clave-segura-1')
     await userEvent.click(within(form).getByRole('button', { name: 'Cambiar contraseña' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Contraseña cambiada')
+  })
+
+  it('pide sumar su historial, lo ve esperando y lo cancela', async () => {
+    comoJugador()
+    renderizarEn('/cuenta/historial')
+    const nombre = await screen.findByRole('searchbox', { name: 'Nombre con el que jugaste' })
+    await userEvent.clear(nombre)
+    await userEvent.type(nombre, 'nadie')
+    expect(await screen.findByText(/No hay nadie con ese nombre/)).toBeInTheDocument()
+    await userEvent.clear(nombre)
+    await userEvent.type(nombre, 'rod')
+    await userEvent.click(await screen.findByRole('radio', { name: /^Rodri A\..*Antigua, 3 fechas entre agosto y septiembre$/ }))
+    expect(screen.getByRole('radio', { name: /^Rodrigo T\..*Magic Dealers, 1 fecha en octubre$/ })).not.toBeChecked()
+    await userEvent.click(screen.getByRole('button', { name: 'Pedir que lo sumen' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Pedido enviado')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(await screen.findByRole('searchbox', { name: 'Nombre con el que jugaste' })).toBeInTheDocument()
+  })
+
+  it('en Tiendas que sigo, seguir una la pone primera', async () => {
+    comoJugador()
+    renderizarEn('/cuenta/tiendas')
+    const boton = await screen.findByRole('button', { name: 'Seguir Card Citadel' })
+    await userEvent.click(boton)
+    expect(await screen.findByRole('button', { name: 'Siguiendo Card Citadel' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getAllByRole('button', { name: /^(Seguir|Siguiendo) / })[0]).toHaveAccessibleName('Siguiendo Card Citadel')
   })
 
   it('en Privacidad elige qué se ve y puede borrar su cuenta, confirmando', async () => {

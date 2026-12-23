@@ -109,14 +109,13 @@ describe('Invitaciones en Mi cuenta', () => {
     renderizarEn('/cuenta')
     const invitaciones = await screen.findByRole('region', { name: 'Invitaciones' })
     expect(invitaciones).toHaveTextContent('Card Citadel como juez · te invitó citadel')
-    expect(screen.queryByRole('combobox', { name: 'Modo' })).not.toBeInTheDocument() // un solo modo
 
     await userEvent.click(within(invitaciones).getByRole('button', { name: 'Aceptar la invitación de Card Citadel' }))
 
     expect(await screen.findByText(/Ya estás en el equipo de Card Citadel como juez/)).toBeInTheDocument()
     await userEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }))
-    const selector = await screen.findByRole('combobox', { name: 'Modo' })
-    expect(within(selector).getAllByRole('option').map((o) => o.textContent)).toEqual(['Jugador', 'Juez: Card Citadel'])
+    await userEvent.click(await screen.findByRole('button', { name: 'Cambiar' }))
+    expect(within(screen.getByRole('group', { name: 'Cambiar de modo' })).getAllByRole('button').map((o) => o.textContent)).toEqual(['Jugador', 'Juez: Card Citadel'])
     expect(leerSesion()?.rol).toBe('JUGADOR') // sigue donde estaba hasta que elija
   })
 

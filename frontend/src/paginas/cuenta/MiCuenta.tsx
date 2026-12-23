@@ -1,33 +1,38 @@
-// Usuario (/cuenta): mi perfil, con los avisos arriba y la pestaña Mi cuenta. Mis datos, la contraseña y
-// Privacidad se abren como una hoja (/cuenta/datos...).
+// Usuario (/cuenta): mi perfil, con los avisos arriba y la pestaña Mi cuenta. Mis datos, la contraseña,
+// las tiendas que sigo, Privacidad, Sumar mi historial y la vitrina se abren como una hoja (/cuenta/datos...).
 
-import { useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
-import {
-  useMiCuenta, useMiMesa, useMiPedidoTienda, useMisInscripciones, usePerfil, useTiendasActivas, useTiendasSeguidas,
-} from '../../api/consultas'
+import { useMiCuenta, usePerfil, useTiendasActivas, useTiendasSeguidas } from '../../api/consultas'
+import type { Cuenta } from '../../api/tipos'
 import { useSalir, useSesion } from '../../api/useSesion'
 import { INICIO_PANEL } from '../../layout/panel'
 import { SelectorModo } from '../../layout/SelectorModo'
 import { useTitulo } from '../../layout/useTitulo'
-import { BOTON_PRINCIPAL, BOTON_SECUNDARIO, filaClara } from '../../ui/clases'
+import { BOTON_SECUNDARIO, filaClara } from '../../ui/clases'
 import { Cargando, MensajeError } from '../../ui/Estados'
-import { momentoArgentina } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
-import { ContenidoPerfil } from '../Perfil'
 import { MisArbitrajes } from './MisArbitrajes'
 import { MisInvitaciones } from './MisInvitaciones'
-import { CambiarClave, MisDatos, Privacidad, type Hoja } from './hojas'
+import { MiPerfil } from './MiPerfil'
+import { Vitrina } from './Vitrina'
+import { CambiarClave, MisDatos, Privacidad, SumarHistorial, TiendasQueSigo, type Hoja } from './hojas'
 import { AvisoOk, PantallaCuenta } from './piezas'
 
 const HOJAS = {
   datos: { titulo: 'Mis datos', Contenido: MisDatos },
   clave: { titulo: 'Cambiar contraseña', Contenido: CambiarClave },
   privacidad: { titulo: 'Privacidad', Contenido: Privacidad },
+  tiendas: { titulo: 'Tiendas que sigo', Contenido: TiendasQueSigo },
+  historial: { titulo: 'Sumar mi historial', Contenido: SumarHistorial },
+}
+
+function Abierta({ hoja, cuenta }: { hoja: keyof typeof HOJAS; cuenta: Cuenta }) {
+  const { Contenido } = HOJAS[hoja]
+  return <Contenido cuenta={cuenta} />
 }
 
 export function MiCuenta({ hoja }: { hoja?: Hoja }) {
-  useTitulo(hoja ? HOJAS[hoja].titulo : 'Mi cuenta')
+  useTitulo(hoja === 'vitrina' ? 'Mi vitrina' : hoja ? HOJAS[hoja].titulo : 'Mi cuenta')
   const sesion = useSesion()
   const estado = useLocation().state as { bienvenida?: boolean; claveCambiada?: boolean } | null
   if (!sesion) return <Navigate to="/entrar" replace state={{ volverA: '/cuenta' }} />
@@ -46,17 +51,15 @@ function Datos({ bienvenida, claveCambiada, hoja }: { bienvenida: boolean; clave
       {claveCambiada && <AvisoOk>Contraseña cambiada. Las otras sesiones se cerraron.</AvisoOk>}
       <MisInvitaciones />
       <MisArbitrajes />
-      <IrAMiMesa />
     </>
   )
   // Hasta saber cuál de las dos pantallas va, solo Cargando: si los avisos cambian de lugar, se pierde lo que tocó
   if (cuenta.isPending || (jugadorId !== undefined && perfil.isPending)) return <Cargando />
-  const Contenido = hoja && HOJAS[hoja].Contenido
-  const abierta = Contenido && cuenta.data && <Contenido cuenta={cuenta.data} />
   if (cuenta.data && perfil.data) {
-    return <ContenidoPerfil perfil={perfil.data} mio={{ avisos, eventos: <MisEventos />, cuenta: <Opciones />, hoja: abierta }} />
+    const abierta = hoja === 'vitrina' ? <Vitrina perfil={perfil.data} /> : hoja && <Abierta hoja={hoja} cuenta={cuenta.data} />
+    return <MiPerfil perfil={perfil.data} avisos={avisos} cuenta={<Opciones />} hoja={abierta} />
   }
-  if (abierta) return <div className="contenedor pt-5 pb-8 md:py-space-xl">{abierta}</div>
+  if (hoja && hoja !== 'vitrina' && cuenta.data) return <div className="contenedor pt-5 pb-8 md:py-space-xl"><Abierta hoja={hoja} cuenta={cuenta.data} /></div>
   // Sin perfil (falló, o la cuenta no tiene jugador) los avisos y la cuenta se pueden usar igual
   return (
     <PantallaCuenta titulo="Mi cuenta">
@@ -64,108 +67,40 @@ function Datos({ bienvenida, claveCambiada, hoja }: { bienvenida: boolean; clave
       {cuenta.isError ? <MensajeError error={cuenta.error} reintentar={() => void cuenta.refetch()} />
         : <>
           {perfil.isError && <MensajeError error={perfil.error} reintentar={() => void perfil.refetch()} />}
-          <MisEventos />
           <Opciones />
         </>}
     </PantallaCuenta>
   )
 }
 
-/** La pestaña Mi cuenta: el modo, mis datos, las tiendas que sigo, privacidad, mi tienda y salir. */
+/** La pestaña Mi cuenta: el modo, mis datos, las tiendas que sigo, privacidad, sumar mi historial y salir. */
 function Opciones() {
   const salir = useSalir()
   const { sigo } = useTiendasSeguidas()
   const { data: tiendas = [] } = useTiendasActivas()
-  const seguidas = tiendas.filter((t) => sigo(t.id))
+  const seguidas = tiendas.filter((t) => sigo(t.id)).map((t) => t.nombre).join(', ')
   return (
     <div className="flex flex-col gap-5">
       <SelectorModo />
       <div className="flex flex-col gap-1">
-        <Link to="/cuenta/datos" className={FILA}><TextoFila titulo="Mis datos" detalle="Foto, nombre, email y contraseña" icono="chevron_right" /></Link>
-        <Fila titulo="Tiendas que sigo" detalle={seguidas.map((t) => t.nombre).join(', ') || 'Todavía no seguís ninguna'}>
-          <ul className="flex flex-col text-[15px]">
-            {seguidas.map((t) => <li key={t.id}><Link to={`/tiendas/${t.id}`} className="flex items-center min-h-11 text-primary underline hover:text-primary-fixed">{t.nombre}</Link></li>)}
-          </ul>
-          <Link to="/tiendas" className="self-start text-[15px] text-primary underline hover:text-primary-fixed">Ver todas las tiendas</Link>
-        </Fila>
-        <Link to="/cuenta/privacidad" className={FILA}><TextoFila titulo="Privacidad" detalle="Qué ven los demás en tu perfil" icono="chevron_right" /></Link>
-        <MiTienda />
+        <Fila a="datos" titulo="Mis datos" detalle="Foto, nombre, email y contraseña" />
+        <Fila a="tiendas" titulo="Tiendas que sigo" detalle={seguidas || 'Todavía no seguís ninguna'} />
+        <Fila a="privacidad" titulo="Privacidad" detalle="Qué ven los demás en tu perfil" />
+        <Fila a="historial" titulo="Sumar mi historial" detalle="Si una tienda te anotó antes de tener cuenta" />
       </div>
-      <button type="button" onClick={salir} className={`${BOTON_SECUNDARIO} w-full md:w-auto md:self-start`}>Cerrar sesión</button>
+      <button type="button" onClick={salir} className={`${BOTON_SECUNDARIO} lg:self-start`}>Cerrar sesión</button>
     </div>
   )
 }
 
-const FILA = `w-full flex items-center gap-3.5 min-h-17 px-4 py-2.5 text-left transition-colors ${filaClara(false)}`
-
-function TextoFila({ titulo, detalle, icono }: { titulo: string; detalle: string; icono: string }) {
+function Fila({ a, titulo, detalle }: { a: Hoja; titulo: string; detalle: string }) {
   return (
-    <>
+    <Link to={`/cuenta/${a}`} className={`w-full flex items-center gap-3.5 min-h-17 px-4 py-2.5 text-left transition-colors ${filaClara(false)}`}>
       <span className="flex-1 min-w-0">
         <span className="block text-[15px] font-semibold text-on-surface">{titulo}</span>
         <span className="block font-body-sm text-body-sm text-on-surface-variant">{detalle}</span>
       </span>
-      <Icono nombre={icono} className="flex-none text-outline" />
-    </>
-  )
-}
-
-/** Una fila que se abre ahí mismo. */
-function Fila({ titulo, detalle, children }: { titulo: string; detalle: string; children: ReactNode }) {
-  const [abierta, setAbierta] = useState(false)
-  return (
-    <section aria-label={titulo}>
-      <button type="button" aria-expanded={abierta} onClick={() => setAbierta(!abierta)} className={FILA}>
-        <TextoFila titulo={titulo} detalle={detalle} icono={abierta ? 'expand_less' : 'expand_more'} />
-      </button>
-      {abierta && <div className="flex flex-col gap-4 px-4 pb-4 bg-surface-container-low">{children}</div>}
-    </section>
-  )
-}
-
-/** Si estoy jugando un evento, el acceso a mi mesa (vidas y reportar). */
-function IrAMiMesa() {
-  const mesa = useMiMesa({ enVivo: false })
-  if (!mesa.data) return null
-  return (
-    <Link to="/mesa" className={BOTON_PRINCIPAL}>
-      Estás jugando en {mesa.data.tienda}: ir a mi partida
+      <Icono nombre="chevron_right" className="flex-none text-outline" />
     </Link>
-  )
-}
-
-/** El pedido de su tienda (B3), o el link para registrar una. */
-function MiTienda() {
-  const pedido = useMiPedidoTienda()
-  if (pedido.isPending || pedido.isError) return null
-  const p = pedido.data
-  const [titulo, detalle] = !p || p.estado === 'APROBADO' ? ['¿Tenés una tienda? Registrala', 'Para crear eventos y ligas']
-    : p.estado === 'PENDIENTE' ? [`Tu tienda ${p.nombre}`, 'Esperando que la apruebe un admin']
-    : [`Tu tienda ${p.nombre}`, 'Un admin pidió cambios']
-  return <Link to="/tiendas/registrar" className={FILA}><TextoFila titulo={titulo} detalle={detalle} icono="chevron_right" /></Link>
-}
-
-/** Los eventos que vienen en los que estoy anotado. */
-function MisEventos() {
-  const mias = useMisInscripciones()
-  if (!mias.data?.length) return null
-  return (
-    <section aria-label="Mis eventos" className="flex flex-col gap-space-xs">
-      <h2 className="font-headline-sm text-2xl font-semibold">Mis próximos eventos</h2>
-      <ul className="flex flex-col gap-1">
-        {mias.data.map(({ evento, lugarEspera }) => {
-          const m = evento.inicio ? momentoArgentina(evento.inicio) : null
-          return (
-            <li key={evento.id}>
-              <Link to={`/eventos/${evento.id}`} className={`flex flex-wrap items-center gap-x-2 min-h-13 px-4 text-[15px] ${filaClara(false)}`}>
-                <Icono nombre={lugarEspera ? 'hourglass_top' : 'event_available'} className="text-[18px] text-secondary" />
-                {evento.tienda} · {m ? `${m.dia} ${m.evento} ${m.hora} hs` : evento.nombre}
-                {lugarEspera && <span className="text-outline">(en espera, #{lugarEspera})</span>}
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-    </section>
   )
 }

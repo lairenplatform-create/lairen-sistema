@@ -1,29 +1,32 @@
-// Las pantallas que se abren desde la pestaña Mi cuenta: Mis datos, Cambiar contraseña y Privacidad.
+// Las pantallas que se abren desde la pestaña Mi cuenta: Mis datos, Cambiar contraseña, Tiendas que sigo,
+// Privacidad y Sumar mi historial.
 
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
-  useBorrarMiCuenta, useCambiarMiClave, useGuardarMisDatos, useGuardarPrivacidad, useOlvideClave, useSacarMiFoto, useSubirMiFoto,
-  useTiendasActivas,
+  useBorrarMiCuenta, useBuscarSinCuenta, useCambiarMiClave, useCancelarHistorial, useGuardarMisDatos, useGuardarPrivacidad, useMiHistorial,
+  useOlvideClave, usePedirHistorial, useSacarMiFoto, useSeguirTienda, useSubirMiFoto, useTiendasActivas, useTiendasSeguidas,
 } from '../../api/consultas'
-import type { Cuenta, Privacidad as DatosPrivacidad } from '../../api/tipos'
-import { BOTON_CHICO, BOTON_PELIGRO, BOTON_SECUNDARIO, filaClara } from '../../ui/clases'
+import type { Cuenta, HistorialSinCuenta, Privacidad as DatosPrivacidad, TiendaDetalle } from '../../api/tipos'
+import { BOTON_CHICO, BOTON_CHICO_DORADO, BOTON_PELIGRO, BOTON_SECUNDARIO, filaClara } from '../../ui/clases'
+import { Cargando } from '../../ui/Estados'
 import { ARCO, FotoPerfil } from '../../ui/FotoPerfil'
 import { Icono } from '../../ui/Icono'
-import { PROVINCIAS } from '../../ui/tiendas'
+import { LogoTienda } from '../../ui/LogoTienda'
+import { cuandoJuega, urlLogo } from '../../ui/tiendas'
+import { useDemorado } from '../../ui/useDemorado'
 import { Volver } from '../../ui/Volver'
-import { claseCampo } from '../admin/estilos'
-import { AvisoOk, BotonCuenta, CampoClave, CampoTexto, ErrorFormulario } from './piezas'
+import { AvisoOk, BotonCuenta, CampoClave, CampoLista, CampoTexto, DondeJugas, ErrorFormulario } from './piezas'
 import { erroresDe, problemaClave } from './validar'
 
-export type Hoja = 'datos' | 'clave' | 'privacidad'
+export type Hoja = 'datos' | 'clave' | 'privacidad' | 'tiendas' | 'historial' | 'vitrina'
 /** La pestaña Mi cuenta, de donde salen. */
 export const EN_MI_CUENTA = '#cuenta'
 const LINK = 'min-h-11 text-sm text-primary underline hover:text-primary-fixed'
 
-function Marco({ titulo, bajada, volver = `/cuenta${EN_MI_CUENTA}`, children }: { titulo: string; bajada?: string; volver?: string; children: ReactNode }) {
+export function Marco({ titulo, bajada, volver = `/cuenta${EN_MI_CUENTA}`, ancha = false, children }: { titulo: string; bajada?: string; volver?: string; ancha?: boolean; children: ReactNode }) {
   return (
-    <section aria-label={titulo} className="w-full max-w-[620px] flex flex-col gap-5 lg:gap-6">
+    <section aria-label={titulo} className={`w-full ${ancha ? '' : 'max-w-[620px]'} flex flex-col gap-5 lg:gap-6`}>
       <header className="flex flex-col gap-1.5">
         <Volver to={volver} />
         <h1 className="pt-2.5 font-headline-lg text-[32px] lg:text-[40px] leading-[1.1] font-semibold text-on-surface">{titulo}</h1>
@@ -60,14 +63,11 @@ export function MisDatos({ cuenta }: { cuenta: Cuenta }) {
         <CampoTexto etiqueta="Usuario" valor={datos.username} cambiar={(username) => poner({ username })} autoComplete="username" required maxLength={50} error={errores.username} />
         <CampoTexto etiqueta="Email" tipo="email" valor={datos.email} cambiar={(email) => poner({ email })} autoComplete="email" required maxLength={254}
           error={errores.email} ayuda={cuenta.emailNuevo ? `Falta confirmar ${cuenta.emailNuevo}: abrí el link que te mandamos.` : 'Si lo cambiás, te mandamos un link para confirmarlo.'} />
-        <Lista etiqueta="Dónde jugás" valor={datos.provincia} cambiar={(provincia) => poner({ provincia })}>
-          <option value="">Sin elegir</option>
-          {PROVINCIAS.map((p) => <option key={p}>{p}</option>)}
-        </Lista>
-        <Lista etiqueta="Tu tienda de siempre" valor={String(datos.tiendaId ?? '')} cambiar={(id) => poner({ tiendaId: id ? Number(id) : null })}>
+        <DondeJugas valor={datos.provincia} cambiar={(provincia) => poner({ provincia })} />
+        <CampoLista etiqueta="Tu tienda de siempre" valor={String(datos.tiendaId ?? '')} cambiar={(id) => poner({ tiendaId: id ? Number(id) : null })}>
           <option value="">Ninguna</option>
           {tiendas.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
-        </Lista>
+        </CampoLista>
         <div className="flex items-center justify-between gap-4 py-1 border-y border-surface-container-highest text-[15px]">
           <span className="font-semibold">Contraseña</span>
           <Link to={cuenta.tieneClave ? '/cuenta/clave' : '/cuenta/olvide'} className={`${LINK} inline-flex items-center`}>
@@ -79,15 +79,6 @@ export function MisDatos({ cuenta }: { cuenta: Cuenta }) {
         <BotonCuenta ocupado={guardar.isPending}>Guardar cambios</BotonCuenta>
       </form>
     </Marco>
-  )
-}
-
-function Lista({ etiqueta, valor, cambiar, children }: { etiqueta: string; valor: string; cambiar: (v: string) => void; children: ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-sm font-semibold text-on-surface">{etiqueta}</span>
-      <select value={valor} onChange={(e) => cambiar(e.target.value)} className={claseCampo()}>{children}</select>
-    </label>
   )
 }
 
@@ -196,5 +187,100 @@ function BorrarCuenta() {
         <button type="button" onClick={() => setSeguro(false)} className={`${BOTON_SECUNDARIO} flex-1 basis-32`}>Me quedo</button>
       </div>
     </section>
+  )
+}
+
+// --------------------------------------------------------- tiendas que sigo
+
+export function TiendasQueSigo() {
+  const { data: tiendas } = useTiendasActivas()
+  const { primero } = useTiendasSeguidas()
+  if (!tiendas) return <Cargando />
+  return (
+    <Marco titulo="Tiendas que sigo" bajada="Sus eventos aparecen primero en tu inicio.">
+      <ul className="flex flex-col gap-1">{primero(tiendas.filter((t) => !t.convencion), (t) => t.id).map((t) => <FilaTienda key={t.id} tienda={t} />)}</ul>
+    </Marco>
+  )
+}
+
+function FilaTienda({ tienda: t }: { tienda: TiendaDetalle }) {
+  const sigo = useTiendasSeguidas().sigo(t.id)
+  const seguir = useSeguirTienda(t.id)
+  return (
+    <li className="flex items-center gap-3.5 min-h-18 px-4 py-2.5 bg-surface-container-low">
+      <LogoTienda regla={t.regla} subido={urlLogo(t)} className="h-11 w-11" />
+      <span className="flex-1 min-w-0">
+        <strong className="block text-[15px] leading-5 font-semibold">{t.nombre}</strong>
+        <span className="text-[13px] leading-[18px] text-on-surface-variant">{cuandoJuega(t.diaJuego)}</span>
+      </span>
+      <button type="button" aria-pressed={sigo} aria-label={`${sigo ? 'Siguiendo' : 'Seguir'} ${t.nombre}`} disabled={seguir.isPending} onClick={() => seguir.mutate(!sigo)}
+        className={sigo ? BOTON_CHICO : BOTON_CHICO_DORADO}>{sigo ? 'Siguiendo' : 'Seguir'}</button>
+    </li>
+  )
+}
+
+// ------------------------------------------------------- sumar mi historial
+
+/** "Antigua, 3 fechas entre agosto y septiembre", "Magic Dealers, 1 fecha en octubre". */
+function detalleHistorial(h: HistorialSinCuenta) {
+  const mes = (dia: string) => new Date(`${dia}T12:00:00`).toLocaleDateString('es-AR', { month: 'long' })
+  const [uno, otro] = [h.desde && mes(h.desde), h.hasta && mes(h.hasta)]
+  const cuando = !uno || !otro ? '' : h.desde!.slice(0, 7) === h.hasta!.slice(0, 7) ? ` en ${uno}` : ` entre ${uno} y ${otro}`
+  return `${h.tiendas.join(', ')}, ${h.eventos} ${h.eventos === 1 ? 'fecha' : 'fechas'}${cuando}`
+}
+
+export function SumarHistorial({ cuenta }: { cuenta: Cuenta }) {
+  const pedido = useMiHistorial()
+  return (
+    <Marco titulo="Sumar mi historial" bajada="Buscá el nombre con el que te anotó la tienda. Un admin revisa que seas vos y suma esos resultados a tu cuenta.">
+      {pedido.isPending ? <Cargando /> : pedido.data ? <Pedido pedido={pedido.data} /> : <BuscarHistorial nombre={cuenta.nombre.split(' ')[0]} />}
+      <ErrorFormulario error={pedido.error} />
+    </Marco>
+  )
+}
+
+function Pedido({ pedido }: { pedido: HistorialSinCuenta }) {
+  const cancelar = useCancelarHistorial()
+  return (
+    <div className="flex flex-col gap-3.5">
+      <AvisoOk>Pedido enviado. Te avisamos por mail cuando un admin lo revise.</AvisoOk>
+      <div className="flex items-center justify-between gap-4 px-4 py-3 bg-surface-container-low">
+        <span>
+          <strong className="block text-[15px] leading-5 font-semibold">{pedido.nombre}</strong>
+          <span className="text-[13px] leading-[18px] text-on-surface-variant">{detalleHistorial(pedido)}</span>
+        </span>
+        <button type="button" onClick={() => cancelar.mutate()} disabled={cancelar.isPending} className={LINK}>Cancelar</button>
+      </div>
+      <ErrorFormulario error={cancelar.error} />
+    </div>
+  )
+}
+
+function BuscarHistorial({ nombre }: { nombre: string }) {
+  const [texto, setTexto] = useState(nombre)
+  const [elegido, setElegido] = useState<number | null>(null)
+  const buscado = useDemorado(texto).trim()
+  const hallados = useBuscarSinCuenta(buscado)
+  const pedir = usePedirHistorial()
+  const elige = hallados.data?.find((h) => h.jugadorId === elegido)
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (elige) pedir.mutate(elige.jugadorId) }} className="flex flex-col gap-4.5">
+      <CampoTexto etiqueta="Nombre con el que jugaste" tipo="search" valor={texto} cambiar={(v) => { setTexto(v); setElegido(null) }} />
+      <div role="radiogroup" aria-label="Resultados de la búsqueda" className="flex flex-col gap-1">
+        {hallados.data?.map((h) => (
+          <label key={h.jugadorId} className={`flex items-center gap-3.5 min-h-16 px-4 py-2.5 cursor-pointer focus-within:outline-2 focus-within:outline-primary ${h.jugadorId === elegido ? 'bg-secondary-container' : 'bg-surface-container-low hover:bg-surface-container-high'}`}>
+            <input type="radio" name="historial" className="sr-only" checked={h.jugadorId === elegido} onChange={() => setElegido(h.jugadorId)} />
+            <span aria-hidden="true" className={`flex-none w-5 h-5 rounded-full ${h.jugadorId === elegido ? 'border-6 border-primary' : 'border-2 border-outline'}`} />
+            <span>
+              <span className="block text-[15px] leading-5 font-semibold">{h.nombre}</span>
+              <span className="block text-[13px] leading-[18px] text-on-surface-variant">{detalleHistorial(h)}</span>
+            </span>
+          </label>
+        ))}
+        {buscado && hallados.data?.length === 0 && <p className="text-[15px] text-on-surface-variant">No hay nadie con ese nombre sin cuenta. Probá con tu apellido o un apodo.</p>}
+      </div>
+      <ErrorFormulario error={hallados.error ?? pedir.error} />
+      {elige && <BotonCuenta ocupado={pedir.isPending}>Pedir que lo sumen</BotonCuenta>}
+    </form>
   )
 }

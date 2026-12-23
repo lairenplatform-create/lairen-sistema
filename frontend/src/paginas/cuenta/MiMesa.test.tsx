@@ -116,13 +116,9 @@ describe('Mi mesa', () => {
     expect(await screen.findByRole('heading', { name: 'Pase gratis' })).toBeInTheDocument()
   })
 
-  it('sin sesión manda a entrar; desde mi cuenta se llega a la mesa', async () => {
+  it('sin sesión manda a entrar', async () => {
     const { router } = renderizarEn('/mesa')
     await waitFor(() => expect(router.state.location.pathname).toBe('/entrar'))
-    comoJugador()
-    const otra = renderizarEn('/cuenta')
-    await userEvent.click(await screen.findByRole('link', { name: /ir a mi partida/ }))
-    await waitFor(() => expect(otra.router.state.location.pathname).toBe('/mesa'))
   })
 })
 

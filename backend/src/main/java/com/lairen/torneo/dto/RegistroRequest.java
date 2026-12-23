@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Size;
  * @param nombre   nombre y apellido
  * @param username letras, números, punto, guion o guion bajo (3 a 50)
  * @param email    a donde llega el link para confirmar la cuenta
+ * @param provincia dónde juega; null o vacío si no lo dice
  * @param password mínimo 8 caracteres, con letras y números
  */
 public record RegistroRequest(
@@ -19,5 +20,6 @@ public record RegistroRequest(
                 message = "entre 3 y 50 letras, números, punto, guion o guion bajo") String username,
         @NotBlank @Email(message = "no es un email válido") @Size(max = 254) String email,
         @NotBlank @Size(min = 8, max = 72, message = "entre 8 y 72 caracteres")
-        @Pattern(regexp = "(?=.*\\p{L})(?=.*\\d).*", message = "tiene que tener letras y números") String password) {
+        @Pattern(regexp = "(?=.*\\p{L})(?=.*\\d).*", message = "tiene que tener letras y números") String password,
+        @Size(max = 40) String provincia) {
 }

@@ -54,6 +54,6 @@ final class VistaPartidos {
         Evento f = p.getEvento();
         return new PartidoJugadorResponse(f.getId(), f.getTienda().getId(),
                 f.getTienda().getNombre(), p.getRonda(), p.getEtiquetaRonda(), p.getMesa(),
-                rival == null ? null : unidos.ref(rival), resultado, aFavor, enContra, f.getNombre());
+                rival == null ? null : unidos.ref(rival), resultado, aFavor, enContra, f.getNombre(), f.getDia());
     }
 }

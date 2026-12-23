@@ -16,6 +16,7 @@ import com.lairen.torneo.repository.InscripcionRepository;
 import com.lairen.torneo.repository.InvitacionTiendaRepository;
 import com.lairen.torneo.repository.JuezEventoRepository;
 import com.lairen.torneo.repository.JugadorRepository;
+import com.lairen.torneo.repository.PedidoHistorialRepository;
 import com.lairen.torneo.repository.PedidoTiendaRepository;
 import com.lairen.torneo.repository.PosicionLigaRepository;
 import com.lairen.torneo.repository.TiendaRepository;
@@ -50,6 +51,7 @@ public class MisDatosService {
     private final InvitacionTiendaRepository invitaciones;
     private final JuezEventoRepository jueces;
     private final PedidoTiendaRepository pedidos;
+    private final PedidoHistorialRepository historiales;
     private final TiendaSeguidaRepository seguidas;
     private final PosicionLigaRepository posiciones;
     private final PasswordEncoder encoder;
@@ -185,6 +187,7 @@ public class MisDatosService {
         invitaciones.listarDe(usuarioId).forEach(invitaciones::borrar);
         jueces.listarDe(usuarioId).stream().filter(j -> j.getEvento().getEstado() != EstadoEvento.TERMINADA).forEach(jueces::borrar);
         pedidos.abiertoDe(usuarioId).ifPresent(pedidos::borrar);
+        historiales.buscarDe(usuarioId).ifPresent(historiales::borrar);
     }
 
     private void vaciar(Usuario usuario) {

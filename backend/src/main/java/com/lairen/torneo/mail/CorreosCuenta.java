@@ -2,6 +2,7 @@ package com.lairen.torneo.mail;
 
 import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.InvitacionTienda;
+import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.Liga;
 import com.lairen.torneo.entity.PedidoTienda;
 import com.lairen.torneo.entity.Usuario;
@@ -140,6 +141,19 @@ public class CorreosCuenta {
     }
 
     /** "sábado 19/12 a las 15:00", en hora de Argentina. */
+    /** El admin sumó a su cuenta lo que había jugado sin ella. */
+    public Mail historialSumado(Usuario usuario, Jugador jugador) {
+        return armar(usuario, "Sumamos tu historial",
+                "Lo que jugaste como %s ya cuenta en tu perfil y en las tablas.".formatted(jugador.getNombre()),
+                "Ver mi perfil", front + "/cuenta", "Si algo no es tuyo, avisanos.");
+    }
+
+    public Mail historialRechazado(Usuario usuario, Jugador jugador, String motivo) {
+        return armar(usuario, "No pudimos sumar tu historial",
+                "No sumamos a tu cuenta lo que jugó %s. El motivo: %s. Podés corregirlo y pedirlo de nuevo:".formatted(jugador.getNombre(), motivo),
+                "Sumar mi historial", front + "/cuenta/historial", "Tu cuenta sigue igual.");
+    }
+
     private static String cuando(Evento evento) {
         return DateTimeFormatter.ofPattern("EEEE d/M 'a las' HH:mm", Locale.of("es", "AR"))
                 .format(evento.getInicio().atZone(InscripcionService.ZONA));

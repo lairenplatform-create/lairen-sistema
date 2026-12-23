@@ -22,12 +22,13 @@ describe('una cuenta con varios modos', () => {
     entrarConTodos()
     const { router } = renderizarEn('/cuenta')
     await userEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }))
-    const selector = await screen.findByRole('combobox', { name: 'Modo' })
-    expect(within(selector).getAllByRole('option').map((o) => o.textContent))
+    await userEvent.click(await screen.findByRole('button', { name: 'Cambiar' }))
+    const selector = screen.getByRole('group', { name: 'Cambiar de modo' })
+    expect(within(selector).getAllByRole('button').map((o) => o.textContent))
       .toEqual(['Jugador', 'Tienda: Antigua', 'Juez: Card Citadel', 'Admin'])
-    expect(selector).toHaveDisplayValue('Jugador')
+    expect(within(selector).getByRole('button', { name: 'Jugador' })).toHaveAttribute('aria-pressed', 'true')
 
-    await userEvent.selectOptions(selector, 'Tienda: Antigua')
+    await userEvent.click(within(selector).getByRole('button', { name: 'Tienda: Antigua' }))
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/resumen'))
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Antigua')

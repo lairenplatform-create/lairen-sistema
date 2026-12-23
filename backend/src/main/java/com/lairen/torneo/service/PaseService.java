@@ -70,6 +70,14 @@ public class PaseService {
                 .map(PaseNacional::getMotivo).toList();
     }
 
+    /** El año del Nacional que muestra su perfil: el del primer pase que tiene o, si no tiene, el de la temporada abierta. */
+    @Transactional(readOnly = true)
+    public int temporadaDe(Set<Long> cuentas) {
+        int desde = abierta();
+        return pases.listarConJugador().stream().filter(p -> p.getDestino() == DestinoPase.NACIONAL && p.getTemporada() >= desde
+                && cuentas.contains(p.getJugador().getId())).mapToInt(PaseNacional::getTemporada).min().orElse(desde);
+    }
+
     // ------------------------------------------------------------------ B23: temporadas
 
     @Transactional(readOnly = true)

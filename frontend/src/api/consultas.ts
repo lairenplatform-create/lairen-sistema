@@ -69,6 +69,7 @@ export const claves = {
   inscriptos: (id: number) => ['eventos', 'inscriptos', id] as const,
   misInscripciones: ['miCuenta', 'inscripciones'] as const,
   tiendasSeguidas: ['miCuenta', 'tiendas-seguidas'] as const,
+  miHistorial: ['miCuenta', 'historial'] as const,
   rondas: (id: number) => ['mi-tienda', 'rondas', id] as const,
   miMesa: ['miCuenta', 'mesa'] as const,
   vivo: (id: number) => ['eventos', 'vivo', id] as const,
@@ -511,6 +512,26 @@ export function useSeguirTienda(id: number) {
     mutationFn: (seguir: boolean) => api.seguirTienda(id, seguir),
     onSuccess: () => qc.invalidateQueries({ queryKey: claves.tiendasSeguidas }),
   })
+}
+
+/** Los jugadores sin cuenta con ese texto en el nombre. */
+export function useBuscarSinCuenta(q: string) {
+  return useQuery({ queryKey: [...claves.miHistorial, q], queryFn: ({ signal }) => api.buscarSinCuenta(q, { signal }), enabled: q !== '' })
+}
+
+/** Mi pedido para sumar un historial, o null si no espera ninguno. */
+export function useMiHistorial() {
+  return useQuery({ queryKey: claves.miHistorial, queryFn: async ({ signal }) => (await api.miHistorial({ signal })) ?? null })
+}
+
+export function usePedirHistorial() {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: api.pedirHistorial, onSuccess: (pedido) => qc.setQueryData(claves.miHistorial, pedido) })
+}
+
+export function useCancelarHistorial() {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: api.cancelarHistorial, onSuccess: () => qc.setQueryData(claves.miHistorial, null) })
 }
 
 /** Anotarme o bajarme de un evento con mi cuenta. */

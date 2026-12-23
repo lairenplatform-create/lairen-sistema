@@ -4,7 +4,7 @@ import { consulta, pedir } from './cliente'
 import type {
   CaraACara, Clasificado, DestinoPase, Temporada, PasesEvento, PasesExtra, Repechaje, JugadorUnido, Evento, EventoAdmin, EventoDetalle, FiltrosEventos, FiltrosPartidos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Tabla, Tienda, Entretienda,
-  Cuenta, MisDatos, Privacidad, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosEspecial, DatosEvento, Inscriptos, InscripcionesTienda,
+  Cuenta, HistorialSinCuenta, MisDatos, Privacidad, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosEspecial, DatosEvento, Inscriptos, InscripcionesTienda,
   MiInscripcion, MiMesa, Rondas, Vivo, NuevaCuenta, NuevaInvitacion, Premio, PremioJuez, PremioTienda, SesionRespuesta, TipoSancion, UsuarioPanel,
   EquipoTienda, InvitacionEquipo, JuezEvento, Liga, TablaLiga, DatosLiga, MiembroEquipo, RolTienda, DatosTiendaNueva, PedidoTienda, TiendaDetalle, DatosPagina,
 } from './tipos'
@@ -249,6 +249,12 @@ export const api = {
     pedir<number[]>('/api/cuenta/tiendas-seguidas', { admin: true, signal }),
   seguirTienda: (id: number, seguir: boolean) =>
     pedir<void>(`/api/cuenta/tiendas-seguidas/${id}`, { metodo: seguir ? 'PUT' : 'DELETE', admin: true }),
+  buscarSinCuenta: (q: string, { signal }: Senal = {}) =>
+    pedir<HistorialSinCuenta[]>(`/api/cuenta/historial/buscar?q=${encodeURIComponent(q)}`, { admin: true, signal }),
+  /** undefined (204) si no tengo ninguno esperando. */
+  miHistorial: ({ signal }: Senal = {}) => pedir<HistorialSinCuenta | undefined>('/api/cuenta/historial', { admin: true, signal }),
+  pedirHistorial: (jugadorId: number) => pedir<HistorialSinCuenta>('/api/cuenta/historial', { metodo: 'POST', cuerpo: { jugadorId }, admin: true }),
+  cancelarHistorial: () => pedir<void>('/api/cuenta/historial', { metodo: 'DELETE', admin: true }),
   misInscripciones: ({ signal }: Senal = {}) =>
     pedir<MiInscripcion[]>('/api/cuenta/inscripciones', { admin: true, signal }),
   guardarPremiosMiTienda: (id: number, premios: PremioTienda[]) =>

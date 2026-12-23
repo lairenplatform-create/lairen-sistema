@@ -8,6 +8,12 @@ import type { Regla } from '../api/tipos'
 export const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 export const PROVINCIAS = ['CABA', 'Buenos Aires', 'Córdoba', 'Santa Fe', 'Mendoza', 'Otra provincia', 'Uruguay']
 
+/** Dónde juega una persona. */
+export const PROVINCIAS_ARGENTINA = ['Buenos Aires', 'CABA', 'Catamarca', 'Chaco', 'Chubut', 'Córdoba', 'Corrientes', 'Entre Ríos', 'Formosa', 'Jujuy', 'La Pampa',
+  'La Rioja', 'Mendoza', 'Misiones', 'Neuquén', 'Río Negro', 'Salta', 'San Juan', 'San Luis', 'Santa Cruz', 'Santa Fe', 'Santiago del Estero', 'Tierra del Fuego', 'Tucumán']
+export const DEPARTAMENTOS_URUGUAY = ['Artigas', 'Canelones', 'Cerro Largo', 'Colonia', 'Durazno', 'Flores', 'Florida', 'Lavalleja', 'Maldonado', 'Montevideo', 'Paysandú',
+  'Río Negro (Uruguay)', 'Rivera', 'Rocha', 'Salto', 'San José', 'Soriano', 'Tacuarembó', 'Treinta y Tres']
+
 /** "Almagro, CABA". */
 export const lugarDe = (t: { ciudad: string | null; provincia: string | null } | undefined) =>
   [t?.ciudad, t?.provincia].filter(Boolean).join(', ')

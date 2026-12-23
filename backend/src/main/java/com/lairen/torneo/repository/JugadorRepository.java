@@ -39,6 +39,17 @@ public class JugadorRepository extends RepositorioBase<Jugador> {
                 .getResultStream().findFirst();
     }
 
+    /** Los que jugaron algo, no están unidos a nadie y no son de ninguna cuenta, por nombre. */
+    public List<Jugador> listarSinCuenta() {
+        return em.createQuery("""
+                        from Jugador j where j.unidoA is null
+                          and not exists (select 1 from Usuario c where c.jugador = j)
+                          and not exists (select 1 from Jugador u join Usuario c on c.jugador = u where u.unidoA = j)
+                          and exists (select 1 from ResultadoEvento r where r.jugador = j)
+                        order by lower(j.nombre), j.id""", Jugador.class)
+                .getResultList();
+    }
+
     /** Jugadores que están unidos a este (merge). */
     public List<Jugador> listarUnidosA(Long jugadorId) {
         return em.createQuery("from Jugador j where j.unidoA.id = :id order by j.id", Jugador.class)

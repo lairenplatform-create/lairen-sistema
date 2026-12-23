@@ -42,7 +42,7 @@ export function partidosDe(id: number, filtros: { tienda?: number; evento?: numb
       const p = r.partidos.find((x) => x.jugadorA.id === id || x.jugadorB?.id === id)
       if (!p) continue
       lista.push({
-        eventoId: d.evento.id, nombre: d.evento.nombre, tiendaId: d.evento.tiendaId, tienda: d.evento.tienda,
+        eventoId: d.evento.id, nombre: d.evento.nombre, dia: d.evento.dia, tiendaId: d.evento.tiendaId, tienda: d.evento.tienda,
         ronda: r.ronda, etiquetaRonda: r.etiqueta, mesa: p.mesa,
         rival: p.jugadorA.id === id ? p.jugadorB : p.jugadorA,
         resultado: resultadoPara(p, id), gamesAFavor: null, gamesEnContra: null,
@@ -73,6 +73,7 @@ export function perfilDe(id: number): Perfil | undefined {
       eventoId: d.evento.id, tiendaId: d.evento.tiendaId, tienda: d.evento.tienda, dia: d.evento.dia,
       estado: d.evento.estado, posicion: fila.posicion, puntos: fila.puntos, record: fila.record,
       descartadaGeneral: false, tipo: d.evento.tipo, nombre: d.evento.nombre,
+      jugaron: d.standing.length, deLiga: false,
     })
   }
 
@@ -116,7 +117,9 @@ export function perfilDe(id: number): Perfil | undefined {
     pasesConclave: id === 1 ? ['Puesto 1 en Clasificatorio Sur'] : [],
     clasificatorioGratis: id === 1,
     nacional: id === 1 ? { eventoId: 4, evento: 'Nacional 2026', posicion: 5 } : null,
-    foto: null, provincia: null, tiendaId: null, verResultados: true, verRivales: true,
+    foto: null, provincia: null, tiendaId: null, verResultados: true, verRivales: true, temporada: 2027,
+    ligas: id === 1 ? [{ nombre: 'Liga de verano', tiendas: ['Antigua'], puntos: 21, posicion: 1, ganada: true, desde: '2026-01-06', hasta: '2026-03-10' },
+      { nombre: 'Torneo Entretienda', tiendas: ['Magic Dealers', 'Antigua', 'Card Citadel'], puntos: 64, posicion: 3, ganada: false, desde: null, hasta: null }] : [],
   }
 }
 

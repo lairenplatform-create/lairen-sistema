@@ -3,6 +3,8 @@ package com.lairen.torneo.repository;
 import com.lairen.torneo.entity.ResultadoEvento;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -33,7 +35,6 @@ public class ResultadoEventoRepository extends RepositorioBase<ResultadoEvento> 
                 .getResultList();
     }
 
-    /** Cada sincronización reemplaza los resultados del evento, sin acumular (RF-04). */
     /** Lo que jugaron estas cuentas en torneos y especiales (fuera de la liga), con evento y tienda. */
     public List<ResultadoEvento> listarDeJugadores(Collection<Long> jugadorIds) {
         return em.createQuery("""
@@ -43,6 +44,14 @@ public class ResultadoEventoRepository extends RepositorioBase<ResultadoEvento> 
                 .getResultList();
     }
 
+    /** Cuántos jugaron cada uno de esos eventos. */
+    public Map<Long, Integer> contarPorEvento(Collection<Long> eventoIds) {
+        return em.createQuery("select r.evento.id, count(r) from ResultadoEvento r where r.evento.id in :ids group by r.evento.id", Object[].class)
+                .setParameter("ids", eventoIds)
+                .getResultStream().collect(Collectors.toMap(f -> (Long) f[0], f -> ((Long) f[1]).intValue()));
+    }
+
+    /** Cada sincronización reemplaza los resultados del evento, sin acumular (RF-04). */
     public int borrarPorEvento(Long eventoId) {
         return em.createQuery("delete from ResultadoEvento r where r.evento.id = :eventoId")
                 .setParameter("eventoId", eventoId)

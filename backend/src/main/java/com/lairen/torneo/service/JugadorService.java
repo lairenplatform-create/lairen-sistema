@@ -2,9 +2,11 @@ package com.lairen.torneo.service;
 
 import com.lairen.torneo.dto.JugadorResponse;
 import com.lairen.torneo.dto.JugadorUnidoResponse;
+import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.repository.JugadorRepository;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,7 +34,7 @@ public class JugadorService {
         if (principal.equals(origen)) {
             throw new DatoInvalidoException("No se puede unir un jugador consigo mismo");
         }
-        jugadores.eventoEnComun(conSusUnidos(origen), conSusUnidos(principal)).ifPresent(f -> {
+        eventoEnComun(origen, principal).ifPresent(f -> {
             throw new DatoInvalidoException("%s y %s jugaron los dos %s: no pueden ser la misma persona."
                     .formatted(origen.getNombre(), principal.getNombre(), f.getNombre()));
         });
@@ -54,6 +56,12 @@ public class JugadorService {
         jugador.setUnidoA(null);
         log.info("Jugador {} ({}) separado", jugador.getId(), jugador.getNombre());
         return JugadorResponse.de(jugador);
+    }
+
+    /** Un evento que jugaron los dos: entonces no son la misma persona. */
+    @Transactional(readOnly = true)
+    public Optional<Evento> eventoEnComun(Jugador uno, Jugador otro) {
+        return jugadores.eventoEnComun(conSusUnidos(uno), conSusUnidos(otro));
     }
 
     /** Las cuentas unidas a otra, para poder separarlas desde el panel. */

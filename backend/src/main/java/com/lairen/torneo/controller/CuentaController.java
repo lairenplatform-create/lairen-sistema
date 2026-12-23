@@ -53,7 +53,7 @@ public class CuentaController {
     @PostMapping("/registro")
     public ResponseEntity<RegistroResponse> registrar(@Valid @RequestBody RegistroRequest pedido, HttpServletRequest request) {
         String email = cuentas.registrar(pedido.nombre(), pedido.username(), pedido.email(), pedido.password(),
-                ip.de(request));
+                pedido.provincia(), ip.de(request));
         return ResponseEntity.status(HttpStatus.CREATED).body(new RegistroResponse(email));
     }
 

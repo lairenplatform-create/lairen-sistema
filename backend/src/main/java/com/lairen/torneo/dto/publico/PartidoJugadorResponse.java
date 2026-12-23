@@ -1,5 +1,7 @@
 package com.lairen.torneo.dto.publico;
 
+import java.time.LocalDate;
+
 /**
  * Un enfrentamiento visto desde un jugador (perfil y cara a cara).
  *
@@ -10,5 +12,5 @@ package com.lairen.torneo.dto.publico;
 public record PartidoJugadorResponse(long eventoId, long tiendaId, String tienda, int ronda,
                                      String etiquetaRonda, Integer mesa, JugadorRef rival,
                                      ResultadoPartido resultado, Integer gamesAFavor, Integer gamesEnContra,
-                                     String nombre) {
+                                     String nombre, LocalDate dia) {
 }

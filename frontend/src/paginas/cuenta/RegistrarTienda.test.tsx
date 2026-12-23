@@ -79,14 +79,6 @@ describe('Registrar mi tienda', () => {
     await userEvent.click(within(form).getByRole('button', { name: 'Mandar de nuevo' }))
     expect(await within(form).findByText('Pedido enviado')).toBeInTheDocument()
   })
-
-  it('desde Mi cuenta se llega a registrar la tienda', async () => {
-    comoJugador()
-    renderizarEn('/cuenta')
-    await userEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }))
-    await userEvent.click(await screen.findByRole('link', { name: /¿Tenés una tienda\? Registrala/ }))
-    expect(await screen.findByRole('button', { name: 'Enviar pedido' })).toBeInTheDocument()
-  })
 })
 
 describe('Admin · Tiendas', () => {

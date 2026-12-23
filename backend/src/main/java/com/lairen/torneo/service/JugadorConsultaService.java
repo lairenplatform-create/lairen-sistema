@@ -8,6 +8,7 @@ import com.lairen.torneo.dto.publico.PartidoJugadorResponse;
 import com.lairen.torneo.dto.publico.PerfilResponse;
 import com.lairen.torneo.dto.publico.PerfilResponse.EventoJugado;
 import com.lairen.torneo.dto.publico.PerfilResponse.PorTienda;
+import com.lairen.torneo.dto.publico.PerfilResponse.SuLiga;
 import com.lairen.torneo.dto.publico.ResultadoPartido;
 import com.lairen.torneo.entity.DestinoPase;
 import com.lairen.torneo.entity.EstadoEvento;
@@ -16,6 +17,7 @@ import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Liga;
 import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.Partido;
+import com.lairen.torneo.entity.ResultadoEvento;
 import com.lairen.torneo.entity.Tienda;
 import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.repository.EventoRepository;
@@ -39,6 +41,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -67,6 +70,7 @@ public class JugadorConsultaService {
     private final PartidoRepository partidos;
     private final ResultadoEventoRepository resultados;
     private final PaseService pases;
+    private final LigaService ligas;
     private final UsuarioRepository usuarios;
 
     // ---------------------------------------------------------------- buscador
@@ -152,7 +156,8 @@ public class JugadorConsultaService {
             total = total.sumar(VistaPartidos.resultadoPara(p, cuentas));
         }
         List<EventoJugado> historial = historial(cuentas, balancesPorEvento(suyos, cuentas), descartadas(general));
-        historial.sort(Comparator.comparing(EventoJugado::dia, Comparator.nullsFirst(Comparator.<LocalDate>naturalOrder())).reversed());
+        historial.sort(Comparator.comparing(EventoJugado::dia, Comparator.nullsFirst(Comparator.<LocalDate>naturalOrder()))
+                .thenComparing(EventoJugado::eventoId).reversed());
 
         List<Usuario> suyas = usuarios.listarPorJugadores(cuentas);
         Visible ve = visible(suyas, quienMira);
@@ -173,7 +178,28 @@ public class JugadorConsultaService {
                 cuenta == null ? null : cuenta.rutaFoto(),
                 cuenta == null || !ve.lugar() ? null : cuenta.getProvincia(),
                 cuenta == null || !ve.lugar() || cuenta.getTiendaSiempre() == null ? null : cuenta.getTiendaSiempre().getId(),
-                ve.resultados(), ve.rivales());
+                ve.resultados(), ve.rivales(), pases.temporadaDe(cuentas),
+                ve.resultados() ? susLigas(jugador.getId(), cuentas, entretienda, general) : List.of());
+    }
+
+    /** Su puesto en cada liga que jugó, la más reciente primero, y en el Entretienda. */
+    // shortcut: calcula la tabla entera de cada liga que jugó, guardarlas cuando alguien junte decenas
+    private List<SuLiga> susLigas(long jugadorId, Set<Long> cuentas, Entretienda entretienda, FilaTablaGeneral general) {
+        List<SuLiga> suyas = new ArrayList<>(resultados.listarDeJugadores(cuentas).stream().map(r -> r.getEvento().getLiga())
+                .filter(l -> l != null && l.aprobada()).distinct().sorted(Comparator.comparing(Liga::getId).reversed())
+                .flatMap(l -> suLiga(jugadorId, l).stream()).toList());
+        if (general != null) {
+            suyas.add(new SuLiga(entretienda.getNombre(), entretienda.getLigas().stream().map(l -> l.getTienda().getNombre()).distinct().toList(),
+                    general.total(), general.posicion(), false, null, null));
+        }
+        return suyas;
+    }
+
+    private Optional<SuLiga> suLiga(long jugadorId, Liga liga) {
+        List<LocalDate> dias = eventos.listarFechasDe(liga.getId()).stream().map(Evento::getDia).filter(Objects::nonNull).sorted().toList();
+        return ligas.tabla(liga.getId()).filas().stream().filter(f -> f.jugadorId() == jugadorId).findFirst()
+                .map(f -> new SuLiga(liga.getNombre(), List.of(liga.getTienda().getNombre()), f.total(), f.posicion(),
+                        liga.cerrada() && f.posicion() == 1, dias.isEmpty() ? null : dias.getFirst(), dias.isEmpty() ? null : dias.getLast()));
     }
 
     /** Fechas del Entretienda que se jugaron: terminadas o en curso. */
@@ -196,11 +222,14 @@ public class JugadorConsultaService {
 
     /** Todos los eventos que jugó, con el balance de sus partidas y si la general se lo descarta. */
     private List<EventoJugado> historial(Set<Long> cuentas, Map<Long, Balance> balancePorEvento, Set<Long> descartadas) {
-        return new ArrayList<>(resultados.listarDeJugadores(cuentas).stream().map(r -> {
+        List<ResultadoEvento> suyos = resultados.listarDeJugadores(cuentas);
+        Map<Long, Integer> jugaron = suyos.isEmpty() ? Map.of() : resultados.contarPorEvento(suyos.stream().map(r -> r.getEvento().getId()).toList());
+        return new ArrayList<>(suyos.stream().map(r -> {
             Evento f = r.getEvento();
             return new EventoJugado(f.getId(), f.getTienda().getId(), f.getTienda().getNombre(), f.getDia(),
                     f.getEstado(), r.getPosicion(), r.getPuntos(), balancePorEvento.getOrDefault(f.getId(), Balance.VACIO),
-                    descartadas.contains(f.getId()), f.getTipo(), f.getNombre());
+                    descartadas.contains(f.getId()), f.getTipo(), f.getNombre(),
+                    jugaron.getOrDefault(f.getId(), 0), f.getLiga() != null);
         }).toList());
     }
 

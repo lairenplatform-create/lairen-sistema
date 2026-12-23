@@ -3,7 +3,7 @@ import type { PartidoJugador, ResultadoPartido } from '../api/tipos'
 import { rivalidadesDe } from './rivales'
 
 const partido = (rivalId: number | null, resultado: ResultadoPartido): PartidoJugador => ({
-  eventoId: 1, nombre: 'Torneo', tiendaId: 1, tienda: 'X', ronda: 1, etiquetaRonda: '1', mesa: 1,
+  eventoId: 1, nombre: 'Torneo', dia: null, tiendaId: 1, tienda: 'X', ronda: 1, etiquetaRonda: '1', mesa: 1,
   rival: rivalId === null ? null : { id: rivalId, nombre: `J${rivalId}` },
   resultado, gamesAFavor: null, gamesEnContra: null,
 })

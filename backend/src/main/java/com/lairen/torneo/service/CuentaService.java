@@ -72,7 +72,7 @@ public class CuentaService {
      * @return el email, normalizado
      */
     @Transactional
-    public String registrar(String nombre, String username, String email, String password, String ip) {
+    public String registrar(String nombre, String username, String email, String password, String provincia, String ip) {
         String mail = normalizarEmail(email);
         validarClave(password);
         String[] limpios = validarNombreYUsuario(nombre, username);
@@ -83,6 +83,7 @@ public class CuentaService {
         }
         limitarMails(ip, mail); // recién acá: un error de tipeo no gasta los mails permitidos
         Usuario usuario = usuarios.guardar(Usuario.jugador(usuarioLimpio, encoder.encode(password), nombreLimpio, mail));
+        usuario.setProvincia(PedidoTiendaService.vacioANull(provincia));
         mandarCodigo(usuario, TipoCodigo.CONFIRMAR_EMAIL);
         return mail;
     }

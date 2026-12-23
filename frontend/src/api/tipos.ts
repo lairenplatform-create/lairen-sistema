@@ -208,6 +208,22 @@ export interface EventoJugado {
   puntos: number
   record: Balance
   descartadaGeneral: boolean
+  /** Cuántos jugaron. */
+  jugaron: number
+  /** Es fecha de una liga. */
+  deLiga: boolean
+}
+
+/** Cómo va en una liga que jugó, o en el Entretienda (sin fechas). */
+export interface SuLiga {
+  nombre: string
+  tiendas: string[]
+  puntos: number
+  posicion: number
+  /** La liga cerró y salió primero. */
+  ganada: boolean
+  desde: Dia | null
+  hasta: Dia | null
 }
 
 export interface Perfil {
@@ -239,11 +255,25 @@ export interface Perfil {
   /** false si eligió no mostrarlos y el que mira es otro: vienen vacíos. */
   verResultados: boolean
   verRivales: boolean
+  /** El año del Nacional al que va su pase, o el de la temporada abierta. */
+  temporada: number
+  ligas: SuLiga[]
+}
+
+/** Alguien que anotó una tienda y no tiene cuenta. */
+export interface HistorialSinCuenta {
+  jugadorId: number
+  nombre: string
+  tiendas: string[]
+  eventos: number
+  desde: Dia | null
+  hasta: Dia | null
 }
 
 export interface PartidoJugador {
   eventoId: number
   nombre: string
+  dia: Dia | null
   tiendaId: number
   tienda: string
   ronda: number
@@ -532,6 +562,8 @@ export interface NuevaCuenta {
   username: string
   email: string
   password: string
+  /** Dónde juega; vacío si no lo dijo. */
+  provincia: string
 }
 
 /** La cuenta del jugador logueado. */

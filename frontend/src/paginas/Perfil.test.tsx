@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { partidosDe, perfilDe } from '../mocks/jugadores'
 import { rivalidadesDe } from '../torneo/rivales'
 import { renderizarEn } from '../test/renderizar'
@@ -9,51 +9,39 @@ import { entrarComo } from '../test/sesiones'
 import { servidor, url } from '../test/servidor'
 
 const perfil = perfilDe(1)!
-const verPestana = async (name: string) => userEvent.click(await screen.findByRole('button', { name }))
 
-describe('Perfil del jugador', () => {
-  it('la ficha muestra dónde juega, sus clasificaciones y sus ganadas y perdidas', async () => {
-    renderizarEn('/jugadores/1')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Rodrigo Alarcón' })).toBeInTheDocument()
-    const ficha = screen.getByRole('complementary', { name: 'Ficha' })
-    const fuerte = [...perfil.porTienda].sort((a, b) => b.puntosBrutos - a.puntosBrutos)[0]
-    expect(await within(ficha).findByRole('link', { name: fuerte.tienda })).toHaveAttribute('href', `/tiendas/${fuerte.tiendaId}`)
-    expect(within(ficha).getByRole('list', { name: 'Clasificaciones' })).toHaveTextContent('Nacional: Clasificado. Clasificado en Liga de verano')
+describe('Usuario: mi perfil', () => {
+  beforeEach(() => entrarComo('JUGADOR'))
+
+  it('la ficha muestra mis clasificaciones, mis ganadas y perdidas y lo que gané', async () => {
+    renderizarEn('/cuenta')
+    const ficha = await screen.findByRole('complementary', { name: 'Mi perfil' })
+    expect(within(ficha).getByRole('list', { name: 'Clasificaciones' })).toHaveTextContent('Nacional 2027: Clasificado. Clasificado en Liga de verano')
     const r = perfil.record
     const total = r.victorias + r.derrotas + r.empates
     expect(ficha).toHaveTextContent(`Ganadas${r.victorias}${Math.round((r.victorias * 100) / total)}%`)
     expect(ficha).toHaveTextContent(`Perdidas${r.derrotas}`)
     expect(ficha).toHaveTextContent(`${perfil.historial.length}Torneos jugados`) // todos, no solo los del Entretienda
-    expect(within(ficha).queryByRole('link', { name: 'Mi cuenta' })).not.toBeInTheDocument()
+    expect(within(ficha).getByRole('region', { name: 'Torneos ganados' })).toBeInTheDocument()
   })
 
-  it('cada resultado se abre y muestra sus rondas', async () => {
-    renderizarEn('/jugadores/1')
+  it('el primer resultado viene abierto con sus rondas, y se ven todos', async () => {
+    renderizarEn('/cuenta')
     const lista = await screen.findByRole('list', { name: 'Resultados' })
     const primero = perfil.historial[0]
     const suyos = partidosDe(1).filter((p) => p.eventoId === primero.eventoId)
     const [fila] = within(lista).getAllByRole('button')
     expect(fila).toHaveTextContent(primero.nombre)
-    await userEvent.click(fila)
+    expect(lista).toHaveTextContent(`${perfil.historial[1].posicion}.ºde ${perfil.historial[1].jugaron}`)
     expect(within(fila.closest('li')!).getByRole('link', { name: 'Ver el evento' })).toHaveAttribute('href', `/eventos/${primero.eventoId}`)
     await waitFor(() => expect(within(fila.closest('li')!).getAllByRole('listitem')).toHaveLength(suyos.length))
     await userEvent.click(screen.getByRole('button', { name: `Ver los ${perfil.historial.length}` }))
     expect(within(lista).getAllByRole('button')).toHaveLength(perfil.historial.length)
   })
 
-  it('con mi cuenta, el perfil de otro muestra cómo nos fue y el mío lleva a mi cuenta', async () => {
-    entrarComo('JUGADOR')
-    const { router } = renderizarEn('/jugadores/2')
-    const entre = partidosDe(1).filter((p) => p.rival?.id === 2)
-    const gane = entre.filter((p) => p.resultado === 'VICTORIA').length
-    if (entre.length) expect(await screen.findByRole('region', { name: 'Contra vos' })).toHaveTextContent(`Le ganaste ${gane}`)
-    await act(() => router.navigate('/jugadores/1'))
-    expect(await screen.findByRole('link', { name: 'Mi cuenta' })).toHaveAttribute('href', '/cuenta')
-  })
-
-  it('en Rivales va cómo le fue contra cada uno, con link al cara a cara, y Números no existe', async () => {
-    renderizarEn('/jugadores/1')
-    await verPestana('Rivales')
+  it('en Rivales va cómo me fue contra cada uno, con link a su perfil', async () => {
+    renderizarEn('/cuenta')
+    await userEvent.click(await screen.findByRole('button', { name: 'Rivales' }))
     const esperados = rivalidadesDe(partidosDe(1))
     const filas = within(await screen.findByRole('list', { name: 'Rivales' })).getAllByRole('listitem')
     expect(filas).toHaveLength(esperados.length)
@@ -61,21 +49,42 @@ describe('Perfil del jugador', () => {
     expect(filas[0]).toHaveTextContent(r.rival.nombre)
     if (r.victorias) expect(filas[0]).toHaveTextContent(`${r.victorias} ganada`)
     expect(within(filas[0]).getByRole('link')).toHaveAttribute('href', `/jugadores/${r.rival.id}`)
-    expect(screen.queryByRole('button', { name: 'Números' })).not.toBeInTheDocument()
-    expect(screen.queryByText('Enfrentamientos')).not.toBeInTheDocument()
   })
 
-  it('muestra su foto y dónde juega, y dice lo que eligió no mostrar', async () => {
-    servidor.use(http.get(url('/api/jugadores/1'), () => HttpResponse.json({
-      ...perfil, historial: [], porTienda: [], verResultados: false, verRivales: false, foto: '/api/jugadores/1/foto?v=2', provincia: 'Córdoba', tiendaId: 2 })))
+  it('la vitrina muestra el título más grande y el resto en los estantes', async () => {
+    const ganado = { ...perfil.historial[0], estado: 'TERMINADA' as const, posicion: 1 }
+    servidor.use(http.get(url('/api/jugadores/1'), () => HttpResponse.json({ ...perfil, historial: [
+      { ...ganado, eventoId: 901, nombre: 'Martes', tipo: 'LIGA', deLiga: true }, { ...ganado, eventoId: 902, nombre: 'Nacional 2026', tipo: 'NACIONAL', deLiga: false }] })))
+    renderizarEn('/cuenta/vitrina')
+    expect(await screen.findByRole('region', { name: 'Tu título más grande' })).toHaveTextContent('Nacional 2026')
+    expect(screen.getByText('Ganaste 1 torneo y 1 fecha de liga.')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Ligas' })).toHaveTextContent('Martes')
+  })
+})
+
+describe('Perfil de otro jugador', () => {
+  it('muestra de dónde es, sus pases, sus ligas y lo que ganó', async () => {
+    servidor.use(http.get(url('/api/jugadores/1'), () => HttpResponse.json({ ...perfil, foto: '/api/jugadores/1/foto?v=2', provincia: 'Córdoba', tiendaId: 2 })))
     renderizarEn('/jugadores/1')
-    const ficha = await screen.findByRole('complementary', { name: 'Ficha' })
-    await waitFor(() => expect(ficha).toHaveTextContent('Córdoba, juega en Antigua'))
-    expect(ficha.querySelector('img')?.src).toContain('/api/jugadores/1/foto?v=2')
-    expect(ficha).not.toHaveTextContent('Ganadas')
-    expect(screen.getByText('Eligió no mostrar sus resultados')).toBeInTheDocument()
-    await verPestana('Rivales')
-    expect(screen.getByText('Eligió no mostrar sus rivales')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Rodrigo Alarcón' })).toBeInTheDocument()
+    expect(await screen.findByText('Córdoba, juega en Antigua')).toBeInTheDocument()
+    expect(document.querySelector('main img')).toHaveAttribute('src', expect.stringContaining('/api/jugadores/1/foto?v=2'))
+    expect(screen.getByRole('list', { name: 'Clasificaciones' })).toHaveTextContent('Clasificado en Liga de verano')
+    const ligas = screen.getByRole('region', { name: 'Sus ligas' })
+    expect(ligas).toHaveTextContent('Torneo EntretiendaMagic Dealers, Antigua y Card Citadel, 64 puntos3.º')
+    expect(screen.getByRole('region', { name: 'Lo que ganó' })).toHaveTextContent('Liga de veranoAntigua, Ene a mar 2026')
+    expect(screen.queryByRole('button', { name: 'Resultados' })).not.toBeInTheDocument() // los resultados los ve cada uno en Usuario
+  })
+
+  it('con mi cuenta, el perfil de otro muestra cómo nos fue y el mío no', async () => {
+    entrarComo('JUGADOR')
+    const { router } = renderizarEn('/jugadores/2')
+    const entre = partidosDe(1).filter((p) => p.rival?.id === 2)
+    const gane = entre.filter((p) => p.resultado === 'VICTORIA').length
+    if (entre.length) expect(await screen.findByRole('region', { name: 'Contra vos' })).toHaveTextContent(`Le ganaste ${gane}`)
+    await act(() => router.navigate('/jugadores/1'))
+    expect(await screen.findByRole('heading', { level: 1, name: perfil.nombre })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Contra vos' })).not.toBeInTheDocument()
   })
 
   it('ya no tiene el botón "Comparar con otro jugador"', async () => {

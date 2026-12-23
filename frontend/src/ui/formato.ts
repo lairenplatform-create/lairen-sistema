@@ -73,6 +73,21 @@ export function diaCorto(dia: string | null): string {
   return `${semana} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`
 }
 
+/** "2026-10-13" → "13 oct" (o "13 oct 2026"). */
+export function diaMes(dia: string | null, conAnio = false): string {
+  if (!dia) return ''
+  const [a, m, d] = dia.split('-').map(Number)
+  const mes = new Date(a, m - 1, d).toLocaleDateString('es-AR', { month: 'long' }).slice(0, 3)
+  return `${d} ${mes}${conAnio ? ` ${a}` : ''}`
+}
+
+/** Los meses de una liga: "Ene a mar 2026"; si duró uno solo, "Ene 2026". */
+export function entreMeses(desde: string | null, hasta: string | null): string {
+  if (!desde || !hasta) return ''
+  const [uno, otro] = [diaMes(desde).split(' ')[1], diaMes(hasta).split(' ')[1]]
+  return mayuscula(`${uno}${uno === otro ? '' : ` a ${otro}`} ${hasta.slice(0, 4)}`)
+}
+
 /** Un instante como valor de un <input type="datetime-local"> en hora argentina: "2026-12-20T19:00". */
 export function entradaArgentina(instante: string): string {
   return new Date(instante).toLocaleString('sv-SE', { timeZone: ZONA, hour12: false }).replace(' ', 'T').slice(0, 16)
