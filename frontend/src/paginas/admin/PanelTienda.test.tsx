@@ -75,7 +75,7 @@ describe('Admin', () => {
   it('un admin que abre el panel de tienda vuelve al suyo', async () => {
     comoAdmin()
     const { router } = renderizarEn('/admin/tienda/estadisticas')
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/ligas'))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/pendientes'))
   })
 })
 

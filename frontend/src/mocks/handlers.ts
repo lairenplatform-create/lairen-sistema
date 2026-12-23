@@ -3,7 +3,7 @@
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
 import type {
-  Cuenta, MisDatos, Privacidad, EstadisticasTienda, EstadoEvento, Evento, EventoAdmin, EventoDeTienda, JugadorUnido, LoginRespuesta, Modos, NuevaCuenta,
+  Cuenta, MisDatos, Privacidad, EstadisticasTienda, EstadoEvento, Evento, EventoAdmin, EventoDeTienda, CuentaJugadorDetalle, LoginRespuesta, Modos, NuevaCuenta,
   Premio, PremioJuez, PremioTienda, SesionRespuesta,
 } from '../api/tipos'
 import { detalleDeEvento, ENTRETIENDA, EVENTOS, NOMBRES, TABLA_GENERAL } from './datos'
@@ -11,7 +11,7 @@ import { buscarJugadores, caraACara, existeJugador, partidosDe, perfilDe } from 
 import { handlersEquipo } from './equipo'
 import { handlersLigas } from './ligas'
 import { handlersPedidos } from './pedidos'
-import { handlersInscripcion } from './inscripcion'
+import { handlersInscripcion, SIN_CUENTA } from './inscripcion'
 import { handlersMesa } from './mesa'
 import { handlersRondas } from './rondas'
 
@@ -104,9 +104,17 @@ function eventoAdmin(f: Evento): EventoAdmin {
   }
 }
 
-const UNIDOS_DE_EJEMPLO: JugadorUnido[] = [
-  { id: 16, nombre: NOMBRES[15], principal: { id: 1, nombre: NOMBRES[0] } },
-]
+/** Las cuentas como las ve el admin: la primera tiene una sanción y un historial sumado. */
+function cuentaDeEjemplo(id: number): CuentaJugadorDetalle {
+  const nombre = NOMBRES[id - 1]
+  const username = nombre.split(' ')[0].toLowerCase()
+  return {
+    jugadorId: id, nombre, username, email: `${username}@mail.com`, creadoEn: '2026-11-20T15:00:00Z',
+    sanciones: id === 1 ? [{ id: 1, texto: 'Advertencia', motivo: 'Llegó tarde a la mesa.', evento: 'Semana 1', ronda: 1, dia: '2026-08-04' }] : [],
+    jugados: perfilDe(id)!.historial.map((h) => ({ eventoId: h.eventoId, evento: h.nombre, dia: h.dia, puesto: h.posicion })),
+    sumados: id === 1 ? [{ jugadorId: 16, nombre: NOMBRES[15], tiendas: ['Antigua'], eventos: 2, desde: null, hasta: null }] : [],
+  }
+}
 
 /** La cuenta del jugador del mock ("juanp"). */
 export const CUENTA_DE_EJEMPLO: Cuenta = { id: 30, username: 'juanp', nombre: 'Juan Pérez', email: 'juan@mail.com', jugadorId: 1,
@@ -263,10 +271,19 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       if (!f) return noEncontrado(`No existe el evento ${params.id}`)
       return guardarPremiosMock(((await request.json()) as { premios: PremioTienda[] }).premios)
     }),
-    http.get(url('/api/admin/jugadores/unidos'), async ({ request }) => {
+    http.get(url('/api/admin/jugadores'), async ({ request }) => {
       await esperar()
-      return sinToken(request) ?? HttpResponse.json(UNIDOS_DE_EJEMPLO)
+      return sinToken(request) ?? HttpResponse.json(NOMBRES.slice(0, 15).map((_, i) => {
+        const { jugadorId, nombre, username, email, sanciones } = cuentaDeEjemplo(i + 1)
+        return { jugadorId, nombre, username, email, sanciones: sanciones.length }
+      }))
     }),
+    http.get(url('/api/admin/jugadores/sin-cuenta'), () => HttpResponse.json(SIN_CUENTA)),
+    http.get(url('/api/admin/jugadores/:id'), async ({ params }) => {
+      await esperar()
+      return HttpResponse.json(cuentaDeEjemplo(Number(params.id)))
+    }),
+    http.get(url('/api/admin/usuarios'), () => HttpResponse.json([{ id: 1, username: 'mara', email: 'mara@mail.com', rol: 'DUENO', tiendaId: 2 }])),
     http.post(url('/api/admin/jugadores/merge'), async ({ request }) => {
       await esperar()
       const falta = sinToken(request)

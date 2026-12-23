@@ -56,7 +56,8 @@ class HistorialTest extends PruebaDeIntegracion {
         pedir(lucia, get("/api/cuenta/historial")).andExpect(jsonPath("$.nombre").value("Lucía P."));
         pedir(lucia, get("/api/admin/historiales")).andExpect(status().isForbidden());
         pedir(admin, get("/api/admin/historiales")).andExpect(jsonPath("$[0].username").value("lucia"))
-                .andExpect(jsonPath("$[0].jugadorId").value(jugadorDe("lucia"))).andExpect(jsonPath("$[0].choque").isEmpty());
+                .andExpect(jsonPath("$[0].jugadorId").value(jugadorDe("lucia"))).andExpect(jsonPath("$[0].choque").isEmpty())
+                .andExpect(jsonPath("$[0].quiere[0].puesto").value(1)).andExpect(jsonPath("$[0].tiene.length()").value(0));
 
         buzon.vaciar();
         pedir(admin, post("/api/admin/historiales/" + pedidoPendiente() + "/aprobar")).andExpect(status().isNoContent());
@@ -66,6 +67,23 @@ class HistorialTest extends PruebaDeIntegracion {
                 .andExpect(jsonPath("$.historial[0].jugaron").value(2)).andExpect(jsonPath("$.temporada").isNumber());
         pedir(lucia, get("/api/cuenta/historial")).andExpect(status().isNoContent());
         pedir(lucia, get("/api/cuenta/historial/buscar").param("q", "lucia")).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void elAdminVeLaCuentaYLeSumaSinPedido() throws Exception {
+        String lucia = jugador("lucia");
+        pedirElViejo(lucia);
+        long suyo = jugadorDe("lucia");
+        pedir(lucia, get("/api/admin/jugadores")).andExpect(status().isForbidden());
+        pedir(admin, get("/api/admin/jugadores")).andExpect(jsonPath("$[0].username").value("lucia")).andExpect(jsonPath("$[0].sanciones").value(0));
+        pedir(admin, get("/api/admin/jugadores/sin-cuenta")).andExpect(jsonPath("$.length()").value(2));
+
+        pedir(admin, post("/api/admin/jugadores/merge").content("{\"origenId\":" + viejo + ",\"destinoId\":" + suyo + "}")).andExpect(status().isOk());
+        pedir(admin, get("/api/admin/historiales")).andExpect(jsonPath("$.length()").value(0)); // ya no hace falta
+        pedir(admin, get("/api/admin/jugadores/" + suyo)).andExpect(jsonPath("$.email").value("lucia@mail.com"))
+                .andExpect(jsonPath("$.jugados[0].evento").value("Semana 1")).andExpect(jsonPath("$.sanciones.length()").value(0))
+                .andExpect(jsonPath("$.sumados[0].nombre").value("Lucía P.")).andExpect(jsonPath("$.sumados[0].eventos").value(1));
+        pedir(admin, get("/api/admin/jugadores/" + viejo)).andExpect(status().isNotFound());
     }
 
     @Test

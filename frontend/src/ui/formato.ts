@@ -81,6 +81,21 @@ export function diaMes(dia: string | null, conAnio = false): string {
   return `${d} ${mes}${conAnio ? ` ${a}` : ''}`
 }
 
+/** Un día ("2026-10-13") o un instante: "13 de octubre", con el año si no es el actual. */
+export function delDia(cuando: string): string {
+  const d = new Date(cuando.length === 10 ? `${cuando}T12:00:00-03:00` : cuando)
+  const parte = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('es-AR', { ...o, timeZone: ZONA })
+  const anio = parte({ year: 'numeric' })
+  return `${parte({ day: 'numeric' })} de ${parte({ month: 'long' })}${anio === `${new Date().getFullYear()}` ? '' : ` de ${anio}`}`
+}
+
+/** Hace cuántos días (del calendario argentino) pasó: "Hoy", "Ayer", "Hace 3 días". */
+export function haceDias(instante: string, ahora = new Date()): string {
+  const dia = (d: Date) => Date.parse(d.toLocaleDateString('sv-SE', { timeZone: ZONA }))
+  const dias = Math.round((dia(ahora) - dia(new Date(instante))) / 86_400_000)
+  return dias <= 0 ? 'Hoy' : dias === 1 ? 'Ayer' : `Hace ${dias} días`
+}
+
 /** Los meses de una liga: "Ene a mar 2026"; si duró uno solo, "Ene 2026". */
 export function entreMeses(desde: string | null, hasta: string | null): string {
   if (!desde || !hasta) return ''

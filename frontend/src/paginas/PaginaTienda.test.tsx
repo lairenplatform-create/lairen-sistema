@@ -119,12 +119,4 @@ describe('Logo', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Cambios guardados')
   })
-
-  it('el admin sube el logo de una tienda', async () => {
-    entrarComo('ADMIN', { token: 'token-de-ejemplo' })
-    renderizarEn('/admin/tiendas')
-    const archivo = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'logo.png', { type: 'image/png' })
-    await userEvent.upload(await screen.findByLabelText('Subir el logo de Dragon Shop'), archivo)
-    expect(await screen.findByRole('status')).toHaveTextContent('Listo el logo de Dragon Shop')
-  })
 })

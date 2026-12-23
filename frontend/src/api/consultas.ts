@@ -47,7 +47,8 @@ export const claves = {
   perfil: (id: number) => ['jugadores', 'perfil', id] as const,
   partidos: (id: number, f: FiltrosPartidos) => ['jugadores', 'partidos', id, f] as const,
   caraACara: (id: number, rivalId: number) => ['jugadores', 'vs', id, rivalId] as const,
-  unidos: ['jugadores', 'unidos'] as const,
+  cuentas: ['jugadores', 'cuentas'] as const,
+  historiales: ['jugadores', 'historiales'] as const,
   equipo: ['mi-tienda', 'equipo'] as const,
   misInvitaciones: ['miCuenta', 'invitaciones'] as const,
   misArbitrajes: ['miCuenta', 'jueces'] as const,
@@ -208,9 +209,36 @@ export function useUnirJugadores() {
   })
 }
 
-/** Cuentas unidas a otra (admin). */
-export function useJugadoresUnidos() {
-  return useQuery({ queryKey: claves.unidos, queryFn: ({ signal }) => api.jugadoresUnidos({ signal }) })
+/** Las cuentas de los jugadores (admin). */
+export function useCuentasDeJugadores() {
+  return useQuery({ queryKey: claves.cuentas, queryFn: ({ signal }) => api.cuentasDeJugadores({ signal }) })
+}
+
+export function useCuentaDeJugador(id: number | undefined) {
+  return useQuery({ queryKey: [...claves.cuentas, id], queryFn: ({ signal }) => api.cuentaDeJugador(id!, { signal }), enabled: id !== undefined })
+}
+
+/** Los que jugaron y no tienen cuenta (admin). */
+export function useSinCuenta() {
+  return useQuery({ queryKey: ['jugadores', 'sin-cuenta'], queryFn: ({ signal }) => api.sinCuenta({ signal }) })
+}
+
+/** Los pedidos para sumar un historial (admin). */
+export function useHistorialesPendientes() {
+  return useQuery({ queryKey: claves.historiales, queryFn: ({ signal }) => api.historialesPendientes({ signal }) })
+}
+
+export function useResolverHistorial() {
+  const invalidar = useInvalidarTodo()
+  return useMutation({
+    mutationFn: ({ id, motivo }: { id: number; motivo?: string }) => motivo ? api.rechazarHistorial(id, motivo) : api.aprobarHistorial(id),
+    onSuccess: invalidar,
+  })
+}
+
+/** Quién está en el equipo de cada tienda (admin). */
+export function useEquipos() {
+  return useQuery({ queryKey: ['tiendas', 'equipos'], queryFn: ({ signal }) => api.equiposDeTiendas({ signal }) })
 }
 
 export function useSepararJugador() {
@@ -699,19 +727,6 @@ export function usePasesExtra() {
   return useMutation({ mutationFn: (datos: PasesExtra) => api.pasesExtra(datos), onSuccess: () => qc.invalidateQueries({ queryKey: ['pases'] }) })
 }
 
-/** B21: regionales y Winter/Summer Cup terminados con la propuesta de pases al Nacional. */
-export function usePasesParaConfirmar() {
-  return useQuery({ queryKey: ['pases', 'para-confirmar'], queryFn: ({ signal }) => api.pasesParaConfirmar({ signal }) })
-}
-
-export function useConfirmarPases() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (eventoId: number) => api.confirmarPases(eventoId),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['pases'] }),
-  })
-}
-
 export function useRevisarLiga() {
   const qc = useQueryClient()
   return useMutation({
@@ -919,15 +934,6 @@ export function useSubirMiLogo() {
       qc.setQueryData(claves.miPagina, tienda)
       return qc.invalidateQueries({ queryKey: ['tiendas'] })
     },
-  })
-}
-
-/** El admin sube el logo de una tienda. */
-export function useSubirLogo() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, logo }: { id: number; logo: File }) => api.subirLogo(id, logo),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['tiendas'] }),
   })
 }
 

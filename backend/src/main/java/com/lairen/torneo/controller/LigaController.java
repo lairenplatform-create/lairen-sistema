@@ -60,7 +60,7 @@ public class LigaController {
 
     @Operation(summary = "Ligas esperando aprobación (B17)", description = "Las oficiales y las que dan pase al Nacional.")
     @GetMapping("/api/admin/ligas/pendientes")
-    public List<LigaResponse> pendientes() {
+    public List<LigaResponse.Pedida> pendientes() {
         return ligas.pendientes();
     }
 

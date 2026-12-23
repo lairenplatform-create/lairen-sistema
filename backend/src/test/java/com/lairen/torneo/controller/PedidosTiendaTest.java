@@ -47,7 +47,7 @@ class PedidosTiendaTest extends PruebaDeIntegracion {
                 .andExpect(jsonPath("$.estado").value("PENDIENTE")));
         Mail aviso = buzon.esperar();
         assertThat(aviso.para()).isEqualTo("ana@mail.com"); // a los admins con mail
-        assertThat(aviso.texto()).contains("Dragon Shop", "lucia", "/admin/tiendas");
+        assertThat(aviso.texto()).contains("Dragon Shop", "lucia", "/admin/pendientes");
 
         pedir(lucia, get("/api/cuenta/tienda")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("PENDIENTE"));

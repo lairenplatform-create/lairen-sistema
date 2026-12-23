@@ -502,7 +502,7 @@ class RondaTest extends PruebaDeIntegracion {
         mvc.perform(get("/api/ligas/" + liga)).andExpect(status().isNotFound());
         mvc.perform(get("/api/tiendas/" + tienda + "/ligas")).andExpect(jsonPath("$", hasSize(0)));
         pedir(dealers, post("/api/admin/ligas/" + liga + "/aprobar")).andExpect(status().isForbidden());
-        pedir(admin, get("/api/admin/ligas/pendientes")).andExpect(jsonPath("$[0].nombre").value("Oficial 2027"));
+        pedir(admin, get("/api/admin/ligas/pendientes")).andExpect(jsonPath("$[0].nombre").value("Oficial 2027")).andExpect(jsonPath("$[0].usuario").isNotEmpty());
 
         // rechazada: vuelve con el motivo; corregida, se vuelve a mandar
         pedir(admin, post("/api/admin/ligas/" + liga + "/rechazar").content("{\"motivo\":\"Faltan los premios\"}"))

@@ -22,4 +22,14 @@ public class PedidoHistorialRepository extends RepositorioBase<PedidoHistorial> 
     public List<PedidoHistorial> listarPorAntiguedad() {
         return em.createQuery(COMPLETO + "order by p.creadoEn, p.id", PedidoHistorial.class).getResultList();
     }
+
+    /** El pedido de esa cuenta para sumar ese jugador, que ya se sumó. */
+    public void borrarResuelto(Long jugadorId, Long jugadorDeLaCuenta) {
+        em.createQuery("""
+                        delete from PedidoHistorial p where p.jugador.id = :jugador
+                          and p.usuario.id in (select u.id from Usuario u where u.jugador.id = :cuenta)""")
+                .setParameter("jugador", jugadorId)
+                .setParameter("cuenta", jugadorDeLaCuenta)
+                .executeUpdate();
+    }
 }

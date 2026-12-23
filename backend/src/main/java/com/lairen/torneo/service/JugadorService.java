@@ -5,6 +5,7 @@ import com.lairen.torneo.dto.JugadorUnidoResponse;
 import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.repository.JugadorRepository;
+import com.lairen.torneo.repository.PedidoHistorialRepository;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -27,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class JugadorService {
 
     private final JugadorRepository jugadores;
+    private final PedidoHistorialRepository pedidos;
 
     public JugadorResponse unir(long origenId, long destinoId) {
         Jugador origen = jugador(origenId);
@@ -43,6 +45,7 @@ public class JugadorService {
         for (Jugador unido : jugadores.listarUnidosA(origen.getId())) {
             unido.setUnidoA(principal);
         }
+        pedidos.borrarResuelto(origenId, destinoId);
         log.info("Jugador {} ({}) unido a {} ({})", origen.getId(), origen.getNombre(),
                 principal.getId(), principal.getNombre());
         return JugadorResponse.de(origen);
@@ -71,7 +74,7 @@ public class JugadorService {
     }
 
     /** El jugador y los que ya están unidos a él (unir los deja a todos colgando del principal). */
-    private List<Long> conSusUnidos(Jugador jugador) {
+    List<Long> conSusUnidos(Jugador jugador) {
         return Stream.concat(Stream.of(jugador), jugadores.listarUnidosA(jugador.getId()).stream())
                 .map(Jugador::getId).toList();
     }

@@ -1,6 +1,7 @@
 package com.lairen.torneo.service;
 
 import com.lairen.torneo.dto.HistorialSinCuenta;
+import com.lairen.torneo.dto.Jugado;
 import com.lairen.torneo.dto.PedidoHistorialResponse;
 import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Jugador;
@@ -13,6 +14,8 @@ import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.PedidoHistorialRepository;
 import com.lairen.torneo.repository.ResultadoEventoRepository;
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -78,6 +81,12 @@ public class HistorialService {
 
     // ------------------------------------------------------------------ el admin
 
+    /** Todos los que jugaron y no tienen cuenta, para sumárselos a alguien. */
+    @Transactional(readOnly = true)
+    public List<HistorialSinCuenta> sinCuenta() {
+        return conResultados(jugadores.listarSinCuenta().stream().filter(j -> !j.getNombre().equals(MisDatosService.SIN_NOMBRE)).toList());
+    }
+
     @Transactional(readOnly = true)
     public List<PedidoHistorialResponse> pendientes() {
         return pedidos.listarPorAntiguedad().stream().map(this::respuesta).toList();
@@ -89,8 +98,7 @@ public class HistorialService {
         if (pedido.getJugador().getUnidoA() != null) { // otro lo pidió antes
             throw new DatoInvalidoException("Lo que jugó " + pedido.getJugador().getNombre() + " ya se sumó a otra cuenta.");
         }
-        uniones.unir(pedido.getJugador().getId(), pedido.getUsuario().getJugador().getId());
-        pedidos.borrar(pedido);
+        uniones.unir(pedido.getJugador().getId(), pedido.getUsuario().getJugador().getId()); // también borra el pedido
         publicador.publishEvent(new MailPendiente(correos.historialSumado(pedido.getUsuario(), pedido.getJugador())));
     }
 
@@ -110,11 +118,17 @@ public class HistorialService {
         Usuario u = p.getUsuario();
         Jugador suyo = u.getJugador().principal();
         return new PedidoHistorialResponse(p.getId(), u.getNombre(), u.getUsername(), u.getEmail(), suyo.getId(),
-                conResultados(List.of(p.getJugador())).getFirst(),
-                uniones.eventoEnComun(p.getJugador(), suyo).map(Evento::getNombre).orElse(null), p.getCreadoEn());
+                conResultados(List.of(p.getJugador())).getFirst(), jugados(uniones.conSusUnidos(p.getJugador())), jugados(uniones.conSusUnidos(suyo)),
+                uniones.eventoEnComun(p.getJugador(), suyo).map(Evento::getNombre).orElse(null), u.getCreadoEn(), p.getCreadoEn());
     }
 
-    private List<HistorialSinCuenta> conResultados(List<Jugador> cuales) {
+    /** Lo que jugaron esos jugadores, del más viejo al más nuevo. */
+    List<Jugado> jugados(Collection<Long> jugadorIds) {
+        return resultados.listarDeJugadores(jugadorIds).stream().map(Jugado::de)
+                .sorted(Comparator.comparing(Jugado::dia, Comparator.nullsLast(Comparator.naturalOrder())).thenComparing(Jugado::eventoId)).toList();
+    }
+
+    List<HistorialSinCuenta> conResultados(List<Jugador> cuales) {
         if (cuales.isEmpty()) {
             return List.of();
         }

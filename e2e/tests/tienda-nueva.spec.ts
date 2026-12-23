@@ -14,11 +14,12 @@ test('una tienda nueva: pedido, rechazo, corrección y aprobación', async ({ pa
 
   await test.step('el admin lo rechaza con un motivo', async () => {
     await entrarAlPanel(admin, ADMIN.usuario, ADMIN.clave)
-    await admin.goto('/admin/tiendas')
-    await admin.getByRole('button', { name: 'Rechazar Goblin Games' }).click()
-    await admin.getByRole('textbox', { name: 'Motivo' }).fill('Falta la ciudad')
-    await admin.getByRole('button', { name: 'Rechazar pedido' }).click()
-    await expect(admin.getByRole('status')).toContainText('Rechazado el pedido de Goblin Games')
+    await admin.goto('/admin/pendientes')
+    await admin.getByRole('link', { name: /Goblin Games/ }).click()
+    await admin.getByRole('button', { name: 'Rechazar' }).click()
+    await admin.getByRole('textbox', { name: 'Por qué lo rechazás' }).fill('Falta la ciudad')
+    await admin.getByRole('button', { name: 'Rechazar' }).click()
+    await expect(admin.getByRole('status')).toContainText('Pedido rechazado')
   })
 
   await test.step('el jugador ve el motivo y lo corrige', async () => {
@@ -31,9 +32,10 @@ test('una tienda nueva: pedido, rechazo, corrección y aprobación', async ({ pa
 
   await test.step('el admin la aprueba', async () => {
     await admin.reload()
-    await admin.getByRole('button', { name: 'Aprobar Goblin Games' }).click()
-    await admin.getByRole('alertdialog').getByRole('button', { name: 'Aprobar' }).click()
-    await expect(admin.getByRole('status')).toContainText('Aprobada Goblin Games')
+    await admin.getByRole('link', { name: /Goblin Games/ }).click()
+    await admin.getByRole('button', { name: 'Aprobar tienda' }).click()
+    await expect(admin.getByRole('status')).toContainText('Goblin Games ya aparece en la lista')
+    await admin.goto('/admin/tiendas')
     await expect(admin.getByRole('list', { name: 'Tiendas' })).toContainText('Goblin Games')
   })
 

@@ -34,6 +34,10 @@ public record LigaResponse(long id, long tiendaId, String tienda, String nombre,
     public record DeTienda(@JsonUnwrapped LigaResponse liga, String primero, int jugadores) {
     }
 
+    /** Una que espera la aprobación del admin, con quién la pidió y cuándo. */
+    public record Pedida(@JsonUnwrapped LigaResponse liga, String usuario, String email, Instant creadaEn) {
+    }
+
     /** B18: una fila de la tabla final guardada al cerrar. */
     public record Final(int posicion, Long jugadorId, String nombre, int total, int fechasJugadas, boolean clasificado) {
 

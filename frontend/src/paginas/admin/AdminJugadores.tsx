@@ -1,236 +1,123 @@
-// Admin → Jugadores: unir dos registros que son la misma persona y separar las cuentas unidas.
-// Unir no borra nada: la cuenta unida pasa a contarse como el principal y se puede separar.
+// Admin → Jugadores: las cuentas, con sus sanciones y lo que jugaron. Desde cada una se le suma (o separa) lo que jugó
+// sin cuenta. Sumar no borra nada: esos resultados pasan a contarse como suyos.
 
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useBuscarJugadores, useJugadoresUnidos, usePerfil, useSepararJugador, useUnirJugadores } from '../../api/consultas'
-import type { JugadorBusqueda, JugadorUnido } from '../../api/tipos'
-import { useTitulo } from '../../layout/useTitulo'
-import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
-import { diaCorto } from '../../ui/formato'
-import { Icono } from '../../ui/Icono'
-import { useDemorado } from '../../ui/useDemorado'
-import { botonChico, claseCampo } from './estilos'
-import { Avatar } from '../tienda/piezas'
-import { AvisoResultado, BotonPrincipal, CabeceraAdmin, Confirmar, Tarjeta, type Resultado } from './piezas'
+import { useCuentaDeJugador, useCuentasDeJugadores, useSepararJugador, useSinCuenta, useUnirJugadores } from '../../api/consultas'
+import { useIdParam, useTitulo } from '../../layout/useTitulo'
+import { enFila } from '../../torneo/liga'
+import { ALERTA, AVISO, BOTON_SECUNDARIO, ENLACE, SUBTITULO, TITULO } from '../../ui/clases'
+import { Cargando, MensajeError } from '../../ui/Estados'
+import { CampoBusqueda } from '../../ui/filtros'
+import { delDia } from '../../ui/formato'
+import { Campo, Selector } from '../tienda/campos'
+import { Falla } from '../tienda/piezas'
+import { Cabecera, coincide, Datos, Fila, Lista, LoJugado } from './lista'
+
+const TEXTO = 'text-[15px] leading-[22px] text-on-surface-variant'
+const contar = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
 export function AdminJugadores() {
-  useTitulo('Admin · Jugadores')
-  const [resultado, setResultado] = useState<Resultado>(null)
-
+  useTitulo('Jugadores')
+  const cuentas = useCuentasDeJugadores()
+  const [buscar, setBuscar] = useState('')
+  const todas = cuentas.data ?? []
+  const lista = todas.filter((j) => coincide(buscar, j.nombre, j.username, j.email))
   return (
-    <div className="flex flex-col gap-space-lg">
-      <CabeceraAdmin titulo="Jugadores"
-        descripcion="Si alguien jugó con dos registros, uno sin cuenta y después el suyo, unilos y todo cuenta para el principal. No se borra nada y se puede separar." />
-      <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
-      <Unir avisar={setResultado} />
-      <Unidos avisar={setResultado} />
-    </div>
-  )
-}
-
-function Unir({ avisar }: { avisar: (r: Resultado) => void }) {
-  const [origen, setOrigen] = useState<JugadorBusqueda | null>(null)
-  const [destino, setDestino] = useState<JugadorBusqueda | null>(null)
-  const [confirmando, setConfirmando] = useState(false)
-  const unir = useUnirJugadores()
-
-  const confirmar = () => {
-    unir.mutate({ origenId: origen!.id, destinoId: destino!.id }, {
-      onSuccess: () => {
-        setConfirmando(false)
-        avisar({ tipo: 'ok', texto: <><strong>{origen!.nombre}</strong> ahora se cuenta como <strong>{destino!.nombre}</strong>.</> })
-        setOrigen(null)
-        setDestino(null)
-      },
-      onError: (error) => {
-        setConfirmando(false)
-        avisar({ tipo: 'error', error })
-      },
-    })
-  }
-
-  return (
-    <Tarjeta titulo="Unir jugadores duplicados">
-      <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-start gap-space-md">
-        <ElegirJugador etiqueta="Cuenta duplicada (se une)" icono="person_remove" elegido={origen} elegir={setOrigen}
-          excluir={destino?.id} />
-        <span className="hidden md:flex self-center w-10 h-10 items-center justify-center text-primary">
-          <Icono nombre="arrow_forward" />
-        </span>
-        <ElegirJugador etiqueta="Cuenta principal (queda)" icono="how_to_reg" elegido={destino} elegir={setDestino}
-          excluir={origen?.id} />
+    <div className="max-w-[820px] flex flex-col gap-4.5 md:gap-6">
+      <div className="flex flex-col gap-1">
+        <h1 className={TITULO}>Jugadores</h1>
+        {cuentas.data && <span role="status" className="text-base leading-[22px] text-primary-fixed">{buscar.trim() ? `${lista.length} de ` : ''}{contar(todas.length, 'jugador', 'jugadores')}</span>}
       </div>
-      <p className="flex items-start gap-2 font-body-sm text-body-sm text-outline">
-        <Icono nombre="info" className="text-[14px] mt-0.5" />
-        Las tablas se recalculan solas. Si la cuenta duplicada ya tenía otras unidas, pasan todas al principal.
-      </p>
-      <BotonPrincipal type="button" disabled={!origen || !destino} onClick={() => { avisar(null); setConfirmando(true) }}>
-        Unir jugadores
-      </BotonPrincipal>
-
-      {confirmando && origen && destino && (
-        <Confirmar titulo="¿Unir estos jugadores?" textoConfirmar="Unir" ocupado={unir.isPending}
-          confirmar={confirmar} cancelar={() => setConfirmando(false)}>
-          <LoQueJugaron unos={origen} otros={destino} />
-          <p><strong className="text-on-surface">{origen.nombre}</strong> pasa a contarse como <strong className="text-on-surface">{destino.nombre}</strong> en todas las tablas, perfiles y cara a cara.</p>
-          <p>No se borra nada: si te equivocaste, separalos desde la lista de cuentas unidas.</p>
-        </Confirmar>
-      )}
-    </Tarjeta>
-  )
-}
-
-/** Los eventos de cada uno lado a lado, para ver que son la misma persona; marca las que jugaron los dos (B5). */
-function LoQueJugaron({ unos, otros }: { unos: JugadorBusqueda; otros: JugadorBusqueda }) {
-  const a = usePerfil(unos.id)
-  const b = usePerfil(otros.id)
-  if (a.isPending || b.isPending) return <Cargando texto="Buscando lo que jugó cada uno…" />
-  const enComun = new Set((a.data?.historial ?? []).map((f) => f.eventoId)
-    .filter((id) => b.data?.historial.some((f) => f.eventoId === id)))
-
-  return (
-    <div className="flex flex-col gap-space-sm">
-      {enComun.size > 0 && (
-        <p role="alert" className="font-body-md text-body-md text-error">
-          Jugaron los dos el mismo evento: no pueden ser la misma persona.
-        </p>
-      )}
-      <div className="grid grid-cols-2 gap-space-sm">
-        {[{ j: unos, p: a.data }, { j: otros, p: b.data }].map(({ j, p }) => (
-          <section key={j.id} aria-label={`Lo que jugó ${j.nombre}`} className="bg-surface-container-lowest p-space-sm min-w-0">
-            <h3 className="font-label-sm text-label-sm text-outline truncate">{j.nombre}</h3>
-            {!p?.historial.length ? (
-              <p className="font-body-sm text-body-sm text-outline">Todavía no jugó ningún evento.</p>
-            ) : (
-              <ul className="flex flex-col font-body-sm text-body-sm max-h-48 overflow-y-auto">
-                {p.historial.map((f) => (
-                  <li key={f.eventoId} className={enComun.has(f.eventoId) ? 'text-error' : 'text-on-surface-variant'}>
-                    {f.nombre} · {f.tienda}{f.dia ? ` · ${diaCorto(f.dia)}` : ''} · {f.posicion}°
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        ))}
-      </div>
+      <CampoBusqueda etiqueta="Nombre, usuario o email" texto="Nombre, usuario o email" valor={buscar} cambiar={setBuscar} />
+      {cuentas.isPending ? <Cargando /> : cuentas.isError ? <MensajeError error={cuentas.error} reintentar={() => void cuentas.refetch()} />
+        : !lista.length ? <p className={TEXTO}>No hay nadie con ese nombre.</p> : (
+          <Lista etiqueta="Jugadores">
+            {lista.map((j) => <Fila key={j.jugadorId} a={`${j.jugadorId}`} titulo={j.nombre} detalle={j.email ?? j.username}
+              lado={j.sanciones ? contar(j.sanciones, 'sanción', 'sanciones') : ''} colorLado="text-primary-fixed" />)}
+          </Lista>
+        )}
     </div>
   )
 }
 
-/** Buscador para elegir un jugador (muestra el elegido con su posición y puntos). */
-function ElegirJugador({ etiqueta, icono, elegido, elegir, excluir }: {
-  etiqueta: string
-  icono: string
-  elegido: JugadorBusqueda | null
-  elegir: (j: JugadorBusqueda | null) => void
-  excluir?: number
-}) {
-  const [texto, setTexto] = useState('')
-  const buscado = useDemorado(texto).trim()
-  const busqueda = useBuscarJugadores(buscado)
-  const opciones = buscado ? (busqueda.data ?? []).filter((j) => j.id !== excluir).slice(0, 6) : []
-
-  return (
-    <div role="group" aria-label={etiqueta} className="bg-surface-container-lowest p-space-md flex flex-col gap-space-sm min-w-0">
-      <span className="flex items-center gap-1.5 text-sm font-semibold text-on-surface">
-        <Icono nombre={icono} className="text-[18px] text-primary" /> {etiqueta}
-      </span>
-      {elegido ? (
-        <div className="flex items-center justify-between gap-space-sm bg-surface-container p-space-sm">
-          <span className="flex items-center gap-space-sm min-w-0">
-            <Avatar nombre={elegido.nombre} />
-            <span className="flex flex-col min-w-0">
-              <span className="text-[15px] font-semibold text-on-surface truncate">{elegido.nombre}</span>
-              <span className="font-body-sm text-body-sm text-outline">
-                {elegido.posicionGeneral ? `Puesto ${elegido.posicionGeneral} · ` : ''}{elegido.totalGeneral} pts · ID {elegido.id}
-              </span>
-            </span>
-          </span>
-          <button type="button" onClick={() => elegir(null)} aria-label={`Cambiar ${etiqueta.toLowerCase()}`} className="text-outline hover:text-on-surface">
-            <Icono nombre="close" className="text-[18px]" />
-          </button>
-        </div>
-      ) : (
-        <>
-          <span className="relative flex items-center">
-            <Icono nombre="search" className="absolute left-3 text-outline text-[18px] pointer-events-none" />
-            <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar por nombre…"
-              aria-label={`Buscar ${etiqueta.toLowerCase()}`} className={claseCampo('pl-9')} />
-          </span>
-          {opciones.length > 0 && (
-            <ul className="flex flex-col">
-              {opciones.map((j) => (
-                <li key={j.id}>
-                  <button type="button" onClick={() => { elegir(j); setTexto('') }}
-                    className="w-full flex items-center justify-between gap-2 min-h-11 px-2 text-left hover:bg-surface-container">
-                    <span className="font-body-md text-body-md text-on-surface truncate">{j.nombre}</span>
-                    <span className="font-body-sm text-body-sm text-outline shrink-0">{j.totalGeneral} pts</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {buscado && busqueda.isSuccess && opciones.length === 0 && (
-            <span className="font-body-sm text-body-sm text-outline px-2">Nadie coincide con ese nombre.</span>
-          )}
-        </>
-      )}
-    </div>
-  )
-}
-
-function Unidos({ avisar }: { avisar: (r: Resultado) => void }) {
-  const unidos = useJugadoresUnidos()
+export function AdminJugador() {
+  const id = useIdParam('jugadorId')
+  const cuenta = useCuentaDeJugador(id)
   const separar = useSepararJugador()
-  const [aSeparar, setASeparar] = useState<JugadorUnido | null>(null)
-
-  const confirmar = () => {
-    const j = aSeparar!
-    separar.mutate(j.id, {
-      onSuccess: () => {
-        setASeparar(null)
-        avisar({ tipo: 'ok', texto: <><strong>{j.nombre}</strong> vuelve a contarse por separado.</> })
-      },
-      onError: (error) => {
-        setASeparar(null)
-        avisar({ tipo: 'error', error })
-      },
-    })
-  }
-
+  const [aviso, setAviso] = useState('')
+  const j = cuenta.data
+  useTitulo(j?.nombre ?? 'Jugador')
+  if (cuenta.isPending) return <Cargando />
+  if (!j) return <MensajeError error={cuenta.error} reintentar={() => void cuenta.refetch()} />
   return (
-    <Tarjeta titulo="Cuentas unidas" subtitulo="Se cuentan como su principal">
-      {unidos.isPending ? (
-        <Cargando />
-      ) : unidos.isError ? (
-        <MensajeError error={unidos.error} reintentar={() => void unidos.refetch()} />
-      ) : !unidos.data?.length ? (
-        <Vacio titulo="No hay cuentas unidas" />
-      ) : (
-        <ul className="flex flex-col divide-y divide-surface-container-highest border-y border-surface-container-highest">
-          {unidos.data.map((j) => (
-            <li key={j.id} className="flex flex-wrap items-center justify-between gap-space-sm py-3">
-              <span className="flex flex-wrap items-center gap-2 min-w-0 font-body-md text-body-md">
-                <span className="text-on-surface font-semibold">{j.nombre}</span>
-                <Icono nombre="arrow_forward" className="text-[16px] text-primary-container" />
-                <Link to={`/jugadores/${j.principal.id}`} className="text-on-surface hover:text-primary">{j.principal.nombre}</Link>
-              </span>
-              <button type="button" onClick={() => { avisar(null); setASeparar(j) }}
-                className={botonChico}>
-                <Icono nombre="call_split" className="text-[16px]" /> Separar
-              </button>
+    <div className="max-w-[820px] flex flex-col gap-7">
+      <Cabecera volver="/admin/jugadores" que="Jugador" titulo={j.nombre} />
+      {aviso && <p role="status" className={AVISO}>{aviso}</p>}
+      <Link to={`/jugadores/${j.jugadorId}`} className={`${BOTON_SECUNDARIO} md:self-start`}>Ver perfil</Link>
+      <Datos datos={[['Usuario', j.username], ['Email', j.email], ['Cuenta creada', delDia(j.creadoEn)]]} />
+      <section aria-label="Sanciones" className="flex flex-col gap-2.5">
+        <h2 className={SUBTITULO}>Sanciones</h2>
+        {!j.sanciones.length && <p className={TEXTO}>No tuvo ninguna.</p>}
+        <ul>
+          {j.sanciones.map((s) => (
+            <li key={s.id} className="py-2.5 border-t border-surface-container-highest text-[15px] leading-[21px]">
+              <strong className="block font-semibold text-primary-fixed">{s.texto}</strong>
+              <span className="block break-words">{s.motivo}</span>
+              <span className="block text-[13px] leading-[18px] text-outline">{s.evento}{s.ronda && `, ronda ${s.ronda}`}.{s.dia && ` ${delDia(s.dia)}`}</span>
             </li>
           ))}
         </ul>
-      )}
+      </section>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-7 md:gap-12 items-start">
+        <LoJugado titulo="Lo que jugó" jugados={j.jugados} vacio="Todavía no jugó ningún evento." />
+        <div className="min-w-0 flex flex-col gap-7">
+          {j.sumados.length > 0 && (
+            <section aria-label="Historiales sumados" className="flex flex-col gap-2.5">
+              <h2 className={SUBTITULO}>Historiales sumados</h2>
+              <ul>
+                {j.sumados.map((s) => (
+                  <li key={s.jugadorId} className="flex items-center justify-between gap-4 py-2.5 border-t border-surface-container-highest text-[15px] leading-5">
+                    <span className="min-w-0"><strong className="font-semibold">{s.nombre}</strong>
+                      <span className="block text-[13px] leading-[18px] text-outline">{[enFila(s.tiendas), contar(s.eventos, 'evento', 'eventos')].filter(Boolean).join(', ')}</span></span>
+                    <button type="button" disabled={separar.isPending} aria-label={`Separar ${s.nombre}`} className={`${ENLACE} flex-none`}
+                      onClick={() => separar.mutate(s.jugadorId, { onSuccess: () => setAviso(`Listo. ${s.nombre} quedó aparte de la cuenta de ${j.nombre}.`) })}>Separar</button>
+                  </li>
+                ))}
+              </ul>
+              <Falla error={separar.error} />
+            </section>
+          )}
+          <Sumar jugadorId={j.jugadorId} listo={(nombre) => setAviso(`Listo. Los resultados de ${nombre} ahora son de ${j.nombre}.`)} />
+        </div>
+      </div>
+    </div>
+  )
+}
 
-      {aSeparar && (
-        <Confirmar titulo="¿Separar esta cuenta?" textoConfirmar="Separar" ocupado={separar.isPending}
-          confirmar={confirmar} cancelar={() => setASeparar(null)}>
-          <p><strong className="text-on-surface">{aSeparar.nombre}</strong> deja de contarse como <strong className="text-on-surface">{aSeparar.principal.nombre}</strong> y vuelve a tener sus propios puntos.</p>
-        </Confirmar>
-      )}
-    </Tarjeta>
+function Sumar({ jugadorId, listo }: { jugadorId: number; listo: (nombre: string) => void }) {
+  const sinCuenta = useSinCuenta().data ?? []
+  const unir = useUnirJugadores()
+  const [elegido, setElegido] = useState('')
+  const [falta, setFalta] = useState(false)
+  const enviar = () => {
+    const quien = sinCuenta.find((s) => `${s.jugadorId}` === elegido)
+    setFalta(!quien)
+    if (quien) unir.mutate({ origenId: quien.jugadorId, destinoId: jugadorId }, { onSuccess: () => { setElegido(''); listo(quien.nombre) } })
+  }
+  return (
+    <form aria-label="Sumar lo que jugó sin cuenta" onSubmit={(e) => { e.preventDefault(); enviar() }} className="flex flex-col gap-3 p-4 bg-surface-container-low">
+      <Campo etiqueta="Sumar lo que jugó sin cuenta">{(id) => (
+        <>
+          <Selector id={id} valor={elegido} cambiar={(v) => { setElegido(v); setFalta(false); unir.reset() }}>
+            <option value="">Elegí un nombre</option>
+            {sinCuenta.map((s) => <option key={s.jugadorId} value={s.jugadorId}>{s.nombre}, {enFila(s.tiendas)}</option>)}
+          </Selector>
+          {falta && <span role="alert" className={ALERTA}>Elegí un nombre.</span>}
+          <Falla error={unir.error} />
+        </>
+      )}</Campo>
+      <button type="submit" disabled={unir.isPending} className={`${BOTON_SECUNDARIO} md:self-start`}>Sumar</button>
+    </form>
   )
 }

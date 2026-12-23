@@ -23,7 +23,7 @@ export const dondeQueda = (t: { direccion: string | null; ciudad: string | null;
   (t.direccion ? [t.direccion.split(',')[0], t.provincia].filter(Boolean).join(', ') : lugarDe(t))
 
 /** wa.me necesita el código del país: sin él se toma el de la tienda. */
-function linkWhatsapp(whatsapp: string, provincia: string | null) {
+export function linkWhatsapp(whatsapp: string, provincia: string | null) {
   const numero = whatsapp.replace(/\D/g, '')
   return `https://wa.me/${/^(54|598)/.test(numero) ? numero : (provincia === 'Uruguay' ? '598' : '549') + numero.replace(/^0/, '')}`
 }

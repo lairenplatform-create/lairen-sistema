@@ -182,7 +182,7 @@ public class CorreosCuenta {
                 "%s (usuario %s) %s la tienda %s, en %s. Revisala y aprobala o rechazala desde el panel:".formatted(
                         quien.nombreParaMostrar(), quien.getUsername(), corregido ? "corrigió el pedido de" : "pidió sumar",
                         pedido.getNombre(), pedido.getProvincia()),
-                "Ver los pedidos", front + "/admin/tiendas",
+                "Ver los pedidos", front + "/admin/pendientes",
                 "Antes de aprobarla podés escribirle por WhatsApp para confirmar que la tienda es suya.");
     }
 

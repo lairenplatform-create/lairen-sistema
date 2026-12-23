@@ -4,6 +4,8 @@ import com.lairen.torneo.config.OpenApiConfig;
 import com.lairen.torneo.dto.CrearEspecialRequest;
 import com.lairen.torneo.dto.EventoResponse;
 import com.lairen.torneo.dto.AsignarJuezRequest;
+import com.lairen.torneo.dto.CuentaJugadorResponse;
+import com.lairen.torneo.dto.HistorialSinCuenta;
 import com.lairen.torneo.dto.JuezEventoResponse;
 import com.lairen.torneo.dto.JugadorResponse;
 import com.lairen.torneo.dto.JugadorUnidoResponse;
@@ -14,7 +16,9 @@ import com.lairen.torneo.dto.PremiosRequest;
 import com.lairen.torneo.dto.publico.PremioResponse;
 import com.lairen.torneo.service.InscripcionService;
 import com.lairen.torneo.service.PremioService;
+import com.lairen.torneo.service.HistorialService;
 import com.lairen.torneo.service.JuezEventoService;
+import com.lairen.torneo.service.JugadorAdminService;
 import com.lairen.torneo.service.EventoService;
 import com.lairen.torneo.service.JugadorService;
 import com.lairen.torneo.service.UsuarioService;
@@ -46,6 +50,8 @@ public class AdminController {
 
     private final EventoService eventos;
     private final JugadorService jugadores;
+    private final JugadorAdminService cuentasDeJugadores;
+    private final HistorialService historiales;
     private final UsuarioService usuarios;
     private final PremioService premios;
     private final JuezEventoService juecesDelEvento;
@@ -76,6 +82,24 @@ public class AdminController {
     }
 
     // --------------------------------------------------------------- jugadores
+
+    @Operation(summary = "Cuentas de jugadores", description = "Por nombre, con cuántas sanciones tiene cada una.")
+    @GetMapping("/jugadores")
+    public List<CuentaJugadorResponse> cuentas() {
+        return cuentasDeJugadores.cuentas();
+    }
+
+    @Operation(summary = "Una cuenta de jugador", description = "Sus sanciones, lo que jugó y los historiales sumados.")
+    @GetMapping("/jugadores/{id}")
+    public CuentaJugadorResponse.Detalle cuenta(@PathVariable long id) {
+        return cuentasDeJugadores.detalle(id);
+    }
+
+    @Operation(summary = "Jugadores sin cuenta", description = "Los que anotó una tienda y ya jugaron algo.")
+    @GetMapping("/jugadores/sin-cuenta")
+    public List<HistorialSinCuenta> sinCuenta() {
+        return historiales.sinCuenta();
+    }
 
     @Operation(summary = "Cuentas unidas a otra",
             description = "Las cuentas que hoy se cuentan como otro jugador, con su principal (para poder separarlas).")

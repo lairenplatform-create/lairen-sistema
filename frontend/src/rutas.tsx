@@ -2,7 +2,7 @@ import { type RouteObject } from 'react-router'
 import { InicioPanel, RutaProtegida, SoloRol, SoloSiPuede } from './layout/LayoutAdmin'
 import { LayoutPublico } from './layout/LayoutPublico'
 import {
-  AdminEventos, AdminJugadores, AdminEntretienda, AdminLigas, AdminTiendas, TiendaEquipo, Invitar, TiendaEstadisticas, TiendaPagina, LigasDeTienda, LigaDeTienda, EditarLiga,
+  AdminEventos, AdminJugadores, AdminEntretienda, AdminClasificados, AdminJugador, AdminTienda, AdminTiendas, PedidoDeHistorial, PedidoDeLiga, PedidoDeTienda, Pendientes, TiendaEquipo, Invitar, TiendaEstadisticas, TiendaPagina, LigasDeTienda, LigaDeTienda, EditarLiga,
   EditarEvento, EnCurso, JugadorDelEvento, EventosDeTienda, EventoDeTienda, NuevoEvento, Sumar, TiendaResumen,
 } from './paginas/admin/secciones'
 import { Login } from './paginas/admin/Login'
@@ -98,7 +98,13 @@ export const rutas: RouteObject[] = [
           { path: 'entretienda', element: <AdminEntretienda /> },
           { path: 'jugadores', element: <AdminJugadores /> },
           { path: 'tiendas', element: <AdminTiendas /> },
-          { path: 'ligas', element: <AdminLigas /> },
+          { path: 'jugadores/:jugadorId', element: <AdminJugador /> },
+          { path: 'tiendas/:tiendaId', element: <AdminTienda /> },
+          { path: 'pendientes', element: <Pendientes /> },
+          { path: 'pendientes/tiendas/:id', element: <PedidoDeTienda /> },
+          { path: 'pendientes/ligas/:id', element: <PedidoDeLiga /> },
+          { path: 'pendientes/historiales/:id', element: <PedidoDeHistorial /> },
+          { path: 'clasificados', element: <AdminClasificados /> },
         ],
       },
       {

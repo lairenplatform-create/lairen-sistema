@@ -15,7 +15,7 @@ import { Icono } from '../ui/Icono'
 interface Seccion { ruta: string; etiqueta: string; icono: string; /** Solo se marca en esa ruta justa. */ end?: boolean }
 
 const SECCIONES_ADMIN: Seccion[] = [
-  { ruta: '/admin/ligas', etiqueta: 'Pendientes', icono: 'inbox' },
+  { ruta: '/admin/pendientes', etiqueta: 'Pendientes', icono: 'inbox' },
   { ruta: '/admin/eventos', etiqueta: 'Eventos', icono: 'event_available' },
   { ruta: '/admin/tiendas', etiqueta: 'Tiendas', icono: 'storefront' },
   { ruta: '/admin/jugadores', etiqueta: 'Jugadores', icono: 'group' },

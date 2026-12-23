@@ -2,7 +2,7 @@
 
 import { consulta, pedir } from './cliente'
 import type {
-  CaraACara, Clasificado, DestinoPase, Temporada, PasesEvento, PasesExtra, Repechaje, JugadorUnido, Evento, EventoAdmin, EventoDetalle, EventoDeTienda, FiltrosEventos, FiltrosPartidos, JugadorAdmin,
+  CaraACara, Clasificado, DestinoPase, Temporada, PasesEvento, PasesExtra, Repechaje, LigaPedida, MiembroDeTienda, CuentaJugador, CuentaJugadorDetalle, HistorialPedido, Evento, EventoAdmin, EventoDetalle, EventoDeTienda, FiltrosEventos, FiltrosPartidos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Tabla, Tienda, Entretienda,
   Cuenta, HistorialSinCuenta, MisDatos, Privacidad, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosEspecial, DatosEvento, Inscriptos, InscripcionesTienda,
   MiInscripcion, MiMesa, Rondas, Vivo, NuevaCuenta, NuevaInvitacion, Premio, PremioJuez, PremioTienda, SesionRespuesta, TipoSancion,
@@ -88,8 +88,14 @@ export const api = {
     pedir<Premio[]>(`/api/admin/eventos/${id}/premios`, { metodo: 'POST', cuerpo: { premios }, admin: true }),
   unirJugadores: (origenId: number, destinoId: number) =>
     pedir<JugadorAdmin>('/api/admin/jugadores/merge', { metodo: 'POST', cuerpo: { origenId, destinoId }, admin: true }),
-  jugadoresUnidos: ({ signal }: Senal = {}) =>
-    pedir<JugadorUnido[]>('/api/admin/jugadores/unidos', { admin: true, signal }),
+  cuentasDeJugadores: ({ signal }: Senal = {}) => pedir<CuentaJugador[]>('/api/admin/jugadores', { admin: true, signal }),
+  cuentaDeJugador: (id: number, { signal }: Senal = {}) => pedir<CuentaJugadorDetalle>(`/api/admin/jugadores/${id}`, { admin: true, signal }),
+  sinCuenta: ({ signal }: Senal = {}) => pedir<HistorialSinCuenta[]>('/api/admin/jugadores/sin-cuenta', { admin: true, signal }),
+  historialesPendientes: ({ signal }: Senal = {}) => pedir<HistorialPedido[]>('/api/admin/historiales', { admin: true, signal }),
+  aprobarHistorial: (id: number) => pedir<void>(`/api/admin/historiales/${id}/aprobar`, { metodo: 'POST', admin: true }),
+  rechazarHistorial: (id: number, motivo: string) =>
+    pedir<void>(`/api/admin/historiales/${id}/rechazar`, { metodo: 'POST', cuerpo: { motivo }, admin: true }),
+  equiposDeTiendas: ({ signal }: Senal = {}) => pedir<MiembroDeTienda[]>('/api/admin/usuarios', { admin: true, signal }),
   separarJugador: (id: number) =>
     pedir<JugadorAdmin>(`/api/admin/jugadores/${id}/separar`, { metodo: 'POST', admin: true }),
 
@@ -132,11 +138,6 @@ export const api = {
     const cuerpo = new FormData()
     cuerpo.append('logo', logo)
     return pedir<TiendaDetalle>('/api/tienda/pagina/logo', { metodo: 'POST', cuerpo, admin: true })
-  },
-  subirLogo: (id: number, logo: File) => {
-    const cuerpo = new FormData()
-    cuerpo.append('logo', logo)
-    return pedir<TiendaDetalle>(`/api/admin/tiendas/${id}/logo`, { metodo: 'POST', cuerpo, admin: true })
   },
   todasLasTiendas: ({ signal }: Senal = {}) => pedir<TiendaDetalle[]>('/api/admin/tiendas', { admin: true, signal }),
   eventosDeMiTienda: ({ signal }: Senal = {}) => pedir<EventoDeTienda[]>('/api/tienda/eventos', { admin: true, signal }),
@@ -199,7 +200,7 @@ export const api = {
   miTablaLiga: (id: number, { signal }: Senal = {}) => pedir<TablaLiga>(`/api/tienda/ligas/${id}`, { admin: true, signal }),
   crearLiga: (datos: DatosLiga) => pedir<Liga>('/api/tienda/ligas', { metodo: 'POST', cuerpo: datos, admin: true }),
   editarLiga: (id: number, datos: DatosLiga) => pedir<Liga>(`/api/tienda/ligas/${id}`, { metodo: 'PUT', cuerpo: datos, admin: true }),
-  ligasPendientes: ({ signal }: Senal = {}) => pedir<Liga[]>('/api/admin/ligas/pendientes', { admin: true, signal }),
+  ligasPendientes: ({ signal }: Senal = {}) => pedir<LigaPedida[]>('/api/admin/ligas/pendientes', { admin: true, signal }),
   aprobarLiga: (id: number) => pedir<Liga>(`/api/admin/ligas/${id}/aprobar`, { metodo: 'POST', admin: true }),
   rechazarLiga: (id: number, motivo: string) =>
     pedir<Liga>(`/api/admin/ligas/${id}/rechazar`, { metodo: 'POST', cuerpo: { motivo }, admin: true }),
@@ -217,8 +218,6 @@ export const api = {
   temporadas: ({ signal }: Senal = {}) => pedir<Temporada[]>('/api/temporadas', { signal }),
   cerrarTemporada: () => pedir<Temporada>('/api/admin/temporadas/cerrar', { metodo: 'POST', admin: true }),
   pasesExtra: (datos: PasesExtra) => pedir<Clasificado[]>('/api/admin/pases/extra', { metodo: 'POST', cuerpo: datos, admin: true }),
-  pasesParaConfirmar: ({ signal }: Senal = {}) => pedir<PasesEvento[]>('/api/admin/pases/para-confirmar', { admin: true, signal }),
-  confirmarPases: (eventoId: number) => pedir<PasesEvento>(`/api/admin/eventos/${eventoId}/pases`, { metodo: 'POST', admin: true }),
   sumarFecha: (id: number, eventoId: number) =>
     pedir<Liga>(`/api/tienda/ligas/${id}/fechas/${eventoId}`, { metodo: 'POST', admin: true }),
   sacarFecha: (id: number, eventoId: number) =>

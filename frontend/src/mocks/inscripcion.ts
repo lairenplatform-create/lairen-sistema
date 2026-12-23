@@ -4,7 +4,7 @@
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
 import { JUGADORES_RONDA } from './rondas'
-import type { DatosEvento, HistorialSinCuenta, InscripcionesTienda, InscripcionTienda, Inscriptos, MiInscripcion } from '../api/tipos'
+import type { DatosEvento, HistorialPedido, HistorialSinCuenta, InscripcionesTienda, InscripcionTienda, Inscriptos, MiInscripcion } from '../api/tipos'
 import { EVENTOS } from './datos'
 
 const url = (ruta: string) => API_URL + ruta
@@ -17,7 +17,19 @@ interface Estado { cupo: number; abierta: boolean; lista: InscripcionTienda[]; s
 let estado: Estado
 let seguidas: number[]
 let pedido: HistorialSinCuenta | null
-const SIN_CUENTA: HistorialSinCuenta[] = [
+let paraRevisar: HistorialPedido[]
+const PARA_REVISAR: HistorialPedido[] = [
+  { id: 1, nombre: 'Nicolás', username: 'nicolas', email: 'nicolas@mail.com', jugadorId: 40, choque: null,
+    registro: { jugadorId: 503, nombre: 'Nico P.', tiendas: ['Antigua'], eventos: 1, desde: '2026-11-24', hasta: '2026-11-24' },
+    quiere: [{ eventoId: 900, evento: 'Liga de Antigua, fecha 4', dia: '2026-11-24', puesto: 3 }], tiene: [],
+    cuentaCreadaEn: '2026-12-09T15:00:00Z', creadoEn: '2026-12-12T15:00:00Z' },
+  { id: 2, nombre: 'Julián', username: 'julian', email: 'julian@mail.com', jugadorId: 41, choque: 'Liga de los viernes, fecha 3',
+    registro: { jugadorId: 504, nombre: 'Juli', tiendas: ['Card Citadel'], eventos: 1, desde: '2026-12-04', hasta: '2026-12-04' },
+    quiere: [{ eventoId: 901, evento: 'Liga de los viernes, fecha 3', dia: '2026-12-04', puesto: 5 }],
+    tiene: [{ eventoId: 901, evento: 'Liga de los viernes, fecha 3', dia: '2026-12-04', puesto: 11 }],
+    cuentaCreadaEn: '2026-12-01T15:00:00Z', creadoEn: '2026-12-12T15:00:00Z' },
+]
+export const SIN_CUENTA: HistorialSinCuenta[] = [
   { jugadorId: 501, nombre: 'Rodri A.', tiendas: ['Antigua'], eventos: 3, desde: '2026-08-04', hasta: '2026-09-15' },
   { jugadorId: 502, nombre: 'Rodrigo T.', tiendas: ['Magic Dealers'], eventos: 1, desde: '2026-10-05', hasta: '2026-10-05' },
 ]
@@ -25,6 +37,7 @@ const SIN_CUENTA: HistorialSinCuenta[] = [
 export function reiniciarInscripciones() {
   seguidas = []
   pedido = null
+  paraRevisar = PARA_REVISAR
   estado = {
     cupo: 2, abierta: true, siguiente: 3,
     lista: [{ id: 1, jugadorId: 501, nombre: 'Ana Gómez', conCuenta: true, presente: false, lugarEspera: null, anotadoEn: '2026-12-01T10:00:00Z', deckList: null, gratis: null }],
@@ -123,6 +136,11 @@ export function handlersInscripcion(espera = 0) {
     }),
     http.delete(url('/api/cuenta/tiendas-seguidas/:id'), ({ params }) => {
       seguidas = seguidas.filter((id) => id !== Number(params.id))
+      return new HttpResponse(null, { status: 204 })
+    }),
+    http.get(url('/api/admin/historiales'), () => HttpResponse.json(paraRevisar)),
+    http.post(url('/api/admin/historiales/:id/:accion'), ({ params }) => {
+      paraRevisar = paraRevisar.filter((h) => h.id !== Number(params.id))
       return new HttpResponse(null, { status: 204 })
     }),
     http.get(url('/api/cuenta/historial/buscar'), ({ request }) => {

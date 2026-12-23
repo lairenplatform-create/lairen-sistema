@@ -82,67 +82,46 @@ describe('Registrar mi tienda', () => {
 })
 
 describe('Admin · Tiendas', () => {
-  it('lista los pedidos y todas las tiendas', async () => {
-    comoAdmin()
-    renderizarEn('/admin/tiendas')
-    const pedidos = await screen.findByRole('list', { name: 'Pedidos de tiendas' })
-    const items = within(pedidos).getAllByRole('listitem')
-    expect(items[0]).toHaveTextContent('Taberna del Mago')
-    expect(items[0]).toHaveTextContent('Para revisar')
-    expect(within(items[0]).getByRole('link', { name: /WhatsApp/ })).toHaveAttribute('href', 'https://wa.me/5491144441111')
-    expect(items[1]).toHaveTextContent('Cartas del Sur')
-    expect(items[1]).toHaveTextContent('Le pediste: No encontramos el local')
-    expect(within(items[1]).queryByRole('button', { name: /Aprobar/ })).not.toBeInTheDocument()
-
-    const tiendas = await screen.findByRole('list', { name: 'Tiendas' })
-    expect(within(tiendas).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      expect.stringMatching(/^Antigua.*Pausar$/),
-      expect.stringMatching(/^Card Citadel.*Pausar$/),
-      expect.stringMatching(/Dragon Shop.*Almagro.*Pausar$/),
-      expect.stringMatching(/^Magic Dealers.*Pausar$/),
-    ])
-  })
-
   it('aprueba un pedido y la tienda aparece en la lista', async () => {
     comoAdmin()
-    renderizarEn('/admin/tiendas')
-    await userEvent.click(await screen.findByRole('button', { name: 'Aprobar Taberna del Mago' }))
-    const dialogo = screen.getByRole('alertdialog')
-    expect(dialogo).toHaveTextContent('Lucía Díaz (lucia) queda de dueño')
-    expect(dialogo).toHaveTextContent('No entra al torneo Entretienda')
-    await userEvent.click(within(dialogo).getByRole('button', { name: 'Aprobar' }))
+    renderizarEn('/admin/pendientes')
+    const pedidos = await screen.findByRole('list', { name: 'Tiendas' })
+    expect(within(pedidos).getAllByRole('listitem')).toHaveLength(1) // el rechazado no se muestra
+    await userEvent.click(within(pedidos).getByRole('link', { name: /Taberna del Mago/ }))
+    expect(await screen.findByRole('link', { name: 'Escribir por WhatsApp' })).toHaveAttribute('href', 'https://wa.me/5491144441111')
+    await userEvent.click(screen.getByRole('button', { name: 'Aprobar tienda' }))
+    expect(await screen.findByText('Taberna del Mago ya aparece en la lista. Le avisamos a lucia por mail.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Tiendas' })).not.toBeInTheDocument())
+    cleanup()
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Aprobada Taberna del Mago: Lucía Díaz ya es su dueño')
-    await waitFor(() => expect(screen.getByRole('list', { name: 'Tiendas' })).toHaveTextContent('Taberna del Mago'))
-    expect(screen.queryByRole('button', { name: 'Aprobar Taberna del Mago' })).not.toBeInTheDocument()
+    renderizarEn('/admin/tiendas')
+    expect(await screen.findByRole('link', { name: /Taberna del Mago/ })).toBeInTheDocument()
   })
 
   it('rechaza un pedido con un motivo', async () => {
     comoAdmin()
-    renderizarEn('/admin/tiendas')
-    await userEvent.click(await screen.findByRole('button', { name: 'Rechazar Taberna del Mago' }))
-    const form = screen.getByRole('form', { name: 'Rechazar Taberna del Mago' })
-    const rechazar = within(form).getByRole('button', { name: 'Rechazar pedido' })
-    expect(rechazar).toBeDisabled()
-    await userEvent.type(within(form).getByRole('textbox', { name: 'Motivo' }), 'Mandanos una foto del local')
-    await userEvent.click(rechazar)
-    expect(await screen.findByRole('status')).toHaveTextContent('Rechazado el pedido de Taberna del Mago')
-    await waitFor(() => expect(screen.getByRole('list', { name: 'Pedidos de tiendas' }))
-      .toHaveTextContent('Le pediste: Mandanos una foto del local'))
+    renderizarEn('/admin/pendientes')
+    await userEvent.click(await screen.findByRole('link', { name: /Taberna del Mago/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Rechazar' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Por qué lo rechazás' }), 'Mandanos una foto del local')
+    await userEvent.click(screen.getByRole('button', { name: 'Rechazar' }))
+    expect(await screen.findByText('Pedido rechazado. Le avisamos a lucia por mail.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('link', { name: /Taberna del Mago/ })).not.toBeInTheDocument())
   })
 
-  it('pausa y reactiva una tienda', async () => {
+  it('busca una tienda, la pausa y la reactiva', async () => {
     comoAdmin()
     renderizarEn('/admin/tiendas')
-    await userEvent.click(await screen.findByRole('button', { name: 'Pausar Dragon Shop' }))
-    const dialogo = screen.getByRole('alertdialog')
-    expect(dialogo).toHaveTextContent('pierde el modo tienda')
-    await userEvent.click(within(dialogo).getByRole('button', { name: 'Pausar' }))
-
-    expect(await screen.findByRole('status')).toHaveTextContent('Pausada Dragon Shop')
-    await userEvent.click(await screen.findByRole('button', { name: 'Reactivar Dragon Shop' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('Reactivada Dragon Shop')
-    expect(await screen.findByRole('button', { name: 'Pausar Dragon Shop' })).toBeInTheDocument()
+    await screen.findByRole('link', { name: /Dragon Shop/ })
+    await userEvent.type(screen.getByRole('searchbox'), 'dragon')
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    await userEvent.click(screen.getByRole('link', { name: /Dragon Shop/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Pausar tienda' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('no puede crear eventos')
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, pausarla' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Tienda pausada.')
+    await userEvent.click(await screen.findByRole('button', { name: 'Reactivar tienda' }))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Tienda activa otra vez.'))
   })
 })
 

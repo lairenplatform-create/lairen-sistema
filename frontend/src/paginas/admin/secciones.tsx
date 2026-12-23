@@ -2,10 +2,11 @@
 // y las del equipo de una tienda (/admin/tienda/eventos, /estadisticas, /ligas y /equipo).
 
 export { AdminEventos } from './AdminEventos'
-export { AdminJugadores } from './AdminJugadores'
+export { AdminJugador, AdminJugadores } from './AdminJugadores'
 export { AdminEntretienda } from './AdminEntretienda'
-export { AdminTiendas } from './AdminTiendas'
-export { AdminLigas } from './AdminLigas'
+export { AdminTienda, AdminTiendas } from './AdminTiendas'
+export { AdminClasificados } from './AdminClasificados'
+export { PedidoDeHistorial, PedidoDeLiga, PedidoDeTienda, Pendientes } from './Pendientes'
 export { NuevoEvento } from './NuevoEvento'
 export { Resumen as TiendaResumen } from '../tienda/Resumen'
 export { Eventos as EventosDeTienda } from '../tienda/Eventos'

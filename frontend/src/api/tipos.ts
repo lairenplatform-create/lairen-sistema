@@ -534,11 +534,60 @@ export interface JugadorAdmin {
   unidoAId: number | null
 }
 
-/** Cuenta unida a otra (merge), con su principal. */
-export interface JugadorUnido {
+/** Un evento que jugó alguien y cómo salió. */
+export interface Jugado {
+  eventoId: number
+  evento: string
+  dia: Dia | null
+  puesto: number
+}
+
+/** Un pedido para sumar un historial, como lo ve el admin. */
+export interface HistorialPedido {
   id: number
   nombre: string
-  principal: JugadorRef
+  username: string
+  email: string | null
+  jugadorId: number
+  registro: HistorialSinCuenta
+  quiere: Jugado[]
+  tiene: Jugado[]
+  /** El evento que jugaron los dos: no pueden ser la misma persona. */
+  choque: string | null
+  cuentaCreadaEn: string
+  creadoEn: string
+}
+
+/** Una cuenta de jugador, como la ve el admin en la lista. */
+export interface CuentaJugador {
+  jugadorId: number
+  nombre: string
+  username: string
+  email: string | null
+  sanciones: number
+}
+
+export interface CuentaJugadorDetalle extends Omit<CuentaJugador, 'sanciones'> {
+  creadoEn: string
+  sanciones: { id: number; texto: string; motivo: string; evento: string; ronda: number | null; dia: Dia | null }[]
+  jugados: Jugado[]
+  sumados: HistorialSinCuenta[]
+}
+
+/** Una liga que espera la aprobación del admin, con quién la pidió (null si borró su cuenta). */
+export interface LigaPedida extends Liga {
+  usuario: string | null
+  email: string | null
+  creadaEn: string
+}
+
+/** Alguien del equipo de una tienda, para el admin. */
+export interface MiembroDeTienda {
+  id: number
+  username: string
+  email: string | null
+  rol: RolTienda
+  tiendaId: number
 }
 
 

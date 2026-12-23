@@ -49,6 +49,12 @@ public class UsuarioRepository extends RepositorioBase<Usuario> {
                 .getResultList();
     }
 
+    /** Las cuentas que juegan, por nombre. */
+    public List<Usuario> listarQueJuegan() {
+        return em.createQuery("from Usuario u join fetch u.jugador order by lower(coalesce(u.nombre, u.username)), u.id", Usuario.class)
+                .getResultList();
+    }
+
     /** La cuenta de un jugador de las tablas, si tiene. */
     public Optional<Usuario> buscarPorJugador(Long jugadorId) {
         return primero(em.createQuery("from Usuario u where u.jugador.id = :jugador", Usuario.class)

@@ -406,8 +406,12 @@ public class LigaService {
     }
 
     @Transactional(readOnly = true)
-    public List<LigaResponse> pendientes() {
-        return ligas.listarPorEstado(EstadoPedido.PENDIENTE).stream().map(this::respuesta).toList();
+    public List<LigaResponse.Pedida> pendientes() {
+        return ligas.listarPorEstado(EstadoPedido.PENDIENTE).stream().map(l -> {
+            Usuario quien = l.getCreadaPor(); // null si borró su cuenta
+            return new LigaResponse.Pedida(respuesta(l), quien == null ? null : quien.getUsername(),
+                    quien == null ? null : quien.getEmail(), l.getCreadaEn());
+        }).toList();
     }
 
     public LigaResponse aprobar(long ligaId) {

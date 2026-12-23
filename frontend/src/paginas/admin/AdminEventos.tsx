@@ -28,7 +28,7 @@ export function AdminEventos() {
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
       <nav aria-label="Más de los eventos" className="flex flex-col gap-1">
         <Atajo to="/admin/entretienda"><strong>Entretienda</strong>, la tabla general de varias ligas</Atajo>
-        <Atajo to="/clasificados"><strong>Clasificados</strong> al Nacional y al Cónclave, para bajar en Excel</Atajo>
+        <Atajo to="/admin/clasificados"><strong>Clasificados</strong> al Nacional y al Cónclave, para bajar en Excel</Atajo>
       </nav>
       <ListaEventos avisar={setResultado} />
     </div>

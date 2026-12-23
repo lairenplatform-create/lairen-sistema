@@ -5,6 +5,12 @@ import { api } from '../api/endpoints'
 import { renderizarEn } from '../test/renderizar'
 import { entrarComo } from '../test/sesiones'
 
+async function aprobarLaOficial() {
+  await userEvent.click(await screen.findByRole('link', { name: /Oficial 2027/ }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Aprobar liga' }))
+  await screen.findByText(/^Oficial 2027 ya está publicada/)
+}
+
 describe('B16 · ligas', () => {
   it('la página pública muestra las reglas, la tabla y se llega desde la tienda', async () => {
     renderizarEn('/ligas/1')
@@ -73,13 +79,13 @@ describe('B16 · ligas', () => {
 
   it('B17: el admin rechaza una oficial, la tienda ve el motivo, la corrige y el admin la aprueba', async () => {
     entrarComo('ADMIN', { token: 'token-de-ejemplo' })
-    renderizarEn('/admin/ligas')
-    const oficial = await screen.findByRole('region', { name: 'Oficial 2027 · Antigua' })
-    expect(oficial).toHaveTextContent('Oficial · 8 fechas · da pase al Nacional')
-    await userEvent.click(within(oficial).getByRole('button', { name: 'Rechazar Oficial 2027' }))
-    await userEvent.type(within(oficial).getByRole('textbox', { name: 'Motivo (lo ve la tienda)' }), 'Faltan los premios')
-    await userEvent.click(within(oficial).getByRole('button', { name: 'Mandar rechazo' }))
-    expect(await screen.findByText('No hay ligas esperando')).toBeInTheDocument()
+    renderizarEn('/admin/pendientes')
+    await userEvent.click(await screen.findByRole('link', { name: /Oficial 2027Antigua, da pase al Nacional/ }))
+    expect(await screen.findByText('Sí: el campeón y el que gane el repechaje')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Rechazar' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Por qué lo rechazás' }), 'Faltan los premios')
+    await userEvent.click(screen.getByRole('button', { name: 'Rechazar' }))
+    expect(await screen.findByText('Pedido rechazado. Le avisamos a mara por mail.')).toBeInTheDocument()
     cleanup()
 
     entrarComo('TIENDA', { token: 'token-de-tienda' })
@@ -95,16 +101,14 @@ describe('B16 · ligas', () => {
     cleanup()
 
     entrarComo('ADMIN', { token: 'token-de-ejemplo' })
-    renderizarEn('/admin/ligas')
-    await userEvent.click(await screen.findByRole('button', { name: 'Aprobar Oficial 2027' }))
-    expect(await screen.findByText('No hay ligas esperando')).toBeInTheDocument()
+    renderizarEn('/admin/pendientes')
+    await aprobarLaOficial()
   })
 
   it('la tienda cierra una liga con pase, arma el repechaje y la puede reabrir', async () => {
     entrarComo('ADMIN', { token: 'token-de-ejemplo' })
-    renderizarEn('/admin/ligas')
-    await userEvent.click(await screen.findByRole('button', { name: 'Aprobar Oficial 2027' }))
-    await screen.findByText('No hay ligas esperando')
+    renderizarEn('/admin/pendientes')
+    await aprobarLaOficial()
     cleanup()
 
     entrarComo('TIENDA', { token: 'token-de-tienda' })
@@ -123,23 +127,15 @@ describe('B16 · ligas', () => {
     expect(await screen.findByText('La liga está abierta otra vez.')).toBeInTheDocument()
   })
 
-  it('B21 y B22: el admin confirma los pases de un regional y suma uno extra a una liga cerrada', async () => {
+  it('B22: el admin suma un pase extra a una liga cerrada', async () => {
     entrarComo('TIENDA', { token: 'token-de-tienda' })
     await api.cerrarLiga(1)
     cleanup()
     entrarComo('ADMIN', { token: 'token-de-ejemplo' })
-    renderizarEn('/admin/ligas')
-    // B21: el admin confirma los pases del regional
-    const pases = await screen.findByRole('list', { name: 'Pases para confirmar' })
-    expect(pases).toHaveTextContent('Regional Córdoba')
-    expect(pases).toHaveTextContent('jugaron 12 · 2 pases al Nacional 2027')
-    expect(pases).toHaveTextContent('1° Lucas Ferreyra, 3° Tomás Gil')
-    await userEvent.click(within(pases).getByRole('button', { name: 'Confirmar pases de Regional Córdoba' }))
-    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Confirmar pases' }))
-    await waitFor(() => expect(screen.queryByRole('list', { name: 'Pases para confirmar' })).not.toBeInTheDocument())
-
+    renderizarEn('/admin/clasificados')
     // B22: un pase extra a la liga cerrada, que aparece en la lista pública
-    const extra = screen.getByRole('form', { name: 'Pases extra' })
+    const extra = await screen.findByRole('form', { name: 'Pases extra' })
+    await within(extra).findByRole('option', { name: 'Liga de verano · Antigua' })
     await userEvent.selectOptions(within(extra).getByLabelText('Evento o liga'), 'Liga de verano · Antigua')
     await userEvent.type(within(extra).getByLabelText('Motivo (opcional)'), 'Invitación')
     await userEvent.click(within(extra).getByRole('button', { name: 'Sumar pases' }))
@@ -158,7 +154,7 @@ describe('B16 · ligas', () => {
     cleanup()
 
     entrarComo('ADMIN', { token: 'token-de-ejemplo' })
-    renderizarEn('/admin/ligas')
+    renderizarEn('/admin/clasificados')
     await userEvent.click(await screen.findByRole('button', { name: 'Cerrar la temporada 2027' }))
     expect(screen.getByRole('alertdialog')).toHaveTextContent('Se abre la 2028')
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cerrar temporada' }))
@@ -173,7 +169,7 @@ describe('B16 · ligas', () => {
 
   it('B24: el admin suma un pase al Cónclave, que sale en su lista y no en la del Nacional', async () => {
     entrarComo('ADMIN', { token: 'token-de-ejemplo' })
-    renderizarEn('/admin/ligas')
+    renderizarEn('/admin/clasificados')
     const extra = await screen.findByRole('form', { name: 'Pases extra' })
     const origen = within(extra).getByLabelText('Evento o liga')
     const opcion = await waitFor(() => {

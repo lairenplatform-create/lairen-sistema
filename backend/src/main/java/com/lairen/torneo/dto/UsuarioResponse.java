@@ -13,12 +13,12 @@ import com.lairen.torneo.entity.RolTienda;
  * @param deEquipo true si es una cuenta creada por el admin (sin email): el admin la puede activar, cambiarle
  *                 la clave o borrarla. Las cuentas de jugador se manejan solas.
  */
-public record UsuarioResponse(long id, String username, String nombre, RolTienda rol, long tiendaId, String tienda,
+public record UsuarioResponse(long id, String username, String nombre, String email, RolTienda rol, long tiendaId, String tienda,
                               boolean activo, boolean deEquipo) {
 
     /** Con la cuenta y la tienda ya cargadas. */
     public static UsuarioResponse de(MiembroTienda m) {
-        return new UsuarioResponse(m.getUsuario().getId(), m.getUsuario().getUsername(), m.getUsuario().getNombre(),
+        return new UsuarioResponse(m.getUsuario().getId(), m.getUsuario().getUsername(), m.getUsuario().getNombre(), m.getUsuario().getEmail(),
                 m.getRol(), m.getTienda().getId(), m.getTienda().getNombre(), m.getUsuario().isActivo(),
                 !m.getUsuario().esJugador());
     }

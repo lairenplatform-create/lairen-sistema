@@ -3,7 +3,7 @@
 
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
-import type { AjusteLiga, Clasificado, DatosLiga, FilaLiga, Liga, PasesEvento, PasesExtra, TablaLiga, Temporada } from '../api/tipos'
+import type { AjusteLiga, Clasificado, DatosLiga, FilaLiga, Liga, PasesExtra, TablaLiga, Temporada } from '../api/tipos'
 import { EVENTOS } from './datos'
 
 const url = (ruta: string) => API_URL + ruta
@@ -20,7 +20,7 @@ const FILAS: FilaLiga[] = [
     eventos: [{ eventoId: 7, puntos: 7, posicion: 2, valor: 7, descartada: false }] },
 ]
 
-interface Estado { ligas: Liga[]; ajustes: AjusteLiga[]; siguiente: number; pases: PasesEvento[]; clasificados: Clasificado[]; conclave: Clasificado[]; temporadas: Temporada[] }
+interface Estado { ligas: Liga[]; ajustes: AjusteLiga[]; siguiente: number; clasificados: Clasificado[]; conclave: Clasificado[]; temporadas: Temporada[] }
 let estado: Estado
 
 const fecha = (id: number): Liga['fechas'][number] => {
@@ -38,9 +38,6 @@ export function reiniciarLigas() {
     clasificados: [{ jugadorId: 1, jugador: 'Rodrigo Alarcón', origen: 'LIGA', motivo: 'Clasificado en Liga de verano', creadoEn: null }],
     // B24: los del Cónclave
     conclave: [{ jugadorId: 3, jugador: 'Tomás Gil', origen: 'EVENTO', motivo: 'Puesto 1 en Clasificatorio Sur', creadoEn: null }],
-    // B21: un regional terminado con 12 jugadores: 2 pases para confirmar
-    pases: [{ eventoId: 50, evento: 'Regional Córdoba', tienda: 'Antigua', tipo: 'REGIONAL', jugaron: 12, cupos: 2, confirmados: false, temporada: 2027, destino: 'NACIONAL',
-      propuestos: [{ posicion: 1, jugadorId: 1, nombre: 'Lucas Ferreyra' }, { posicion: 3, jugadorId: 3, nombre: 'Tomás Gil' }], yaTenian: [] }],
     ligas: [
       { id: 1, tiendaId: 2, tienda: 'Antigua', nombre: 'Liga de verano', arrancada: true, fechas: [fecha(7)],
         reglas: { victoria: 3, empate: 1, derrota: 0, descartes: 1, asistencia: 1, extraGanador: 2 },
@@ -179,18 +176,6 @@ export function handlersLigas(espera: number) {
       ;(destino === 'CONCLAVE' ? estado.conclave : estado.clasificados).unshift(nuevo)
       return HttpResponse.json([nuevo])
     }),
-    http.get(url('/api/admin/pases/para-confirmar'), async () => {
-      await esperar()
-      return HttpResponse.json(estado.pases.filter((p) => !p.confirmados))
-    }),
-    http.post(url('/api/admin/eventos/:id/pases'), async ({ params }) => {
-      await esperar()
-      const pases = estado.pases.find((p) => p.eventoId === Number(params.id))
-      if (!pases) return noEncontrado(`No existe el evento ${params.id}`)
-      if (pases.confirmados) return invalido('Los pases de este evento ya están confirmados.')
-      pases.confirmados = true
-      return HttpResponse.json(pases)
-    }),
     http.get(url('/api/admin/ligas'), async () => {
       await esperar()
       return HttpResponse.json(estado.ligas.filter((l) => l.estado === 'APROBADO'))
@@ -212,7 +197,8 @@ export function handlersLigas(espera: number) {
     }),
     http.get(url('/api/admin/ligas/pendientes'), async () => {
       await esperar()
-      return HttpResponse.json(estado.ligas.filter((l) => l.estado === 'PENDIENTE'))
+      return HttpResponse.json(estado.ligas.filter((l) => l.estado === 'PENDIENTE')
+        .map((l) => ({ ...l, usuario: 'mara', email: 'mara@mail.com', creadaEn: '2026-12-12T15:00:00Z' })))
     }),
     http.post(url('/api/admin/ligas/:id/:accion'), async ({ params, request }) => {
       await esperar()
