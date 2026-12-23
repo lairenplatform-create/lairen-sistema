@@ -3,14 +3,11 @@
 import { useState } from 'react'
 import { useEvento, usePremioJuez } from '../../api/consultas'
 import type { EventoAdmin, Premio, Rondas } from '../../api/tipos'
-import { rangoPremio } from '../../torneo/evento'
+import { paraQuien } from '../../torneo/evento'
 import { hastaDe } from '../../torneo/formulario'
 import { ALERTA, AVISO, BOTON_SECUNDARIO, ENLACE, SUBTITULO } from '../../ui/clases'
 import { Campo, clase, Selector } from '../tienda/campos'
 import { Falla } from '../tienda/piezas'
-
-const paraQuien = ({ desde, hasta, delJuez }: Premio) =>
-  desde === null ? 'Aparte' : delJuez && desde === 1 && hasta! > 1 ? `Top ${hasta}` : rangoPremio({ desde, hasta: hasta! })
 
 export function Premios({ evento, jugadores }: { evento: EventoAdmin; jugadores: Rondas['jugadores'] }) {
   const premios = useEvento(evento.id).data?.premios

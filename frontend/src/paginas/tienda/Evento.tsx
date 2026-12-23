@@ -14,6 +14,7 @@ import { Jugadores } from '../juez/Jugadores'
 import { Premios } from '../juez/Premios'
 import { Antes } from './Antes'
 import { Corte } from './Corte'
+import { DelJuez } from './DelJuez'
 import { Fin } from './Fin'
 import { Llaves } from './Llaves'
 import { Mesas } from './Mesas'
@@ -41,7 +42,7 @@ function EnJuego({ id, lista }: { id: number; lista: InscripcionesTienda }) {
     <div className="flex flex-col gap-5 md:gap-7">
       <CabeceraEvento evento={rondas.data.evento} volver=".." />
       <Momento datos={rondas.data} />
-      {esAdmin && rondas.data.evento.estado === 'EN_CURSO' && (
+      {esAdmin && rondas.data.evento.estado === 'EN_CURSO' ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-9 lg:gap-14 items-start pt-6">
           <section aria-label="Mazos y sanciones" className="flex flex-col gap-3.5">
             <h2 className={SUBTITULO}>Mazos y sanciones</h2>
@@ -49,7 +50,7 @@ function EnJuego({ id, lista }: { id: number; lista: InscripcionesTienda }) {
           </section>
           <Premios evento={rondas.data.evento} jugadores={rondas.data.jugadores} />
         </div>
-      )}
+      ) : <DelJuez datos={rondas.data} />}
     </div>
   )
 }

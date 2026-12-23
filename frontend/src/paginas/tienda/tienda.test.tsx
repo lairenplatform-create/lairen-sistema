@@ -118,6 +118,25 @@ describe('Las rondas', () => {
     await waitFor(() => expect(screen.queryByRole('group', { name: 'Resultado' })).not.toBeInTheDocument())
   }
 
+  it('ve las sanciones y los premios que sumó el juez, y puede sacar un premio', async () => {
+    comoTienda()
+    const { api } = await import('../../api/endpoints')
+    await api.generarRonda(EVENTO_EN_CURSO.id)
+    await api.publicarRonda(EVENTO_EN_CURSO.id)
+    await api.sancionar(EVENTO_EN_CURSO.id, { inscripcionId: 1, tipo: 'ADVERTENCIA', motivo: 'Juego lento' })
+    let quitado = ''
+    const detalle = await api.evento(EVENTO_EN_CURSO.id)
+    servidor.use(
+      http.get(url('/api/eventos/:id'), () => HttpResponse.json({ ...detalle, premios: [{ id: 99, desde: null, hasta: null, delJuez: true, jugador: 'Caro', descripcion: 'Playmat' }] })),
+      http.delete(url('/api/tienda/eventos/:id/premios/juez/:premio'), ({ params }) => { quitado = String(params.premio); return HttpResponse.json([]) }),
+    )
+    renderizarEn(RUTA)
+    expect(await screen.findByRole('region', { name: 'Sanciones' })).toHaveTextContent('Juego lentoAdvertenciaRonda 1')
+    expect(await screen.findByRole('region', { name: 'Premios que sumó el juez' })).toHaveTextContent('Aparte Playmat, Caro')
+    await tocar('Quitar Playmat')
+    await waitFor(() => expect(quitado).toBe('99'))
+  })
+
   it('arma, cambia dos de lugar, publica, larga el tiempo, carga y termina', async () => {
     comoTienda()
     renderizarEn(RUTA)

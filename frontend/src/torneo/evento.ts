@@ -1,6 +1,6 @@
 // Ayudas para mostrar un evento (standing y mesas).
 
-import type { Balance, Evento, MejorDe, MiInscripcion, TipoEvento } from '../api/tipos'
+import type { Balance, Evento, MejorDe, MiInscripcion, Premio, TipoEvento } from '../api/tipos'
 
 /** "3-1-0" (victorias-derrotas-empates). Los byes van aparte. */
 export function textoRecord(r: Omit<Balance, 'byes'>) {
@@ -36,6 +36,10 @@ export const ESPECIALES: TipoEvento[] = ['COPA', 'REGIONAL', 'CLASIFICATORIO', '
 export function rangoPremio(p: { desde: number; hasta: number }) {
   return p.desde === p.hasta ? `${p.desde}.º` : `${p.desde}.º a ${p.hasta}.º`
 }
+
+/** Para quién es un premio del panel: el puesto, el top del juez, o aparte. */
+export const paraQuien = ({ desde, hasta, delJuez }: Premio) =>
+  desde === null ? 'Aparte' : delJuez && desde === 1 && hasta! > 1 ? `Top ${hasta}` : rangoPremio({ desde, hasta: hasta! })
 
 export function paraGanar(e: { rondasSuizas: number | null; mejorDeSuizo: MejorDe; mejorDeTop: MejorDe }, ronda: number) {
   const corte = e.rondasSuizas !== null && ronda > e.rondasSuizas

@@ -81,6 +81,17 @@ describe('Detalle de evento', () => {
     expect(puestos[3]).toHaveTextContent('4.º1 sobre')
   })
 
+  it('mientras se juega también muestra los premios', async () => {
+    const { servidor } = await import('../test/servidor')
+    const { http, HttpResponse } = await import('msw')
+    const { url } = await import('../mocks/handlers')
+    const { detalleDeEvento } = await import('../mocks/datos')
+    servidor.use(http.get(url('/api/eventos/:id'), () => HttpResponse.json({ ...detalleDeEvento(10)!, premios: PREMIOS_POR_TIENDA[3] })))
+    renderizarEn('/eventos/10')
+    expect(await screen.findByRole('region', { name: 'Posiciones' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Premios' })).toHaveTextContent('1.º6 sobres')
+  })
+
   it('en un evento terminado cada premio aparece al lado de su puesto en el standing', async () => {
     renderizarEn('/eventos/9') // Magic Dealers: da crédito
     const standing = await screen.findByRole('region', { name: 'Posiciones' })

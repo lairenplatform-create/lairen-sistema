@@ -41,9 +41,9 @@ export function DetalleEvento() {
   }
 
   const { evento, premios, standing } = detalle.data
-  // antes de que haya standing, los premios van en su tarjeta; después, al lado de cada puesto
+  // hasta que termina, los premios van en su tarjeta; después, al lado de cada puesto
   // (menos los sorteos del juez que todavía no se dieron, B12)
-  const aparte = <PremiosEvento premios={standing.length === 0 ? premios : premios.filter((p) => p.desde === null && p.jugador === null)} />
+  const aparte = <PremiosEvento premios={evento.estado !== 'TERMINADA' || standing.length === 0 ? premios : premios.filter((p) => p.desde === null && p.jugador === null)} />
   return (
     <div className="contenedor pt-5 pb-8 md:py-space-xl flex flex-col gap-space-xl">
       <Cabecera detalle={detalle.data} />
