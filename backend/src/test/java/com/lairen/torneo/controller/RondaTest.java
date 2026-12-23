@@ -329,6 +329,10 @@ class RondaTest extends PruebaDeIntegracion {
     void jugar(long evento) throws Exception {
         pedir(dealers, post("/api/tienda/eventos/" + evento + "/presentes")).andExpect(status().isOk());
         pedir(dealers, post("/api/tienda/eventos/" + evento + "/empezar")).andExpect(status().isOk());
+        jugarRondas(evento);
+    }
+
+    void jugarRondas(long evento) throws Exception {
         int suizas = (int) dato(rondas(evento), "$.evento.rondasSuizas");
         for (int r = 1; r <= suizas; r++) {
             accion(evento, "/rondas/generar");
@@ -610,6 +614,52 @@ class RondaTest extends PruebaDeIntegracion {
     }
 
     @Test
+    void siQuedaUnoSoloElEventoSePuedeTerminar() throws Exception {
+        long evento = eventoEmpezado("4", "Ana", "Beto", "Caro");
+        accion(evento, "/rondas/generar");
+        accion(evento, "/rondas/publicar");
+        resolver(evento);
+        List<Number> ids = JsonPath.read(rondas(evento).andReturn().getResponse().getContentAsString(), "$.jugadores[*].inscripcionId");
+        for (Number id : ids.subList(0, 2)) {
+            pedir(dealers, put("/api/tienda/eventos/" + evento + "/inscripciones/" + id + "/drop").content("{\"drop\":true}"))
+                    .andExpect(status().isOk());
+        }
+        rondas(evento).andExpect(jsonPath("$.siguiente").value("TERMINAR"))
+                .andExpect(jsonPath("$.aviso").value(containsString("menos de 2 jugadores")));
+        accion(evento, "/rondas/generar").andExpect(status().isBadRequest());
+        accion(evento, "/terminar").andExpect(status().isOk());
+    }
+
+    @Test
+    void cerrarLaLigaYArmarElRepechajeVariasVecesALaVezLoHaceUnaSola() throws Exception {
+        long liga = dato(pedir(dealers, post("/api/tienda/ligas")
+                .content("{\"nombre\":\"Liga con pase\",\"paseNacional\":true,\"clasifican\":1}")), "$.id");
+        pedir(admin, post("/api/admin/ligas/" + liga + "/aprobar")).andExpect(status().isOk());
+        long fecha = eventoEmpezado("null", "Ana", "Beto", "Caro", "Dani");
+        pedir(dealers, post("/api/tienda/ligas/" + liga + "/fechas/" + fecha)).andExpect(status().isOk());
+        jugarRondas(fecha);
+        accion(fecha, "/terminar").andExpect(status().isOk());
+
+        assertThat(aLaVez(admin, "/api/tienda/ligas/" + liga + "/cerrar", "")).containsExactlyInAnyOrder(200, 400, 400);
+        assertThat(jdbc.queryForObject("select count(*) from pase_nacional", Long.class)).isOne();
+        assertThat(jdbc.queryForObject("select count(*) from posicion_liga where liga_id = ?", Long.class, liga)).isEqualTo(4);
+        assertThat(aLaVez(dealers, "/api/tienda/ligas/" + liga + "/repechaje", "{\"inicio\":\"" + MANANA + "\"}"))
+                .containsExactlyInAnyOrder(200, 400, 400);
+    }
+
+    /** Tres pedidos iguales al mismo tiempo: los estados que devolvieron. */
+    List<Integer> aLaVez(String token, String ruta, String cuerpo) throws Exception {
+        try (var hilos = java.util.concurrent.Executors.newFixedThreadPool(3)) {
+            java.util.concurrent.Callable<Integer> uno = () -> pedir(token, post(ruta).content(cuerpo)).andReturn().getResponse().getStatus();
+            List<Integer> estados = new java.util.ArrayList<>();
+            for (var f : hilos.invokeAll(List.of(uno, uno, uno))) {
+                estados.add(f.get());
+            }
+            return estados;
+        }
+    }
+
+    @Test
     void lasRondasSeAjustanYElCorteSeAchicaSiQuedanPocos() throws Exception {
         long evento = eventoEmpezado("8", "Ana", "Beto", "Caro", "Dani", "Eze", "Fede");
         pedir(dealers, put("/api/tienda/eventos/" + evento + "/rondas/cantidad").content("{\"rondas\":1}"))
@@ -718,6 +768,8 @@ class RondaTest extends PruebaDeIntegracion {
                         .content("{\"semana\":2,\"inicio\":\"%s\",\"cupo\":8,\"topCut\":16}".formatted(MANANA)))
                 .andReturn().getResponse().getContentAsString(), "$.id");
         accion(otra.longValue(), "/rondas/generar").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("todavía no empezó")));
+        rondas(otra.longValue()).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("todavía no empezó")));
         pedir(dealers, post("/api/tienda/torneos").content("{\"semana\":2,\"inicio\":\"%s\",\"cupo\":8,\"topCut\":6}".formatted(MANANA)))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errores.topCut").exists());

@@ -84,7 +84,8 @@ public class PaseService {
 
     /** El admin cierra la abierta y abre la siguiente: lo que se juegue desde ahora cuenta para ese Nacional. */
     public TemporadaResponse cerrarTemporada() {
-        Temporada vieja = temporadas.bloquearAbierta();
+        Temporada vieja = temporadas.bloquearAbierta()
+                .orElseThrow(() -> new DatoInvalidoException("La temporada se acaba de cerrar: actualizá la página."));
         vieja.cerrar();
         Temporada nueva = temporadas.guardar(new Temporada(vieja.getAnio() + 1));
         log.info("Temporada {} cerrada; abierta la {}", vieja.getAnio(), nueva.getAnio());

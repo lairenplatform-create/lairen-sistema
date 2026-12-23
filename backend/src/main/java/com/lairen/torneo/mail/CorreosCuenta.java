@@ -51,8 +51,8 @@ public class CorreosCuenta {
     public Mail lugarLiberado(Usuario usuario, Evento evento) {
         String link = front + "/eventos/" + evento.getId();
         return armar(usuario, "Se liberó un lugar: ya estás anotado",
-                "Se liberó un lugar en el evento de %s (%s) y pasaste de la lista de espera a estar anotado."
-                        .formatted(evento.getTienda().getNombre(), cuando(evento)),
+                "Se liberó un lugar en %s, en %s (%s), y pasaste de la lista de espera a estar anotado."
+                        .formatted(evento.getNombre(), evento.getTienda().getNombre(), cuando(evento)),
                 "Ver el evento", link, "Si al final no podés ir, bajate desde la página del evento así el lugar pasa al siguiente.");
     }
 

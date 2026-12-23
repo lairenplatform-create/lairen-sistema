@@ -206,7 +206,7 @@ public class LigaService {
      * fechas pendientes; la oficial o con pase, el admin, que la puede cerrar aunque quede alguna.
      */
     public LigaResponse.Tabla cerrar(Long usuarioId, long ligaId) {
-        Liga liga = liga(ligaId);
+        Liga liga = paraCambiar(ligaId);
         boolean admin = panel.esAdmin(usuarioId);
         if (liga.necesitaAprobacion() && !admin) {
             throw new SinPermisoException("Las ligas oficiales o con pase las cierra el admin.");
@@ -286,7 +286,7 @@ public class LigaService {
     }
 
     private Liga pendiente(long ligaId) {
-        Liga liga = liga(ligaId);
+        Liga liga = paraCambiar(ligaId);
         if (liga.getEstado() != EstadoPedido.PENDIENTE) {
             throw new DatoInvalidoException("Esa liga no está esperando aprobación.");
         }
@@ -297,6 +297,10 @@ public class LigaService {
 
     private Liga liga(long ligaId) {
         return ligas.buscarConTienda(ligaId).orElseThrow(() -> new NoEncontradoException("No existe la liga " + ligaId));
+    }
+
+    private Liga paraCambiar(long ligaId) {
+        return ligas.bloquear(ligaId).orElseThrow(() -> new NoEncontradoException("No existe la liga " + ligaId));
     }
 
     /** Cuántos clasifican: obligatorio si da pase (B18). */
@@ -317,7 +321,7 @@ public class LigaService {
     }
 
     private Liga propia(Long usuarioId, long ligaId) {
-        Liga liga = liga(ligaId);
+        Liga liga = paraCambiar(ligaId);
         panel.controlarEnTienda(usuarioId, liga.getTienda(), Tarea.EVENTOS);
         return liga;
     }

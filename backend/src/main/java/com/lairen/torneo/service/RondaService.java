@@ -71,11 +71,16 @@ public class RondaService {
     private final SancionRepository sanciones;
     private final PaseService pases;
 
+    private static final String SIN_EMPEZAR = "El evento todavía no empezó: empezalo desde la lista de anotados.";
+
     // ------------------------------------------------------------------ consultas
 
     @Transactional(readOnly = true)
     public RondasResponse ver(Long usuarioId, long eventoId) {
         Evento evento = panel.propio(usuarioId, eventoId, Tarea.EL_DIA);
+        if (evento.getEstado() == EstadoEvento.PROXIMA) {
+            throw new DatoInvalidoException(SIN_EMPEZAR);
+        }
         return respuesta(situacion(evento));
     }
 
@@ -333,7 +338,7 @@ public class RondaService {
         Evento evento = panel.propioBloqueado(usuarioId, eventoId, Tarea.EL_DIA);
         if (evento.getEstado() != EstadoEvento.EN_CURSO || evento.getRondasSuizas() == null) {
             throw new DatoInvalidoException(evento.getEstado() == EstadoEvento.TERMINADA
-                    ? "El evento ya terminó." : "El evento todavía no empezó: empezalo desde la lista de anotados.");
+                    ? "El evento ya terminó." : SIN_EMPEZAR);
         }
         return evento;
     }

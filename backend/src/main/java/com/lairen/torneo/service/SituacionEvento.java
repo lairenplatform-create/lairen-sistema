@@ -64,6 +64,10 @@ final class SituacionEvento {
         return inscriptos.stream().anyMatch(i -> i.getJugador().getId() == jugadorId && i.getDropEnRonda() == null);
     }
 
+    private long activos() {
+        return inscriptos.stream().filter(i -> i.getDropEnRonda() == null).count();
+    }
+
     Map<Long, Jugador> jugadoresPorId() {
         Map<Long, Jugador> m = new HashMap<>();
         inscriptos.forEach(i -> m.put(i.getJugador().getId(), i.getJugador()));
@@ -101,6 +105,9 @@ final class SituacionEvento {
             siguiente = BORRADOR;
         } else if (faltanResultados()) {
             siguiente = ESPERANDO;
+        } else if (swissJugadas < evento.getRondasSuizas() && activos() < 2) {
+            siguiente = TERMINAR;
+            aviso = "Quedaron menos de 2 jugadores: el evento termina con lo jugado.";
         } else if (swissJugadas < evento.getRondasSuizas()) {
             generar("Ronda " + (swissJugadas + 1));
         } else if (evento.getCorte() == null) {
@@ -132,7 +139,7 @@ final class SituacionEvento {
 
     /** Terminó el suizo y el top todavía no se armó: se arma con los que siguen, o se termina. */
     private void decidirCorte() {
-        long activos = inscriptos.stream().filter(i -> i.getDropEnRonda() == null).count();
+        long activos = activos();
         boolean repechaje = evento.getTipo() == TipoEvento.REPECHAJE; // B20: entran todos, con byes
         corteDisponible = repechaje ? Corte.llave((int) activos) : Corte.tamano(evento.getTopCut(), (int) activos);
         if (corteDisponible == null) {

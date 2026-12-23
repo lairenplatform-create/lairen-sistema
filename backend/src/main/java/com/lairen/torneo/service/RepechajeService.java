@@ -35,7 +35,7 @@ public class RepechajeService {
     private final InscripcionService inscripciones;
 
     public RepechajeResponse armar(Long usuarioId, long ligaId, RepechajeRequest pedido) {
-        Liga liga = ligas.buscarConTienda(ligaId).orElseThrow(() -> new NoEncontradoException("No existe la liga " + ligaId));
+        Liga liga = ligas.bloquear(ligaId).orElseThrow(() -> new NoEncontradoException("No existe la liga " + ligaId));
         panel.controlarEnTienda(usuarioId, liga.getTienda(), Tarea.EVENTOS);
         if (!liga.repechajePendiente()) {
             throw new DatoInvalidoException(liga.isRepechajeArmado() ? "El repechaje de esta liga ya se armó."
