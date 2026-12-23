@@ -1,6 +1,6 @@
 // Hooks de TanStack Query para cada endpoint. Las pantallas usan estos hooks, no `api` directo.
 
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from './cliente'
 import { api } from './endpoints'
@@ -762,6 +762,16 @@ export function useMiMesa({ enabled = true, enVivo = true } = {}) {
     refetchInterval: enVivo ? REFRESCO_VIDAS_MS : REFRESCO_EN_VIVO_MS,
     staleTime: 0,
   })
+}
+
+/** Salió otra ronda o cambió mi resultado: pide de nuevo el evento, que solo se refresca cada minuto. */
+export function useEventoDeMiMesa(mesa: MiMesa) {
+  const qc = useQueryClient()
+  const { eventoId, partidoId, enJuego, ganadorId } = mesa
+  useEffect(() => {
+    void qc.invalidateQueries({ queryKey: claves.evento(eventoId) })
+  }, [qc, eventoId, partidoId, enJuego, ganadorId])
+  return useEvento(eventoId, { enVivo: true })
 }
 
 /** Un cambio en mi mesa: la respuesta ya es la mesa nueva. */

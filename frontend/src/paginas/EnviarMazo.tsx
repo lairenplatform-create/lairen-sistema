@@ -2,7 +2,7 @@
 // del evento. Lo ven los jueces y, si el evento tiene los 5 minutos (B9), su rival; nunca el público.
 
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Navigate, useNavigate } from 'react-router'
 import { useAnotarme, useMisInscripciones } from '../api/consultas'
 import type { Evento, MiInscripcion } from '../api/tipos'
 import { useSesion } from '../api/useSesion'
@@ -18,7 +18,10 @@ import { NoEncontrada } from './Errores'
 export function EnviarMazo() {
   useTitulo('Enviar mazo')
   const id = useIdParam('eventoId')
-  const mias = useMisInscripciones({ enabled: useSesion()?.rol === 'JUGADOR' })
+  const sesion = useSesion()
+  const mias = useMisInscripciones({ enabled: !!sesion?.modos.jugador })
+  // el mail "Mandar el mazo" trae acá, muchas veces sin la sesión abierta
+  if (!sesion) return <Navigate to="/entrar" replace state={{ volverA: `/eventos/${id}/mazo` }} />
   if (mias.isLoading) return <Cargando />
   const mia = mias.data?.find((m) => m.evento.id === id)
   return mia?.evento.pideLista ? <Formulario mia={mia} /> : <NoEncontrada />

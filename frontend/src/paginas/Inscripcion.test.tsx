@@ -55,6 +55,12 @@ describe('Anotarse a un evento (página pública)', () => {
 })
 
 describe('Enviar mazo (B8)', () => {
+  it('desde el mail sin la sesión abierta, entra y vuelve al mazo', async () => {
+    const { router } = renderizarEn(`${RUTA}/mazo`)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/entrar'))
+    expect(router.state.location.state).toEqual({ volverA: `${RUTA}/mazo` })
+  })
+
   it('el jugador anotado pega su mazo y queda enviado', async () => {
     EVENTO_PROXIMA.pideLista = true
     try {

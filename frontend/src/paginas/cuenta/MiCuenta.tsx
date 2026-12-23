@@ -34,8 +34,9 @@ function Abierta({ hoja, cuenta }: { hoja: keyof typeof HOJAS; cuenta: Cuenta })
 export function MiCuenta({ hoja }: { hoja?: Hoja }) {
   useTitulo(hoja === 'vitrina' ? 'Mi vitrina' : hoja ? HOJAS[hoja].titulo : 'Mi cuenta')
   const sesion = useSesion()
-  const estado = useLocation().state as { bienvenida?: boolean; claveCambiada?: boolean } | null
-  if (!sesion) return <Navigate to="/entrar" replace state={{ volverA: '/cuenta' }} />
+  const { pathname, state } = useLocation()
+  const estado = state as { bienvenida?: boolean; claveCambiada?: boolean } | null
+  if (!sesion) return <Navigate to="/entrar" replace state={{ volverA: pathname }} />
   if (!sesion.modos.jugador) return <Navigate to={INICIO_PANEL[sesion.rol]} replace />
   return <Datos bienvenida={!!estado?.bienvenida} claveCambiada={!!estado?.claveCambiada} hoja={hoja} />
 }

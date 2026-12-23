@@ -102,6 +102,18 @@ describe('Mi mesa', () => {
     await waitFor(() => expect(screen.getByText(/Turno \d de 6/)).toHaveTextContent('Turno 1 de 6'))
   })
 
+  it('al cargar el resultado pide de nuevo el evento, sin esperar el minuto', async () => {
+    let pedidos = 0
+    servidor.events.on('request:start', ({ request }) => { if (request.url.endsWith(`/api/eventos/${EVENTO_EN_CURSO.id}`)) pedidos++ })
+    comoJugador()
+    renderizarEn('/mesa')
+    await userEvent.click(await screen.findByRole('button', { name: 'Cargar resultado' }))
+    const antes = pedidos
+    await userEvent.click(screen.getByRole('button', { name: 'Gané 2 a 0' }))
+    await waitFor(() => expect(pedidos).toBeGreaterThan(antes))
+    servidor.events.removeAllListeners()
+  })
+
   it('sin mesa avisa', async () => {
     sinMesa()
     comoJugador()

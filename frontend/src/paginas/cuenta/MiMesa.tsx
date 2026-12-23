@@ -3,7 +3,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { Link, Navigate } from 'react-router'
-import { useDejarTorneo, useEvento, useMiMesa, useMisInscripciones, useReportar, useTiendasActivas } from '../../api/consultas'
+import { useDejarTorneo, useEventoDeMiMesa, useMiMesa, useMisInscripciones, useReportar, useTiendasActivas } from '../../api/consultas'
 import type { EventoDetalle, JugadorRef, LadoMesa, MiMesa as Mesa } from '../../api/tipos'
 import { useSesion } from '../../api/useSesion'
 import { useReloj } from '../../componentes/evento/reloj'
@@ -54,7 +54,7 @@ function Contenido() {
 }
 
 function Tablero({ mesa }: { mesa: Mesa }) {
-  const evento = useEvento(mesa.eventoId, { enVivo: true })
+  const evento = useEventoDeMiMesa(mesa)
   const detalle = evento.data
   const tienda = useTiendasActivas().data?.find((t) => t.id === detalle?.evento.tiendaId)
   const [jugando, setJugando] = useState(false)
