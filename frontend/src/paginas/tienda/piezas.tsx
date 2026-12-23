@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { ApiError } from '../../api/cliente'
 import type { EventoAdmin } from '../../api/tipos'
 import { ALERTA, TITULO } from '../../ui/clases'
-import { momentoArgentina } from '../../ui/formato'
+import { inicial, momentoArgentina } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
 import { Volver } from '../../ui/Volver'
 
@@ -17,6 +17,15 @@ export function CabeceraEvento({ evento, volver, children }: { evento: EventoAdm
       <h1 className={TITULO}>{evento.nombre}</h1>
       {children}
     </header>
+  )
+}
+
+/** La inicial en un arco; `apagado`, el que todavía no aceptó. */
+export function Avatar({ nombre, apagado = false }: { nombre: string; apagado?: boolean }) {
+  return (
+    <span aria-hidden="true" className={`flex-none w-10 h-12 grid place-items-center rounded-t-full border-[1.5px] bg-[radial-gradient(80%_60%_at_50%_100%,#4a3813,#17130c)] font-headline-sm text-[22px] font-semibold ${apagado ? 'border-outline-variant text-outline' : 'border-primary text-primary'}`}>
+      {inicial(nombre)}
+    </span>
   )
 }
 

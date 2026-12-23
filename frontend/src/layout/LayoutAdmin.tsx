@@ -15,7 +15,6 @@ const SECCIONES_ADMIN = [
   { ruta: '/admin/ligas', etiqueta: 'Pendientes', icono: 'inbox' },
   { ruta: '/admin/eventos', etiqueta: 'Eventos', icono: 'event_available' },
   { ruta: '/admin/tiendas', etiqueta: 'Tiendas', icono: 'storefront' },
-  { ruta: '/admin/usuarios', etiqueta: 'Equipos', icono: 'manage_accounts' },
   { ruta: '/admin/jugadores', etiqueta: 'Jugadores', icono: 'group' },
 ]
 

@@ -37,7 +37,7 @@ export function Eventos() {
         : !lista.length ? <Vacio titulo={ver === 'proximos' ? 'No hay eventos por jugar' : 'Todavía no terminó ningún evento'} />
           : (
             <ul aria-label={ver === 'proximos' ? 'Próximos' : 'Anteriores'} className="flex flex-col gap-1">
-              {lista.map((e) => <li key={e.id}>{ver === 'proximos' ? <Proximo evento={e} /> : <Anterior evento={e} />}</li>)}
+              {lista.map((e) => <li key={e.id}>{ver === 'proximos' ? <FilaProximo evento={e} /> : <Anterior evento={e} />}</li>)}
             </ul>
           )}
     </div>
@@ -54,10 +54,10 @@ function comoViene(e: EventoDeTienda) {
   return [e.inicio && momentoArgentina(e.inicio).hora, `${e.anotados} de ${e.cupo} anotados`].filter(Boolean).join(', ')
 }
 
-function Proximo({ evento: e }: { evento: EventoDeTienda }) {
+export function FilaProximo({ evento: e }: { evento: EventoDeTienda }) {
   const enJuego = e.estado === 'EN_CURSO'
   return (
-    <Link to={e.publicado ? `${e.id}` : `${e.id}/editar`} className={`flex items-center gap-4 md:gap-6 p-3.5 md:p-4.5 transition-colors ${filaClara(enJuego)}`}>
+    <Link to={`/admin/tienda/eventos/${e.id}${e.publicado ? '' : '/editar'}`} className={`flex items-center gap-4 md:gap-6 p-3.5 md:p-4.5 transition-colors ${filaClara(enJuego)}`}>
       <DiaEvento inicio={e.inicio} dia={e.dia} />
       <span className="flex-1 min-w-0">
         <span className="block font-headline-sm text-xl md:text-[23px] leading-[1.2] text-on-surface">{e.nombre}</span>

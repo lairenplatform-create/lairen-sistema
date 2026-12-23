@@ -55,6 +55,18 @@ export async function nuevoJugador(browser: Browser, nombre: string): Promise<Ju
   return { nombre, page }
 }
 
+/** Pide una tienda desde su cuenta. */
+export async function pedirTienda(page: Page, nombre: string) {
+  await page.goto('/tiendas/registrar')
+  const form = page.getByRole('region', { name: 'Registrar mi tienda' })
+  await form.getByLabel('Nombre de la tienda').fill(nombre)
+  await form.getByRole('button', { name: 'Viernes' }).click()
+  await form.getByLabel('Dirección').fill('Rivadavia 5000')
+  await form.getByLabel('WhatsApp').fill('+54 9 11 5555-1234')
+  await form.getByRole('button', { name: 'Enviar pedido' }).click()
+  await expect(page.getByText('Pedido enviado')).toBeVisible()
+}
+
 /** Mañana en Argentina, como se escribe en el campo "Fecha" (14/12/2026). La hora ya viene a las 19. */
 export function manana() {
   return new Date(Date.now() + 24 * 3_600_000).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })

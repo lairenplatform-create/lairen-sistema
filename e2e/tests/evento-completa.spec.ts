@@ -1,6 +1,6 @@
 // S8: un evento entero, de punta a punta, con el back real y una base vacía.
 //
-// El admin invita al dueño de Magic Dealers, que se registró y acepta desde su cuenta. La tienda crea el evento con top 4. Cuatro
+// El dueño registra su tienda y el admin la aprueba. La tienda crea el evento con top 4. Cuatro
 // jugadores se registran (cada uno en su navegador), confirman con el link del mail y se anotan; a
 // otros cuatro los suma la tienda con su mail (y uno termina su cuenta con el link). Presentes y empezar. Tres rondas suizas: Ana lleva las vidas
 // desde "Mi mesa" mientras el público las ve en vivo, los jugadores reportan, el juez corrige uno y
@@ -9,7 +9,7 @@
 
 import { expect, test, type Page } from '@playwright/test'
 import { ADMIN, CLAVE_JUGADOR, DUENO } from '../datos.mjs'
-import { entrarAlPanel, linkDelMail, manana, nuevoJugador, type Jugador } from './ayudas'
+import { entrarAlPanel, linkDelMail, manana, nuevoJugador, pedirTienda, type Jugador } from './ayudas'
 
 const SIN_CUENTA = ['eze', 'fede', 'gabi', 'hugo']
 
@@ -17,30 +17,25 @@ test('un evento completo: inscripción, suizo con vidas y reportes, top 4 y resu
   let eventoId = ''
   let jugadores: Jugador[] = []
 
-  await test.step('el dueño se registra y el admin lo invita al equipo', async () => {
+  await test.step('el dueño registra su tienda y el admin la aprueba', async () => {
     const dueno = await nuevoJugador(browser, DUENO.nombre)
+    await pedirTienda(dueno.page, 'La Cueva')
     await dueno.page.context().close()
 
     await entrarAlPanel(juez, ADMIN.usuario, ADMIN.clave)
-    await juez.goto('/admin/usuarios')
-    const invitar = juez.getByRole('region', { name: 'Invitar al equipo' })
-    await invitar.getByRole('textbox', { name: /^Mail o usuario/ }).fill(DUENO.email)
-    await invitar.getByRole('combobox', { name: /^Tienda/ }).selectOption('Magic Dealers')
-    await invitar.getByRole('combobox', { name: /^Rol/ }).selectOption('Dueño')
-    await invitar.getByRole('button', { name: 'Mandar invitación' }).click()
-    await expect(juez.getByRole('status')).toContainText(DUENO.nombre)
+    await juez.goto('/admin/tiendas')
+    await juez.getByRole('button', { name: 'Aprobar La Cueva' }).click()
+    await juez.getByRole('alertdialog').getByRole('button', { name: 'Aprobar' }).click()
+    await expect(juez.getByRole('status')).toContainText('Aprobada La Cueva')
     await juez.context().clearCookies()
     await juez.evaluate(() => localStorage.clear())
   })
 
-  await test.step('el dueño acepta la invitación y pasa al modo tienda', async () => {
+  await test.step('el dueño pasa al modo tienda', async () => {
     await entrarAlPanel(juez, DUENO.usuario, CLAVE_JUGADOR)
-    await expect(juez).toHaveURL(/\/cuenta$/)
-    await juez.getByRole('button', { name: 'Aceptar la invitación de Magic Dealers' }).click()
-    await expect(juez.getByText(/Ya estás en el equipo de Magic Dealers como dueño/)).toBeVisible()
     await juez.getByRole('button', { name: 'Mi cuenta' }).click()
     await juez.getByRole('button', { name: 'Cambiar' }).click()
-    await juez.getByRole('button', { name: 'Tienda: Magic Dealers' }).click()
+    await juez.getByRole('button', { name: 'Tienda: La Cueva' }).click()
     await expect(juez).toHaveURL(/\/admin\/tienda\/resumen$/)
   })
 
@@ -89,7 +84,7 @@ test('un evento completo: inscripción, suizo con vidas y reportes, top 4 y resu
   await test.step('uno de los sumados termina su cuenta con el link del mail', async () => {
     const eze = await (await browser.newContext()).newPage()
     await eze.goto(await linkDelMail('eze@example.com', '/cuenta/terminar'))
-    await expect(eze.getByText('Magic Dealers ya cargó estos datos.')).toBeVisible()
+    await expect(eze.getByText('La Cueva ya cargó estos datos.')).toBeVisible()
     await eze.getByLabel('Contraseña', { exact: true }).fill(CLAVE_JUGADOR)
     await eze.getByRole('button', { name: 'Terminar mi cuenta' }).click()
     await expect(eze.getByRole('heading', { name: 'Tu cuenta está lista' })).toBeVisible()

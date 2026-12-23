@@ -5,7 +5,7 @@ import type {
   CaraACara, Clasificado, DestinoPase, Temporada, PasesEvento, PasesExtra, Repechaje, JugadorUnido, Evento, EventoAdmin, EventoDetalle, EventoDeTienda, FiltrosEventos, FiltrosPartidos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Tabla, Tienda, Entretienda,
   Cuenta, HistorialSinCuenta, MisDatos, Privacidad, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosEspecial, DatosEvento, Inscriptos, InscripcionesTienda,
-  MiInscripcion, MiMesa, Rondas, Vivo, NuevaCuenta, NuevaInvitacion, Premio, PremioJuez, PremioTienda, SesionRespuesta, TipoSancion, UsuarioPanel,
+  MiInscripcion, MiMesa, Rondas, Vivo, NuevaCuenta, NuevaInvitacion, Premio, PremioJuez, PremioTienda, SesionRespuesta, TipoSancion,
   EquipoTienda, InvitacionEquipo, JuezEvento, Liga, TablaLiga, DatosLiga, LigaDeTienda, FinalLiga, MiembroEquipo, RolTienda, DatosTiendaNueva, PedidoTienda, TiendaDetalle, DatosPagina,
 } from './tipos'
 
@@ -56,7 +56,7 @@ export const api = {
     pedir<void>('/api/cuenta/reenviar-confirmacion', { metodo: 'POST', cuerpo: { email } }),
   /** Lo que cargó la tienda en una cuenta por terminar (link del mail). */
   cuentaPorTerminar: (codigo: string) =>
-    pedir<{ email: string; username: string; tienda: string }>('/api/cuenta/terminar/ver', { metodo: 'POST', cuerpo: { codigo } }),
+    pedir<{ email: string; username: string; tienda: string; invitacion: number | null }>('/api/cuenta/terminar/ver', { metodo: 'POST', cuerpo: { codigo } }),
   terminarCuenta: (datos: { codigo: string; password: string; provincia: string }) =>
     pedir<LoginRespuesta>('/api/cuenta/terminar', { metodo: 'POST', cuerpo: datos }),
   olvideClave: (email: string) => pedir<void>('/api/cuenta/olvide-clave', { metodo: 'POST', cuerpo: { email } }),
@@ -92,19 +92,6 @@ export const api = {
     pedir<JugadorUnido[]>('/api/admin/jugadores/unidos', { admin: true, signal }),
   separarJugador: (id: number) =>
     pedir<JugadorAdmin>(`/api/admin/jugadores/${id}/separar`, { metodo: 'POST', admin: true }),
-  usuarios: ({ signal }: Senal = {}) => pedir<UsuarioPanel[]>('/api/admin/usuarios', { admin: true, signal }),
-  invitaciones: ({ signal }: Senal = {}) => pedir<InvitacionEquipo[]>('/api/admin/invitaciones', { admin: true, signal }),
-  invitarComoAdmin: (tiendaId: number, invitacion: NuevaInvitacion) =>
-    pedir<InvitacionEquipo>(`/api/admin/tiendas/${tiendaId}/invitaciones`, { metodo: 'POST', cuerpo: invitacion, admin: true }),
-  cancelarInvitacionComoAdmin: (id: number) => pedir<void>(`/api/admin/invitaciones/${id}`, { metodo: 'DELETE', admin: true }),
-  cambiarClave: (id: number, password: string) =>
-    pedir<UsuarioPanel>(`/api/admin/usuarios/${id}/clave`, { metodo: 'POST', cuerpo: { password }, admin: true }),
-  activarUsuario: (id: number) =>
-    pedir<UsuarioPanel>(`/api/admin/usuarios/${id}/activar`, { metodo: 'POST', admin: true }),
-  desactivarUsuario: (id: number) =>
-    pedir<UsuarioPanel>(`/api/admin/usuarios/${id}/desactivar`, { metodo: 'POST', admin: true }),
-  borrarUsuario: (id: number) => pedir<void>(`/api/admin/usuarios/${id}`, { metodo: 'DELETE', admin: true }),
-  /** null: arbitra la propia tienda. */
 
   // ------------------------------------------------- panel de una tienda
   // equipo de la tienda (B2)
@@ -112,6 +99,9 @@ export const api = {
   invitar: (invitacion: NuevaInvitacion) =>
     pedir<InvitacionEquipo>('/api/tienda/equipo/invitaciones', { metodo: 'POST', cuerpo: invitacion, admin: true }),
   cancelarInvitacion: (id: number) => pedir<void>(`/api/tienda/equipo/invitaciones/${id}`, { metodo: 'DELETE', admin: true }),
+  reenviarInvitacion: (id: number) => pedir<void>(`/api/tienda/equipo/invitaciones/${id}/reenviar`, { metodo: 'POST', admin: true }),
+  cambiarRolInvitacion: (id: number, rol: RolTienda) =>
+    pedir<InvitacionEquipo>(`/api/tienda/equipo/invitaciones/${id}/rol`, { metodo: 'PUT', cuerpo: { rol }, admin: true }),
   cambiarRol: (id: number, rol: RolTienda) =>
     pedir<MiembroEquipo>(`/api/tienda/equipo/${id}/rol`, { metodo: 'PUT', cuerpo: { rol }, admin: true }),
   sacarDelEquipo: (id: number) => pedir<void>(`/api/tienda/equipo/${id}`, { metodo: 'DELETE', admin: true }),
@@ -185,8 +175,10 @@ export const api = {
   pausarReloj: (id: number, pausar: boolean) =>
     pedir<Rondas>(`/api/tienda/eventos/${id}/rondas/reloj/pausa`, { metodo: pausar ? 'POST' : 'DELETE', admin: true }),
   /** El usuario de la cuenta con ese email, o null si no hay. */
-  cuentaDe: (id: number, email: string, { signal }: Senal = {}) =>
-    pedir<{ username: string | null }>(`/api/tienda/eventos/${id}/cuenta`, { metodo: 'POST', cuerpo: { email }, admin: true, signal }),
+  /** Sin evento, para invitar al equipo. */
+  cuentaDe: (evento: number | null, email: string, { signal }: Senal = {}) =>
+    pedir<{ username: string | null }>(evento === null ? '/api/tienda/equipo/cuenta' : `/api/tienda/eventos/${evento}/cuenta`, { metodo: 'POST', cuerpo: { email }, admin: true, signal }),
+  avisarSinMazo: (id: number) => pedir<void>(`/api/tienda/eventos/${id}/avisar-mazo`, { metodo: 'POST', admin: true }),
   pasesDeEvento: (id: number, { signal }: Senal = {}) => pedir<PasesEvento>(`/api/tienda/eventos/${id}/pases`, { admin: true, signal }),
   confirmarPasesDeEvento: (id: number) => pedir<PasesEvento>(`/api/tienda/eventos/${id}/pases`, { metodo: 'POST', admin: true }),
   largarReloj: (id: number) => pedir<Rondas>(`/api/tienda/eventos/${id}/rondas/reloj`, { metodo: 'POST', admin: true }),

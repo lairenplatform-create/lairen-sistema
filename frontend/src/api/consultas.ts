@@ -48,8 +48,6 @@ export const claves = {
   partidos: (id: number, f: FiltrosPartidos) => ['jugadores', 'partidos', id, f] as const,
   caraACara: (id: number, rivalId: number) => ['jugadores', 'vs', id, rivalId] as const,
   unidos: ['jugadores', 'unidos'] as const,
-  usuarios: ['usuarios'] as const,
-  invitaciones: ['invitaciones'] as const,
   equipo: ['mi-tienda', 'equipo'] as const,
   misInvitaciones: ['miCuenta', 'invitaciones'] as const,
   misArbitrajes: ['miCuenta', 'jueces'] as const,
@@ -220,61 +218,6 @@ export function useSepararJugador() {
   return useMutation({ mutationFn: (id: number) => api.separarJugador(id), onSuccess: invalidar })
 }
 
-/** Usuarios de tienda (admin). */
-export function useUsuarios() {
-  return useQuery({ queryKey: claves.usuarios, queryFn: ({ signal }) => api.usuarios({ signal }) })
-}
-
-/** Las invitaciones pendientes de todas las tiendas (admin). */
-export function useInvitaciones() {
-  return useQuery({ queryKey: claves.invitaciones, queryFn: ({ signal }) => api.invitaciones({ signal }) })
-}
-
-export function useInvitarComoAdmin() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ tiendaId, ...invitacion }: NuevaInvitacion & { tiendaId: number }) =>
-      api.invitarComoAdmin(tiendaId, invitacion),
-    onSuccess: () => qc.invalidateQueries({ queryKey: claves.invitaciones }),
-  })
-}
-
-export function useCancelarInvitacionComoAdmin() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (id: number) => api.cancelarInvitacionComoAdmin(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: claves.invitaciones }),
-  })
-}
-
-export function useCambiarClave() {
-  return useMutation({ mutationFn: ({ id, password }: { id: number; password: string }) => api.cambiarClave(id, password) })
-}
-
-export function useBorrarUsuario() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (id: number) => api.borrarUsuario(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: claves.usuarios }),
-  })
-}
-
-export function useActivarUsuario() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (id: number) => api.activarUsuario(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: claves.usuarios }),
-  })
-}
-
-export function useDesactivarUsuario() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (id: number) => api.desactivarUsuario(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: claves.usuarios }),
-  })
-}
-
 // ------------------------------------------------------- equipo de la tienda (B2)
 
 export function useEquipo() {
@@ -289,6 +232,8 @@ function useCambioDeEquipo<T, R>(cambio: (dato: T) => Promise<R>) {
 
 export const useInvitar = () => useCambioDeEquipo((invitacion: NuevaInvitacion) => api.invitar(invitacion))
 export const useCancelarInvitacion = () => useCambioDeEquipo((id: number) => api.cancelarInvitacion(id))
+export const useReenviarInvitacion = () => useCambioDeEquipo((id: number) => api.reenviarInvitacion(id))
+export const useCambiarRolInvitacion = () => useCambioDeEquipo(({ id, rol }: { id: number; rol: RolTienda }) => api.cambiarRolInvitacion(id, rol))
 export const useCambiarRol = () => useCambioDeEquipo(({ id, rol }: { id: number; rol: RolTienda }) => api.cambiarRol(id, rol))
 export const useSacarDelEquipo = () => useCambioDeEquipo((id: number) => api.sacarDelEquipo(id))
 
@@ -628,13 +573,15 @@ function useCambioEvento<V>(id: number, cambio: (variables: V) => Promise<unknow
 }
 
 /** El usuario de la cuenta con ese email; null si no tiene. */
-export function useCuentaDe(id: number, email: string) {
+export function useCuentaDe(evento: number | null, email: string) {
   return useQuery({
     queryKey: ['mi-tienda', 'cuenta', email],
-    queryFn: async ({ signal }) => (await api.cuentaDe(id, email, { signal })).username,
+    queryFn: async ({ signal }) => (await api.cuentaDe(evento, email, { signal })).username,
     enabled: email !== '',
   })
 }
+
+export const useAvisarSinMazo = (id: number) => useMutation({ mutationFn: () => api.avisarSinMazo(id) })
 
 /** Los pases que da un evento terminado. */
 export function usePasesDeEvento(id: number, { enabled = true } = {}) {
@@ -917,7 +864,6 @@ export function useResolverPedidoTienda() {
     onSuccess: () => Promise.all([
       qc.invalidateQueries({ queryKey: claves.pedidosTienda }),
       qc.invalidateQueries({ queryKey: claves.todasLasTiendas }),
-      qc.invalidateQueries({ queryKey: claves.usuarios }),
     ]),
   })
 }

@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { useLargarReloj, usePausarReloj } from '../../api/consultas'
 import type { Rondas } from '../../api/tipos'
-import { mmss, useReloj } from '../../componentes/evento/reloj'
+import { mmss, useTiempo } from '../../componentes/evento/reloj'
 import { BOTON_PRINCIPAL, BOTON_SECUNDARIO } from '../../ui/clases'
 import { Falla } from './piezas'
 
@@ -18,12 +18,11 @@ const MOMENTOS = {
 export function Tiempo({ datos, titulo, van, total, corte = false, children }: {
   datos: Rondas; titulo: string; van: number; total: number; corte?: boolean; children?: ReactNode
 }) {
-  const { id, pideLista, verMazo } = datos.evento
+  const { id } = datos.evento
   const { reloj } = datos
   const largar = useLargarReloj(id)
   const pausar = usePausarReloj(id)
-  // antes de largarlo se ve con cuánto arranca
-  const estado = useReloj(reloj) ?? (pideLista && verMazo ? { fase: 'mazo' as const, quedan: 300 } : corte ? { fase: 'libre' as const, quedan: 0 } : { fase: 'partida' as const, quedan: 2100 })
+  const estado = useTiempo(datos, corte)
   return (
     <section aria-label="Tiempo" className="flex flex-col gap-4 p-4 md:px-7 md:py-6 bg-[linear-gradient(120deg,#3d2e10,#1b1b20_70%)]">
       <div className="flex items-end justify-between gap-4">

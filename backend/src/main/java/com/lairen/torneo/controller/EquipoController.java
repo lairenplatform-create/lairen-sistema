@@ -1,13 +1,15 @@
 package com.lairen.torneo.controller;
 
 import com.lairen.torneo.config.OpenApiConfig;
+import com.lairen.torneo.dto.EmailRequest;
 import com.lairen.torneo.dto.EquipoResponse;
 import com.lairen.torneo.dto.InvitacionResponse;
-import com.lairen.torneo.dto.JuezEventoResponse;
 import com.lairen.torneo.dto.InvitarRequest;
+import com.lairen.torneo.dto.JuezEventoResponse;
 import com.lairen.torneo.dto.MiembroResponse;
 import com.lairen.torneo.dto.RolRequest;
 import com.lairen.torneo.dto.SesionResponse;
+import com.lairen.torneo.dto.UsuarioDelEmailResponse;
 import com.lairen.torneo.security.TokenService;
 import com.lairen.torneo.service.EquipoService;
 import com.lairen.torneo.service.JuezEventoService;
@@ -52,13 +54,38 @@ public class EquipoController {
     }
 
     @Operation(summary = "Invitar a alguien al equipo (solo el dueño)",
-            description = "Por su mail o su usuario; tiene que tener cuenta con el mail confirmado. Le llega un mail.")
+            description = "Por su email. Si no tiene cuenta, le llega un mail para terminarla y después aceptar.")
     @PostMapping("/api/tienda/equipo/invitaciones")
     public ResponseEntity<InvitacionResponse> invitar(@AuthenticationPrincipal Jwt usuario,
                                                       @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda,
                                                       @Valid @RequestBody InvitarRequest pedido) {
-        InvitacionResponse invitacion = equipos.invitar(TokenService.usuarioId(usuario), tienda, pedido.usuario(), pedido.rol());
+        InvitacionResponse invitacion = equipos.invitar(TokenService.usuarioId(usuario), tienda, pedido);
         return ResponseEntity.created(URI.create("/api/tienda/equipo/invitaciones/" + invitacion.id())).body(invitacion);
+    }
+
+    @Operation(summary = "¿Ese email ya tiene cuenta? (solo el dueño)", description = "Devuelve su usuario, o null.")
+    @PostMapping("/api/tienda/equipo/cuenta")
+    public UsuarioDelEmailResponse usuarioDe(@AuthenticationPrincipal Jwt usuario,
+                                             @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda,
+                                             @Valid @RequestBody EmailRequest pedido) {
+        return equipos.usuarioDe(TokenService.usuarioId(usuario), tienda, pedido.email());
+    }
+
+    @Operation(summary = "Mandar otra vez el mail de una invitación (solo el dueño)")
+    @PostMapping("/api/tienda/equipo/invitaciones/{id}/reenviar")
+    public ResponseEntity<Void> reenviar(@AuthenticationPrincipal Jwt usuario,
+                                         @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda,
+                                         @PathVariable long id) {
+        equipos.reenviarInvitacion(TokenService.usuarioId(usuario), tienda, id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Cambiar el rol de una invitación (solo el dueño)")
+    @PutMapping("/api/tienda/equipo/invitaciones/{id}/rol")
+    public InvitacionResponse cambiarRolInvitacion(@AuthenticationPrincipal Jwt usuario,
+                                                   @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda,
+                                                   @PathVariable long id, @Valid @RequestBody RolRequest pedido) {
+        return equipos.cambiarRolInvitacion(TokenService.usuarioId(usuario), tienda, id, pedido.rol());
     }
 
     @Operation(summary = "Cancelar una invitación (solo el dueño)")

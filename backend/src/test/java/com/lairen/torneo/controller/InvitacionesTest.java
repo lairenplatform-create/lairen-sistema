@@ -15,7 +15,6 @@ import com.jayway.jsonpath.JsonPath;
 import com.lairen.torneo.entity.ReglaEnum;
 import com.lairen.torneo.entity.RolTienda;
 import com.lairen.torneo.mail.Mail;
-import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
 import java.util.List;
 
@@ -38,7 +37,7 @@ class InvitacionesTest extends PruebaDeIntegracion {
 
     ResultActions invitar(String token, String usuario, String rol) throws Exception {
         return pedir(token, post("/api/tienda/equipo/invitaciones").content("""
-                {"usuario":"%s","rol":"%s"}""".formatted(usuario, rol)));
+                {"email":"%1$s@mail.com","username":"%1$s","rol":"%2$s"}""".formatted(usuario, rol)));
     }
 
     long id(ResultActions respuesta) throws Exception {
@@ -57,12 +56,12 @@ class InvitacionesTest extends PruebaDeIntegracion {
         String lucia = jugador("lucia");
         buzon.vaciar();
 
-        long invitacion = id(invitar(dueno, "lucia@mail.com", "JUEZ").andExpect(status().isCreated())
+        long invitacion = id(invitar(dueno, "lucia", "JUEZ").andExpect(status().isCreated())
                 .andExpect(jsonPath("$.username").value("lucia"))
                 .andExpect(jsonPath("$.tienda").value("Magic Dealers")));
         Mail mail = buzon.esperar();
         assertThat(mail.para()).isEqualTo("lucia@mail.com");
-        assertThat(mail.texto()).contains("Magic Dealers", "como juez", "/cuenta");
+        assertThat(mail.texto()).contains("Magic Dealers", "rol de juez", "/cuenta/invitacion/" + invitacion);
 
         pedir(dueno, get("/api/tienda/equipo")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.miRol").value("DUENO"))
@@ -86,9 +85,9 @@ class InvitacionesTest extends PruebaDeIntegracion {
     }
 
     @Test
-    void tambienSeInvitaPorUsuarioYSeRechaza() throws Exception {
+    void laInvitacionSeRechaza() throws Exception {
         String lucia = jugador("lucia");
-        long invitacion = id(invitar(dueno, "LUCIA", "ORGANIZADOR").andExpect(status().isCreated()));
+        long invitacion = id(invitar(dueno, "lucia", "ORGANIZADOR").andExpect(status().isCreated()));
 
         pedir(dueno, delete("/api/cuenta/invitaciones/" + invitacion)).andExpect(status().isForbidden()); // no es jugador
         pedir(lucia, delete("/api/cuenta/invitaciones/" + invitacion)).andExpect(status().isNoContent());
@@ -99,19 +98,44 @@ class InvitacionesTest extends PruebaDeIntegracion {
     }
 
     @Test
-    void soloSeInvitaAUnaCuentaConMailYUnaVez() throws Exception {
+    void elQueNoTieneCuentaLaTerminaYDespuesAcepta() throws Exception {
+        String conCuenta = "{\"email\":\"%s@mail.com\"}";
         jugador("lucia");
-        carga.cuentaDeEquipo("viejo", CLAVE_TIENDA, antigua, RolTienda.DUENO);
+        pedir(dueno, post("/api/tienda/equipo/cuenta").content(conCuenta.formatted("lucia"))).andExpect(jsonPath("$.username").value("lucia"));
+        pedir(dueno, post("/api/tienda/equipo/cuenta").content(conCuenta.formatted("zoe"))).andExpect(jsonPath("$.username").doesNotExist());
+        buzon.vaciar();
 
-        invitar(dueno, "nadie@mail.com", "JUEZ").andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value(containsString("que se registre primero")));
-        invitar(dueno, "viejo", "JUEZ").andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value(containsString("no tiene mail")));
-        invitar(dueno, "dealers", "JUEZ").andExpect(status().isBadRequest());
+        long invitacion = id(invitar(dueno, "zoe", "JUEZ").andExpect(status().isCreated()).andExpect(jsonPath("$.email").value("zoe@mail.com")));
+        String viejo = codigo(buzon.esperar());
+        String una = "/api/tienda/equipo/invitaciones/" + invitacion;
+        pedir(dueno, put(una + "/rol").content("{\"rol\":\"ORGANIZADOR\"}")).andExpect(jsonPath("$.rol").value("ORGANIZADOR"));
+        pedir(dueno, post(una + "/reenviar")).andExpect(status().isNoContent());
+        String codigo = codigo(buzon.esperar());
+
+        pedir(null, post("/api/cuenta/terminar/ver").content("{\"codigo\":\"" + viejo + "\"}")).andExpect(status().isBadRequest());
+        pedir(null, post("/api/cuenta/terminar/ver").content("{\"codigo\":\"" + codigo + "\"}")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.tienda").value("Magic Dealers")).andExpect(jsonPath("$.invitacion").value(invitacion));
+        String zoe = JsonPath.read(pedir(null, post("/api/cuenta/terminar").content("{\"codigo\":\"%s\",\"password\":\"%s\"}".formatted(codigo, CLAVE)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.token");
+        pedir(zoe, post("/api/cuenta/invitaciones/" + invitacion + "/aceptar")).andExpect(jsonPath("$.modos.tiendas[0].rol").value("ORGANIZADOR"));
+        pedir(zoe, get("/api/tienda/equipo")).andExpect(jsonPath("$.miembros[0].email").doesNotExist()); // los emails, solo el dueño
+        pedir(dueno, get("/api/tienda/equipo")).andExpect(jsonPath("$.miembros[1].email").value("zoe@mail.com"));
+    }
+
+    String codigo(Mail mail) {
+        assertThat(mail.para()).isEqualTo("zoe@mail.com");
+        return mail.texto().replaceAll("(?s).*codigo=([\\w-]+).*", "$1");
+    }
+
+    @Test
+    void seInvitaUnaSolaVez() throws Exception {
+        jugador("lucia");
         invitar(dueno, "lucia", "JUEZ").andExpect(status().isCreated());
         invitar(dueno, "lucia", "ORGANIZADOR").andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value(containsString("ya tiene una invitación pendiente")));
-        invitar(dueno, "lucia", "JEFE").andExpect(status().isBadRequest());
+                .andExpect(jsonPath("$.detail").value(containsString("Ya le mandaste una invitación")));
+        invitar(dueno, "zoe", "JEFE").andExpect(status().isBadRequest());
+        delEquipo("rafael", RolTienda.JUEZ);
+        invitar(dueno, "rafael", "JUEZ").andExpect(status().isBadRequest());
     }
 
     @Test
@@ -309,26 +333,5 @@ class InvitacionesTest extends PruebaDeIntegracion {
 
     long dato(ResultActions respuesta, String camino) throws Exception {
         return ((Number) JsonPath.read(respuesta.andReturn().getResponse().getContentAsString(), camino)).longValue();
-    }
-
-    @Test
-    void elAdminInvitaACualquierTiendaYVeLasPendientes() throws Exception {
-        String lucia = jugador("lucia");
-        long invitacion = id(pedir(admin, post("/api/admin/tiendas/" + antigua + "/invitaciones")
-                .content("{\"usuario\":\"lucia@mail.com\",\"rol\":\"DUENO\"}")).andExpect(status().isCreated())
-                .andExpect(jsonPath("$.tienda").value("Antigua")));
-        invitar(dueno, "lucia", "JUEZ").andExpect(status().isCreated()); // otra tienda: otra invitación
-
-        pedir(admin, get("/api/admin/invitaciones")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2));
-        pedir(lucia, get("/api/admin/invitaciones")).andExpect(status().isForbidden());
-
-        pedir(lucia, post("/api/cuenta/invitaciones/" + invitacion + "/aceptar")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.modos.tiendas[0].tienda").value("Antigua"))
-                .andExpect(jsonPath("$.modos.tiendas[0].rol").value("DUENO"));
-
-        long otra = dato(pedir(lucia, get("/api/cuenta/invitaciones")), "$[0].id");
-        pedir(admin, delete("/api/admin/invitaciones/" + otra)).andExpect(status().isNoContent());
-        assertThat(buzon.recibir(Duration.ofSeconds(1))).isNotNull(); // los mails de las dos invitaciones
     }
 }

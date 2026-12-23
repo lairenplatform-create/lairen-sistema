@@ -104,6 +104,13 @@ public class InscripcionTiendaController {
         return inscripcion.todosPresentes(id(usuario), id);
     }
 
+    @Operation(summary = "Avisarles a los que no mandaron el mazo", description = "Un mail a cada uno. Una vez por hora.")
+    @PostMapping("/eventos/{id}/avisar-mazo")
+    public ResponseEntity<Void> avisarSinMazo(@PathVariable long id, @AuthenticationPrincipal Jwt usuario) {
+        inscripcion.avisarSinMazo(id(usuario), id);
+        return ResponseEntity.noContent().build();
+    }
+
     private static Long id(Jwt usuario) {
         return TokenService.usuarioId(usuario);
     }

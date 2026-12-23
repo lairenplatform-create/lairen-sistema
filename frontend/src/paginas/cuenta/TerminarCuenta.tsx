@@ -2,7 +2,7 @@
 // elegís la contraseña (o seguís con Google) y la cuenta queda con todo lo que la tienda ya cargó.
 
 import { useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, Navigate, useSearchParams } from 'react-router'
 import { useCuentaPorTerminar, useMiCuenta, useMisInscripciones, usePerfil, useTerminarCuenta } from '../../api/consultas'
 import { useTitulo } from '../../layout/useTitulo'
 import { BOTON_PRINCIPAL } from '../../ui/clases'
@@ -21,7 +21,8 @@ export function TerminarCuenta() {
   const [provincia, setProvincia] = useState('')
   const [intento, setIntento] = useState(false)
 
-  if (terminar.isSuccess) return <Lista />
+  const invitacion = cuenta.data?.invitacion ? `/cuenta/invitacion/${cuenta.data.invitacion}` : undefined
+  if (terminar.isSuccess) return invitacion ? <Navigate to={invitacion} replace /> : <Lista />
   if (codigo && cuenta.isPending) return <Cargando />
   if (!cuenta.data) {
     return (
@@ -44,7 +45,7 @@ export function TerminarCuenta() {
           </div>
         ))}
       </dl>
-      <EntrarConGoogle antes />
+      <EntrarConGoogle antes volverA={invitacion} />
       <form onSubmit={enviar} noValidate className="flex flex-col gap-4.5">
         <CampoClave valor={clave} cambiar={setClave} autoComplete="new-password" ayuda={problemaClave(clave) ? 'Mínimo 8 caracteres, con letras y números.' : 'Contraseña válida.'}
           error={intento ? problemaClave(clave) ?? undefined : undefined} />

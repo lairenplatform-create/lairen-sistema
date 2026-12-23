@@ -1,5 +1,6 @@
 package com.lairen.torneo.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -56,6 +57,13 @@ class DeckListTest extends PruebaDeIntegracion {
                 .andExpect(jsonPath("$.anotados[?(@.nombre == 'jugana Pérez')].deckList").value(LISTA.strip()));
         pedir(null, get("/api/eventos/" + evento + "/inscriptos"))
                 .andExpect(jsonPath("$..deckList").isEmpty());
+
+        // la tienda les avisa a los que faltan, una vez por hora
+        buzon.vaciar();
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/avisar-mazo")).andExpect(status().isNoContent());
+        assertThat(java.util.List.of(buzon.esperar().asunto(), buzon.esperar().asunto())).allMatch(a -> a.startsWith("Falta tu mazo"));
+        assertThat(buzon.recibir(java.time.Duration.ofMillis(300))).isNull();
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/avisar-mazo")).andExpect(status().isTooManyRequests());
 
         // pasado el plazo no se cambia
         jdbc.update("update evento set lista_hasta = now() - interval '1 minute' where id = ?", evento);

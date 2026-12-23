@@ -2,13 +2,14 @@ import { type RouteObject } from 'react-router'
 import { InicioPanel, RutaProtegida, SoloRol, SoloSiPuede } from './layout/LayoutAdmin'
 import { LayoutPublico } from './layout/LayoutPublico'
 import {
-  AdminEventos, AdminJugadores, AdminEntretienda, AdminLigas, AdminTiendas, AdminUsuarios, TiendaEquipo, TiendaEstadisticas, TiendaPagina, LigasDeTienda, LigaDeTienda, EditarLiga,
+  AdminEventos, AdminJugadores, AdminEntretienda, AdminLigas, AdminTiendas, TiendaEquipo, Invitar, TiendaEstadisticas, TiendaPagina, LigasDeTienda, LigaDeTienda, EditarLiga,
   EditarEvento, EventosDeTienda, EventoDeTienda, NuevoEvento, Sumar, TiendaResumen,
 } from './paginas/admin/secciones'
 import { Login } from './paginas/admin/Login'
 import { CompletarGoogle } from './paginas/cuenta/CompletarGoogle'
 import { Confirmar } from './paginas/cuenta/Confirmar'
 import { Entrar } from './paginas/cuenta/Entrar'
+import { Invitacion } from './paginas/cuenta/Invitacion'
 import { MiCuenta } from './paginas/cuenta/MiCuenta'
 import { RegistrarTienda } from './paginas/cuenta/RegistrarTienda'
 import { MiMesa } from './paginas/cuenta/MiMesa'
@@ -44,6 +45,7 @@ export const rutas: RouteObject[] = [
   { path: 'entrar', element: <Entrar />, errorElement: <ErrorDeRuta /> },
   { path: 'registro', element: <Registro />, errorElement: <ErrorDeRuta /> },
   { path: 'cuenta/terminar', element: <TerminarCuenta />, errorElement: <ErrorDeRuta /> },
+  { path: 'cuenta/invitacion/:invitacionId', element: <Invitacion />, errorElement: <ErrorDeRuta /> },
   {
     element: <LayoutPublico />,
     errorElement: <ErrorDeRuta />,
@@ -94,7 +96,6 @@ export const rutas: RouteObject[] = [
           { path: 'eventos/:eventoId/sumar', element: <Sumar /> },
           { path: 'entretienda', element: <AdminEntretienda /> },
           { path: 'jugadores', element: <AdminJugadores /> },
-          { path: 'usuarios', element: <AdminUsuarios /> },
           { path: 'tiendas', element: <AdminTiendas /> },
           { path: 'ligas', element: <AdminLigas /> },
         ],
@@ -116,6 +117,7 @@ export const rutas: RouteObject[] = [
           { path: 'ligas/:ligaId', element: <SoloSiPuede tarea="EVENTOS"><LigaDeTienda /></SoloSiPuede> },
           { path: 'ligas/:ligaId/editar', element: <SoloSiPuede tarea="EVENTOS"><EditarLiga /></SoloSiPuede> },
           { path: 'equipo', element: <TiendaEquipo /> },
+          { path: 'equipo/sumar', element: <SoloSiPuede tarea="EQUIPO"><Invitar /></SoloSiPuede> },
           { path: 'pagina', element: <SoloSiPuede tarea="PAGINA"><TiendaPagina /></SoloSiPuede> },
         ],
       },

@@ -2,8 +2,10 @@ package com.lairen.torneo.service;
 
 import com.lairen.torneo.dto.EquipoResponse;
 import com.lairen.torneo.dto.InvitacionResponse;
+import com.lairen.torneo.dto.InvitarRequest;
 import com.lairen.torneo.dto.MiembroResponse;
 import com.lairen.torneo.dto.SesionResponse;
+import com.lairen.torneo.dto.UsuarioDelEmailResponse;
 import com.lairen.torneo.entity.InvitacionTienda;
 import com.lairen.torneo.entity.MiembroTienda;
 import com.lairen.torneo.entity.RolTienda;
@@ -14,7 +16,6 @@ import com.lairen.torneo.mail.CorreosCuenta;
 import com.lairen.torneo.mail.MailPendiente;
 import com.lairen.torneo.repository.InvitacionTiendaRepository;
 import com.lairen.torneo.repository.MiembroTiendaRepository;
-import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
 import java.util.Comparator;
 import java.util.List;
@@ -25,9 +26,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * El equipo de una tienda (B2). El dueño invita a cuentas que ya existen (por mail o usuario), cambia roles
- * y saca gente; el admin también puede invitar a cualquier tienda. La persona invitada acepta o rechaza
- * desde Mi cuenta. Cualquiera puede dejar un equipo, y una tienda nunca se queda sin dueño.
+ * El equipo de una tienda (B2). El dueño invita por email (si no tiene cuenta, primero la termina), cambia
+ * roles y saca gente. La persona invitada acepta o rechaza con el link del mail o desde Mi cuenta. Cualquiera puede dejar un equipo, y una tienda nunca se queda sin dueño.
  */
 @Slf4j
 @Service
@@ -39,7 +39,7 @@ public class EquipoService {
     private final MiembroTiendaRepository miembros;
     private final InvitacionTiendaRepository invitaciones;
     private final UsuarioRepository usuarios;
-    private final TiendaRepository tiendas;
+    private final CuentaService cuentas;
     private final CorreosCuenta correos;
     private final ApplicationEventPublisher publicador;
 
@@ -50,26 +50,55 @@ public class EquipoService {
     public EquipoResponse equipo(Long usuarioId, Long tiendaId) {
         MiembroTienda yo = panel.miembroDe(usuarioId, tiendaId, Tarea.EL_DIA);
         Tienda tienda = yo.getTienda();
+        boolean conEmail = yo.getRol() == RolTienda.DUENO;
         List<MiembroResponse> equipo = miembros.listarDeTienda(tienda.getId()).stream()
                 .sorted(Comparator.comparing(MiembroTienda::getRol))   // dueños, organizadores, jueces
-                .map(m -> MiembroResponse.de(m, usuarioId)).toList();
+                .map(m -> MiembroResponse.de(m, usuarioId, conEmail)).toList();
         List<InvitacionResponse> pendientes = invitaciones.listarDeTienda(tienda.getId()).stream()
-                .map(InvitacionResponse::de).toList();
+                .map(i -> InvitacionResponse.de(i, conEmail)).toList();
         return new EquipoResponse(tienda.getId(), tienda.getNombre(), yo.getRol(), equipo, pendientes);
     }
 
-    public InvitacionResponse invitar(Long usuarioId, Long tiendaId, String usuarioOEmail, RolTienda rol) {
+    /** El usuario de la cuenta con ese email, para completarlo al invitar; null si no tiene. */
+    @Transactional(readOnly = true)
+    public UsuarioDelEmailResponse usuarioDe(Long usuarioId, Long tiendaId, String email) {
+        panel.tiendaDe(usuarioId, tiendaId, Tarea.EQUIPO);
+        return new UsuarioDelEmailResponse(usuarios.buscarPorEmail(CuentaService.normalizarEmail(email)).map(Usuario::getUsername).orElse(null));
+    }
+
+    public InvitacionResponse invitar(Long usuarioId, Long tiendaId, InvitarRequest pedido) {
         Tienda tienda = panel.tiendaDe(usuarioId, tiendaId, Tarea.EQUIPO);
-        return invitar(tienda, usuarios.referencia(usuarioId), usuarioOEmail, rol);
+        Usuario invitado = invitable(cuentas.paraSumar(pedido.email(), pedido.username()));
+        if (miembros.buscar(invitado.getId(), tienda.getId()).isPresent()) {
+            throw new DatoInvalidoException(invitado.getUsername() + " ya está en el equipo.");
+        }
+        if (invitaciones.buscar(tienda.getId(), invitado.getId()).isPresent()) {
+            throw new DatoInvalidoException("Ya le mandaste una invitación a " + invitado.getUsername() + ".");
+        }
+        InvitacionTienda invitacion = invitaciones.guardar(new InvitacionTienda(tienda, invitado, pedido.rol(), usuarios.referencia(usuarioId)));
+        mandar(invitacion);
+        log.info("{} invitado al equipo de {} como {}", invitado.getUsername(), tienda.getNombre(), pedido.rol().nombre());
+        return InvitacionResponse.de(invitacion, true);
+    }
+
+    public void reenviarInvitacion(Long usuarioId, Long tiendaId, long invitacionId) {
+        InvitacionTienda invitacion = deLaTienda(usuarioId, tiendaId, invitacionId);
+        if (!CuentaService.porTerminar(invitacion.getUsuario())) {
+            cuentas.limitarMails(invitacion.getUsuario().getEmail());
+        }
+        if (!mandar(invitacion)) {
+            throw new DatoInvalidoException("Ya le mandamos varios mails a " + invitacion.getUsuario().getUsername() + ". Probá más tarde.");
+        }
+    }
+
+    public InvitacionResponse cambiarRolInvitacion(Long usuarioId, Long tiendaId, long invitacionId, RolTienda rol) {
+        InvitacionTienda invitacion = deLaTienda(usuarioId, tiendaId, invitacionId);
+        invitacion.setRol(rol);
+        return InvitacionResponse.de(invitacion, true);
     }
 
     public void cancelarInvitacion(Long usuarioId, Long tiendaId, long invitacionId) {
-        Tienda tienda = panel.tiendaDe(usuarioId, tiendaId, Tarea.EQUIPO);
-        InvitacionTienda invitacion = invitacion(invitacionId);
-        if (!invitacion.getTienda().equals(tienda)) {
-            throw new NoEncontradoException("No existe esa invitación en el equipo de " + tienda.getNombre());
-        }
-        invitaciones.borrar(invitacion);
+        invitaciones.borrar(deLaTienda(usuarioId, tiendaId, invitacionId));
     }
 
     public MiembroResponse cambiarRol(Long usuarioId, Long tiendaId, long miembroId, RolTienda rol) {
@@ -80,7 +109,7 @@ public class EquipoService {
         }
         miembro.setRol(rol);
         log.info("{} ahora es {} en {}", miembro.getUsuario().getUsername(), rol.nombre(), tienda.getNombre());
-        return MiembroResponse.de(miembro, usuarioId);
+        return MiembroResponse.de(miembro, usuarioId, true);
     }
 
     /** El dueño saca a alguien; cualquiera puede sacarse a sí mismo (dejar el equipo). */
@@ -101,7 +130,7 @@ public class EquipoService {
 
     @Transactional(readOnly = true)
     public List<InvitacionResponse> misInvitaciones(Long usuarioId) {
-        return invitaciones.listarDe(usuarioId).stream().map(InvitacionResponse::de).toList();
+        return invitaciones.listarDe(usuarioId).stream().map(i -> InvitacionResponse.de(i, true)).toList();
     }
 
     /** Pasa al equipo con el rol de la invitación. Devuelve sus modos nuevos. */
@@ -119,52 +148,30 @@ public class EquipoService {
     }
 
     public void rechazar(Long usuarioId, long invitacionId) {
-        invitaciones.borrar(suya(usuarioId, invitacionId));
-    }
-
-    // ------------------------------------------------------------------ el admin
-
-    @Transactional(readOnly = true)
-    public List<InvitacionResponse> todasLasInvitaciones() {
-        return invitaciones.listarTodasConDatos().stream().map(InvitacionResponse::de).toList();
-    }
-
-    /** El admin invita a cualquier tienda (por ejemplo, a su primer dueño). */
-    public InvitacionResponse invitarComoAdmin(Long adminId, long tiendaId, String usuarioOEmail, RolTienda rol) {
-        Tienda tienda = tiendas.buscarPorId(tiendaId)
-                .orElseThrow(() -> new NoEncontradoException("No existe la tienda " + tiendaId));
-        return invitar(tienda, usuarios.referencia(adminId), usuarioOEmail, rol);
-    }
-
-    public void cancelarComoAdmin(long invitacionId) {
-        invitaciones.borrar(invitacion(invitacionId));
+        InvitacionTienda invitacion = suya(usuarioId, invitacionId);
+        Usuario avisar = invitacion.getInvitadoPor();
+        if (avisar != null && avisar.getEmail() != null) {
+            publicador.publishEvent(new MailPendiente(correos.invitacionRechazada(avisar, invitacion)));
+        }
+        invitaciones.borrar(invitacion);
     }
 
     // ------------------------------------------------------------------ interno
 
-    private InvitacionResponse invitar(Tienda tienda, Usuario invitador, String usuarioOEmail, RolTienda rol) {
-        Usuario invitado = invitable(usuarioOEmail.trim());
-        if (miembros.buscar(invitado.getId(), tienda.getId()).isPresent()) {
-            throw new DatoInvalidoException(invitado.getUsername() + " ya está en el equipo de " + tienda.getNombre() + ".");
+    /** Al que tiene cuenta, el link de la invitación; al que no, el de terminarla. Devuelve si salió el mail. */
+    private boolean mandar(InvitacionTienda invitacion) {
+        Usuario invitado = invitacion.getUsuario();
+        if (CuentaService.porTerminar(invitado)) {
+            return cuentas.mandarTerminar(invitado, codigo -> correos.invitacionEquipo(invitacion, codigo));
         }
-        if (invitaciones.buscar(tienda.getId(), invitado.getId()).isPresent()) {
-            throw new DatoInvalidoException(invitado.getUsername() + " ya tiene una invitación pendiente: "
-                    + "si te equivocaste de rol, cancelala y mandá otra.");
-        }
-        InvitacionTienda invitacion = invitaciones.guardar(new InvitacionTienda(tienda, invitado, rol, invitador));
-        publicador.publishEvent(new MailPendiente(correos.invitacionEquipo(invitacion)));
-        log.info("{} invitado al equipo de {} como {}", invitado.getUsername(), tienda.getNombre(), rol.nombre());
-        return InvitacionResponse.de(invitacion);
+        publicador.publishEvent(new MailPendiente(correos.invitacionEquipo(invitacion, null)));
+        return true;
     }
 
-    /** Una cuenta que existe, tiene mail confirmado y está activa: así le llega el mail y la puede aceptar. */
-    private Usuario invitable(String usuarioOEmail) {
-        Usuario usuario = usuarios.buscarParaLogin(usuarioOEmail).orElseThrow(() -> new DatoInvalidoException(
-                "No hay ninguna cuenta con ese mail o usuario. Pedile que se registre primero."));
-        if (!usuario.esJugador() || usuario.faltaConfirmarEmail()) {
-            throw new DatoInvalidoException(usuario.esJugador()
-                    ? usuario.getUsername() + " todavía no confirmó su mail: pedile que lo confirme y volvé a invitarlo."
-                    : usuario.getUsername() + " no tiene mail: pedile que se registre con su mail.");
+    /** Una cuenta activa que, si ya eligió su contraseña, confirmó su mail: así nadie la acepta en su lugar. */
+    private static Usuario invitable(Usuario usuario) {
+        if (usuario.faltaConfirmarEmail() && !CuentaService.porTerminar(usuario)) {
+            throw new DatoInvalidoException(usuario.getUsername() + " todavía no confirmó su mail: pedile que lo confirme y volvé a invitarlo.");
         }
         if (!usuario.isActivo()) {
             throw new DatoInvalidoException("La cuenta " + usuario.getUsername() + " está desactivada.");
@@ -190,8 +197,9 @@ public class EquipoService {
                 .orElseThrow(() -> new NoEncontradoException("No tenés esa invitación: puede que la hayan cancelado."));
     }
 
-    private InvitacionTienda invitacion(long invitacionId) {
-        return invitaciones.buscarConDatos(invitacionId)
-                .orElseThrow(() -> new NoEncontradoException("No existe la invitación " + invitacionId));
+    private InvitacionTienda deLaTienda(Long usuarioId, Long tiendaId, long invitacionId) {
+        Tienda tienda = panel.tiendaDe(usuarioId, tiendaId, Tarea.EQUIPO);
+        return invitaciones.buscarConDatos(invitacionId).filter(i -> i.getTienda().equals(tienda))
+                .orElseThrow(() -> new NoEncontradoException("Esa invitación ya no está: puede que la hayan respondido."));
     }
 }

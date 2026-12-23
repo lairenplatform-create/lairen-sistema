@@ -11,7 +11,7 @@ import { diaCorto } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
 import { useDemorado } from '../../ui/useDemorado'
 import { botonChico, claseCampo } from './estilos'
-import { Avatar } from './Invitaciones'
+import { Avatar } from '../tienda/piezas'
 import { AvisoResultado, BotonPrincipal, CabeceraAdmin, Confirmar, Tarjeta, type Resultado } from './piezas'
 
 export function AdminJugadores() {

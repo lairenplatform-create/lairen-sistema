@@ -3,10 +3,8 @@ package com.lairen.torneo.controller;
 import com.lairen.torneo.config.OpenApiConfig;
 import com.lairen.torneo.dto.CrearEspecialRequest;
 import com.lairen.torneo.dto.EventoResponse;
-import com.lairen.torneo.dto.InvitacionResponse;
 import com.lairen.torneo.dto.AsignarJuezRequest;
 import com.lairen.torneo.dto.JuezEventoResponse;
-import com.lairen.torneo.dto.InvitarRequest;
 import com.lairen.torneo.dto.JugadorResponse;
 import com.lairen.torneo.dto.JugadorUnidoResponse;
 import com.lairen.torneo.dto.MergeRequest;
@@ -14,7 +12,6 @@ import com.lairen.torneo.dto.ClaveRequest;
 import com.lairen.torneo.dto.UsuarioResponse;
 import com.lairen.torneo.dto.PremiosRequest;
 import com.lairen.torneo.dto.publico.PremioResponse;
-import com.lairen.torneo.service.EquipoService;
 import com.lairen.torneo.service.InscripcionService;
 import com.lairen.torneo.service.PremioService;
 import com.lairen.torneo.service.JuezEventoService;
@@ -22,7 +19,6 @@ import com.lairen.torneo.service.EventoService;
 import com.lairen.torneo.service.JugadorService;
 import com.lairen.torneo.service.UsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -51,7 +47,6 @@ public class AdminController {
     private final EventoService eventos;
     private final JugadorService jugadores;
     private final UsuarioService usuarios;
-    private final EquipoService equipos;
     private final PremioService premios;
     private final JuezEventoService juecesDelEvento;
     private final InscripcionService inscripcion;
@@ -130,29 +125,6 @@ public class AdminController {
     @DeleteMapping("/jueces/{asignacionId}")
     public List<JuezEventoResponse> quitarJuez(@PathVariable long asignacionId) {
         return juecesDelEvento.quitar(asignacionId);
-    }
-
-    @Operation(summary = "Invitaciones pendientes a los equipos", description = "De todas las tiendas.")
-    @GetMapping("/invitaciones")
-    public List<InvitacionResponse> invitaciones() {
-        return equipos.todasLasInvitaciones();
-    }
-
-    @Operation(summary = "Invitar a alguien al equipo de una tienda",
-            description = "Por su mail o su usuario; tiene que tener cuenta con el mail confirmado. Le llega un mail "
-                    + "y la acepta desde Mi cuenta.")
-    @PostMapping("/tiendas/{tiendaId}/invitaciones")
-    public ResponseEntity<InvitacionResponse> invitar(@AuthenticationPrincipal Jwt admin, @PathVariable long tiendaId,
-                                                      @Valid @RequestBody InvitarRequest pedido) {
-        InvitacionResponse invitacion = equipos.invitarComoAdmin(usuarioId(admin), tiendaId, pedido.usuario(), pedido.rol());
-        return ResponseEntity.created(URI.create("/api/admin/invitaciones/" + invitacion.id())).body(invitacion);
-    }
-
-    @Operation(summary = "Cancelar una invitación")
-    @DeleteMapping("/invitaciones/{id}")
-    public ResponseEntity<Void> cancelarInvitacion(@PathVariable long id) {
-        equipos.cancelarComoAdmin(id);
-        return ResponseEntity.noContent().build();
     }
 
     @Operation(summary = "Cambiar la contraseña de una cuenta de equipo", description = "Corta sus sesiones abiertas.")

@@ -2,8 +2,8 @@ package com.lairen.torneo.service;
 
 import com.lairen.torneo.dto.AgregarJugadorRequest;
 import com.lairen.torneo.dto.CrearEspecialRequest;
-import com.lairen.torneo.dto.DatosDelEvento;
 import com.lairen.torneo.dto.CrearTorneoRequest;
+import com.lairen.torneo.dto.DatosDelEvento;
 import com.lairen.torneo.dto.EditarEventoRequest;
 import com.lairen.torneo.dto.EventoResponse;
 import com.lairen.torneo.dto.InscripcionTiendaResponse;
@@ -31,7 +31,9 @@ import com.lairen.torneo.repository.InscripcionRepository;
 import com.lairen.torneo.repository.JuezEventoRepository;
 import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
+import com.lairen.torneo.security.LimitadorPorClave;
 import com.lairen.torneo.suizo.Corte;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -66,6 +68,9 @@ public class InscripcionService {
     /** Los eventos se cargan en hora de Argentina. */
     public static final ZoneId ZONA = ZoneId.of("America/Argentina/Buenos_Aires");
 
+    private static final Duration CADA_AVISO = Duration.ofHours(1);
+
+    private final LimitadorPorClave avisosDeMazo = new LimitadorPorClave(1, CADA_AVISO);
     private final EventoRepository eventos;
     private final TiendaRepository tiendas;
     private final InscripcionRepository inscripciones;
@@ -308,7 +313,9 @@ public class InscripcionService {
     /** La tienda o el juez suma a alguien por su email; si no tiene cuenta, queda anotado y le llega un mail para terminarla. */
     public InscripcionesTiendaResponse agregar(Long usuarioId, long eventoId, AgregarJugadorRequest pedido) {
         Evento evento = sinRepechaje(abiertaDeLaTienda(usuarioId, eventoId, Tarea.EL_DIA));
-        Jugador jugador = cuentas.paraSumar(pedido.email(), pedido.username(), evento).getJugador().principal();
+        Usuario cuenta = cuentas.paraSumar(pedido.email(), pedido.username());
+        cuentas.mandarTerminar(cuenta, codigo -> correos.sumadoAUnEvento(cuenta, evento, codigo));
+        Jugador jugador = cuenta.getJugador().principal();
         if (inscripciones.buscar(eventoId, jugador.getId()).isPresent()) {
             throw new DatoInvalidoException(jugador.getNombre() + " ya está en la lista.");
         }
@@ -340,6 +347,22 @@ public class InscripcionService {
         abiertaDeLaTienda(usuarioId, eventoId, Tarea.EL_DIA);
         inscripciones.listarDeEvento(eventoId).stream().filter(i -> !i.isEnEspera()).forEach(i -> i.setPresente(true));
         return lista(usuarioId, eventoId);
+    }
+
+    /** Les recuerda por mail a los anotados que no mandaron el mazo. Una vez por hora. */
+    public void avisarSinMazo(Long usuarioId, long eventoId) {
+        Evento evento = abiertaDeLaTienda(usuarioId, eventoId, Tarea.EL_DIA);
+        if (!evento.isPideLista()) {
+            throw new DatoInvalidoException("Este evento no pide el mazo.");
+        }
+        if (evento.getListaHasta() != null && evento.getListaHasta().isBefore(Instant.now())) {
+            throw new DatoInvalidoException("Ya se cerró el plazo para mandar el mazo.");
+        }
+        if (!avisosDeMazo.consumir(String.valueOf(eventoId))) {
+            throw new DemasiadosIntentosException("Ya les avisaste hace un rato. Probá más tarde.", CADA_AVISO);
+        }
+        inscripciones.listarDeEvento(eventoId).stream().filter(i -> !i.isEnEspera() && i.getDeckList() == null)
+                .forEach(i -> avisar(i, cuenta -> correos.faltaElMazo(cuenta, evento)));
     }
 
     // ------------------------------------------------------------------ jugador

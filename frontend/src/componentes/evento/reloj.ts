@@ -1,7 +1,7 @@
 // Cuenta regresiva del reloj de la ronda (ver RelojRonda).
 
 import { useEffect, useState } from 'react'
-import type { Reloj } from '../../api/tipos'
+import type { Reloj, Rondas } from '../../api/tipos'
 
 type FaseReloj = 'mazo' | 'partida' | 'adicional' | 'cumplido' | 'libre'
 
@@ -31,6 +31,14 @@ export function useReloj(reloj: Reloj | null) {
   const fase: FaseReloj = t < finPartida ? 'partida' : t < finAdicional ? 'adicional' : 'cumplido'
   const quedan = Math.max(0, Math.ceil(((fase === 'partida' ? finPartida : finAdicional) - t) / 1_000))
   return { fase, quedan }
+}
+
+/** El tiempo de la ronda; antes de largarlo, con cuánto arranca. */
+export function useTiempo({ evento, reloj }: Rondas, corte: boolean) {
+  const estado = useReloj(reloj)
+  if (estado) return estado
+  if (evento.pideLista && evento.verMazo) return { fase: 'mazo' as FaseReloj, quedan: 300 }
+  return corte ? { fase: 'libre' as FaseReloj, quedan: 0 } : { fase: 'partida' as FaseReloj, quedan: 2100 }
 }
 
 /** 125 → "02:05". */

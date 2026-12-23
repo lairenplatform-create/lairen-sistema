@@ -22,6 +22,19 @@ export const lugarDe = (t: { ciudad: string | null; provincia: string | null } |
 export const dondeQueda = (t: { direccion: string | null; ciudad: string | null; provincia: string | null }) =>
   (t.direccion ? [t.direccion.split(',')[0], t.provincia].filter(Boolean).join(', ') : lugarDe(t))
 
+/** wa.me necesita el código del país: sin él se toma el de la tienda. */
+function linkWhatsapp(whatsapp: string, provincia: string | null) {
+  const numero = whatsapp.replace(/\D/g, '')
+  return `https://wa.me/${/^(54|598)/.test(numero) ? numero : (provincia === 'Uruguay' ? '598' : '549') + numero.replace(/^0/, '')}`
+}
+
+/** Las que cargó, cada una con su link: [["Instagram", "https://…"], …]. */
+export const redesDe = (t: { instagram: string | null; whatsapp: string | null; web: string | null; provincia: string | null }) => [
+  t.instagram && ['Instagram', `https://instagram.com/${t.instagram}`],
+  t.whatsapp && ['WhatsApp', linkWhatsapp(t.whatsapp, t.provincia)],
+  t.web && ['Página web', t.web],
+].filter((r): r is string[] => !!r)
+
 /** "Juega los martes y sábados". */
 export function cuandoJuega(diaJuego: string | null) {
   if (!diaJuego) return null

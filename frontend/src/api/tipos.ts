@@ -352,27 +352,14 @@ export interface SesionRespuesta {
   modos: Modos
 }
 
-/** Una persona en el equipo de una tienda, como la ve el admin. */
-export interface UsuarioPanel {
-  /** Id de la cuenta. */
-  id: number
-  username: string
-  nombre: string | null
-  rol: RolTienda
-  tiendaId: number
-  tienda: string
-  /** false si está desactivada: no puede entrar. */
-  activo: boolean
-  /** true si es una cuenta creada por el admin (sin email): la puede activar, cambiarle la clave o borrarla. */
-  deEquipo: boolean
-}
-
 /** Una persona del equipo de una tienda. */
 export interface MiembroEquipo {
   /** Su lugar en el equipo (para cambiarle el rol o sacarla). */
   id: number
   usuarioId: number
   username: string
+  /** Solo lo ve el dueño. */
+  email: string | null
   nombre: string | null
   rol: RolTienda
   /** Si es quien está mirando. */
@@ -410,6 +397,7 @@ export interface Horario {
 
 /** Lo que edita el dueño en "Mi página". Horas "HH:mm"; los opcionales pueden ir vacíos. */
 export interface DatosPagina {
+  nombre: string
   presentacion: string
   horarios: { dia: string; desde: string; hasta: string | null }[]
   direccion: string
@@ -462,6 +450,8 @@ export interface InvitacionEquipo {
   tienda: string
   /** A quién se invitó. */
   username: string
+  /** Solo lo ve el dueño. */
+  email: string | null
   nombre: string | null
   rol: RolTienda
   /** Quién invitó (nombre o usuario), o null si esa cuenta ya no existe. */
@@ -479,9 +469,10 @@ export interface EquipoTienda {
   invitaciones: InvitacionEquipo[]
 }
 
-/** Invitar a alguien: su mail o su usuario, y el rol que va a tener. */
+/** Invitar a alguien; el usuario es para la cuenta nueva, si no tiene. */
 export interface NuevaInvitacion {
-  usuario: string
+  email: string
+  username: string
   rol: RolTienda
 }
 

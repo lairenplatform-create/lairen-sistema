@@ -1,42 +1,15 @@
 // Lo que la tienda cuenta en su página (B4): cómo llegar, horarios, presentación y redes. Lo edita su dueño en "Mi página".
 
-import type { Horario, TiendaDetalle } from '../api/tipos'
+import type { TiendaDetalle } from '../api/tipos'
 import { BOTON_CHICO } from '../ui/clases'
+import { enRangos, textoDias, textoHoras } from '../ui/horarios'
 import { linkGoogleMaps, linkWaze } from '../ui/mapas'
-import { DIAS, dondeQueda } from '../ui/tiendas'
-
-const hora = (h: string) => h.slice(0, 5)
-
-/** "19:00 a 23:00", o "desde las 19:00" si no dice hasta cuándo. */
-const textoHorario = (h: Horario) => (h.hasta ? `${hora(h.desde)} a ${hora(h.hasta)}` : `desde las ${hora(h.desde)}`)
-
-/** Junta los días seguidos con el mismo horario: "Lunes a viernes", "Sábado y domingo". */
-function agrupar(horarios: Horario[]) {
-  const grupos: { dias: string[]; texto: string }[] = []
-  for (const h of horarios) {
-    const g = grupos.at(-1)
-    const texto = textoHorario(h)
-    if (g && g.texto === texto && DIAS.indexOf(h.dia) === DIAS.indexOf(g.dias.at(-1)!) + 1) g.dias.push(h.dia)
-    else grupos.push({ dias: [h.dia], texto })
-  }
-  return grupos.map(({ dias, texto }) => ({ texto,
-    dias: dias.length === 1 ? dias[0] : `${dias[0]} ${dias.length === 2 ? 'y' : 'a'} ${dias.at(-1)!.toLowerCase()}` }))
-}
-
-/** wa.me necesita el código del país: sin él se toma el de la tienda. */
-function linkWhatsapp(whatsapp: string, provincia: string | null) {
-  const numero = whatsapp.replace(/\D/g, '')
-  return `https://wa.me/${/^(54|598)/.test(numero) ? numero : (provincia === 'Uruguay' ? '598' : '549') + numero.replace(/^0/, '')}`
-}
+import { dondeQueda, redesDe } from '../ui/tiendas'
 
 const TITULO = 'pb-3 md:pb-4 font-headline-md text-[22px] md:text-[28px] leading-8 font-semibold text-on-surface'
 
 export function SobreLaTienda({ tienda: t }: { tienda: TiendaDetalle }) {
-  const redes = [
-    t.instagram && ['Instagram', `https://instagram.com/${t.instagram}`],
-    t.whatsapp && ['WhatsApp', linkWhatsapp(t.whatsapp, t.provincia)],
-    t.web && ['Página web', t.web],
-  ].filter((r): r is string[] => !!r)
+  const redes = redesDe(t)
   const buscar = [t.direccion, t.ciudad, t.provincia].filter(Boolean).join(', ')
 
   return (
@@ -59,10 +32,10 @@ export function SobreLaTienda({ tienda: t }: { tienda: TiendaDetalle }) {
         <section aria-label="Horarios">
           <h2 className={TITULO}>Horarios</h2>
           <dl>
-            {agrupar(t.horarios).map((h) => (
-              <div key={h.dias} className="flex justify-between gap-4 py-3 border-t border-surface-container-highest text-[15px]">
-                <dt className="font-semibold text-on-surface">{h.dias}</dt>
-                <dd className="text-on-surface-variant datos">{h.texto}</dd>
+            {enRangos(t.horarios).map((h) => (
+              <div key={h.desde} className="flex justify-between gap-4 py-3 border-t border-surface-container-highest text-[15px]">
+                <dt className="font-semibold text-on-surface">{textoDias(h)}</dt>
+                <dd className="text-on-surface-variant datos">{textoHoras(h)}</dd>
               </div>
             ))}
           </dl>

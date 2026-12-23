@@ -127,15 +127,33 @@ public class CorreosCuenta {
                 "Corregir la liga", front + "/admin/tienda/ligas", "Hasta que se apruebe no se ve en público.");
     }
 
-    /** Lo invitaron al equipo de una tienda: la acepta o la rechaza en Mi cuenta. */
-    public Mail invitacionEquipo(InvitacionTienda invitacion) {
-        Usuario por = invitacion.getInvitadoPor();
-        String quien = por == null ? "Te invitaron" : por.nombreParaMostrar() + " te invitó";
-        return armar(invitacion.getUsuario(), "Te invitaron al equipo de " + invitacion.getTienda().getNombre(),
-                "%s a sumarte al equipo de %s como %s. Aceptá o rechazá la invitación desde tu cuenta:"
-                        .formatted(quien, invitacion.getTienda().getNombre(), invitacion.getRol().nombre()),
-                "Ver la invitación", front + "/cuenta",
-                "Si no conocés a esta tienda, rechazala: nadie entra a tu cuenta sin que la aceptes.");
+    /** Lo invitaron al equipo de una tienda. Con `codigo` todavía no terminó su cuenta: la termina y ve la invitación. */
+    public Mail invitacionEquipo(InvitacionTienda invitacion, String codigo) {
+        String tienda = invitacion.getTienda().getNombre();
+        String puede = switch (invitacion.getRol()) {
+            case DUENO -> "hacer todo en la tienda y manejar el equipo";
+            case ORGANIZADOR -> "crear eventos y ligas y cargar resultados";
+            case JUEZ -> "manejar el tiempo, corregir resultados y sancionar en los eventos de la tienda";
+        };
+        return armar(invitacion.getUsuario(), tienda + " te invita a su equipo",
+                "%s te invita a su equipo con el rol de %s. Vas a poder %s.".formatted(tienda, invitacion.getRol().nombre(), puede),
+                "Ver la invitación", codigo == null ? front + "/cuenta/invitacion/" + invitacion.getId() : front + "/cuenta/terminar?codigo=" + URLEncoder.encode(codigo, StandardCharsets.UTF_8),
+                (codigo == null ? "" : "El link vence en 7 días. ") + "Si no conocés la tienda, ignorá este mail.");
+    }
+
+    /** Al que la mandó. */
+    public Mail invitacionRechazada(Usuario usuario, InvitacionTienda invitacion) {
+        String invitado = invitacion.getUsuario().getUsername();
+        return armar(usuario, invitado + " rechazó la invitación",
+                "%s no aceptó sumarse al equipo de %s.".formatted(invitado, invitacion.getTienda().getNombre()),
+                "Ver el equipo", front + "/admin/tienda/equipo", "Si fue sin querer, le podés mandar otra.");
+    }
+
+    /** La tienda les recuerda a los anotados que falta su mazo. */
+    public Mail faltaElMazo(Usuario usuario, Evento evento) {
+        return armar(usuario, "Falta tu mazo para " + evento.getNombre(),
+                "Estás anotado en %s, en %s, el %s, y todavía no mandaste el mazo.".formatted(evento.getNombre(), evento.getTienda().getNombre(), cuando(evento)),
+                "Mandar el mazo", front + "/eventos/" + evento.getId() + "/mazo", "Si al final no podés ir, bajate desde la página del evento.");
     }
 
     /** B15: el admin lo asignó como juez de un evento: acepta o rechaza en Mi cuenta. */

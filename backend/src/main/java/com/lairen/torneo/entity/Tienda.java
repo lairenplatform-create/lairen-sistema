@@ -77,6 +77,7 @@ public class Tienda extends EntidadBase {
 
     /** Los datos de su página. diaJuego sigue a los horarios: lo usan el torneo y las listas. */
     public void editar(Pagina p) {
+        nombre = p.nombre();
         presentacion = p.presentacion();
         horarios.clear();
         horarios.addAll(p.horarios());
@@ -94,7 +95,7 @@ public class Tienda extends EntidadBase {
     }
 
     /** Lo que edita el dueño en "Mi página", ya limpio (horarios en orden de la semana). */
-    public record Pagina(String presentacion, List<Horario> horarios, String direccion, String provincia,
+    public record Pagina(String nombre, String presentacion, List<Horario> horarios, String direccion, String provincia,
                          String ciudad, String instagram, String whatsapp, String web) {
     }
 

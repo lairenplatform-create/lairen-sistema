@@ -62,7 +62,11 @@ public class PaginaTiendaService {
 
     public TiendaResponse guardar(Long usuarioId, Long tiendaId, PaginaTiendaRequest p) {
         Tienda tienda = panel.tiendaDe(usuarioId, tiendaId, Tarea.PAGINA);
-        tienda.editar(new Tienda.Pagina(vacioANull(p.presentacion()), horarios(p.horarios()), p.direccion().strip(),
+        String nombre = p.nombre().strip();
+        if (!nombre.equalsIgnoreCase(tienda.getNombre()) && tiendas.existeConNombre(nombre)) {
+            throw new DatoInvalidoException("Ya hay una tienda con ese nombre.");
+        }
+        tienda.editar(new Tienda.Pagina(nombre, vacioANull(p.presentacion()), horarios(p.horarios()), p.direccion().strip(),
                 p.provincia().strip(), vacioANull(p.ciudad()), instagram(p.instagram()), vacioANull(p.whatsapp()),
                 vacioANull(p.web())));
         log.info("Página de {} ({}) editada por el usuario {}", tienda.getNombre(), tienda.getId(), usuarioId);
@@ -116,6 +120,9 @@ public class PaginaTiendaService {
         dias(nombres); // valida que sean días de la semana
         if (Set.copyOf(nombres).size() != nombres.size()) {
             throw new DatoInvalidoException("Cada día va una sola vez.");
+        }
+        if (pedidos.stream().anyMatch(h -> h.desde().equals(h.hasta()))) {
+            throw new DatoInvalidoException("La hora de cierre tiene que ser distinta a la de apertura.");
         }
         return pedidos.stream()
                 .map(h -> new Horario(h.dia().strip(), h.desde(), h.hasta()))

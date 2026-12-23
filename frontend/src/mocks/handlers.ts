@@ -4,7 +4,7 @@ import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
 import type {
   Cuenta, MisDatos, Privacidad, EstadisticasTienda, EstadoEvento, Evento, EventoAdmin, EventoDeTienda, JugadorUnido, LoginRespuesta, Modos, NuevaCuenta,
-  Premio, PremioJuez, PremioTienda, SesionRespuesta, UsuarioPanel,
+  Premio, PremioJuez, PremioTienda, SesionRespuesta,
 } from '../api/tipos'
 import { detalleDeEvento, ENTRETIENDA, EVENTOS, NOMBRES, TABLA_GENERAL } from './datos'
 import { buscarJugadores, caraACara, existeJugador, partidosDe, perfilDe } from './jugadores'
@@ -106,13 +106,6 @@ function eventoAdmin(f: Evento): EventoAdmin {
 
 const UNIDOS_DE_EJEMPLO: JugadorUnido[] = [
   { id: 16, nombre: NOMBRES[15], principal: { id: 1, nombre: NOMBRES[0] } },
-]
-
-const USUARIOS_DE_EJEMPLO: UsuarioPanel[] = [
-  { id: 2, username: 'antigua', rol: 'DUENO', nombre: null, tiendaId: 2, tienda: 'Antigua', activo: true, deEquipo: true },
-  { id: 4, username: 'martin', rol: 'JUEZ', nombre: 'Martín López', tiendaId: 2, tienda: 'Antigua', activo: true, deEquipo: true },
-  { id: 5, username: 'sofia', rol: 'JUEZ', nombre: 'Sofía Pérez', tiendaId: 2, tienda: 'Antigua', activo: true, deEquipo: false },
-  { id: 3, username: 'citadel', rol: 'DUENO', nombre: null, tiendaId: 3, tienda: 'Card Citadel', activo: true, deEquipo: true },
 ]
 
 /** La cuenta del jugador del mock ("juanp"). */
@@ -281,35 +274,6 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       const { origenId, destinoId } = (await request.json()) as { origenId: number; destinoId: number }
       if (origenId === destinoId) return invalido('No se puede unir un jugador consigo mismo')
       return HttpResponse.json({ id: origenId, nombre: NOMBRES[origenId - 1], unidoAId: destinoId })
-    }),
-    http.get(url('/api/admin/usuarios'), async ({ request }) => {
-      await esperar()
-      return sinToken(request) ?? HttpResponse.json(USUARIOS_DE_EJEMPLO)
-    }),
-    http.post(url('/api/admin/usuarios/:id/clave'), async ({ params, request }) => {
-      await esperar()
-      const falta = sinToken(request)
-      if (falta) return falta
-      const u = USUARIOS_DE_EJEMPLO.find((x) => x.id === Number(params.id))
-      return u ? HttpResponse.json(u) : noEncontrado(`No existe el usuario ${params.id}`)
-    }),
-    http.post(url('/api/admin/usuarios/:id/:accion'), async ({ params, request }) => {
-      await esperar()
-      const falta = sinToken(request)
-      if (falta) return falta
-      const u = USUARIOS_DE_EJEMPLO.find((x) => x.id === Number(params.id))
-      if (!u) return noEncontrado(`No existe el usuario ${params.id}`)
-      if (params.accion === 'activar') return HttpResponse.json({ ...u, activo: true })
-      if (params.accion !== 'desactivar') return noEncontrado('No existe')
-      return HttpResponse.json({ ...u, activo: false })
-    }),
-    http.delete(url('/api/admin/usuarios/:id'), async ({ params, request }) => {
-      await esperar()
-      const falta = sinToken(request)
-      if (falta) return falta
-      return USUARIOS_DE_EJEMPLO.some((x) => x.id === Number(params.id))
-        ? new HttpResponse(null, { status: 204 })
-        : noEncontrado(`No existe el usuario ${params.id}`)
     }),
     ...handlersTienda(esperar),
     http.post(url('/api/admin/jugadores/:id/separar'), async ({ params, request }) => {

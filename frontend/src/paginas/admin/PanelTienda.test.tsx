@@ -27,13 +27,13 @@ describe('Panel de una tienda', () => {
     renderizarEn('/admin/tienda/resumen')
     const enJuego = EVENTOS.find((x) => x.tiendaId === TIENDA_DEL_MOCK.id && x.estado === 'EN_CURSO')!
     expect(await screen.findByText(enJuego.nombre)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Ir a las rondas' })).toHaveAttribute('href', `/admin/tienda/eventos/${enJuego.id}`)
+    expect(screen.getByRole('link', { name: 'Ir al evento' })).toHaveAttribute('href', `/admin/tienda/eventos/${enJuego.id}`)
     expect(screen.getByRole('link', { name: 'Crear evento' })).toHaveAttribute('href', '/admin/tienda/eventos/nuevo')
   })
 
   it('si intenta abrir una sección del admin, vuelve a su panel', async () => {
     comoTienda()
-    const { router } = renderizarEn('/admin/usuarios')
+    const { router } = renderizarEn('/admin/jugadores')
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/resumen'))
   })
 
@@ -54,81 +54,7 @@ describe('Panel de una tienda', () => {
   })
 })
 
-describe('Admin · Equipos', () => {
-  it('lista los equipos por tienda, con el rol de cada uno y las invitaciones pendientes', async () => {
-    comoAdmin()
-    renderizarEn('/admin/usuarios')
-    const antigua = await screen.findByRole('region', { name: 'Antigua' })
-    const equipo = await within(antigua).findByRole('list', { name: 'Equipo de Antigua' })
-    expect(within(equipo).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      expect.stringContaining('Dueño · antigua'),
-      expect.stringContaining('Juez · martin'),
-      expect.stringContaining('Juez · sofia · cuenta de jugador'),
-    ])
-    // una cuenta de jugador no la maneja el admin
-    expect(within(antigua).queryByRole('button', { name: 'Borrar sofia' })).not.toBeInTheDocument()
-    expect(within(antigua).getByRole('button', { name: 'Borrar martin' })).toBeInTheDocument()
-    const pendientes = await within(antigua).findByRole('list', { name: 'Invitaciones pendientes' })
-    expect(pendientes).toHaveTextContent('Organizador · tomas · la mandó antigua')
-  })
-
-  it('invita a alguien al equipo de cualquier tienda', async () => {
-    comoAdmin()
-    renderizarEn('/admin/usuarios')
-    const form = await screen.findByRole('region', { name: 'Invitar al equipo' })
-    await within(form).findByRole('option', { name: 'Magic Dealers' })
-    const mandar = within(form).getByRole('button', { name: 'Mandar invitación' })
-    await userEvent.type(within(form).getByRole('textbox', { name: /^Mail o usuario/ }), 'lucia@mail.com')
-    expect(mandar).toBeDisabled() // falta la tienda
-    await userEvent.selectOptions(within(form).getByRole('combobox', { name: /^Tienda/ }), 'Magic Dealers')
-    await userEvent.selectOptions(within(form).getByRole('combobox', { name: /^Rol/ }), 'Dueño')
-    expect(within(form).getByText(/único que arma el equipo/)).toBeInTheDocument()
-    await userEvent.click(mandar)
-    expect(await screen.findByRole('status')).toHaveTextContent('Invitamos a Lucía Díaz al equipo de Magic Dealers como dueño')
-    const dealers = screen.getByRole('region', { name: 'Magic Dealers' })
-    expect(await within(dealers).findByRole('list', { name: 'Invitaciones pendientes' })).toHaveTextContent('Dueño · lucia')
-  })
-
-  it('no invita a quien no tiene cuenta, y cancela una invitación', async () => {
-    comoAdmin()
-    renderizarEn('/admin/usuarios')
-    const form = await screen.findByRole('region', { name: 'Invitar al equipo' })
-    await within(form).findByRole('option', { name: 'Antigua' })
-    await userEvent.selectOptions(within(form).getByRole('combobox', { name: /^Tienda/ }), 'Antigua')
-    await userEvent.type(within(form).getByRole('textbox', { name: /^Mail o usuario/ }), 'nadie@mail.com')
-    await userEvent.click(within(form).getByRole('button', { name: 'Mandar invitación' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Pedile que se registre primero')
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar la invitación de tomas' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('Cancelada la invitación de Tomás Ruiz')
-    const antigua = screen.getByRole('region', { name: 'Antigua' })
-    await waitFor(() => expect(within(antigua).queryByRole('list', { name: 'Invitaciones pendientes' })).not.toBeInTheDocument())
-  })
-
-  it('cambia la contraseña y borra una cuenta', async () => {
-    comoAdmin()
-    renderizarEn('/admin/usuarios')
-    const lista = await screen.findByRole('region', { name: 'Equipos por tienda' })
-    await userEvent.click(await within(lista).findByRole('button', { name: 'Cambiar la contraseña de antigua' }))
-    const guardar = within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Un momento…' })
-    expect(guardar).toBeDisabled() // hasta que tenga 8 caracteres
-    await userEvent.type(screen.getByLabelText('Nueva contraseña'), 'otra-clave-9')
-    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Guardar' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('Contraseña de antigua cambiada')
-
-    await userEvent.click(within(lista).getByRole('button', { name: 'Borrar citadel' }))
-    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar usuario' }))
-    expect(await screen.findByText(/Borrado/)).toHaveTextContent('Borrado citadel')
-  })
-
-  it('un juez se desactiva sin preguntar a quién lo reemplaza', async () => {
-    comoAdmin()
-    renderizarEn('/admin/usuarios')
-    const lista = await screen.findByRole('region', { name: 'Equipos por tienda' })
-    await userEvent.click(await within(lista).findByRole('button', { name: 'Desactivar a martin' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('Desactivado Martín López: ya no puede entrar')
-  })
-
+describe('Admin', () => {
   it('el admin edita los premios de cualquier tienda y puede copiar los del evento anterior', async () => {
     comoAdmin()
     renderizarEn('/admin/eventos')

@@ -23,8 +23,8 @@ import org.springframework.test.web.servlet.ResultActions;
 class PaginaTiendaTest extends PruebaDeIntegracion {
 
     static final String PAGINA = """
-            {"presentacion":"  Magic todas las semanas.  ",
-             "horarios":[{"dia":"Viernes","desde":"18:00","hasta":"22:30"},{"dia":"Martes","desde":"19:00"}],
+            {"nombre":"Magic Dealers Norte","presentacion":"  Magic todas las semanas.  ",
+             "horarios":[{"dia":"Viernes","desde":"18:00","hasta":"22:30"},{"dia":"Martes","desde":"19:00","hasta":"23:00"}],
              "direccion":"Av. Rivadavia 5000","provincia":"CABA","ciudad":"Caballito",
              "instagram":"@magicdealers","whatsapp":"","web":"https://magicdealers.com.ar"}""";
 
@@ -44,14 +44,13 @@ class PaginaTiendaTest extends PruebaDeIntegracion {
                 .andExpect(jsonPath("$.presentacion").value("Magic todas las semanas."))
                 .andExpect(jsonPath("$.horarios[0].dia").value("Martes")) // en orden de la semana
                 .andExpect(jsonPath("$.horarios[0].desde").value("19:00:00"))
-                .andExpect(jsonPath("$.horarios[0].hasta").doesNotExist())
                 .andExpect(jsonPath("$.horarios[1].hasta").value("22:30:00"))
                 .andExpect(jsonPath("$.diaJuego").value("Martes, Viernes"))
                 .andExpect(jsonPath("$.instagram").value("magicdealers"))
                 .andExpect(jsonPath("$.whatsapp").doesNotExist());
 
         pedir(null, get("/api/tiendas/" + dealers)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.nombre").value("Magic Dealers"))
+                .andExpect(jsonPath("$.nombre").value("Magic Dealers Norte"))
                 .andExpect(jsonPath("$.ciudad").value("Caballito"))
                 .andExpect(jsonPath("$.web").value("https://magicdealers.com.ar"));
         pedir(dueno, get("/api/tienda/pagina")).andExpect(jsonPath("$.horarios.length()").value(2));
@@ -75,6 +74,9 @@ class PaginaTiendaTest extends PruebaDeIntegracion {
                 .andExpect(status().isBadRequest());
         pedir(dueno, put("/api/tienda/pagina").content(PAGINA.replace("\"19:00\"", "null")))
                 .andExpect(status().isBadRequest());
+        pedir(dueno, put("/api/tienda/pagina").content(PAGINA.replace("23:00", "19:00"))).andExpect(status().isBadRequest());
+        pedir(dueno, put("/api/tienda/pagina").content(PAGINA.replace("Magic Dealers Norte", "card citadel")))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value(containsString("ese nombre")));
     }
 
     @Test

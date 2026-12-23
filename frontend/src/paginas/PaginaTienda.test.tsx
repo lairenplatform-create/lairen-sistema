@@ -1,4 +1,4 @@
-import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { guardarSesion } from '../api/sesion'
@@ -74,15 +74,20 @@ describe('Seguir una tienda', () => {
 })
 
 describe('Mi página', () => {
-  it('el dueño cambia los horarios y los ven los jugadores', async () => {
+  it('el dueño cambia los horarios, los ve al lado y los ven los jugadores', async () => {
     comoDuenoDeDragon()
     renderizarEn('/admin/tienda/pagina')
     const form = await screen.findByRole('form', { name: 'Mi página' })
-    expect(within(form).getByRole('checkbox', { name: 'Martes' })).toBeChecked()
-    await userEvent.click(within(form).getByRole('checkbox', { name: 'Sábado' }))
-    const hasta = within(form).getByLabelText('Sábado: hasta (opcional)')
-    await userEvent.type(hasta, '2200')
-    await userEvent.click(within(form).getByRole('checkbox', { name: 'Martes' }))
+    const vista = screen.getByRole('complementary', { name: 'Así la ven los jugadores' })
+    await userEvent.click(within(form).getByRole('button', { name: 'Sacar el horario 1' })) // el martes; queda el viernes, sin cierre
+    await userEvent.click(within(form).getByRole('button', { name: 'Guardar cambios' }))
+    expect(within(form).getByText('Completá a qué hora abrís y cerrás.')).toBeInTheDocument()
+    fireEvent.change(within(form).getByLabelText('Cierra'), { target: { value: '22:00' } })
+    await userEvent.selectOptions(within(form).getByRole('combobox', { name: 'Hasta qué día' }), 'Domingo')
+    expect(vista).toHaveTextContent('Viernes a domingo18:30 a 22:00')
+    const web = within(form).getByRole('textbox', { name: 'Página web' })
+    await userEvent.clear(web)
+    await userEvent.type(web, 'dragon.com')
     await userEvent.click(within(form).getByRole('button', { name: 'Guardar cambios' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Cambios guardados')
 
@@ -90,7 +95,8 @@ describe('Mi página', () => {
     renderizarEn('/tiendas/4')
     const horarios = await screen.findByRole('region', { name: 'Horarios' })
     expect(horarios).not.toHaveTextContent('Martes')
-    expect(horarios).toHaveTextContent('Sábado19:00 a 22:00')
+    expect(horarios).toHaveTextContent('Viernes a domingo18:30 a 22:00')
+    expect(screen.getByRole('link', { name: 'Página web' })).toHaveAttribute('href', 'https://dragon.com')
   })
 
   it('un organizador no la ve', async () => {
@@ -107,8 +113,11 @@ describe('Logo', () => {
     comoDuenoDeDragon()
     renderizarEn('/admin/tienda/pagina')
     const archivo = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'logo.png', { type: 'image/png' })
-    await userEvent.upload(await screen.findByLabelText('Subir el logo de mi tienda'), archivo)
-    expect(await screen.findByRole('status')).toHaveTextContent('Logo nuevo. Ya lo ven los jugadores.')
+    await userEvent.upload(await screen.findByLabelText('Elegir logo'), archivo)
+    expect(await screen.findByText('Cambiar logo')).toBeInTheDocument()
+    fireEvent.change(screen.getAllByLabelText('Cierra')[1], { target: { value: '23:00' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Cambios guardados')
   })
 
   it('el admin sube el logo de una tienda', async () => {

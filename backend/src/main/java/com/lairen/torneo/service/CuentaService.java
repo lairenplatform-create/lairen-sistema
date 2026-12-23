@@ -2,20 +2,23 @@ package com.lairen.torneo.service;
 
 import com.lairen.torneo.dto.CuentaPorTerminarResponse;
 import com.lairen.torneo.entity.CodigoCuenta;
-import com.lairen.torneo.entity.Evento;
+import com.lairen.torneo.entity.InvitacionTienda;
 import com.lairen.torneo.entity.Jugador;
+import com.lairen.torneo.entity.Tienda;
 import com.lairen.torneo.entity.TipoCodigo;
 import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.mail.CorreosCuenta;
+import com.lairen.torneo.mail.Mail;
 import com.lairen.torneo.mail.MailPendiente;
 import com.lairen.torneo.repository.CodigoCuentaRepository;
 import com.lairen.torneo.repository.InscripcionRepository;
+import com.lairen.torneo.repository.InvitacionTiendaRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
 import com.lairen.torneo.security.LimitadorPorClave;
 import com.lairen.torneo.security.LimitesProperties;
-import com.lairen.torneo.security.TokenService;
 import com.lairen.torneo.security.TokenService.Token;
+import com.lairen.torneo.security.TokenService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -24,6 +27,8 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.function.Function;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -46,6 +51,7 @@ public class CuentaService {
     private final CodigoCuentaRepository codigos;
     private final JugadorRepository jugadores;
     private final InscripcionRepository inscripciones;
+    private final InvitacionTiendaRepository invitaciones;
     private final PasswordEncoder encoder;
     private final TokenService tokens;
     private final CorreosCuenta correos;
@@ -56,13 +62,14 @@ public class CuentaService {
     private final SecureRandom azar = new SecureRandom();
 
     public CuentaService(UsuarioRepository usuarios, CodigoCuentaRepository codigos, JugadorRepository jugadores,
-                         InscripcionRepository inscripciones,
+                         InscripcionRepository inscripciones, InvitacionTiendaRepository invitaciones,
                          PasswordEncoder encoder, TokenService tokens, CorreosCuenta correos,
                          ApplicationEventPublisher publicador, LimitesProperties limites) {
         this.usuarios = usuarios;
         this.codigos = codigos;
         this.jugadores = jugadores;
         this.inscripciones = inscripciones;
+        this.invitaciones = invitaciones;
         this.encoder = encoder;
         this.tokens = tokens;
         this.correos = correos;
@@ -108,12 +115,9 @@ public class CuentaService {
         return entrar(usuario);
     }
 
-    /**
-     * La cuenta de quien suma una tienda (con su jugador, para poder anotarlo): la que tiene ese email o una nueva,
-     * que queda por terminar. Si está por terminar le manda el link, que vence en 7 días.
-     */
+    /** La cuenta de quien suma una tienda, con su jugador: la que tiene ese email o una nueva, que queda por terminar. */
     @Transactional
-    public Usuario paraSumar(String email, String username, Evento evento) {
+    public Usuario paraSumar(String email, String username) {
         String mail = normalizarEmail(email);
         Usuario usuario = usuarios.buscarPorEmail(mail).orElseGet(() -> {
             controlarUsernameLibre(username);
@@ -122,15 +126,34 @@ public class CuentaService {
         if (usuario.getJugador() == null) {
             usuario.setJugador(jugadores.guardar(new Jugador(usuario.getNombre())));
         }
-        // sin gastar el límite de mails de ese email: si se pasó, sigue valiendo el link anterior
-        if (porTerminar(usuario) && mailsPorEmail.consumir(mail)) {
-            String codigo = nuevoCodigo(usuario, TipoCodigo.TERMINAR_CUENTA);
-            publicador.publishEvent(new MailPendiente(correos.sumadoAUnEvento(usuario, evento, codigo)));
-        }
         return usuario;
     }
 
-    private static boolean porTerminar(Usuario usuario) {
+    /**
+     * Le manda el link para terminar su cuenta, que vence en 7 días. No hace nada si ya la terminó o si ese email
+     * llegó al límite de mails (sigue valiendo el link anterior).
+     *
+     * @param armar el mail, con el código del link
+     * @return si lo mandó
+     */
+    @Transactional
+    public boolean mandarTerminar(Usuario usuario, Function<String, Mail> armar) {
+        if (!porTerminar(usuario) || !mailsPorEmail.consumir(usuario.getEmail())) {
+            return false;
+        }
+        publicador.publishEvent(new MailPendiente(armar.apply(nuevoCodigo(usuario, TipoCodigo.TERMINAR_CUENTA))));
+        return true;
+    }
+
+    /** Para repetir un mail a pedido de la tienda: corta si ese email ya recibió varios. */
+    void limitarMails(String email) {
+        if (!mailsPorEmail.consumir(email)) {
+            throw new DemasiadosIntentosException("Ya mandamos varios mails a ese email. Revisá spam o probá más tarde.",
+                    limites.mailsPorEmail().ventana());
+        }
+    }
+
+    static boolean porTerminar(Usuario usuario) {
         return usuario.faltaConfirmarEmail() && !usuario.tieneClave();
     }
 
@@ -138,9 +161,12 @@ public class CuentaService {
     @Transactional(readOnly = true)
     public CuentaPorTerminarResponse porTerminar(String codigo) {
         Usuario usuario = buscarCodigo(codigo, TipoCodigo.TERMINAR_CUENTA).getUsuario();
-        String tienda = inscripciones.ultimaDe(usuario.getJugador().getId())
-                .map(i -> i.getEvento().getTienda().getNombre()).orElse(null);
-        return new CuentaPorTerminarResponse(usuario.getEmail(), usuario.getUsername(), tienda);
+        Optional<InvitacionTienda> invitacion = invitaciones.listarDe(usuario.getId()).stream().findFirst();
+        String tienda = invitacion.map(InvitacionTienda::getTienda)
+                .or(() -> inscripciones.ultimaDe(usuario.getJugador().getId()).map(i -> i.getEvento().getTienda()))
+                .map(Tienda::getNombre).orElse(null);
+        return new CuentaPorTerminarResponse(usuario.getEmail(), usuario.getUsername(), tienda,
+                invitacion.map(InvitacionTienda::getId).orElse(null));
     }
 
     /** Elige su contraseña y queda logueado: el link llegó a su email, así que también queda confirmado. */
@@ -332,7 +358,7 @@ public class CuentaService {
             case CONFIRMAR_EMAIL -> correos.confirmacion(usuario, codigo);
             case NUEVA_CLAVE -> correos.nuevaClave(usuario, codigo);
             case CAMBIAR_EMAIL -> correos.cambioDeEmail(usuario, codigo);
-            case TERMINAR_CUENTA -> throw new IllegalArgumentException("lleva el evento: ver paraSumar");
+            case TERMINAR_CUENTA -> throw new IllegalArgumentException("lleva a qué lo sumaron: ver mandarTerminar");
         }));
     }
 
@@ -353,10 +379,7 @@ public class CuentaService {
             throw new DemasiadosIntentosException("Pediste demasiados mails. Probá de nuevo en unos minutos.",
                     limites.mailsPorIp().ventana());
         }
-        if (!mailsPorEmail.consumir(email)) {
-            throw new DemasiadosIntentosException("Ya mandamos varios mails a ese email. Revisá spam o probá más tarde.",
-                    limites.mailsPorEmail().ventana());
-        }
+        limitarMails(email);
     }
 
     static String hash(String codigo) {

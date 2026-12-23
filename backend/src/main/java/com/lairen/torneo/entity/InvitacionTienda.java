@@ -11,6 +11,7 @@ import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /** Una invitación pendiente al equipo de una tienda (V17). Al aceptarla pasa a MiembroTienda y se borra. */
 @Entity
@@ -27,6 +28,7 @@ public class InvitacionTienda extends EntidadBase {
     @JoinColumn(name = "usuario_id")
     private Usuario usuario;
 
+    @Setter
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 12)
     private RolTienda rol;

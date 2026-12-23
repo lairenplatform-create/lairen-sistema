@@ -43,9 +43,4 @@ public class InvitacionTiendaRepository extends RepositorioBase<InvitacionTienda
                 .setParameter("usuario", usuarioId)
                 .getResultList();
     }
-
-    /** Todas las pendientes, por tienda (para el admin). */
-    public List<InvitacionTienda> listarTodasConDatos() {
-        return em.createQuery(CON_DATOS + "order by t.id, i.creadoEn, i.id", InvitacionTienda.class).getResultList();
-    }
 }

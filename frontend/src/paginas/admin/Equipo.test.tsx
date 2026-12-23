@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { leerSesion } from '../../api/sesion'
@@ -10,67 +10,82 @@ const comoOrganizador = () => entrarComo('TIENDA', { token: 'token-de-organizado
 const comoJuez = () => entrarComo('JUEZ', { token: 'token-de-juez' })
 
 describe('Equipo de la tienda', () => {
-  it('el dueño ve el equipo con sus roles y las invitaciones pendientes', async () => {
+  const abrir = async (nombre: RegExp) => {
+    const equipo = await screen.findByRole('list', { name: 'Equipo' })
+    await userEvent.click(within(equipo).getByRole('button', { name: nombre }))
+  }
+  const quePuede = () => screen.getByRole('combobox', { name: 'Qué puede hacer' })
+  const apretar = (name: string) => userEvent.click(screen.getByRole('button', { name }))
+
+  it('el dueño ve el equipo con sus roles y a quién le falta aceptar', async () => {
     comoDueno()
     renderizarEn('/admin/tienda/equipo')
     const equipo = await screen.findByRole('list', { name: 'Equipo' })
     expect(within(equipo).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      expect.stringMatching(/antigua \(vos\).*Dueño · antigua/),
-      expect.stringContaining('Juez · martin'),
-      expect.stringContaining('Juez · sofia'),
+      expect.stringMatching(/antigua \(vos\)Dueño/), expect.stringContaining('martinJuez'), expect.stringContaining('sofiaJuez'),
+      expect.stringContaining('tomasOrganizador, falta que acepte la invitación'),
     ])
-    expect(screen.getByRole('list', { name: 'Invitaciones pendientes' })).toHaveTextContent('Organizador · tomas')
-    expect(screen.getByRole('region', { name: 'Invitar al equipo' })).toBeInTheDocument()
+    await abrir(/antigua/) // el único dueño no se puede ir
+    expect(screen.getByText(/Sos la única persona con todos los permisos/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Dejar el equipo' })).not.toBeInTheDocument()
   })
 
-  it('el dueño invita por mail o usuario, y ve el error si no tiene cuenta', async () => {
+  it('el dueño invita por email: a quien tiene cuenta se le completa el usuario', async () => {
     comoDueno()
     renderizarEn('/admin/tienda/equipo')
-    const form = await screen.findByRole('region', { name: 'Invitar al equipo' })
-    expect(within(form).queryByRole('combobox', { name: /^Tienda/ })).not.toBeInTheDocument() // es la suya
-    const campo = within(form).getByRole('textbox', { name: /^Mail o usuario/ })
+    await userEvent.click(await screen.findByRole('link', { name: 'Sumar a alguien' }))
+    const email = await screen.findByRole('textbox', { name: 'Email' })
+    await apretar('Mandar invitación')
+    expect(screen.getByText('Escribí un email válido.')).toBeInTheDocument()
 
-    await userEvent.type(campo, 'nadie')
-    await userEvent.click(within(form).getByRole('button', { name: 'Mandar invitación' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Pedile que se registre primero')
+    await userEvent.type(email, 'martin@mail.com')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Nombre de usuario' }), 'martin')
+    expect(await screen.findByText('Ya está en el equipo.')).toBeInTheDocument()
 
-    await userEvent.clear(campo)
-    await userEvent.type(campo, 'lucia@mail.com')
-    await userEvent.selectOptions(within(form).getByRole('combobox', { name: /^Rol/ }), 'Organizador')
-    await userEvent.click(within(form).getByRole('button', { name: 'Mandar invitación' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('Invitamos a Lucía Díaz al equipo de Antigua como organizador')
-    expect(campo).toHaveValue('')
-    await waitFor(() => expect(screen.getByRole('list', { name: 'Invitaciones pendientes' })).toHaveTextContent('Organizador · lucia'))
+    await userEvent.clear(email)
+    await userEvent.type(email, 'lucia@mail.com')
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Nombre de usuario' })).toHaveValue('lucia'))
+    await userEvent.selectOptions(quePuede(), 'Organizador')
+    await apretar('Mandar invitación')
+    expect(await screen.findByText('Le mandamos la invitación a lucia@mail.com.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('list', { name: 'Equipo' })).toHaveTextContent('luciaOrganizador, falta que acepte'))
   })
 
-  it('el dueño cambia roles, saca gente y no puede dejar la tienda sin dueño', async () => {
+  it('el dueño cambia roles, saca gente y maneja las invitaciones', async () => {
     comoDueno()
     renderizarEn('/admin/tienda/equipo')
-    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Rol de antigua' }), 'Juez')
-    expect(await screen.findByRole('alert')).toHaveTextContent('es el único dueño de Antigua')
+    await abrir(/martin/)
+    expect(screen.getByText('martin@mail.com')).toBeInTheDocument()
+    await userEvent.selectOptions(quePuede(), 'Organizador')
+    expect(await screen.findByRole('status')).toHaveTextContent('Listo. martin ahora tiene el rol de organizador.')
 
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Rol de martin' }), 'Organizador')
-    expect(await screen.findByRole('status')).toHaveTextContent('Martín López ahora es organizador')
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Rol de martin' })).toHaveDisplayValue('Organizador'))
+    await userEvent.selectOptions(quePuede(), 'Dueño') // este se pregunta antes
+    expect(screen.getByText(/también sacarte del equipo/)).toBeInTheDocument()
+    await apretar('Cancelar')
+    expect(quePuede()).toHaveDisplayValue('Organizador')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Sacar a sofia' }))
-    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Sacar del equipo' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('Sofía Pérez ya no está en el equipo')
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Sacar a sofia' })).not.toBeInTheDocument())
+    await apretar('Sacar del equipo')
+    expect(screen.getByText(/deja de poder manejar la tienda/)).toBeInTheDocument()
+    await apretar('Sacar del equipo')
+    expect(await screen.findByRole('status')).toHaveTextContent('Sacaste a martin del equipo.')
+    await waitFor(() => expect(screen.queryByRole('button', { name: /martin/ })).not.toBeInTheDocument())
 
-    await userEvent.click(screen.getByRole('button', { name: 'Cancelar la invitación de tomas' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('Cancelada la invitación de Tomás Ruiz')
+    await abrir(/tomas/)
+    await apretar('Mandar de nuevo')
+    expect(await screen.findByRole('status')).toHaveTextContent('Le mandamos otra vez el mail a tomas@mail.com.')
+    await apretar('Cancelar invitación')
+    await apretar('Cancelar invitación')
+    expect(await screen.findByRole('status')).toHaveTextContent('Cancelaste la invitación de tomas.')
   })
 
   it('el juez ve el equipo pero no lo arma, y puede dejarlo', async () => {
     comoJuez()
     renderizarEn('/admin/tienda/equipo')
-    await screen.findByRole('list', { name: 'Equipo' })
-    expect(screen.getByText(/El equipo lo arma el dueño/)).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Invitar al equipo' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('combobox', { name: /^Rol de/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Sacar a/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /^Cancelar la invitación/ })).not.toBeInTheDocument()
+    const equipo = await screen.findByRole('list', { name: 'Equipo' })
+    expect(screen.queryByRole('link', { name: 'Sumar a alguien' })).not.toBeInTheDocument()
+    expect(within(equipo).getAllByRole('button')).toHaveLength(1) // la suya
+    await abrir(/\(vos\)/)
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Dejar el equipo' })).toBeInTheDocument()
   })
 })
@@ -95,7 +110,7 @@ describe('Qué ve cada rol en el panel', () => {
 
     await userEvent.click(within(nav).getByRole('link', { name: /Equipo/ }))
     await screen.findByRole('list', { name: 'Equipo' })
-    expect(screen.queryByRole('region', { name: 'Invitar al equipo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Sumar a alguien' })).not.toBeInTheDocument()
   })
 })
 
@@ -122,6 +137,29 @@ describe('Invitaciones en Mi cuenta', () => {
     await userEvent.click(within(invitaciones).getByRole('button', { name: 'Rechazar la invitación de Card Citadel' }))
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Invitaciones' })).not.toBeInTheDocument())
     expect(leerSesion()?.modos.tiendas).toEqual([])
+  })
+})
+
+describe('El link de la invitación', () => {
+  it('sin sesión manda a entrar; al aceptar pasa al modo juez', async () => {
+    const { router } = renderizarEn('/cuenta/invitacion/11')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/entrar'))
+    cleanup()
+
+    entrarComo('JUGADOR', { token: 'token-de-juanp', usuario: 'juanp' })
+    const otra = renderizarEn('/cuenta/invitacion/11')
+    expect(await screen.findByRole('heading', { name: 'Card Citadel te invita a su equipo' })).toBeInTheDocument()
+    expect(screen.getByText('Tiempo, resultados y sanciones')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Aceptar' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Ir al modo juez' }))
+    await waitFor(() => expect(otra.router.state.location.pathname).toBe('/admin/tienda/eventos'))
+  })
+
+  it('se puede rechazar', async () => {
+    entrarComo('JUGADOR', { token: 'token-de-juanp', usuario: 'juanp' })
+    renderizarEn('/cuenta/invitacion/11')
+    await userEvent.click(await screen.findByRole('button', { name: 'No, gracias' }))
+    expect(await screen.findByRole('heading', { name: 'Rechazaste la invitación' })).toBeInTheDocument()
   })
 })
 

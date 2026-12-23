@@ -18,9 +18,9 @@ export function puede(rol: RolTienda | null | undefined, tarea: Tarea) {
 
 /** Cómo se llama cada rol, con qué ícono se muestra y qué hace. */
 export const ROLES: Record<RolTienda, { nombre: string; icono: string; ayuda: string }> = {
-  DUENO: { nombre: 'Dueño', icono: 'storefront', ayuda: 'Hace todo y es el único que arma el equipo.' },
-  ORGANIZADOR: { nombre: 'Organizador', icono: 'event_note', ayuda: 'Crea y borra eventos, carga premios y lleva el día.' },
-  JUEZ: { nombre: 'Juez', icono: 'gavel', ayuda: 'Lleva el evento el día que se juega: lista, presentes, mesas y resultados.' },
+  DUENO: { nombre: 'Dueño', icono: 'storefront', ayuda: 'Hace todo y maneja el equipo.' },
+  ORGANIZADOR: { nombre: 'Organizador', icono: 'event_note', ayuda: 'Crea eventos y ligas y carga resultados. No maneja el equipo ni la página.' },
+  JUEZ: { nombre: 'Juez', icono: 'gavel', ayuda: 'Maneja el tiempo, corrige resultados y sanciona en los eventos de la tienda. No crea ni edita.' },
 }
 
 /** En el orden en que se muestran. */

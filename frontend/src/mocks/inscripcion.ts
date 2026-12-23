@@ -177,6 +177,10 @@ export function handlersInscripcion(espera = 0) {
       estado.cupo = cupo
       return HttpResponse.json(lista().evento)
     }),
+    http.post(url('/api/tienda/eventos/:id/avisar-mazo'), async () => {
+      await esperar()
+      return new HttpResponse(null, { status: 204 })
+    }),
     http.post(url('/api/tienda/eventos/:id/inscripciones'), async ({ request }) => {
       await esperar()
       const { email, username } = (await request.json()) as { email: string; username: string }

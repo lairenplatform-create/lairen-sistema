@@ -12,12 +12,8 @@ const ANTIGUA = { tiendaId: 2, tienda: 'Antigua' }
 const ROL_POR_TOKEN: Record<string, RolTienda> = {
   'token-de-martin': 'JUEZ', 'token-de-juez': 'JUEZ', 'token-de-organizador': 'ORGANIZADOR',
 }
-/** Las cuentas que existen, para invitar: por usuario o por mail. Las que no tienen mail no se pueden invitar. */
-const CUENTAS = [
-  { username: 'juanp', email: 'juan@mail.com', nombre: 'Juan Pérez' },
-  { username: 'lucia', email: 'lucia@mail.com', nombre: 'Lucía Díaz' },
-  { username: 'antigua', email: null, nombre: null },
-]
+/** Las cuentas que existen, por email. */
+const CUENTAS: Record<string, string> = { 'juan@mail.com': 'juanp', 'lucia@mail.com': 'lucia' }
 
 interface Estado { miembros: MiembroEquipo[]; invitaciones: InvitacionEquipo[]; jueces: JuezEvento[]; siguiente: number }
 let estado: Estado
@@ -26,13 +22,13 @@ export function reiniciarEquipo() {
   estado = {
     siguiente: 100,
     miembros: [
-      { id: 1, usuarioId: 2, username: 'antigua', nombre: null, rol: 'DUENO', yo: false },
-      { id: 2, usuarioId: 4, username: 'martin', nombre: 'Martín López', rol: 'JUEZ', yo: false },
-      { id: 3, usuarioId: 5, username: 'sofia', nombre: 'Sofía Pérez', rol: 'JUEZ', yo: false },
+      { id: 1, usuarioId: 2, username: 'antigua', email: 'antigua@mail.com', nombre: null, rol: 'DUENO', yo: false },
+      { id: 2, usuarioId: 4, username: 'martin', email: 'martin@mail.com', nombre: 'Martín López', rol: 'JUEZ', yo: false },
+      { id: 3, usuarioId: 5, username: 'sofia', email: 'sofia@mail.com', nombre: 'Sofía Pérez', rol: 'JUEZ', yo: false },
     ],
     invitaciones: [
-      { id: 10, ...ANTIGUA, username: 'tomas', nombre: 'Tomás Ruiz', rol: 'ORGANIZADOR', invitadoPor: 'antigua', creadoEn: '2026-12-10T10:00:00Z' },
-      { id: 11, tiendaId: 3, tienda: 'Card Citadel', username: 'juanp', nombre: 'Juan Pérez', rol: 'JUEZ', invitadoPor: 'citadel', creadoEn: '2026-12-11T10:00:00Z' },
+      { id: 10, ...ANTIGUA, username: 'tomas', email: 'tomas@mail.com', nombre: 'Tomás Ruiz', rol: 'ORGANIZADOR', invitadoPor: 'antigua', creadoEn: '2026-12-10T10:00:00Z' },
+      { id: 11, tiendaId: 3, tienda: 'Card Citadel', username: 'juanp', email: 'juan@mail.com', nombre: 'Juan Pérez', rol: 'JUEZ', invitadoPor: 'citadel', creadoEn: '2026-12-11T10:00:00Z' },
     ],
     // B15: asignaciones del admin; la de juanp (la cuenta del mock) está pendiente
     jueces: [
@@ -49,20 +45,9 @@ const token = (request: Request) => request.headers.get('Authorization')?.replac
 const miRol = (request: Request): RolTienda => ROL_POR_TOKEN[token(request)] ?? 'DUENO'
 const dueno = (request: Request) => miRol(request) === 'DUENO' ? null : prohibido('El equipo de Antigua lo arma su dueño.')
 
-/** Como el back: una cuenta con mail, que no está en el equipo ni tiene otra invitación de esa tienda. */
-function invitar(tienda: { tiendaId: number; tienda: string }, { usuario, rol }: NuevaInvitacion, invitadoPor: string) {
-  const buscado = usuario.trim().toLowerCase()
-  const cuenta = CUENTAS.find((c) => c.username === buscado || c.email === buscado)
-  if (!cuenta) return invalido('No hay ninguna cuenta con ese mail o usuario. Pedile que se registre primero.')
-  if (!cuenta.email) return invalido(`${cuenta.username} no tiene mail: pedile que se registre con su mail.`)
-  if (tienda.tiendaId === ANTIGUA.tiendaId && estado.miembros.some((m) => m.username === cuenta.username)) {
-    return invalido(`${cuenta.username} ya está en el equipo de ${tienda.tienda}.`)
-  }
-  if (estado.invitaciones.some((i) => i.tiendaId === tienda.tiendaId && i.username === cuenta.username)) {
-    return invalido(`${cuenta.username} ya tiene una invitación pendiente: si te equivocaste de rol, cancelala y mandá otra.`)
-  }
-  const nueva: InvitacionEquipo = { id: estado.siguiente++, ...tienda, username: cuenta.username, nombre: cuenta.nombre, rol,
-    invitadoPor, creadoEn: new Date().toISOString() }
+function invitar({ email, username, rol }: NuevaInvitacion) {
+  const nueva: InvitacionEquipo = { id: estado.siguiente++, ...ANTIGUA, username: CUENTAS[email] ?? username, email, nombre: null, rol,
+    invitadoPor: 'antigua', creadoEn: new Date().toISOString() }
   estado.invitaciones.push(nueva)
   return HttpResponse.json(nueva, { status: 201 })
 }
@@ -91,7 +76,21 @@ export function handlersEquipo(espera: number) {
     }),
     http.post(url('/api/tienda/equipo/invitaciones'), async ({ request }) => {
       await esperar()
-      return dueno(request) ?? invitar(ANTIGUA, (await request.json()) as NuevaInvitacion, 'antigua')
+      return dueno(request) ?? invitar((await request.json()) as NuevaInvitacion)
+    }),
+    http.post(url('/api/tienda/equipo/cuenta'), async ({ request }) => {
+      await esperar()
+      return HttpResponse.json({ username: CUENTAS[((await request.json()) as { email: string }).email] ?? null })
+    }),
+    http.post(url('/api/tienda/equipo/invitaciones/:id/reenviar'), async () => {
+      await esperar()
+      return new HttpResponse(null, { status: 204 })
+    }),
+    http.put(url('/api/tienda/equipo/invitaciones/:id/rol'), async ({ params, request }) => {
+      await esperar()
+      const i = estado.invitaciones.find((x) => x.id === Number(params.id))!
+      i.rol = ((await request.json()) as { rol: RolTienda }).rol
+      return HttpResponse.json(i)
     }),
     http.delete(url('/api/tienda/equipo/invitaciones/:id'), async ({ params, request }) => {
       await esperar()
@@ -185,23 +184,6 @@ export function handlersEquipo(espera: number) {
       if (!j) return noEncontrado('No existe esa asignación')
       estado.jueces = estado.jueces.filter((x) => x.id !== j.id)
       return HttpResponse.json(estado.jueces.filter((x) => x.eventoId === j.eventoId))
-    }),
-
-    // el admin
-    http.get(url('/api/admin/invitaciones'), async () => {
-      await esperar()
-      return HttpResponse.json(estado.invitaciones)
-    }),
-    http.post(url('/api/admin/tiendas/:tiendaId/invitaciones'), async ({ params, request }) => {
-      await esperar()
-      const tiendaId = Number(params.tiendaId)
-      const tienda = { 1: 'Magic Dealers', 2: 'Antigua', 3: 'Card Citadel' }[tiendaId] ?? 'la tienda'
-      return invitar({ tiendaId, tienda }, (await request.json()) as NuevaInvitacion, 'admin')
-    }),
-    http.delete(url('/api/admin/invitaciones/:id'), async ({ params }) => {
-      await esperar()
-      estado.invitaciones = estado.invitaciones.filter((x) => x.id !== Number(params.id))
-      return new HttpResponse(null, { status: 204 })
     }),
   ]
 }

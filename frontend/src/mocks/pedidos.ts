@@ -153,7 +153,7 @@ export function handlersPedidos(espera: number) {
       const horarios = DIAS.flatMap((dia) => d.horarios.filter((h) => h.dia === dia))
         .map((h) => ({ dia: h.dia, desde: `${h.desde}:00`, hasta: h.hasta ? `${h.hasta}:00` : null }))
       Object.assign(tienda, {
-        presentacion: vacioANull(d.presentacion), horarios, diaJuego: horarios.map((h) => h.dia).join(', '),
+        nombre: d.nombre.trim(), presentacion: vacioANull(d.presentacion), horarios, diaJuego: horarios.map((h) => h.dia).join(', '),
         direccion: d.direccion.trim(), provincia: d.provincia, ciudad: vacioANull(d.ciudad),
         instagram: vacioANull(d.instagram.replace(/^@/, '')), whatsapp: vacioANull(d.whatsapp), web: vacioANull(d.web),
       })
