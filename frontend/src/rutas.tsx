@@ -2,7 +2,7 @@ import { type RouteObject } from 'react-router'
 import { InicioPanel, RutaProtegida, SoloRol, SoloSiPuede } from './layout/LayoutAdmin'
 import { LayoutPublico } from './layout/LayoutPublico'
 import {
-  AdminEventos, AdminJugadores, AdminEntretienda, AdminLigas, AdminTiendas, AdminUsuarios, TiendaEquipo, TiendaEstadisticas, TiendaPagina, TiendaLigas,
+  AdminEventos, AdminJugadores, AdminEntretienda, AdminLigas, AdminTiendas, AdminUsuarios, TiendaEquipo, TiendaEstadisticas, TiendaPagina, LigasDeTienda, LigaDeTienda, EditarLiga,
   EditarEvento, EventosDeTienda, EventoDeTienda, NuevoEvento, Sumar, TiendaResumen,
 } from './paginas/admin/secciones'
 import { Login } from './paginas/admin/Login'
@@ -111,7 +111,10 @@ export const rutas: RouteObject[] = [
           { path: 'eventos/:eventoId/editar', element: <SoloSiPuede tarea="EVENTOS"><EditarEvento /></SoloSiPuede> },
           { path: 'eventos/:eventoId/sumar', element: <Sumar /> },
           { path: 'estadisticas', element: <TiendaEstadisticas /> },
-          { path: 'ligas', element: <SoloSiPuede tarea="EVENTOS"><TiendaLigas /></SoloSiPuede> },
+          { path: 'ligas', element: <SoloSiPuede tarea="EVENTOS"><LigasDeTienda /></SoloSiPuede> },
+          { path: 'ligas/nueva', element: <SoloSiPuede tarea="EVENTOS"><EditarLiga /></SoloSiPuede> },
+          { path: 'ligas/:ligaId', element: <SoloSiPuede tarea="EVENTOS"><LigaDeTienda /></SoloSiPuede> },
+          { path: 'ligas/:ligaId/editar', element: <SoloSiPuede tarea="EVENTOS"><EditarLiga /></SoloSiPuede> },
           { path: 'equipo', element: <TiendaEquipo /> },
           { path: 'pagina', element: <SoloSiPuede tarea="PAGINA"><TiendaPagina /></SoloSiPuede> },
         ],

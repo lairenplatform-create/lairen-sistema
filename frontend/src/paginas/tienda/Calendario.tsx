@@ -9,8 +9,8 @@ const dos = (n: number) => String(n).padStart(2, '0')
 const FLECHA = 'w-12 h-12 grid place-items-center text-primary hover:text-primary-fixed disabled:opacity-40'
 
 /** Devuelve el campo y el calendario como dos celdas de la grilla: el calendario ocupa todo el ancho, debajo de la hora. */
-export function Calendario({ texto, dia, hoy, ocupados, mal, cambiar }: {
-  texto: string; dia: string; hoy: string; ocupados: string[]; mal: boolean; cambiar: (texto: string) => void
+export function Calendario({ etiqueta = 'Fecha', texto, dia, hoy, ocupados, mal, cambiar }: {
+  etiqueta?: string; texto: string; dia: string; hoy: string; ocupados: string[]; mal: boolean; cambiar: (texto: string) => void
 }) {
   const id = useId()
   const [abierto, setAbierto] = useState(false)
@@ -23,7 +23,7 @@ export function Calendario({ texto, dia, hoy, ocupados, mal, cambiar }: {
   return (
     <>
       <div className="min-w-0 flex flex-col gap-2">
-        <label htmlFor={id} className="text-sm font-semibold">Fecha</label>
+        <label htmlFor={id} className="text-sm font-semibold">{etiqueta}</label>
         <span className="relative block">
           <input id={id} inputMode="numeric" autoComplete="off" placeholder="dd/mm/aaaa" value={texto} onChange={(e) => { cambiar(e.target.value); setMes('') }}
             className={claseCampo(`pr-13 ${mal ? '!border-error' : '!border-outline'}`)} />

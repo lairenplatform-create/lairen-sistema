@@ -1,4 +1,4 @@
-import type { EstadoEvento, Liga, PuntosDeFecha, ReglasLiga, TablaLiga } from '../api/tipos'
+import type { CadaCuanto, EstadoEvento, Liga, PuntosDeFecha, ReglasLiga, TablaLiga } from '../api/tipos'
 
 /** B16: las reglas de la liga en palabras, una por línea. Las que valen 0 no se usan y no se nombran. */
 export function textoReglas(r: ReglasLiga): string[] {
@@ -10,8 +10,8 @@ export function textoReglas(r: ReglasLiga): string[] {
 }
 
 /** B17: qué tipo de liga es, en pocas palabras. */
-export const tipoLiga = (l: { oficial: boolean; paseNacional: boolean; clasifican: number | null }) =>
-  `${l.oficial ? 'Oficial · 8 fechas' : 'De tienda'}${l.paseNacional ? ` · da pase al Nacional (clasifican ${l.clasifican})` : ''}`
+export const tipoLiga = (l: { oficial: boolean; paseNacional: boolean }) =>
+  `${l.oficial ? 'Oficial · 8 fechas' : 'De tienda'}${l.paseNacional ? ' · da pase al Nacional' : ''}`
 
 export const REGLAS_POR_DEFECTO: ReglasLiga = { victoria: 3, empate: 1, derrota: 0, descartes: 0, asistencia: 0, extraGanador: 0 }
 
@@ -22,6 +22,37 @@ export function textoFecha(l: Pick<Liga, 'fechas' | 'oficial' | 'cerrada'>) {
   const ahora = l.fechas.some((f) => f.estado === 'EN_CURSO')
   if (!jugadas && !ahora) return 'Todavía no arrancó'
   return `Fecha ${jugadas + (ahora ? 1 : 0)}${l.oficial ? ' de 8' : ''}${ahora ? ', se juega ahora' : ''}`
+}
+
+/** Las reglas en un renglón: "3 por ganar, 1 por empatar, 0 por perder. Cuentan todas las fechas." */
+export const comoSuma = (r: ReglasLiga) => [
+  `${r.victoria} por ganar, ${r.empate} por empatar, ${r.derrota} por perder.`,
+  !r.descartes ? 'Cuentan todas las fechas.' : r.descartes === 1 ? 'No cuenta la peor fecha.' : `No cuentan las ${r.descartes} peores fechas.`,
+  r.asistencia && `Suma ${puntos(r.asistencia)} por asistir.`,
+  r.extraGanador && `Suma ${puntos(r.extraGanador)} más quien gana la fecha.`,
+].filter(Boolean).join(' ')
+
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+/** El día de la fecha siguiente: una o dos semanas después o, por mes, el mismo día de la semana (el segundo viernes). */
+export function diaSiguiente(dia: string, cada: CadaCuanto) {
+  const d = new Date(`${dia}T12:00:00`)
+  if (cada !== 'MES') {
+    d.setDate(d.getDate() + (cada === 'SEMANA' ? 7 : 14))
+    return iso(d)
+  }
+  const cual = Math.ceil(d.getDate() / 7)
+  const otro = new Date(d.getFullYear(), d.getMonth() + 1, 1, 12)
+  const mes = otro.getMonth()
+  otro.setDate(1 + ((d.getDay() - otro.getDay() + 7) % 7) + (cual - 1) * 7)
+  if (otro.getMonth() !== mes) otro.setDate(otro.getDate() - 7) // no tiene un quinto viernes: el último
+  return iso(otro)
+}
+
+export function diasDeLiga(primero: string, cada: CadaCuanto, cantidad: number) {
+  const dias = [primero]
+  while (dias.length < cantidad) dias.push(diaSiguiente(dias[dias.length - 1], cada))
+  return dias
 }
 
 /** Las mismas reglas, con el número adelante. Sin reglas propias, las de siempre: 3, 1 y 0. */

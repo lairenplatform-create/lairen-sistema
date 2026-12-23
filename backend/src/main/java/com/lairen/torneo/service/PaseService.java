@@ -332,6 +332,20 @@ public class PaseService {
         log.info("Pase ({}) para {}: {}", destino, jugador.principal().getNombre(), motivo);
     }
 
+    /** Al reabrir una liga: sus pases (el directo y el del repechaje) se vuelven a dar cuando se cierre. */
+    public void quitarDeLiga(long ligaId) {
+        int temporada = abierta();
+        for (PaseNacional pase : pases.listarDeLiga(ligaId)) {
+            if (pase.getOrigen() != OrigenPase.LIGA && pase.getOrigen() != OrigenPase.REPECHAJE) {
+                continue;
+            }
+            if (pase.getTemporada() < temporada) {
+                throw new DatoInvalidoException("Sus pases son de una temporada que ya se cerró: la liga no se puede reabrir.");
+            }
+            pases.borrar(pase);
+        }
+    }
+
     /** Cascada: el pase va al primero del orden que todavía no tenga. Null si todos tienen. */
     public Jugador darEnCascada(List<Jugador> enOrden, OrigenPase origen, Liga liga, Evento evento, String motivo) {
         Set<Long> tienen = conPase();

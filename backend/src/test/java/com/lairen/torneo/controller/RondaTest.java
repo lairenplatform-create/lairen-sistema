@@ -166,9 +166,9 @@ class RondaTest extends PruebaDeIntegracion {
     void laLigaSumaSusFechasConSusReglasYLosAjustes() throws Exception {
         long liga = dato(pedir(dealers, post("/api/tienda/ligas")
                 .content("{\"nombre\":\"Liga de verano\",\"victoria\":2,\"asistencia\":1,\"extraGanador\":5,"
-                        + "\"paseNacional\":true,\"clasifican\":2}"))
+                        + "\"paseNacional\":true}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.reglas.empate").value(1))
-                .andExpect(jsonPath("$.estado").value("PENDIENTE")).andExpect(jsonPath("$.clasifican").value(2))
+                .andExpect(jsonPath("$.estado").value("PENDIENTE"))
                 .andExpect(jsonPath("$.arrancada").value(false)), "$.id");
         String base = "/api/tienda/ligas/" + liga;
         pedir(admin, post("/api/admin/ligas/" + liga + "/aprobar")).andExpect(status().isOk());
@@ -179,11 +179,11 @@ class RondaTest extends PruebaDeIntegracion {
         pedir(dealers, post(base + "/fechas/" + evento)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.arrancada").value(true)).andExpect(jsonPath("$.fechas", hasSize(1)));
         // arrancada: las reglas no se cambian, el nombre sí
-        pedir(dealers, put(base).content("{\"nombre\":\"Liga de verano\",\"victoria\":3,\"paseNacional\":true,\"clasifican\":2}"))
+        pedir(dealers, put(base).content("{\"nombre\":\"Liga de verano\",\"victoria\":3,\"paseNacional\":true}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("ya arrancó")));
         pedir(dealers, put(base).content("{\"nombre\":\"Liga 2027\",\"victoria\":2,\"asistencia\":1,\"extraGanador\":5,"
-                        + "\"paseNacional\":true,\"clasifican\":2}"))
+                        + "\"paseNacional\":true}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.nombre").value("Liga 2027"));
 
         int suizas = (int) dato(rondas(evento), "$.evento.rondasSuizas");
@@ -224,29 +224,37 @@ class RondaTest extends PruebaDeIntegracion {
         mvc.perform(get("/api/tiendas/" + tienda + "/ligas")).andExpect(jsonPath("$[0].nombre").value("Liga 2027"));
         pedir(dealers, get("/api/tienda/ligas")).andExpect(jsonPath("$", hasSize(1)));
 
-        // B18: con pase la cierra el admin; se guarda la tabla final y los 2 primeros clasifican
-        pedir(dealers, post(base + "/cerrar")).andExpect(status().isForbidden());
-        pedir(admin, get("/api/admin/ligas/para-cerrar")).andExpect(jsonPath("$[0].id").value(liga));
-        pedir(admin, post(base + "/cerrar")).andExpect(status().isOk())
+        // la cierra la tienda: se guarda la tabla final y el campeón va al Nacional
+        pedir(antigua, post(base + "/cerrar")).andExpect(status().isForbidden());
+        pedir(dealers, post(base + "/cerrar")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.liga.cerrada").value(true)).andExpect(jsonPath("$.filas", hasSize(4)))
                 .andExpect(jsonPath("$.finales", hasSize(4)))
                 .andExpect(jsonPath("$.finales[0].jugadorId").value(ids.get(0)))
-                .andExpect(jsonPath("$.finales[*].clasificado", contains(true, true, false, false)));
+                .andExpect(jsonPath("$.finales[*].clasificado", contains(true, false, false, false)));
         // no cambia aunque cambie el evento, y ya no se toca
         jdbc.update("update resultado_evento set puntos = 0 where evento_id = ?", evento);
         jdbc.update("delete from partido where evento_id = ?", evento);
         mvc.perform(get("/api/ligas/" + liga)).andExpect(jsonPath("$.finales[0].total").value(2 * victorias.get(0) + 1 + 5));
         pedir(dealers, post(base + "/ajustes").content(ajuste.formatted(ids.get(0).longValue(), 1))).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("cerrada")));
-        pedir(admin, post(base + "/cerrar")).andExpect(status().isBadRequest());
-        pedir(admin, get("/api/admin/ligas/para-cerrar")).andExpect(jsonPath("$", hasSize(0)));
+        pedir(dealers, post(base + "/cerrar")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/ligas")).andExpect(jsonPath("$", hasSize(0))); // cerrada: ya no se juega
+
+        // reabrirla devuelve el pase y saca el repechaje que no empezó
+        pedir(dealers, post(base + "/repechaje").content("{\"inicio\":\"" + MANANA + "\"}")).andExpect(status().isOk());
+        pedir(dealers, get(base + "/repechaje")).andExpect(jsonPath("$", hasSize(3)));
+        pedir(antigua, post(base + "/reabrir")).andExpect(status().isForbidden());
+        pedir(dealers, post(base + "/reabrir")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.liga.cerrada").value(false)).andExpect(jsonPath("$.finales", hasSize(0)));
+        assertThat(jdbc.queryForObject("select count(*) from pase_nacional", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from evento where tipo = 'REPECHAJE'", Long.class)).isZero();
+        pedir(dealers, post(base + "/reabrir")).andExpect(status().isBadRequest());
     }
 
     @Test
     void alCerrarLaLigaConPaseLaTiendaArmaElRepechajeYElGanadorVaAlNacional() throws Exception {
         long liga = dato(pedir(dealers, post("/api/tienda/ligas")
-                .content("{\"nombre\":\"Liga con pase\",\"paseNacional\":true,\"clasifican\":1}")), "$.id");
+                .content("{\"nombre\":\"Liga con pase\",\"paseNacional\":true}")), "$.id");
         String base = "/api/tienda/ligas/" + liga;
         pedir(admin, post("/api/admin/ligas/" + liga + "/aprobar")).andExpect(status().isOk());
         long fecha = eventoEmpezado("null", "Ana", "Beto", "Caro", "Dani", "Eze", "Fede", "Gabi");
@@ -525,21 +533,62 @@ class RondaTest extends PruebaDeIntegracion {
 
         // la de tienda con pase también pasa por el admin; sin pase, arranca sola
         pedir(dealers, post("/api/tienda/ligas").content("{\"nombre\":\"Con pase\",\"paseNacional\":true}"))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value(containsString("cuántos clasifican")));
-        pedir(dealers, post("/api/tienda/ligas").content("{\"nombre\":\"Con pase\",\"paseNacional\":true,\"clasifican\":4}"))
                 .andExpect(jsonPath("$.estado").value("PENDIENTE"));
         long suelta = dato(pedir(dealers, post("/api/tienda/ligas").content("{\"nombre\":\"Suelta\"}"))
                 .andExpect(jsonPath("$.estado").value("APROBADO")), "$.id");
-        pedir(dealers, put("/api/tienda/ligas/" + suelta).content("{\"nombre\":\"Suelta\",\"paseNacional\":true,\"clasifican\":1}"))
+        pedir(dealers, put("/api/tienda/ligas/" + suelta).content("{\"nombre\":\"Suelta\",\"paseNacional\":true}"))
                 .andExpect(jsonPath("$.estado").value("PENDIENTE"));
 
-        // B18: la de tienda sin pase la cierra la tienda, pero no con fechas sin jugar; el admin, igual
+        // sin ninguna fecha jugada no se cierra
         long deTienda = dato(pedir(dealers, post("/api/tienda/ligas").content("{\"nombre\":\"De tienda\"}")), "$.id");
         pedir(dealers, post("/api/tienda/ligas/" + deTienda + "/fechas/" + novena)).andExpect(status().isOk());
-        pedir(dealers, post("/api/tienda/ligas/" + deTienda + "/cerrar")).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value(containsString("sin jugar")));
-        pedir(admin, post("/api/tienda/ligas/" + deTienda + "/cerrar")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.liga.cerrada").value(true)).andExpect(jsonPath("$.finales", hasSize(0)));
+        pedir(dealers, post("/api/tienda/ligas/" + deTienda + "/cerrar")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void laLigaSeCreaConSusFechasYSeCorrenSeSacanYSeAbrenDeAUna() throws Exception {
+        java.time.LocalDate dia = java.time.LocalDate.now().plusDays(10);
+        String cuerpo = "{\"nombre\":\"Verano\",\"formato\":\"Sellado\",\"cupo\":20,\"pideLista\":true,\"descripcion\":\" Arriba \","
+                + "\"propias\":[\"Si faltás, -1\"],\"premios\":[{\"desde\":1,\"descripcion\":\"Caja\"},{\"desde\":2,\"hasta\":4,\"descripcion\":\"Sobres\"}]%s}";
+        String dias = ",\"fechas\":[\"%sT19:00\",\"%sT19:00\",\"%sT19:00\"]";
+        pedir(dealers, post("/api/tienda/ligas").content(cuerpo.formatted(dias.formatted(dia, dia, dia)))).andExpect(status().isBadRequest());
+        pedir(dealers, post("/api/tienda/ligas").content(cuerpo.formatted(",\"formato\":\"Otro\""))).andExpect(status().isBadRequest());
+        String creada = pedir(dealers, post("/api/tienda/ligas").content(cuerpo.formatted(dias.formatted(dia, dia.plusDays(7), dia.plusDays(14)))))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.descripcion").value("Arriba"))
+                .andExpect(jsonPath("$.pideLista").value(false)) // en Sellado no hay lista que pedir
+                .andExpect(jsonPath("$.propias[0]").value("Si faltás, -1")).andExpect(jsonPath("$.premios[1].hasta").value(4))
+                .andExpect(jsonPath("$.fechas[*].nombre", contains("Verano, fecha 1", "Verano, fecha 2", "Verano, fecha 3")))
+                .andExpect(jsonPath("$.fechas[0].publicado").value(false)).andExpect(jsonPath("$.fechas[0].cupo").value(20))
+                .andReturn().getResponse().getContentAsString();
+        String base = "/api/tienda/ligas/" + JsonPath.<Number>read(creada, "$.id");
+        List<Number> fechas = JsonPath.read(creada, "$.fechas[*].id");
+
+        // la primera pasa al final: se renumeran
+        String fecha = base + "/fechas/" + fechas.get(0);
+        String cuando = "{\"inicio\":\"%sT20:00\"}";
+        pedir(dealers, put(fecha).content(cuando.formatted(dia.plusDays(7)))).andExpect(status().isBadRequest());
+        pedir(antigua, put(fecha).content(cuando.formatted(dia.plusDays(21)))).andExpect(status().isForbidden());
+        pedir(dealers, put(fecha).content(cuando.formatted(dia.plusDays(21)))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.fechas[2].id").value(fechas.get(0))).andExpect(jsonPath("$.fechas[2].nombre").value("Verano, fecha 3"));
+        pedir(dealers, post(fecha + "/abrir")).andExpect(jsonPath("$.fechas[2].publicado").value(true));
+        pedir(dealers, post("/api/tienda/eventos/" + fechas.get(0) + "/inscripciones").content(quien("Ana"))).andExpect(status().isOk());
+        pedir(dealers, delete(fecha)).andExpect(status().isBadRequest());
+        pedir(dealers, delete(base + "/fechas/" + fechas.get(1))).andExpect(jsonPath("$.fechas", hasSize(2)))
+                .andExpect(jsonPath("$.fechas[1].nombre").value("Verano, fecha 2"));
+        pedir(dealers, post(base + "/fechas").content(cuando.formatted(dia.plusDays(28)))).andExpect(jsonPath("$.fechas", hasSize(3)));
+
+        // lo que cambia en la liga pasa a las fechas que faltan; con el nombre nuevo
+        pedir(dealers, put(base).content("{\"nombre\":\"Otoño\",\"cupo\":30,\"premios\":[]}")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.fechas[*].cupo", contains(30, 30, 30))).andExpect(jsonPath("$.premios", hasSize(0)))
+                .andExpect(jsonPath("$.fechas[0].nombre").value("Otoño, fecha 1"));
+
+        // sin aprobar no se abre ninguna, y la tienda igual la ve
+        String oficial = pedir(dealers, post("/api/tienda/ligas").content("{\"nombre\":\"Con pase\",\"paseNacional\":true"
+                + dias.formatted(dia, dia.plusDays(7), dia.plusDays(14)) + "}")).andReturn().getResponse().getContentAsString();
+        String suBase = "/api/tienda/ligas/" + JsonPath.<Number>read(oficial, "$.id");
+        pedir(dealers, post(suBase + "/fechas/" + JsonPath.<Number>read(oficial, "$.fechas[0].id") + "/abrir")).andExpect(status().isBadRequest());
+        pedir(dealers, get(suBase)).andExpect(status().isOk()).andExpect(jsonPath("$.liga.fechas", hasSize(3)));
+        pedir(antigua, get(suBase)).andExpect(status().isForbidden());
     }
 
     @Test
@@ -638,7 +687,7 @@ class RondaTest extends PruebaDeIntegracion {
     @Test
     void cerrarLaLigaYArmarElRepechajeVariasVecesALaVezLoHaceUnaSola() throws Exception {
         long liga = dato(pedir(dealers, post("/api/tienda/ligas")
-                .content("{\"nombre\":\"Liga con pase\",\"paseNacional\":true,\"clasifican\":1}")), "$.id");
+                .content("{\"nombre\":\"Liga con pase\",\"paseNacional\":true}")), "$.id");
         pedir(admin, post("/api/admin/ligas/" + liga + "/aprobar")).andExpect(status().isOk());
         long fecha = eventoEmpezado("null", "Ana", "Beto", "Caro", "Dani");
         pedir(dealers, post("/api/tienda/ligas/" + liga + "/fechas/" + fecha)).andExpect(status().isOk());

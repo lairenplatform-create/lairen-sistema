@@ -3,6 +3,7 @@
 import { Link } from 'react-router'
 import { ApiError } from '../api/cliente'
 import { useTablaLiga, useTiendasActivas } from '../api/consultas'
+import { PremiosEvento } from '../componentes/evento/PremiosEvento'
 import { TextoFecha } from '../componentes/TarjetaLiga'
 import { VistaLiga } from '../componentes/VistaLiga'
 import { useIdParam, useTitulo } from '../layout/useTitulo'
@@ -35,8 +36,11 @@ export function Liga() {
       avance={<><Arcos liga={liga} grande /><TextoFecha liga={liga} /></>}
       tablas={[{ nombre: liga.nombre, filas: renglonesDe(tabla.data), reglas: reglasEnNumeros(liga.reglas) }]}
       fechas={fechasDe(tabla.data)}
-      proxima={fecha && !liga.cerrada ? { eventoId: fecha.id, titulo: `Fecha ${n + 1}`, rotulo: 'Próxima fecha', inicio: fecha.inicio, enCurso: fecha.estado === 'EN_CURSO' } : null}
-      sumaExtra={ajustes.length > 0 && (
+      proxima={fecha && (fecha.publicado || fecha.estado === 'EN_CURSO') && !liga.cerrada ? { eventoId: fecha.id, titulo: `Fecha ${n + 1}`, rotulo: 'Próxima fecha', inicio: fecha.inicio, enCurso: fecha.estado === 'EN_CURSO' } : null}
+      descripcion={liga.descripcion}
+      sumaExtra={<>
+        {liga.propias.length > 0 && <div className="flex flex-col gap-1.5">{liga.propias.map((t, i) => <p key={i} className="text-on-surface-variant">{t}</p>)}</div>}
+        {ajustes.length > 0 && (
         <section>
           <h2 className="pb-2 font-headline-sm text-[22px] font-semibold">Ajustes</h2>
           <ul aria-label="Ajustes">
@@ -48,6 +52,8 @@ export function Liga() {
             ))}
           </ul>
         </section>
-      )} />
+        )}
+        <PremiosEvento premios={liga.premios} />
+      </>} />
   )
 }

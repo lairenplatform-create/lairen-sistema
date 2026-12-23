@@ -24,6 +24,7 @@ import com.lairen.torneo.entity.Tienda;
 import com.lairen.torneo.entity.TipoEvento;
 import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.mail.CorreosCuenta;
+import com.lairen.torneo.mail.Mail;
 import com.lairen.torneo.mail.MailPendiente;
 import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.InscripcionRepository;
@@ -120,9 +121,70 @@ public class InscripcionService {
         evento.setCupo(juegan.size());
         evento.setTopCut(Corte.llave(juegan.size()));
         eventos.guardar(evento);
-        juegan.forEach(j -> inscripciones.guardar(new Inscripcion(evento, j, null, quien, false)));
+        juegan.stream().map(j -> inscripciones.guardar(new Inscripcion(evento, j, null, quien, false)))
+                .forEach(i -> avisar(i, cuenta -> correos.repechaje(cuenta, evento)));
         log.info("{} armó {} con {} jugadores", liga.getTienda().getNombre(), evento.getNombre(), juegan.size());
         return evento;
+    }
+
+    /** Una fecha de la liga, con sus datos y la inscripción sin abrir. El nombre se lo pone la liga. */
+    Evento crearFecha(Liga liga, LocalDateTime inicio, Long usuarioId) {
+        Evento evento = new Evento(liga.getTienda(), TipoEvento.TORNEO, liga.getNombre() + ", fecha 0", usuarios.referencia(usuarioId));
+        evento.setPublicado(false);
+        evento.setLiga(liga);
+        fecha(evento, inicio);
+        eventos.guardar(evento);
+        comoLaLiga(evento);
+        return evento;
+    }
+
+    /** Lugares, formato y mazo de la liga. No deja afuera a nadie que ya esté anotado. */
+    void comoLaLiga(Evento evento) {
+        Liga liga = evento.getLiga();
+        evento.setCupo((int) Math.max(liga.getCupo(), inscripciones.contarAnotados(evento.getId())));
+        evento.setMejorDeSuizo(liga.getMejorDe());
+        evento.setMejorDeTop(liga.getMejorDe());
+        evento.setFormato(liga.getFormato());
+        evento.setPideLista(liga.isPideLista());
+        evento.setVerMazo(liga.isPideLista());
+        evento.setListaHasta(liga.isPideLista() ? evento.getListaHasta() : null);
+        completarConEspera(evento);
+    }
+
+    /** Cambia el día y la hora, y les avisa a los anotados. */
+    void cambiarFecha(Evento evento, LocalDateTime inicio) {
+        Instant antes = evento.getInicio();
+        Instant cuando = inicio.atZone(ZONA).toInstant();
+        if (cuando.equals(antes)) {
+            return;
+        }
+        fecha(evento, inicio);
+        if (evento.getListaHasta() != null && evento.getListaHasta().isAfter(cuando)) {
+            evento.setListaHasta(null);
+        }
+        avisarATodos(evento, cuenta -> correos.cambioDeFecha(cuenta, evento));
+    }
+
+    /** Abre la inscripción. Si es fecha de una liga, primero la tiene que aprobar el admin. */
+    void publicar(Evento evento) {
+        if (!evento.isPublicado() && evento.getLiga() != null && !evento.getLiga().aprobada()) {
+            throw new DatoInvalidoException("La inscripción se abre cuando un admin apruebe la liga.");
+        }
+        evento.setPublicado(true);
+    }
+
+    /** No se juega: se borra y les avisa a los anotados. */
+    void cancelar(Evento evento) {
+        avisarATodos(evento, cuenta -> correos.eventoCancelado(cuenta, evento));
+        eventos.borrar(evento);
+    }
+
+    private void avisarATodos(Evento evento, Function<Usuario, Mail> mail) {
+        inscripciones.listarDeEvento(evento.getId()).forEach(i -> avisar(i, mail));
+    }
+
+    private void avisar(Inscripcion inscripcion, Function<Usuario, Mail> mail) {
+        conMail(inscripcion).ifPresent(cuenta -> publicador.publishEvent(new MailPendiente(mail.apply(cuenta))));
     }
 
     private EventoResponse crearEvento(Evento evento, DatosDelEvento pedido) {
@@ -151,16 +213,18 @@ public class InscripcionService {
             programar(evento, pedido);
         }
         if (!evento.getInicio().equals(antes)) {
-            inscripciones.listarDeEvento(eventoId).forEach(i -> conMail(i)
-                    .ifPresent(cuenta -> publicador.publishEvent(new MailPendiente(correos.cambioDeFecha(cuenta, evento)))));
+            avisarATodos(evento, cuenta -> correos.cambioDeFecha(cuenta, evento));
         }
         completarConEspera(evento);
         return EventoResponse.paraTienda(evento);
     }
 
-    private static void programar(Evento evento, DatosDelEvento pedido) {
+    private void programar(Evento evento, DatosDelEvento pedido) {
         boolean yaPublicado = evento.getId() != null && evento.isPublicado(); // no se vuelve atrás: puede haber anotados
-        evento.setPublicado(yaPublicado || !Boolean.FALSE.equals(pedido.publicado()));
+        evento.setPublicado(yaPublicado);
+        if (!Boolean.FALSE.equals(pedido.publicado())) {
+            publicar(evento);
+        }
         Instant cuando = fecha(evento, pedido.inicio());
         evento.setCupo(pedido.cupo());
         evento.setTopCut(pedido.topCut());
@@ -187,7 +251,7 @@ public class InscripcionService {
     }
 
     /** A 1 salvo que el evento diga otra cosa (regla de Lairen); solo 1 o 3. */
-    private static int mejorDe(Integer partidas) {
+    static int mejorDe(Integer partidas) {
         if (partidas == null) {
             return 1;
         }
@@ -206,8 +270,8 @@ public class InscripcionService {
         if (presentes < minimo) {
             throw new DatoInvalidoException("Hacen falta " + minimo + " jugadores presentes para empezar.");
         }
+        publicar(evento);
         evento.setEstado(EstadoEvento.EN_CURSO);
-        evento.setPublicado(true);
         evento.setRondasSuizas(repechaje ? 0 : com.lairen.torneo.suizo.Emparejador.rondasPropuestas((int) presentes));
         log.info("{} empezó {} con {} presentes", evento.getTienda().getNombre(), evento.getNombre(), presentes);
         return EventoResponse.paraTienda(evento);
@@ -380,7 +444,7 @@ public class InscripcionService {
             sube.setEnEspera(false);
             inscripciones.flush();
             log.info("{} subió de la lista de espera (evento {})", sube.getJugador().getNombre(), evento.getId());
-            conMail(sube).ifPresent(cuenta -> publicador.publishEvent(new MailPendiente(correos.lugarLiberado(cuenta, evento))));
+            avisar(sube, cuenta -> correos.lugarLiberado(cuenta, evento));
         }
     }
 

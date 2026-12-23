@@ -97,11 +97,26 @@ public class CorreosCuenta {
                 "Si no podés ir, avisale a la tienda o bajate desde la página del evento.");
     }
 
+    /** Se canceló una fecha de una liga (la cerraron antes o se reabrió) en la que estaba anotado o en espera. */
+    public Mail eventoCancelado(Usuario usuario, Evento evento) {
+        return armar(usuario, "Se canceló " + evento.getNombre(),
+                "%s, en %s, que era el %s, no se juega.".formatted(evento.getNombre(), evento.getTienda().getNombre(), cuando(evento)),
+                "Ver otros eventos", front + "/eventos", "Si tenés dudas, hablá con la tienda.");
+    }
+
+    /** Entró al repechaje de una liga: ya está anotado. */
+    public Mail repechaje(Usuario usuario, Evento evento) {
+        return armar(usuario, "Jugás el " + evento.getNombre(),
+                "Por tu puesto en la liga jugás el %s, en %s, el %s. Es eliminación directa y el que gana va al Nacional."
+                        .formatted(evento.getNombre(), evento.getTienda().getNombre(), cuando(evento)),
+                "Ver el evento", front + "/eventos/" + evento.getId(), "Ya estás anotado. Si no podés ir, avisale a la tienda.");
+    }
+
     /** B27: el admin aprobó la liga de su tienda. */
     public Mail ligaAprobada(Usuario usuario, Liga liga) {
         return armar(usuario, "Aprobamos la liga " + liga.getNombre(),
                 "La liga %s de %s está aprobada y ya se ve en público:".formatted(liga.getNombre(), liga.getTienda().getNombre()),
-                "Ver la liga", front + "/ligas/" + liga.getId(), "Sumale las fechas desde el panel de la tienda.");
+                "Ver la liga", front + "/ligas/" + liga.getId(), "Abrí la inscripción de cada fecha desde el panel de la tienda.");
     }
 
     /** B27: el admin rechazó la liga de su tienda: la corrigen y la vuelven a mandar. */

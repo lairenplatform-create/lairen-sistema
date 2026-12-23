@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { api } from '../api/endpoints'
 import { renderizarEn } from '../test/renderizar'
 import { entrarComo } from '../test/sesiones'
 
@@ -30,23 +31,44 @@ describe('B16 · ligas', () => {
     expect(within(screen.getByRole('list', { name: 'Ligas' })).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/ligas/1', '/entretienda'])
   })
 
-  it('la tienda crea una liga y carga un ajuste que se ve en la tabla', async () => {
+  it('la tienda crea una liga con sus fechas, abre una, la corre y agrega otra', async () => {
     entrarComo('TIENDA', { token: 'token-de-tienda' })
     renderizarEn('/admin/tienda/ligas')
-    await userEvent.click(await screen.findByRole('button', { name: 'Nueva liga' }))
-    const nueva = screen.getByRole('form', { name: 'Nueva liga' })
-    await userEvent.type(within(nueva).getByRole('textbox', { name: 'Nombre' }), 'Liga de invierno')
-    await userEvent.click(within(nueva).getByRole('button', { name: 'Crear liga' }))
-    expect(await screen.findByRole('region', { name: 'Liga de invierno' })).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('link', { name: 'Crear liga' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Crear liga' }))
+    expect(screen.getByText('Poné el nombre de la liga.')).toBeInTheDocument()
+    expect(screen.getByText('Falta la fecha.')).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Nombre'), 'Liga de invierno')
+    fireEvent.change(screen.getByLabelText('Primera fecha'), { target: { value: '03/12/2100' } })
+    fireEvent.change(screen.getByLabelText('Cuántas fechas'), { target: { value: '3' } })
+    expect(screen.getByRole('status')).toHaveTextContent('3 fechas, del viernes 3 de diciembre al viernes 17 de diciembre.')
+    await userEvent.click(screen.getByRole('button', { name: 'Crear liga' }))
 
-    const verano = screen.getByRole('region', { name: 'Liga de verano' })
-    expect(within(verano).queryByRole('button', { name: 'Borrar Liga de verano' })).not.toBeInTheDocument() // arrancó
-    const ajuste = await within(verano).findByRole('form', { name: 'Nuevo ajuste' })
-    await userEvent.selectOptions(within(ajuste).getByRole('combobox', { name: 'Jugador' }), 'Martina Ríos')
-    fireEvent.change(within(ajuste).getByRole('spinbutton', { name: 'Puntos' }), { target: { value: '-2' } })
-    await userEvent.type(within(ajuste).getByRole('textbox', { name: 'Motivo' }), 'Llegó tarde')
-    await userEvent.click(within(ajuste).getByRole('button', { name: 'Ajustar' }))
-    await waitFor(() => expect(within(verano).getByRole('list', { name: 'Ajustes' })).toHaveTextContent('-2 Martina Ríos · Llegó tarde'))
+    expect(await screen.findByText('Liga creada. Las 3 fechas ya están en Eventos.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir inscripción' }))
+    expect(await screen.findByText('Inscripción abierta. Ya se pueden anotar a la fecha 1.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Fecha 2/ }))
+    fireEvent.change(screen.getByLabelText('Fecha'), { target: { value: '2100-12-11' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByText('Fecha cambiada.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Fecha 2/ })).toHaveTextContent('Sáb11dic')
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar una fecha' }))
+    expect(await screen.findByRole('button', { name: /Fecha 4/ })).toHaveTextContent('Vie24dic')
+  })
+
+  it('la tienda ajusta los puntos de un jugador desde la tabla', async () => {
+    entrarComo('TIENDA', { token: 'token-de-tienda' })
+    renderizarEn('/admin/tienda/ligas/1')
+    await userEvent.click(await screen.findByRole('button', { name: /Martina Ríos/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ajustar puntos' }))
+    await userEvent.selectOptions(screen.getByLabelText('Qué hacer'), 'Restar')
+    fireEvent.change(screen.getByLabelText('Puntos'), { target: { value: '2' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Escribí el motivo.')
+    await userEvent.type(screen.getByLabelText('Motivo'), 'Llegó tarde')
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: /Martina Ríos/ }).closest('li')).toHaveTextContent('−2Llegó tarde'))
+    expect(screen.getByRole('button', { name: /Martina Ríos/ })).toHaveTextContent('5')
   })
 
   it('B17: el admin rechaza una oficial, la tienda ve el motivo, la corrige y el admin la aprueba', async () => {
@@ -62,12 +84,14 @@ describe('B16 · ligas', () => {
 
     entrarComo('TIENDA', { token: 'token-de-tienda' })
     renderizarEn('/admin/tienda/ligas')
-    const suya = await screen.findByRole('region', { name: 'Oficial 2027' })
-    expect(suya).toHaveTextContent('El admin la rechazó: Faltan los premios')
-    expect(within(suya).queryByRole('link', { name: 'Ver tabla' })).not.toBeInTheDocument()
-    await userEvent.click(within(suya).getByRole('button', { name: 'Corregir Oficial 2027' }))
-    await userEvent.click(within(suya).getByRole('button', { name: 'Guardar y mandar' }))
-    await waitFor(() => expect(suya).toHaveTextContent('Esperando al admin'))
+    const suya = await screen.findByRole('link', { name: /Oficial 2027/ })
+    expect(suya).toHaveTextContent('No la aprobaron: Faltan los premios')
+    await userEvent.click(suya)
+    await userEvent.click(await screen.findByRole('link', { name: 'Editar' }))
+    fireEvent.change(await screen.findByLabelText('Primera fecha'), { target: { value: '03/12/2100' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Pedir aprobación' }))
+    expect(await screen.findByText(/^Pedido enviado/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Oficial 2027/ })).toHaveTextContent('8 fechas. Esperando que la apruebe un admin.')
     cleanup()
 
     entrarComo('ADMIN', { token: 'token-de-ejemplo' })
@@ -76,34 +100,35 @@ describe('B16 · ligas', () => {
     expect(await screen.findByText('No hay ligas esperando')).toBeInTheDocument()
   })
 
-  it('B18: la tienda cierra su liga y queda la tabla final; la oficial la cierra el admin', async () => {
-    entrarComo('TIENDA', { token: 'token-de-tienda' })
-    renderizarEn('/admin/tienda/ligas')
-    const verano = await screen.findByRole('region', { name: 'Liga de verano' })
-    expect(within(await screen.findByRole('region', { name: 'Oficial 2027' })).queryByRole('button', { name: 'Cerrar Oficial 2027' }))
-      .not.toBeInTheDocument()
-    await userEvent.click(within(verano).getByRole('button', { name: 'Cerrar Liga de verano' }))
-    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cerrar liga' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Anteriores' }))
-    const cerrada = await screen.findByRole('region', { name: 'Liga de verano' })
-    expect(cerrada).toHaveTextContent('Terminada')
-    expect(within(cerrada).queryByRole('form', { name: 'Nuevo ajuste' })).not.toBeInTheDocument()
-    cleanup()
-
-    renderizarEn('/ligas/1')
-    expect(await screen.findByText('Terminada')).toBeInTheDocument()
-    expect(within(screen.getByRole('list', { name: 'Tabla de la liga' })).getAllByRole('listitem')[0]).toHaveTextContent('Lucas Ferreyra')
-    cleanup()
-
+  it('la tienda cierra una liga con pase, arma el repechaje y la puede reabrir', async () => {
     entrarComo('ADMIN', { token: 'token-de-ejemplo' })
     renderizarEn('/admin/ligas')
     await userEvent.click(await screen.findByRole('button', { name: 'Aprobar Oficial 2027' }))
-    const paraCerrar = await screen.findByRole('list', { name: 'Ligas para cerrar' })
-    await userEvent.click(within(paraCerrar).getByRole('button', { name: 'Cerrar Oficial 2027' }))
-    expect(screen.getByRole('alertdialog')).toHaveTextContent('clasifican los primeros 4')
-    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cerrar liga' }))
-    await waitFor(() => expect(screen.queryByRole('list', { name: 'Ligas para cerrar' })).not.toBeInTheDocument())
+    await screen.findByText('No hay ligas esperando')
+    cleanup()
 
+    entrarComo('TIENDA', { token: 'token-de-tienda' })
+    await api.sumarFecha(2, 7) // ya jugada
+    renderizarEn('/admin/tienda/ligas/2')
+    await userEvent.click(await screen.findByRole('button', { name: 'Cerrar la liga' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Gana Lucas Ferreyra con 14 puntos. Después armás el repechaje.')
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, cerrarla' }))
+    const pase = await screen.findByRole('region', { name: 'Pases al Nacional' })
+    expect(pase).toHaveTextContent('Pase directoLucas Ferreyra')
+    await waitFor(() => expect(within(pase).getByRole('list', { name: 'Juegan el repechaje' })).toHaveTextContent('Martina Ríos2.º en la liga, 7 puntos'))
+    fireEvent.change(within(pase).getByLabelText('Día del repechaje'), { target: { value: '2027-03-06' } })
+    await userEvent.click(within(pase).getByRole('button', { name: 'Crear el repechaje' }))
+    expect(await within(pase).findByRole('status')).toHaveTextContent('Repechaje creado para el sábado 6 de marzo.')
+    await userEvent.click(screen.getByRole('button', { name: 'Reabrir la liga' }))
+    expect(await screen.findByText('La liga está abierta otra vez.')).toBeInTheDocument()
+  })
+
+  it('B21 y B22: el admin confirma los pases de un regional y suma uno extra a una liga cerrada', async () => {
+    entrarComo('TIENDA', { token: 'token-de-tienda' })
+    await api.cerrarLiga(1)
+    cleanup()
+    entrarComo('ADMIN', { token: 'token-de-ejemplo' })
+    renderizarEn('/admin/ligas')
     // B21: el admin confirma los pases del regional
     const pases = await screen.findByRole('list', { name: 'Pases para confirmar' })
     expect(pases).toHaveTextContent('Regional Córdoba')
@@ -115,7 +140,7 @@ describe('B16 · ligas', () => {
 
     // B22: un pase extra a la liga cerrada, que aparece en la lista pública
     const extra = screen.getByRole('form', { name: 'Pases extra' })
-    await userEvent.selectOptions(within(extra).getByLabelText('Evento o liga'), 'Oficial 2027 · Antigua')
+    await userEvent.selectOptions(within(extra).getByLabelText('Evento o liga'), 'Liga de verano · Antigua')
     await userEvent.type(within(extra).getByLabelText('Motivo (opcional)'), 'Invitación')
     await userEvent.click(within(extra).getByRole('button', { name: 'Sumar pases' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Pase para Martina Ríos.')
@@ -124,19 +149,6 @@ describe('B16 · ligas', () => {
     const clasificados = await screen.findByRole('table', { name: 'Clasificados' })
     expect(within(clasificados).getAllByRole('row')[1]).toHaveTextContent('Martina RíosPase extra: Invitación')
     expect(within(clasificados).getByRole('link', { name: 'Rodrigo Alarcón' })).toHaveAttribute('href', '/jugadores/1')
-    cleanup()
-
-    // B20: cerrada con pase, la tienda elige el día del repechaje
-    entrarComo('TIENDA', { token: 'token-de-tienda' })
-    renderizarEn('/admin/tienda/ligas')
-    const repechaje = await screen.findByRole('form', { name: 'Repechaje de Oficial 2027' })
-    expect(screen.queryByRole('region', { name: 'Liga de verano' })).not.toBeInTheDocument()
-    fireEvent.change(within(repechaje).getByLabelText('Día y hora'), { target: { value: '2027-03-06T18:00' } })
-    await userEvent.click(within(repechaje).getByRole('button', { name: 'Armar repechaje' }))
-    const oficial = screen.getByRole('region', { name: 'Oficial 2027' })
-    await waitFor(() => expect(within(oficial).getByRole('link', { name: 'Ver repechaje' })).toHaveAttribute('href', '/admin/tienda/eventos/1'))
-    expect(within(oficial).getByRole('status')).toHaveTextContent('Repechaje armado con 4 jugadores.')
-    expect(screen.queryByRole('form', { name: 'Repechaje de Oficial 2027' })).not.toBeInTheDocument()
   })
 
   it('B23: el admin cierra la temporada y la lista de clasificados deja elegir la anterior', async () => {

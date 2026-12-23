@@ -879,21 +879,38 @@ export interface Liga {
   reglas: ReglasLiga
   /** Desde que una fecha empezó: las reglas ya no se cambian. */
   arrancada: boolean
-  fechas: { id: number; nombre: string; inicio: Instante | null; estado: EstadoEvento }[]
+  /** `anotados` cuenta solo las que no empezaron. */
+  fechas: { id: number; nombre: string; inicio: Instante | null; estado: EstadoEvento; publicado: boolean; cupo: number | null; anotados: number }[]
   /** B17: oficial = 8 fechas. Las oficiales y las que dan pase al Nacional las aprueba el admin. */
   oficial: boolean
   paseNacional: boolean
   /** Solo las aprobadas se ven en público; una rechazada trae el motivo. */
   estado: EstadoPedido
   motivoRechazo: string | null
-  /** B18: cuántos clasifican al Nacional (solo si da pase). */
-  clasifican: number | null
-  /** B18: cerrada, manda la tabla final guardada y no se reabre. */
+  /** Cerrada, manda la tabla final guardada hasta que la tienda la reabra. */
   cerrada: boolean
   /** B20: el evento del repechaje, si se armó con evento. */
   repechajeId: number | null
+  repechajeInicio: Instante | null
   /** B20: cerrada con pase y la tienda todavía no armó el repechaje. */
   repechajePendiente: boolean
+  descripcion: string | null
+  formato: string
+  cada: CadaCuanto
+  cupo: number
+  mejorDe: 1 | 3
+  pideLista: boolean
+  /** Reglas escritas por la tienda. */
+  propias: string[]
+  premios: PremioTienda[]
+}
+
+export type CadaCuanto = 'SEMANA' | 'DOS_SEMANAS' | 'MES'
+
+/** Una liga en la lista de la tienda, con quién va primero (o la ganó) y cuántos la jugaron. */
+export interface LigaDeTienda extends Liga {
+  primero: string | null
+  jugadores: number
 }
 
 /** B22: de dónde salió un pase al Nacional. */
@@ -987,4 +1004,6 @@ export interface TablaLiga {
   finales: FinalLiga[]
 }
 
-export type DatosLiga = { nombre: string; oficial: boolean; paseNacional: boolean; clasifican: number | null } & ReglasLiga
+/** Lo que se manda al crear o editar una liga. `fechas` null: quedan los días que tiene. */
+export type DatosLiga = Pick<Liga, 'nombre' | 'oficial' | 'paseNacional' | 'descripcion' | 'formato' | 'cada' | 'cupo' | 'mejorDe' | 'pideLista' | 'propias' | 'premios'>
+  & { fechas: string[] | null } & ReglasLiga

@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
  *
  * @param nombre null = queda el que tenía
  */
-public record EditarEventoRequest(@Size(max = 80, message = "como mucho 80 letras") String nombre,
+public record EditarEventoRequest(@Size(max = 100, message = "como mucho 100 letras") String nombre,
                                  @NotNull LocalDateTime inicio,
                                  @NotNull(message = "poné cuántos lugares hay") @Min(value = 2, message = "tiene que haber al menos 2 lugares")
                                  @Max(value = 512, message = "como mucho 512 lugares") Integer cupo,

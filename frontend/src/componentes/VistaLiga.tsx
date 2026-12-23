@@ -21,7 +21,7 @@ const GRUPO = 'font-headline-sm text-[22px] font-semibold'
 export interface TablaDePuntos { nombre: string; filas: Renglon[]; reglas: [string, string][] }
 export interface Proxima { eventoId: number; titulo: string; rotulo: string; inicio: string | null; donde?: string; enCurso: boolean }
 
-export function VistaLiga({ titulo, donde, logo, avance, tablas, fechas, proxima, sumaExtra, porSemana = false }: {
+export function VistaLiga({ titulo, donde, logo, avance, tablas, fechas, proxima, descripcion, sumaExtra, porSemana = false }: {
   titulo: string
   donde: ReactNode
   logo: ReactNode
@@ -30,6 +30,7 @@ export function VistaLiga({ titulo, donde, logo, avance, tablas, fechas, proxima
   tablas: TablaDePuntos[]
   fechas: FechaLiga[]
   proxima: Proxima | null
+  descripcion?: string | null
   sumaExtra?: ReactNode
   porSemana?: boolean
 }) {
@@ -67,7 +68,7 @@ export function VistaLiga({ titulo, donde, logo, avance, tablas, fechas, proxima
             </>
           )}
           {ver === 'fechas' && <Fechas fechas={fechas} />}
-          {ver === 'suma' && <ComoSuma reglas={tabla.reglas}>{sumaExtra}</ComoSuma>}
+          {ver === 'suma' && <ComoSuma reglas={tabla.reglas} descripcion={descripcion}>{sumaExtra}</ComoSuma>}
         </div>
         {(mia || proxima) && (
           <div className="order-first lg:order-none flex flex-col gap-1 lg:gap-2">
@@ -182,9 +183,10 @@ function Fechas({ fechas }: { fechas: FechaLiga[] }) {
   )
 }
 
-function ComoSuma({ reglas, children }: { reglas: [string, string][]; children?: ReactNode }) {
+function ComoSuma({ reglas, descripcion, children }: { reglas: [string, string][]; descripcion?: string | null; children?: ReactNode }) {
   return (
     <div className="flex flex-col gap-5 text-[15px]">
+      {descripcion && <p className="leading-[22px] text-on-surface-variant whitespace-pre-line">{descripcion}</p>}
       <ul aria-label="Reglas">
         {reglas.map(([n, t]) => (
           <li key={t} className="grid grid-cols-[58px_1fr] items-center gap-2 min-h-19 py-2 border-b border-surface-container-highest">

@@ -1,14 +1,19 @@
 package com.lairen.torneo.entity;
 
 import com.lairen.torneo.service.tabla.ReglasLiga;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OrderColumn;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -45,11 +50,44 @@ public class Liga extends EntidadBase {
 
     private String motivoRechazo;
 
-    /** B18: cuántos clasifican al Nacional (solo si da pase). */
-    @Setter
+    /** Solo en las creadas cuando se elegía cuántos clasifican; en las demás va el campeón. */
     private Integer clasifican;
 
-    /** B18: cerrada, su tabla final queda guardada y no se reabre. */
+    @Setter
+    private String descripcion;
+
+    /** Cómo se juegan sus fechas. */
+    @Setter
+    @Column(nullable = false, length = 40)
+    private String formato = "Construido";
+
+    @Setter
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 12)
+    private Cada cada = Cada.SEMANA;
+
+    @Setter
+    private int cupo = 16;
+
+    @Setter
+    private int mejorDe = 1;
+
+    @Setter
+    private boolean pideLista;
+
+    /** Las que escribe la tienda: sus puntos se cargan como ajustes. */
+    @ElementCollection
+    @CollectionTable(name = "liga_regla", joinColumns = @JoinColumn(name = "liga_id"))
+    @OrderColumn(name = "orden")
+    @Column(name = "texto", nullable = false, length = 200)
+    private List<String> reglasPropias = new ArrayList<>();
+
+    @ElementCollection
+    @CollectionTable(name = "liga_premio", joinColumns = @JoinColumn(name = "liga_id"))
+    @OrderColumn(name = "orden")
+    private List<PremioLiga> premios = new ArrayList<>();
+
+    /** B18: cerrada, su tabla final queda guardada hasta que la reabran. */
     private Instant cerradaEn;
 
     /** B20: el evento del repechaje (null si no hay o todavía no se armó). */
@@ -73,6 +111,17 @@ public class Liga extends EntidadBase {
 
     public void cerrar() {
         cerradaEn = Instant.now();
+    }
+
+    public void reabrir() {
+        cerradaEn = null;
+        repechaje = null;
+        repechajeArmado = false;
+    }
+
+    /** Cuántos van directo al Nacional al cerrarla. */
+    public int clasificanDirecto() {
+        return !paseNacional ? 0 : clasifican == null ? 1 : clasifican;
     }
 
     @ManyToOne(fetch = FetchType.LAZY)

@@ -3,7 +3,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { useCambioLigas, useCerrarTemporada, useConfirmarPases, useEventos, useLigasAprobadas, useLigasParaCerrar, useLigasPendientes, usePasesExtra,
+import { useCerrarTemporada, useConfirmarPases, useEventos, useLigasAprobadas, useLigasPendientes, usePasesExtra,
   usePasesParaConfirmar, usePedidosTienda, useRevisarLiga, useTemporadas } from '../../api/consultas'
 import type { DestinoPase, Liga, PasesEvento } from '../../api/tipos'
 import { TIPOS_EVENTO } from '../../torneo/evento'
@@ -33,7 +33,6 @@ export function AdminLigas() {
           : pendientes.data.length === 0 ? <Vacio titulo="No hay ligas esperando" />
           : pendientes.data.map((l) => <Pendiente key={l.id} liga={l} />)}
       </section>
-      <ParaCerrar />
       <PasesParaConfirmar />
       <CerrarTemporada />
       <PasesExtra />
@@ -62,34 +61,6 @@ function TiendasPendientes() {
         ))}
       </ul>
     </section>
-  )
-}
-
-/** B18: las oficiales o con pase aprobadas y abiertas. Las cierra el admin, aunque quede alguna fecha. */
-function ParaCerrar() {
-  const abiertas = useLigasParaCerrar().data ?? []
-  const cambiar = useCambioLigas()
-  const [aCerrar, setACerrar] = useState<Liga | null>(null)
-  if (abiertas.length === 0) return null
-  return (
-    <Tarjeta titulo="Para cerrar" subtitulo="Al cerrarla se guarda la tabla final y quedan marcados los que clasifican.">
-      {cambiar.error && <ErrorFormulario error={cambiar.error} />}
-      <ul aria-label="Ligas para cerrar" className="flex flex-col divide-y divide-surface-container-highest border-y border-surface-container-highest text-[15px]">
-        {abiertas.map((l) => (
-          <li key={l.id} className="flex items-center justify-between gap-space-sm py-1.5">
-            <span className="text-on-surface">{l.nombre} · {l.tienda}<span className="text-outline"> · {tipoLiga(l)} · {l.fechas.length} fechas</span></span>
-            <button type="button" className={botonChico} aria-label={`Cerrar ${l.nombre}`} onClick={() => setACerrar(l)}>Cerrar</button>
-          </li>
-        ))}
-      </ul>
-      {aCerrar && (
-        <Confirmar titulo={`¿Cerrar ${aCerrar.nombre}?`} textoConfirmar="Cerrar liga" ocupado={cambiar.isPending}
-          confirmar={() => cambiar.mutate({ cerrar: aCerrar.id }, { onSettled: () => setACerrar(null) })} cancelar={() => setACerrar(null)}>
-          <p>Se guarda la tabla final{aCerrar.paseNacional && ` y clasifican los primeros ${aCerrar.clasifican}`}. No se puede reabrir.</p>
-          {aCerrar.fechas.some((f) => f.estado === 'PROXIMA' || f.estado === 'EN_CURSO') && <p>Quedan fechas sin jugar: no van a contar.</p>}
-        </Confirmar>
-      )}
-    </Tarjeta>
   )
 }
 

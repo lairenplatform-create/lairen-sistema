@@ -17,6 +17,11 @@ public class PaseNacionalRepository extends RepositorioBase<PaseNacional> {
         return em.createQuery("from PaseNacional p join fetch p.jugador order by p.creadoEn desc, p.id desc", PaseNacional.class).getResultList();
     }
 
+    public List<PaseNacional> listarDeLiga(long ligaId) {
+        return em.createQuery("from PaseNacional p where p.liga.id = :liga", PaseNacional.class)
+                .setParameter("liga", ligaId).getResultList();
+    }
+
     public List<PaseNacional> listarDeEvento(long eventoId) {
         return em.createQuery("from PaseNacional p join fetch p.jugador where p.evento.id = :evento", PaseNacional.class)
                 .setParameter("evento", eventoId).getResultList();

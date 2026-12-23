@@ -4,14 +4,23 @@
 import type { Premio } from '../../api/tipos'
 import { rangoPremio } from '../../torneo/evento'
 
-export function PremiosEvento({ premios }: { premios: Premio[] }) {
+type Fila = Pick<Premio, 'desde' | 'hasta' | 'descripcion'>
+
+export function PremiosEvento({ premios }: { premios: Fila[] }) {
   if (premios.length === 0) return null
   return (
     <section aria-label="Premios" className="flex flex-col gap-3">
       <h2 className="font-headline-sm text-[26px] leading-8 font-semibold text-on-surface">Premios</h2>
+      <ListaPremios premios={premios} />
+    </section>
+  )
+}
+
+export function ListaPremios({ premios }: { premios: Fila[] }) {
+  return (
       <ol>
-        {premios.map((p) => (
-          <li key={p.id} className="flex items-baseline gap-3.5 py-3 border-t border-surface-container-highest text-[15px]">
+        {premios.map((p, i) => (
+          <li key={i} className="flex items-baseline gap-3.5 py-3 border-t border-surface-container-highest text-[15px]">
             <span className="flex-none w-24 font-headline-sm text-[22px] leading-none font-semibold text-primary lining-nums">
               {p.desde === null ? 'Sorteo' : rangoPremio({ desde: p.desde, hasta: p.hasta! })}
             </span>
@@ -19,6 +28,5 @@ export function PremiosEvento({ premios }: { premios: Premio[] }) {
           </li>
         ))}
       </ol>
-    </section>
   )
 }

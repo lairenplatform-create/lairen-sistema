@@ -674,16 +674,45 @@ export function useMisLigas({ enabled = true } = {}) {
   return useQuery({ queryKey: claves.misLigas, queryFn: ({ signal }) => api.misLigas({ signal }), enabled })
 }
 
-/** Crear, borrar o cambiar las fechas de una liga de mi tienda: después se vuelven a pedir las ligas. */
-export function useCambioLigas() {
-  const qc = useQueryClient()
+/** La tabla de una liga de mi tienda, aunque todavía no esté aprobada. */
+export function useMiTablaLiga(id: number | undefined) {
+  return useQuery({ queryKey: [...claves.misLigas, id], queryFn: ({ signal }) => api.miTablaLiga(id!, { signal }), enabled: id !== undefined })
+}
+
+/** Crea o cambia una liga de mi tienda; sus fechas son eventos, así que se vuelve a pedir todo lo de la tienda. */
+export function useGuardarLiga() {
+  const alCambiar = useAlCambiarLigas()
   return useMutation({
-    mutationFn: (p: { crear: DatosLiga } | { editar: number; datos: DatosLiga } | { borrar: number } | { cerrar: number }
-      | { liga: number; sumar: number } | { liga: number; sacar: number }): Promise<unknown> =>
-      'crear' in p ? api.crearLiga(p.crear) : 'cerrar' in p ? api.cerrarLiga(p.cerrar) : 'editar' in p ? api.editarLiga(p.editar, p.datos) : 'borrar' in p ? api.borrarLiga(p.borrar)
-        : 'sumar' in p ? api.sumarFecha(p.liga, p.sumar) : api.sacarFecha(p.liga, p.sacar),
-    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['miTienda', 'ligas'] }), qc.invalidateQueries({ queryKey: ['ligas'] })]),
+    mutationFn: ({ id, datos }: { id?: number; datos: DatosLiga }) => id ? api.editarLiga(id, datos) : api.crearLiga(datos),
+    onSuccess: alCambiar,
   })
+}
+
+type CambioFecha = { agregar: string } | { mover: number; inicio: string } | { abrir: number } | { sacar: number }
+
+/** Agregar, correr, abrir o sacar una fecha de la liga. */
+export function useCambioFecha(liga: number) {
+  const alCambiar = useAlCambiarLigas()
+  return useMutation({
+    mutationFn: (p: CambioFecha) => 'agregar' in p ? api.agregarFecha(liga, p.agregar) : 'mover' in p ? api.moverFecha(liga, p.mover, p.inicio)
+      : 'abrir' in p ? api.abrirFecha(liga, p.abrir) : api.sacarFecha(liga, p.sacar),
+    onSuccess: alCambiar,
+  })
+}
+
+export function useCerrarLiga(id: number) {
+  const alCambiar = useAlCambiarLigas()
+  return useMutation({ mutationFn: (que: 'cerrar' | 'reabrir') => que === 'cerrar' ? api.cerrarLiga(id) : api.reabrirLiga(id), onSuccess: alCambiar })
+}
+
+function useAlCambiarLigas() {
+  const qc = useQueryClient()
+  return () => Promise.all([['miTienda'], ['ligas'], ['pases']].map((queryKey) => qc.invalidateQueries({ queryKey })))
+}
+
+/** Los que juegan el repechaje de una liga cerrada. */
+export function useQuienesRepechaje(id: number, { enabled = true } = {}) {
+  return useQuery({ queryKey: [...claves.misLigas, id, 'repechaje'], queryFn: ({ signal }) => api.quienesRepechaje(id, { signal }), enabled })
 }
 
 /** B20: la tienda arma el repechaje de una liga cerrada con pase; el evento aparece en sus eventos. */
@@ -736,10 +765,6 @@ export function useConfirmarPases() {
   })
 }
 
-export function useLigasParaCerrar() {
-  return useQuery({ queryKey: ['ligas', 'para-cerrar'], queryFn: ({ signal }) => api.ligasParaCerrar({ signal }) })
-}
-
 export function useRevisarLiga() {
   const qc = useQueryClient()
   return useMutation({
@@ -748,13 +773,13 @@ export function useRevisarLiga() {
   })
 }
 
-/** Sumar o sacar un ajuste: el back devuelve la tabla nueva. */
+/** Sumar o sacar un ajuste de puntos. */
 export function useAjusteLiga(id: number) {
-  const qc = useQueryClient()
+  const alCambiar = useAlCambiarLigas()
   return useMutation({
     mutationFn: (p: { jugadorId: number; puntos: number; motivo: string } | { quitar: number }) =>
       'quitar' in p ? api.quitarAjuste(id, p.quitar) : api.ajustarLiga(id, p),
-    onSuccess: (tabla) => qc.setQueryData(claves.tablaLiga(id), tabla),
+    onSuccess: alCambiar,
   })
 }
 

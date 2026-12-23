@@ -5,7 +5,7 @@ import com.lairen.torneo.dto.AjusteLigaRequest;
 import com.lairen.torneo.dto.LigaRequest;
 import com.lairen.torneo.dto.LigaResponse;
 import com.lairen.torneo.dto.RechazoRequest;
-import com.lairen.torneo.dto.RepechajeRequest;
+import com.lairen.torneo.dto.CuandoRequest;
 import com.lairen.torneo.dto.RepechajeResponse;
 import com.lairen.torneo.security.TokenService;
 import com.lairen.torneo.service.LigaService;
@@ -70,12 +70,6 @@ public class LigaController {
         return ligas.aprobadas();
     }
 
-    @Operation(summary = "Ligas oficiales o con pase para cerrar (B18)", description = "Aprobadas y sin cerrar.")
-    @GetMapping("/api/admin/ligas/para-cerrar")
-    public List<LigaResponse> paraCerrar() {
-        return ligas.paraCerrar();
-    }
-
     @Operation(summary = "Aprobar una liga (B17)", description = "Desde ahí se ve en público.")
     @PostMapping("/api/admin/ligas/{id}/aprobar")
     public LigaResponse aprobar(@PathVariable long id) {
@@ -90,7 +84,7 @@ public class LigaController {
 
     @Operation(summary = "Ligas de mi tienda")
     @GetMapping("/api/tienda/ligas")
-    public List<LigaResponse> mias(@AuthenticationPrincipal Jwt usuario,
+    public List<LigaResponse.DeTienda> mias(@AuthenticationPrincipal Jwt usuario,
                                    @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda) {
         return ligas.mias(TokenService.usuarioId(usuario), tienda);
     }
@@ -103,7 +97,7 @@ public class LigaController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ligas.crear(TokenService.usuarioId(usuario), tienda, pedido));
     }
 
-    @Operation(summary = "Editar una liga", description = "Una vez arrancada solo cambia el nombre.")
+    @Operation(summary = "Editar una liga", description = "Una vez arrancada no cambian las reglas ni los días.")
     @PutMapping("/api/tienda/ligas/{id}")
     public LigaResponse editar(@AuthenticationPrincipal Jwt usuario, @PathVariable long id, @Valid @RequestBody LigaRequest pedido) {
         return ligas.editar(TokenService.usuarioId(usuario), id, pedido);
@@ -116,11 +110,49 @@ public class LigaController {
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "Cerrar una liga (B18)", description = "Guarda la tabla final y marca a los que clasifican. "
-            + "La de tienda sin pase la cierra la tienda, sin fechas pendientes; la oficial o con pase, el admin. No se reabre.")
+    @Operation(summary = "Cerrar una liga (B18)", description = "Guarda la tabla final, da el pase al campeón "
+            + "si la liga da pase y cancela las fechas que faltan.")
     @PostMapping("/api/tienda/ligas/{id}/cerrar")
     public LigaResponse.Tabla cerrar(@AuthenticationPrincipal Jwt usuario, @PathVariable long id) {
         return ligas.cerrar(TokenService.usuarioId(usuario), id);
+    }
+
+    @Operation(summary = "Reabrir una liga", description = "Quita sus pases y cancela el repechaje, si no empezó.")
+    @PostMapping("/api/tienda/ligas/{id}/reabrir")
+    public LigaResponse.Tabla reabrir(@AuthenticationPrincipal Jwt usuario, @PathVariable long id) {
+        return ligas.reabrir(TokenService.usuarioId(usuario), id);
+    }
+
+    @Operation(summary = "La tabla de una liga de mi tienda", description = "También si todavía no se aprobó.")
+    @GetMapping("/api/tienda/ligas/{id}")
+    public LigaResponse.Tabla miTabla(@AuthenticationPrincipal Jwt usuario, @PathVariable long id) {
+        return ligas.miTabla(TokenService.usuarioId(usuario), id);
+    }
+
+    @Operation(summary = "Quiénes juegan el repechaje", description = "De la tabla final, los que siguen sin pase.")
+    @GetMapping("/api/tienda/ligas/{id}/repechaje")
+    public List<LigaResponse.Final> quienesJuegan(@AuthenticationPrincipal Jwt usuario, @PathVariable long id) {
+        return repechajes.quienes(TokenService.usuarioId(usuario), id);
+    }
+
+    @Operation(summary = "Agregar una fecha", description = "Se crea con los datos de la liga y la inscripción sin abrir.")
+    @PostMapping("/api/tienda/ligas/{id}/fechas")
+    public LigaResponse agregarFecha(@AuthenticationPrincipal Jwt usuario, @PathVariable long id,
+                                     @Valid @RequestBody CuandoRequest pedido) {
+        return ligas.agregarFecha(TokenService.usuarioId(usuario), id, pedido.inicio());
+    }
+
+    @Operation(summary = "Cambiar el día de una fecha", description = "Les avisa por mail a los anotados.")
+    @PutMapping("/api/tienda/ligas/{id}/fechas/{eventoId}")
+    public LigaResponse moverFecha(@AuthenticationPrincipal Jwt usuario, @PathVariable long id, @PathVariable long eventoId,
+                                   @Valid @RequestBody CuandoRequest pedido) {
+        return ligas.moverFecha(TokenService.usuarioId(usuario), id, eventoId, pedido.inicio());
+    }
+
+    @Operation(summary = "Abrir la inscripción de una fecha")
+    @PostMapping("/api/tienda/ligas/{id}/fechas/{eventoId}/abrir")
+    public LigaResponse abrirFecha(@AuthenticationPrincipal Jwt usuario, @PathVariable long id, @PathVariable long eventoId) {
+        return ligas.abrirFecha(TokenService.usuarioId(usuario), id, eventoId);
     }
 
     @Operation(summary = "Armar el repechaje (B20)", description = "Después de cerrar una liga con pase, una sola vez. "
@@ -128,7 +160,7 @@ public class LigaController {
             + "Si queda uno solo va directo al Nacional; si no queda nadie, no hay repechaje.")
     @PostMapping("/api/tienda/ligas/{id}/repechaje")
     public RepechajeResponse repechaje(@AuthenticationPrincipal Jwt usuario, @PathVariable long id,
-                                       @Valid @RequestBody RepechajeRequest pedido) {
+                                       @Valid @RequestBody CuandoRequest pedido) {
         return repechajes.armar(TokenService.usuarioId(usuario), id, pedido);
     }
 
@@ -138,7 +170,7 @@ public class LigaController {
         return ligas.sumarFecha(TokenService.usuarioId(usuario), id, eventoId);
     }
 
-    @Operation(summary = "Sacar una fecha", description = "Solo si todavía no se jugó.")
+    @Operation(summary = "Sacar una fecha", description = "Se borra el evento; solo si no hay anotados.")
     @DeleteMapping("/api/tienda/ligas/{id}/fechas/{eventoId}")
     public LigaResponse sacarFecha(@AuthenticationPrincipal Jwt usuario, @PathVariable long id, @PathVariable long eventoId) {
         return ligas.sacarFecha(TokenService.usuarioId(usuario), id, eventoId);

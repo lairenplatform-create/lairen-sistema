@@ -1,6 +1,7 @@
 package com.lairen.torneo.service;
 
-import com.lairen.torneo.dto.RepechajeRequest;
+import com.lairen.torneo.dto.LigaResponse;
+import com.lairen.torneo.dto.CuandoRequest;
 import com.lairen.torneo.dto.RepechajeResponse;
 import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Jugador;
@@ -8,12 +9,14 @@ import com.lairen.torneo.entity.Liga;
 import com.lairen.torneo.entity.OrigenPase;
 import com.lairen.torneo.entity.PosicionLiga;
 import com.lairen.torneo.entity.Tarea;
+import com.lairen.torneo.repository.InscripcionRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.LigaRepository;
 import com.lairen.torneo.repository.PosicionLigaRepository;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,8 +36,9 @@ public class RepechajeService {
     private final PanelTiendaService panel;
     private final PaseService pases;
     private final InscripcionService inscripciones;
+    private final InscripcionRepository inscriptos;
 
-    public RepechajeResponse armar(Long usuarioId, long ligaId, RepechajeRequest pedido) {
+    public RepechajeResponse armar(Long usuarioId, long ligaId, CuandoRequest pedido) {
         Liga liga = ligas.bloquear(ligaId).orElseThrow(() -> new NoEncontradoException("No existe la liga " + ligaId));
         panel.controlarEnTienda(usuarioId, liga.getTienda(), Tarea.EVENTOS);
         if (!liga.repechajePendiente()) {
@@ -54,6 +58,21 @@ public class RepechajeService {
         Evento evento = inscripciones.crearRepechaje(liga, juegan, pedido.inicio(), usuarioId);
         liga.setRepechaje(evento);
         return new RepechajeResponse(evento.getId(), "Repechaje armado con " + juegan.size() + " jugadores.");
+    }
+
+    /** Las filas de la tabla final de los que juegan el repechaje, ya armado o por armar. */
+    @Transactional(readOnly = true)
+    public List<LigaResponse.Final> quienes(Long usuarioId, long ligaId) {
+        Liga liga = ligas.buscarConTienda(ligaId).orElseThrow(() -> new NoEncontradoException("No existe la liga " + ligaId));
+        panel.controlarEnTienda(usuarioId, liga.getTienda(), Tarea.EVENTOS);
+        List<PosicionLiga> tabla = posiciones.listarDeLiga(ligaId);
+        List<Jugador> juegan = liga.getRepechaje() != null
+                ? inscriptos.listarDeEvento(liga.getRepechaje().getId()).stream().map(i -> i.getJugador().principal()).toList()
+                : liga.repechajePendiente() ? juegan(tabla, pases.conPase()) : List.of();
+        Set<Long> faltan = juegan.stream().map(Jugador::getId).collect(Collectors.toSet());
+        return tabla.stream().filter(p -> p.getJugadorId() != null
+                && faltan.remove(jugadores.buscarPorId(p.getJugadorId()).orElseThrow().principal().getId()))
+                .map(LigaResponse.Final::de).toList();
     }
 
     /** Los mejores de la tabla final que no tienen pase por ninguna vía. */

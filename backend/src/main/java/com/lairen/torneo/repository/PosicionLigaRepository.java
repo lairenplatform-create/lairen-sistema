@@ -19,6 +19,10 @@ public class PosicionLigaRepository extends RepositorioBase<PosicionLiga> {
                 .executeUpdate();
     }
 
+    public void borrarDeLiga(Long ligaId) {
+        em.createQuery("delete from PosicionLiga p where p.liga.id = :ligaId").setParameter("ligaId", ligaId).executeUpdate();
+    }
+
     public List<PosicionLiga> listarDeLiga(Long ligaId) {
         return em.createQuery("from PosicionLiga p where p.liga.id = :ligaId order by p.posicion, p.id", PosicionLiga.class)
                 .setParameter("ligaId", ligaId)
