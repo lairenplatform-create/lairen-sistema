@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import type { DatosEvento } from '../../api/tipos'
 import { EVENTOS } from '../../mocks/datos'
@@ -79,6 +79,25 @@ describe('Antes de empezar', () => {
     expect(screen.getByText('No quedan lugares.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('checkbox', { name: 'nuevo presente' }))
     await waitFor(() => expect(screen.getByRole('checkbox', { name: 'nuevo presente' })).toBeChecked())
+  })
+
+  it('cancela el evento desde Editar, avisando a cuántos les llega', async () => {
+    comoTienda()
+    let cancelado = ''
+    servidor.use(http.delete(url('/api/tienda/eventos/:id'), ({ params }) => {
+      cancelado = String(params.id)
+      servidor.use( // ya no existe, y otra consulta tarda más en volver
+        http.get(url('/api/tienda/eventos/:id/inscripciones'), () => HttpResponse.json({ detail: 'No existe el evento' }, { status: 404 })),
+        http.get(url('/api/tienda/ligas'), async () => { await delay(100); return HttpResponse.json([]) }),
+      )
+      return new HttpResponse(null, { status: 204 })
+    }))
+    renderizarEn(`${BASE}/${EVENTO_PROXIMA.id}/editar`)
+    await tocar('Cancelar evento')
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(/anotados?\. Les? avisamos por mail\./)
+    await tocar('Sí, cancelarlo')
+    expect(await screen.findByText(`${EVENTO_PROXIMA.nombre} quedó cancelado.`)).toBeInTheDocument()
+    expect(cancelado).toBe(String(EVENTO_PROXIMA.id))
   })
 
   it('con un mail que ya tiene cuenta completa el usuario', async () => {

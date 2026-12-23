@@ -265,6 +265,7 @@ export const api = {
   misInscripciones: ({ signal }: Senal = {}) =>
     pedir<MiInscripcion[]>('/api/cuenta/inscripciones', { admin: true, signal }),
   premiosMiTienda: (id: number, { signal }: Senal = {}) => pedir<Premio[]>(`/api/tienda/eventos/${id}/premios`, { admin: true, signal }),
+  borrarEventoMiTienda: (id: number) => pedir<void>(`/api/tienda/eventos/${id}`, { metodo: 'DELETE', admin: true }),
   guardarPremiosMiTienda: (id: number, premios: PremioTienda[]) =>
     pedir<Premio[]>(`/api/tienda/eventos/${id}/premios`, { metodo: 'POST', cuerpo: { premios }, admin: true }),
   sumarPremioJuez: (id: number, premio: PremioJuez) =>

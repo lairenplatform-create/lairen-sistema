@@ -75,6 +75,7 @@ public class InscripcionService {
     private final JuezEventoRepository jueces;
     private final UsuarioRepository usuarios;
     private final PanelTiendaService panel;
+    private final EventoService borrador;
     private final PaseService pases;
     private final CorreosCuenta correos;
     private final ApplicationEventPublisher publicador;
@@ -156,6 +157,15 @@ public class InscripcionService {
         avisarATodos(evento, cuenta -> correos.eventoCancelado(cuenta, evento));
         inscripciones.listarDeEvento(evento.getId()).forEach(inscripciones::borrar); // cargadas en la sesión: Hibernate no deja que apunten a un evento borrado
         eventos.borrar(evento);
+    }
+
+    /** La tienda cancela un evento: si la inscripción estaba abierta, les avisa a los anotados. */
+    public void cancelar(Long usuarioId, long eventoId) {
+        Evento evento = panel.propio(usuarioId, eventoId, Tarea.EVENTOS);
+        if (evento.inscripcionAbierta() && evento.isPublicado()) {
+            avisarATodos(evento, cuenta -> correos.eventoCancelado(cuenta, evento));
+        }
+        borrador.borrar(eventoId);
     }
 
     void avisarATodos(Evento evento, Function<Usuario, Mail> mail) {

@@ -55,7 +55,6 @@ public class PanelTiendaService {
     private final MiembroTiendaRepository miembros;
     private final EventoRepository eventos;
     private final TiendaRepository tiendas;
-    private final EventoService eventoService;
     private final PremioService premioService;
     private final UsuarioRepository usuarios;
     private final JuezEventoRepository jueces;
@@ -113,11 +112,6 @@ public class PanelTiendaService {
 
     private static List<Long> idsDe(List<Evento> eventos, EstadoEvento estado) {
         return eventos.stream().filter(e -> e.getEstado() == estado).map(Evento::getId).toList();
-    }
-
-    public void borrar(Long usuarioId, long eventoId) {
-        propio(usuarioId, eventoId, Tarea.EVENTOS);
-        eventoService.borrar(eventoId);
     }
 
     /** Los premios del evento, también si todavía no se publicó. */

@@ -192,9 +192,12 @@ function useInvalidarTodo() {
   return () => qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'tiendas' })
 }
 
-export function useBorrarEvento() {
+export function useBorrarEvento(admin: boolean) {
   const invalidar = useInvalidarTodo()
-  return useMutation({ mutationFn: (id: number) => api.borrarEvento(id), onSuccess: invalidar })
+  return useMutation({
+    mutationFn: admin ? api.borrarEvento : api.borrarEventoMiTienda,
+    onSuccess: () => void invalidar(), // sin esperar: la pantalla del evento borrado daría 404 antes de irse
+  })
 }
 
 export function useUnirJugadores() {

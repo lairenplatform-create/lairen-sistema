@@ -2,17 +2,17 @@
 
 import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { useBorrarEvento, useEquipos, useEventosDelAdmin, useGuardarEvento, useLigasDeTienda, usePremiosDelAdmin, useTodasLasTiendas } from '../../api/consultas'
+import { useEquipos, useEventosDelAdmin, useGuardarEvento, useLigasDeTienda, usePremiosDelAdmin, useTodasLasTiendas } from '../../api/consultas'
 import type { EventoDelAdmin as DelAdmin, Liga, MiembroDeTienda, Premio, TiendaDetalle, TipoEvento } from '../../api/tipos'
 import { useIdParam, useTitulo } from '../../layout/useTitulo'
 import { ESPECIALES, TIPOS_EVENTO } from '../../torneo/evento'
-import { ALERTA, BOTON_PELIGRO, BOTON_PRINCIPAL, BOTON_SECUNDARIO, ENLACE, TITULO } from '../../ui/clases'
+import { ALERTA, BOTON_PRINCIPAL, ENLACE, TITULO } from '../../ui/clases'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
 import { momentoArgentina } from '../../ui/formato'
 import { Volver } from '../../ui/Volver'
 import { Campo, clase, Premios, Selector } from '../tienda/campos'
 import { ABIERTOS, AsiLoVen, CuandoYComo, useCamposEvento } from '../tienda/CamposEvento'
-import { Falla } from '../tienda/piezas'
+import { Cancelar, Falla } from '../tienda/piezas'
 import { CampoJueces, CampoPases, destinoDe, type PasesElegidos } from './CamposDelAdmin'
 
 const LISTA = '/admin/eventos'
@@ -151,30 +151,10 @@ function Formulario({ v, premios = [], tiendas, equipos }: { v?: DelAdmin; premi
           </div>
           {campos.intento && mal && <span role="alert" className={ALERTA}>Revisá lo que está marcado en rojo.</span>}
           <Falla error={guardar.error} />
-          {v && <Cancelar evento={v} />}
+          {v && <Cancelar evento={v} admin />}
         </form>
         <AsiLoVen campos={campos} nombre={nombreFinal} donde={direccion.trim() || (tienda?.nombre ?? 'Tienda')} />
       </div>
-    </div>
-  )
-}
-
-function Cancelar({ evento: v }: { evento: DelAdmin }) {
-  const navegar = useNavigate()
-  const borrar = useBorrarEvento()
-  const [seguro, setSeguro] = useState(false)
-  if (!seguro) return <button type="button" onClick={() => setSeguro(true)} className={`${BOTON_PELIGRO} md:self-start`}>Cancelar evento</button>
-  const aQuien = !v.publicado ? 'Todavía no lo vio nadie.' : !v.anotados ? `Le avisamos a ${v.tienda} por mail.`
-    : `${v.anotados === 1 ? 'Hay 1 anotado. Le' : `Hay ${v.anotados} anotados. Les`} avisamos por mail, y también a ${v.tienda}.`
-  return (
-    <div role="alertdialog" aria-label={`¿Cancelás ${v.nombre}?`} className="flex flex-col gap-3.5 p-4 bg-surface-container-low">
-      <p className="text-[15px] leading-[22px]">¿Cancelás {v.nombre}? {aQuien}</p>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={borrar.isPending} onClick={() => borrar.mutate(v.id, { onSuccess: () => void navegar(LISTA, { state: { aviso: `${v.nombre} quedó cancelado.` } }) })}
-          className={`${BOTON_PELIGRO} flex-[1_1_120px]`}>Sí, cancelarlo</button>
-        <button type="button" onClick={() => setSeguro(false)} className={`${BOTON_SECUNDARIO} flex-[1_1_80px]`}>No</button>
-      </div>
-      <Falla error={borrar.error} />
     </div>
   )
 }

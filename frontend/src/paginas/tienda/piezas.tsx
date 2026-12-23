@@ -1,9 +1,11 @@
 // Piezas de las pantallas de eventos de la tienda.
 
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router'
 import { ApiError } from '../../api/cliente'
+import { useBorrarEvento } from '../../api/consultas'
 import type { EventoAdmin } from '../../api/tipos'
-import { ALERTA, TITULO } from '../../ui/clases'
+import { ALERTA, BOTON_PELIGRO, BOTON_SECUNDARIO, TITULO } from '../../ui/clases'
 import { inicial, momentoArgentina } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
 import { Volver } from '../../ui/Volver'
@@ -33,6 +35,27 @@ export function Avatar({ nombre, apagado = false }: { nombre: string; apagado?: 
 export function Falla({ error }: { error: unknown }) {
   if (!error) return null
   return <p role="alert" className={ALERTA}>{error instanceof ApiError ? [error.message, ...Object.values(error.errores)].join(' ') : 'No se pudo hacer. Probá de nuevo.'}</p>
+}
+
+/** Cancelar un evento que no empezó, preguntando antes. Lo usan la tienda y el admin (que también le avisa a la tienda). */
+export function Cancelar({ evento: v, admin = false }: { evento: Pick<EventoAdmin, 'id' | 'nombre' | 'publicado' | 'tienda'> & { anotados: number }; admin?: boolean }) {
+  const navegar = useNavigate()
+  const borrar = useBorrarEvento(admin)
+  const [seguro, setSeguro] = useState(false)
+  if (!seguro) return <button type="button" onClick={() => setSeguro(true)} className={`${BOTON_PELIGRO} md:self-start`}>Cancelar evento</button>
+  const aQuien = !v.publicado ? 'Todavía no lo vio nadie.' : !v.anotados ? (admin ? `Le avisamos a ${v.tienda} por mail.` : 'No hay anotados.')
+    : `${v.anotados === 1 ? 'Hay 1 anotado. Le' : `Hay ${v.anotados} anotados. Les`} avisamos por mail${admin ? `, y también a ${v.tienda}` : ''}.`
+  return (
+    <div role="alertdialog" aria-label={`¿Cancelás ${v.nombre}?`} className="flex flex-col gap-3.5 p-4 bg-surface-container-low">
+      <p className="text-[15px] leading-[22px]">¿Cancelás {v.nombre}? {aQuien}</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={borrar.isPending} className={`${BOTON_PELIGRO} flex-[1_1_120px]`}
+          onClick={() => borrar.mutate(v.id, { onSuccess: () => void navegar(admin ? '/admin/eventos' : '/admin/tienda/eventos', { state: { aviso: `${v.nombre} quedó cancelado.` } }) })}>Sí, cancelarlo</button>
+        <button type="button" onClick={() => setSeguro(false)} className={`${BOTON_SECUNDARIO} flex-[1_1_80px]`}>No</button>
+      </div>
+      <Falla error={borrar.error} />
+    </div>
+  )
 }
 
 export function Corona({ className = 'text-[18px]' }: { className?: string }) {

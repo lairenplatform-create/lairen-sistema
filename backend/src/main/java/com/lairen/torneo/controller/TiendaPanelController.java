@@ -12,6 +12,7 @@ import com.lairen.torneo.entity.Tarea;
 import com.lairen.torneo.security.TokenService;
 import com.lairen.torneo.service.EstadisticasTiendaService;
 import com.lairen.torneo.service.EventoService;
+import com.lairen.torneo.service.InscripcionService;
 import com.lairen.torneo.service.PanelTiendaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -45,6 +46,7 @@ public class TiendaPanelController {
 
     private final PanelTiendaService panel;
     private final EventoService eventos;
+    private final InscripcionService inscripciones;
     private final EstadisticasTiendaService estadisticas;
 
     @Operation(summary = "La tienda del usuario logueado")
@@ -91,11 +93,11 @@ public class TiendaPanelController {
         return panel.quitarPremioJuez(usuarioId(usuario), id, premioId);
     }
 
-    @Operation(summary = "Borrar un evento de la tienda",
-            description = "403 si es de otra tienda.")
+    @Operation(summary = "Cancelar un evento de la tienda",
+            description = "Lo borra y les avisa por mail a los anotados si no se jugó. 403 si es de otra tienda.")
     @DeleteMapping("/eventos/{id}")
     public ResponseEntity<Void> borrar(@PathVariable long id, @AuthenticationPrincipal Jwt usuario) {
-        panel.borrar(usuarioId(usuario), id);
+        inscripciones.cancelar(usuarioId(usuario), id);
         return ResponseEntity.noContent().build();
     }
 

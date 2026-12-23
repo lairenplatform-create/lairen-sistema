@@ -13,7 +13,7 @@ import { momentoArgentina } from '../../ui/formato'
 import { Volver } from '../../ui/Volver'
 import { Campo, clase, Premios, Selector } from './campos'
 import { ABIERTOS, AsiLoVen, CuandoYComo, useCamposEvento } from './CamposEvento'
-import { Falla } from './piezas'
+import { Cancelar, Falla } from './piezas'
 
 const LIGA = 'Liga'
 const LISTA = '/admin/tienda/eventos'
@@ -102,6 +102,7 @@ function Formulario({ viejo, premios = [], ligas }: { viejo?: InscripcionesTiend
           </div>
           {campos.intento && campos.conError && <span role="alert" className={ALERTA}>Revisá lo que está marcado en rojo.</span>}
           <Falla error={guardar.error} />
+          {v && !deLiga && <Cancelar evento={{ ...v, anotados: viejo.anotados.length + viejo.espera.length }} />}
         </form>
         <AsiLoVen campos={campos} nombre={nombreFinal} donde={tienda} />
       </div>

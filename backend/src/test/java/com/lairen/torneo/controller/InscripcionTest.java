@@ -290,12 +290,16 @@ class InscripcionTest extends PruebaDeIntegracion {
     }
 
     @Test
-    void borrarElEventoBorraLaListaPeroNoLasCuentas() throws Exception {
+    void cancelarElEventoAvisaYBorraLaListaPeroNoLasCuentas() throws Exception {
         long evento = crearEvento(dealers, 4);
         pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content(quien("Solo.Aca")));
         String ana = jugador("ana");
         anotarme(ana, evento);
+        buzon.vaciar();
         pedir(dealers, delete("/api/tienda/eventos/" + evento)).andExpect(status().isNoContent());
+        List<Mail> avisos = List.of(buzon.esperar(), buzon.esperar());
+        assertThat(avisos).extracting(Mail::para).containsExactlyInAnyOrder("ana@mail.com", "solo.aca@mail.com");
+        assertThat(avisos).allMatch(m -> m.asunto().startsWith("Se canceló"));
         assertThat(jdbc.queryForObject("select count(*) from inscripcion", Long.class)).isZero();
         assertThat(jdbc.queryForList("select nombre from jugador", String.class)).containsExactlyInAnyOrder("ana Pérez", "Solo.Aca");
     }
