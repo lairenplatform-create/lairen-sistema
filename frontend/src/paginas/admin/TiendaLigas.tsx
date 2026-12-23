@@ -164,7 +164,7 @@ function PanelLiga({ liga, todas }: { liga: Liga; todas: Liga[] }) {
       <ul aria-label={`Fechas de ${liga.nombre}`} className="flex flex-col divide-y divide-surface-container-highest border-y border-surface-container-highest empty:hidden text-[15px]">
         {liga.fechas.map((f, i) => (
           <li key={f.id} className="flex items-center justify-between gap-space-sm py-1.5">
-            <Link to={`/admin/tienda/eventos/${f.id}${f.estado === 'EN_CURSO' ? '/rondas' : ''}`} className="flex-1 min-w-0 py-1.5 text-on-surface hover:underline">
+            <Link to={`/admin/tienda/eventos/${f.id}`} className="flex-1 min-w-0 py-1.5 text-on-surface hover:underline">
               <span className="font-semibold">Fecha {i + 1}</span> <span className="text-on-surface-variant">{f.nombre}{f.inicio && `, ${momentoArgentina(f.inicio).largo.toLowerCase()}`}</span>
             </Link>
             {abierta && f.estado === 'PROXIMA' && (

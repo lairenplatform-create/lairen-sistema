@@ -3,12 +3,13 @@
 
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
-import type { HistorialSinCuenta, InscripcionesTienda, InscripcionTienda, Inscriptos, MiInscripcion } from '../api/tipos'
+import type { DatosEvento, HistorialSinCuenta, InscripcionesTienda, InscripcionTienda, Inscriptos, MiInscripcion } from '../api/tipos'
 import { EVENTOS } from './datos'
 
 const url = (ruta: string) => API_URL + ruta
 export const EVENTO_PROXIMA = EVENTOS.find((f) => f.estado === 'PROXIMA')!
 /** El jugador de la cuenta de ejemplo (juanp). */
+const MAIL_CON_CUENTA = 'juan@mail.com'
 const YO = { jugadorId: 1, nombre: 'Juan Pérez' }
 
 interface Estado { cupo: number; abierta: boolean; lista: InscripcionTienda[]; siguiente: number }
@@ -25,7 +26,7 @@ export function reiniciarInscripciones() {
   pedido = null
   estado = {
     cupo: 2, abierta: true, siguiente: 3,
-    lista: [{ id: 1, jugadorId: 501, nombre: 'Ana Gómez', conCuenta: true, presente: false, lugarEspera: null, anotadoEn: '2026-12-01T10:00:00Z', deckList: null, gratis: false }],
+    lista: [{ id: 1, jugadorId: 501, nombre: 'Ana Gómez', conCuenta: true, presente: false, lugarEspera: null, anotadoEn: '2026-12-01T10:00:00Z', deckList: null, gratis: null }],
   }
 }
 reiniciarInscripciones()
@@ -57,12 +58,13 @@ function lista(): InscripcionesTienda {
       formato: EVENTO_PROXIMA.formato, pideLista: EVENTO_PROXIMA.pideLista, listaHasta: EVENTO_PROXIMA.listaHasta, verMazo: EVENTO_PROXIMA.verMazo,
       dia: EVENTO_PROXIMA.dia, inicio: EVENTO_PROXIMA.inicio, estado: estado.abierta ? 'PROXIMA' : 'EN_CURSO',
       definitiva: false, cargadaPor: 'antigua', cupo: estado.cupo, topCut: 8,
-      rondasSuizas: estado.abierta ? null : 3, corte: null,
+      rondasSuizas: estado.abierta ? null : 3, corte: null, publicado: true,
     },
     abierta: estado.abierta,
     presentes: anotados.filter((i) => i.presente).length,
     anotados,
     espera: estado.lista.filter((i) => i.lugarEspera !== null),
+    jueces: [],
   }
 }
 
@@ -71,7 +73,7 @@ function agregar(jugadorId: number, nombre: string, conCuenta: boolean) {
   if (estado.lista.some((i) => i.jugadorId === jugadorId)) {
     return invalido(conCuenta ? 'Ya estás anotado en este evento.' : `${nombre} ya está en la lista.`)
   }
-  estado.lista.push({ id: estado.siguiente++, jugadorId, nombre, conCuenta, presente: false, lugarEspera: null, anotadoEn: new Date().toISOString(), deckList: null, gratis: false })
+  estado.lista.push({ id: estado.siguiente++, jugadorId, nombre, conCuenta, presente: false, lugarEspera: null, anotadoEn: new Date().toISOString(), deckList: null, gratis: null })
   return null
 }
 
@@ -146,11 +148,11 @@ export function handlersInscripcion(espera = 0) {
     // panel de la tienda. B6: torneo de la tienda y especial del admin
     http.post(url('/api/tienda/torneos'), async ({ request }) => {
       await esperar()
-      const { nombre, inicio, cupo, topCut } = (await request.json()) as { nombre: string; inicio: string; cupo: number; topCut: number | null }
+      const { nombre, inicio, cupo, topCut, publicado } = (await request.json()) as DatosEvento
       return HttpResponse.json({
-        id: 95, tiendaId: 4, tienda: 'Dragon Shop', tipo: 'TORNEO', nombre: nombre.trim() || 'Torneo de Dragon Shop',
+        id: 95, tiendaId: 4, tienda: 'Dragon Shop', tipo: 'TORNEO', nombre,
         dia: inicio.slice(0, 10), inicio: `${inicio}:00-03:00`, estado: 'PROXIMA', definitiva: false, cargadaPor: 'dragon', cupo, topCut,
-        rondasSuizas: null, corte: null,
+        rondasSuizas: null, corte: null, publicado,
       }, { status: 201 })
     }),
     http.post(url('/api/admin/eventos'), async ({ request }) => {
@@ -162,9 +164,10 @@ export function handlersInscripcion(espera = 0) {
         estado: 'PROXIMA', definitiva: false, cargadaPor: 'admin', cupo, topCut, rondasSuizas: null, corte: null,
       }, { status: 201 })
     }),
-    http.get(url('/api/tienda/eventos/:id/inscripciones'), async () => {
+    http.get(url('/api/tienda/eventos/:id/inscripciones'), async ({ params }) => {
       await esperar()
-      return HttpResponse.json(lista())
+      const enCurso = EVENTOS.some((e) => e.id === Number(params.id) && e.estado !== 'PROXIMA')
+      return HttpResponse.json(enCurso ? { ...lista(), abierta: false } : lista())
     }),
     http.patch(url('/api/tienda/eventos/:id'), async ({ request }) => {
       await esperar()
@@ -176,11 +179,13 @@ export function handlersInscripcion(espera = 0) {
     }),
     http.post(url('/api/tienda/eventos/:id/inscripciones'), async ({ request }) => {
       await esperar()
-      const quien = (await request.json()) as { jugadorId?: number; nombre?: string }
-      const error = quien.jugadorId !== undefined
-        ? agregar(quien.jugadorId, quien.jugadorId === 1 ? 'Juan Pérez' : `Jugador ${quien.jugadorId}`, false)
-        : agregar(900 + estado.siguiente, quien.nombre!.trim(), false)
+      const { email, username } = (await request.json()) as { email: string; username: string }
+      const error = email === MAIL_CON_CUENTA ? agregar(YO.jugadorId, YO.nombre, true) : agregar(900 + estado.siguiente, username, false)
       return error ?? HttpResponse.json(lista())
+    }),
+    http.post(url('/api/tienda/eventos/:id/cuenta'), async ({ request }) => {
+      const { email } = (await request.json()) as { email: string }
+      return HttpResponse.json({ username: email === MAIL_CON_CUENTA ? 'juanp' : null })
     }),
     http.delete(url('/api/tienda/eventos/:id/inscripciones/:inscripcion'), async ({ params }) => {
       await esperar()
@@ -202,9 +207,14 @@ export function handlersInscripcion(espera = 0) {
     }),
     http.post(url('/api/tienda/eventos/:id/empezar'), async () => {
       await esperar()
-      if (lista().presentes < 2) return invalido('Marcá quiénes vinieron: hacen falta al menos 2 presentes para empezar.')
+      if (lista().presentes < 4) return invalido('Marcá quiénes vinieron: hacen falta al menos 4 presentes para empezar.')
       estado.abierta = false
       return HttpResponse.json(lista().evento)
+    }),
+    http.delete(url('/api/tienda/eventos/:id/empezar'), async () => {
+      await esperar()
+      estado.abierta = true
+      return new HttpResponse(null, { status: 204 })
     }),
   ]
 }

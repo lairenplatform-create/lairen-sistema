@@ -23,6 +23,28 @@ export function llavesDe(rondas: Ronda[]): Llave[] {
   return columnas
 }
 
+/** El puesto con el que entró cada uno, por su lugar en la primera ronda del top (1.º con 8.º, 4.º con 5.º...). */
+export function puestosDe(primera: [a: JugadorRef, b: JugadorRef | null][]) {
+  let orden = [1, 2]
+  while (orden.length < primera.length * 2) {
+    const total = orden.length * 2 + 1
+    orden = orden.flatMap((x) => [x, total - x])
+  }
+  return new Map(primera.flat().flatMap((j, i) => (j ? [[j.id, orden[i]] as const] : [])))
+}
+
+/** Cuántas rondas de suizo se juegan (como Emparejador en el back). */
+export const cuantasRondas = (jugadores: number) => (jugadores <= 8 ? 3 : jugadores <= 16 ? 4 : jugadores <= 32 ? 5 : jugadores <= 64 ? 6 : 7)
+
+/** Los que entran al corte, el primero que queda afuera y el tamaño de la llave: si no la llenan, los primeros pasan directo. */
+export function entranAlCorte<T extends { dropEnRonda: number | null }>(jugadores: T[], topCut: number) {
+  const activos = jugadores.filter((j) => j.dropEnRonda === null)
+  const entran = activos.slice(0, topCut)
+  let llave = 2
+  while (llave < entran.length) llave *= 2
+  return { entran, llave, afuera: activos.at(entran.length) }
+}
+
 const juega = (p: Partido | null, id: number) => !!p && (p.jugadorA.id === id || p.jugadorB?.id === id)
 const rivalDe = (p: Partido, id: number) => (p.jugadorA.id === id ? p.jugadorB : p.jugadorA)
 const perdedor = (p: Partido) => (p.ganadorId === p.jugadorA.id ? p.jugadorB : p.jugadorA)

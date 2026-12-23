@@ -22,7 +22,6 @@ import com.lairen.torneo.repository.SancionRepository;
 import com.lairen.torneo.repository.ResultadoEventoRepository;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -59,6 +58,7 @@ public class ConsultaService {
         Map<Long, Long> anotados = inscripciones.contarDeProximos(false);
         Map<Long, Long> espera = inscripciones.contarDeProximos(true);
         return eventos.listarRecientes().stream()
+                .filter(Evento::isPublicado)
                 .filter(f -> tiendaId == null || f.getTienda().getId().equals(tiendaId))
                 .filter(f -> estado == null || f.getEstado() == estado)
                 .map(f -> f.getEstado() != EstadoEvento.PROXIMA ? EventoPublicaResponse.de(f)
@@ -68,7 +68,7 @@ public class ConsultaService {
 
     /** Standing y rondas de un evento (vista en vivo si está en curso). */
     public EventoDetalleResponse evento(long eventoId) {
-        Evento evento = eventos.buscarConDetalle(eventoId)
+        Evento evento = eventos.buscarConDetalle(eventoId).filter(Evento::isPublicado)
                 .orElseThrow(() -> new NoEncontradoException("No existe el evento " + eventoId));
         Unidos unidos = Unidos.de(jugadores.listarTodos());
         List<Partido> delEvento = partidos.listarPorEvento(eventoId);
@@ -140,13 +140,12 @@ public class ConsultaService {
         return balances;
     }
 
-    /** Las rondas en orden, cada una con sus mesas ordenadas. */
+    /** Las rondas en orden, cada una con sus mesas en el orden en que se armaron. */
     private static List<Ronda> rondas(List<Partido> delEvento, Unidos unidos) {
         Map<Integer, List<Partido>> porRonda = delEvento.stream()
                 .collect(Collectors.groupingBy(Partido::getRonda, LinkedHashMap::new, Collectors.toList()));
         return porRonda.values().stream()
                 .map(ps -> new Ronda(ps.getFirst().getRonda(), ps.getFirst().getEtiquetaRonda(), ps.stream()
-                        .sorted(Comparator.comparing(Partido::getMesa, Comparator.nullsLast(Comparator.naturalOrder())))
                         .map(p -> VistaPartidos.delEvento(p, unidos))
                         .toList()))
                 .toList();

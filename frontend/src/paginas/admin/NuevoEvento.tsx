@@ -1,12 +1,10 @@
-// "Nuevo evento" (B6). En el panel de una tienda: un torneo propio (después se suma a una liga como fecha).
-// En el del admin: un especial en cualquier tienda o en una convención (nombre y dirección del lugar).
+// El admin crea un especial (B6) en cualquier tienda o en una convención (nombre y dirección del lugar).
 // Al crearlo queda la página pública /eventos/:id, que es el link para anotarse.
 
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { useCrearEspecial, useCrearTorneo, useTodasLasTiendas } from '../../api/consultas'
+import { useCrearEspecial, useTodasLasTiendas } from '../../api/consultas'
 import type { TipoEvento } from '../../api/tipos'
-import { useSesion } from '../../api/useSesion'
 import { momentoArgentina } from '../../ui/formato'
 import { Volver } from '../../ui/Volver'
 import { ESPECIALES, TIPOS_EVENTO } from '../../torneo/evento'
@@ -16,12 +14,9 @@ import { CamposDelJuego, type ComoSeJuega } from './CamposDelJuego'
 import { claseCampo } from './estilos'
 import { AvisoResultado, BotonPrincipal, CabeceraAdmin, Campo } from './piezas'
 
-/** En el panel del admin arma especiales. */
 export function NuevoEvento() {
-  const admin = useSesion()?.rol === 'ADMIN'
-  useTitulo(admin ? 'Crear especial' : 'Crear evento')
-  const tipos: TipoEvento[] = admin ? ESPECIALES : ['TORNEO']
-  const [tipo, setTipo] = useState<TipoEvento>(tipos[0])
+  useTitulo('Crear especial')
+  const [tipo, setTipo] = useState<TipoEvento>(ESPECIALES[0])
   const [nombre, setNombre] = useState('')
   const [tiendaId, setTiendaId] = useState('')
   const [convencion, setConvencion] = useState({ nombre: '', direccion: '' })
@@ -29,41 +24,33 @@ export function NuevoEvento() {
   const [inicio, setInicio] = useState('')
   const [cupo, setCupo] = useState('')
   const [topCut, setTopCut] = useState<number | null>(null)
-  const [juego, setJuego] = useState<ComoSeJuega>({ mejorDeSuizo: 1, mejorDeTop: 1, formato: '', pideLista: false, listaHasta: null, verMazo: false }) // a 1: regla de Lairen
+  const [juego, setJuego] = useState<ComoSeJuega>({ mejorDeSuizo: 1, mejorDeTop: 1, formato: 'Construido', pideLista: false, listaHasta: null, verMazo: false }) // a 1: regla de Lairen
   const navegar = useNavigate()
-  const crear = { TORNEO: useCrearTorneo(), especial: useCrearEspecial() }
-  const enCurso = tipo === 'TORNEO' ? crear.TORNEO : crear.especial
+  const crear = useCrearEspecial()
 
-  const datos = { inicio, cupo: Number(cupo), topCut, ...juego }
-  const listo = (f: { id: number }) => navegar(admin ? `/admin/eventos/${f.id}` : `/admin/tienda/eventos/${f.id}`)
   const enviar = (e: FormEvent) => {
     e.preventDefault()
-    if (tipo === 'TORNEO') crear.TORNEO.mutate({ ...datos, nombre }, { onSuccess: listo })
-    else crear.especial.mutate({ ...datos, nombre, tipo, tiendaId: enConvencion ? null : Number(tiendaId), convencion: enConvencion ? convencion : null },
-      { onSuccess: listo })
+    crear.mutate({ inicio, cupo: Number(cupo), topCut, ...juego, publicado: true, nombre, tipo, tiendaId: enConvencion ? null : Number(tiendaId), convencion: enConvencion ? convencion : null },
+      { onSuccess: (f) => navegar(`/admin/eventos/${f.id}`) })
   }
 
-  const mia = useSesion()?.tienda
-  const tiendas = useTodasLasTiendas({ enabled: admin })
+  const tiendas = useTodasLasTiendas()
   const porDefecto = `${TIPOS_EVENTO[tipo]} de ${enConvencion ? 'la convención' : 'la tienda'}`
-  const lugar = enConvencion ? convencion.nombre : admin ? tiendas.data?.find((t) => t.id === Number(tiendaId))?.nombre : mia?.nombre
+  const lugar = enConvencion ? convencion.nombre : tiendas.data?.find((t) => t.id === Number(tiendaId))?.nombre
   return (
     <div className="flex flex-col gap-space-md">
       <Volver to=".." />
-      <CabeceraAdmin titulo={admin ? 'Crear especial' : 'Crear evento'}
-        descripcion={admin ? 'Lo llevan el equipo de la tienda (si es en una) y vos.' : 'Después compartís el link para que se anoten.'} />
+      <CabeceraAdmin titulo="Crear especial" descripcion="Lo llevan el equipo de la tienda (si es en una) y vos." />
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,580px)_minmax(0,1fr)] gap-space-xl lg:gap-16 items-start">
-        <section aria-label={admin ? 'Nuevo especial' : 'Nuevo evento'}>
+        <section aria-label="Nuevo especial">
           <form onSubmit={enviar} className="flex flex-col gap-space-lg">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-5 items-start">
-              {tipos.length > 1 && (
-                <Campo etiqueta="Tipo">
-                  <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoEvento)} className={claseCampo()}>
-                    {tipos.map((t) => <option key={t} value={t}>{TIPOS_EVENTO[t]}</option>)}
-                  </select>
-                </Campo>
-              )}
-              {admin && <ElegirTienda valor={tiendaId} cambiar={setTiendaId} />}
+              <Campo etiqueta="Tipo">
+                <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoEvento)} className={claseCampo()}>
+                  {ESPECIALES.map((t) => <option key={t} value={t}>{TIPOS_EVENTO[t]}</option>)}
+                </select>
+              </Campo>
+              <ElegirTienda valor={tiendaId} cambiar={setTiendaId} />
               {enConvencion && (
                 <>
                   <Campo etiqueta="Convención" ayuda="El nombre del lugar o del evento">
@@ -90,9 +77,9 @@ export function NuevoEvento() {
               <CampoTopCut valor={topCut} cambiar={setTopCut} />
               <CamposDelJuego valor={juego} cambiar={setJuego} conTop={topCut !== null} />
             </div>
-            <AvisoResultado resultado={enCurso.error ? { tipo: 'error', error: enCurso.error } : null} cerrar={() => enCurso.reset()} />
-            <BotonPrincipal type="submit" ocupado={enCurso.isPending} disabled={!inicio || !cupo || (admin && !tiendaId)}>
-              {admin ? 'Crear especial' : 'Crear torneo'}
+            <AvisoResultado resultado={crear.error ? { tipo: 'error', error: crear.error } : null} cerrar={() => crear.reset()} />
+            <BotonPrincipal type="submit" ocupado={crear.isPending} disabled={!inicio || !cupo || !tiendaId}>
+              Crear especial
             </BotonPrincipal>
           </form>
         </section>

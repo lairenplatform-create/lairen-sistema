@@ -18,15 +18,15 @@ export async function entrarAlPanel(page: Page, usuario: string, clave: string) 
   await expect(page).not.toHaveURL(/\/admin\/login/)
 }
 
-/** El link de confirmación del último mail mandado a ese email (los mails salen en otro hilo). */
-async function linkDeConfirmacion(email: string): Promise<string> {
+/** El link a esa pantalla en el último mail mandado a ese email (los mails salen en otro hilo). */
+export async function linkDelMail(email: string, pantalla: string): Promise<string> {
   let link: string | undefined
   await expect.poll(() => {
     const log = readFileSync(LOG, 'utf-8')
     const desde = log.lastIndexOf(`para ${email} -`)
-    link = desde < 0 ? undefined : log.slice(desde).match(/https?:\/\/\S+\/cuenta\/confirmar\?codigo=[\w%-]+/)?.[0]
+    link = desde < 0 ? undefined : log.slice(desde).match(new RegExp(`https?://\\S+${pantalla}\\?codigo=[\\w%-]+`))?.[0]
     return link
-  }, { message: `el mail de confirmación para ${email}`, timeout: 20_000 }).toBeTruthy()
+  }, { message: `el mail para ${email}`, timeout: 20_000 }).toBeTruthy()
   return link!
 }
 
@@ -50,14 +50,12 @@ export async function nuevoJugador(browser: Browser, nombre: string): Promise<Ju
   await form.getByRole('button', { name: 'Crear cuenta' }).click()
   await expect(page.getByRole('region', { name: 'Revisá tu email' })).toBeVisible()
 
-  await page.goto(await linkDeConfirmacion(email))
+  await page.goto(await linkDelMail(email, '/cuenta/confirmar'))
   await expect(page.getByText('¡Listo! Tu email quedó confirmado.')).toBeVisible()
   return { nombre, page }
 }
 
-/** Mañana a las 19 en Argentina, como lo pide el campo "Día y hora" (2026-12-14T19:00). */
-export function mananaALas19() {
-  const manana = new Date(Date.now() + 24 * 3_600_000)
-  const dia = manana.toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' })
-  return `${dia}T19:00`
+/** Mañana en Argentina, como se escribe en el campo "Fecha" (14/12/2026). La hora ya viene a las 19. */
+export function manana() {
+  return new Date(Date.now() + 24 * 3_600_000).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })
 }

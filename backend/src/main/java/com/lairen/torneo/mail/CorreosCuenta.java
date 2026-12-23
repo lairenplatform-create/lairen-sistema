@@ -1,5 +1,6 @@
 package com.lairen.torneo.mail;
 
+import com.lairen.torneo.entity.DestinoPase;
 import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.InvitacionTienda;
 import com.lairen.torneo.entity.Jugador;
@@ -56,6 +57,27 @@ public class CorreosCuenta {
                         .formatted(usuario.getUsername()),
                 "Elegir contraseña nueva", link,
                 "El link vence en 1 hora y sirve una sola vez. Si no lo pediste, ignorá este mail: tu contraseña sigue igual.");
+    }
+
+    /** Una tienda lo sumó a un evento con su email: la cuenta la termina con este link. */
+    public Mail sumadoAUnEvento(Usuario usuario, Evento evento, String codigo) {
+        return armar(usuario, evento.getTienda().getNombre() + " te sumó a un evento",
+                "%s te sumó a %s, el %s. Terminá tu cuenta para ver tu mesa, cargar tus resultados y guardar tu historial."
+                        .formatted(evento.getTienda().getNombre(), evento.getNombre(), cuando(evento)),
+                "Terminar mi cuenta", front + "/cuenta/terminar?codigo=" + URLEncoder.encode(codigo, StandardCharsets.UTF_8),
+                "El link vence en 7 días. Si no fuiste vos, ignorá este mail.");
+    }
+
+    /** Se confirmaron los pases de un evento y uno es suyo. */
+    public Mail paseConfirmado(Usuario usuario, Evento evento, DestinoPase destino, int temporada) {
+        String pase = switch (destino) {
+            case NACIONAL -> "tu pase al Nacional " + temporada;
+            case CONCLAVE -> "tu pase al Cónclave de Campeones";
+            case CLASIFICATORIO -> "la inscripción gratis al Clasificatorio que elijas";
+        };
+        return armar(usuario, "Confirmaron tu pase", "Por %s, en %s, ganaste %s."
+                        .formatted(evento.getNombre(), evento.getTienda().getNombre(), pase),
+                "Ver los clasificados", front + "/clasificados", "Si algo no está bien, hablá con la tienda.");
     }
 
     /** Subió de la lista de espera: ya tiene lugar en el evento. */

@@ -8,7 +8,9 @@ import com.lairen.torneo.dto.EditarEventoRequest;
 import com.lairen.torneo.dto.EventoResponse;
 import com.lairen.torneo.dto.InscripcionTiendaResponse;
 import com.lairen.torneo.dto.InscripcionesTiendaResponse;
+import com.lairen.torneo.dto.JuezEventoResponse;
 import com.lairen.torneo.dto.MiInscripcionResponse;
+import com.lairen.torneo.dto.UsuarioDelEmailResponse;
 import com.lairen.torneo.dto.publico.EventoPublicaResponse;
 import com.lairen.torneo.dto.publico.InscriptosResponse;
 import com.lairen.torneo.dto.publico.JugadorRef;
@@ -25,7 +27,7 @@ import com.lairen.torneo.mail.CorreosCuenta;
 import com.lairen.torneo.mail.MailPendiente;
 import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.InscripcionRepository;
-import com.lairen.torneo.repository.JugadorRepository;
+import com.lairen.torneo.repository.JuezEventoRepository;
 import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
 import com.lairen.torneo.suizo.Corte;
@@ -35,7 +37,6 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
@@ -67,7 +68,8 @@ public class InscripcionService {
     private final EventoRepository eventos;
     private final TiendaRepository tiendas;
     private final InscripcionRepository inscripciones;
-    private final JugadorRepository jugadores;
+    private final CuentaService cuentas;
+    private final JuezEventoRepository jueces;
     private final UsuarioRepository usuarios;
     private final PanelTiendaService panel;
     private final PaseService pases;
@@ -143,6 +145,9 @@ public class InscripcionService {
         if (evento.getTipo() == TipoEvento.REPECHAJE) {
             fecha(evento, pedido.inicio()); // B20: del repechaje la tienda solo cambia el día
         } else {
+            if (pedido.nombre() != null && !pedido.nombre().isBlank()) {
+                evento.setNombre(pedido.nombre().strip());
+            }
             programar(evento, pedido);
         }
         if (!evento.getInicio().equals(antes)) {
@@ -154,6 +159,8 @@ public class InscripcionService {
     }
 
     private static void programar(Evento evento, DatosDelEvento pedido) {
+        boolean yaPublicado = evento.getId() != null && evento.isPublicado(); // no se vuelve atrás: puede haber anotados
+        evento.setPublicado(yaPublicado || !Boolean.FALSE.equals(pedido.publicado()));
         Instant cuando = fecha(evento, pedido.inicio());
         evento.setCupo(pedido.cupo());
         evento.setTopCut(pedido.topCut());
@@ -194,11 +201,13 @@ public class InscripcionService {
     public EventoResponse empezar(Long usuarioId, long eventoId) {
         Evento evento = abiertaDeLaTienda(usuarioId, eventoId, Tarea.EL_DIA);
         long presentes = inscripciones.listarDeEvento(eventoId).stream().filter(Inscripcion::isPresente).count();
-        if (presentes < 2) {
-            throw new DatoInvalidoException("Marcá quiénes vinieron: hacen falta al menos 2 presentes para empezar.");
+        boolean repechaje = evento.getTipo() == TipoEvento.REPECHAJE; // B20: sin suizo, directo a la llave
+        int minimo = repechaje ? 2 : 4;
+        if (presentes < minimo) {
+            throw new DatoInvalidoException("Hacen falta " + minimo + " jugadores presentes para empezar.");
         }
         evento.setEstado(EstadoEvento.EN_CURSO);
-        boolean repechaje = evento.getTipo() == TipoEvento.REPECHAJE; // B20: sin suizo, directo a la llave
+        evento.setPublicado(true);
         evento.setRondasSuizas(repechaje ? 0 : com.lairen.torneo.suizo.Emparejador.rondasPropuestas((int) presentes));
         log.info("{} empezó {} con {} presentes", evento.getTienda().getNombre(), evento.getNombre(), presentes);
         return EventoResponse.paraTienda(evento);
@@ -210,42 +219,34 @@ public class InscripcionService {
     public InscripcionesTiendaResponse lista(Long usuarioId, long eventoId) {
         Evento evento = panel.propio(usuarioId, eventoId, Tarea.EL_DIA);
         List<Inscripcion> todas = inscripciones.listarDeEvento(eventoId);
-        Set<Long> gratis = pases.conInscripcionGratis(evento);
+        Map<Long, String> gratis = pases.conInscripcionGratis(evento);
         List<InscripcionTiendaResponse> anotados = new ArrayList<>();
         List<InscripcionTiendaResponse> espera = new ArrayList<>();
         for (Inscripcion i : todas) {
             if (i.isEnEspera()) {
-                espera.add(InscripcionTiendaResponse.de(i, espera.size() + 1, gratis.contains(i.getJugador().principal().getId())));
+                espera.add(InscripcionTiendaResponse.de(i, espera.size() + 1, gratis.get(i.getJugador().principal().getId())));
             } else {
-                anotados.add(InscripcionTiendaResponse.de(i, null, gratis.contains(i.getJugador().principal().getId())));
+                anotados.add(InscripcionTiendaResponse.de(i, null, gratis.get(i.getJugador().principal().getId())));
             }
         }
         int presentes = (int) todas.stream().filter(Inscripcion::isPresente).count();
         return new InscripcionesTiendaResponse(EventoResponse.paraTienda(evento), evento.inscripcionAbierta(),
-                presentes, anotados, espera);
+                presentes, anotados, espera, jueces.listarDeEvento(eventoId).stream().map(JuezEventoResponse::de).toList());
     }
 
-    /** La tienda o el juez anota a alguien que ya jugó (jugadorId) o a alguien nuevo (nombre). */
+    /** El usuario de la cuenta con ese email, para completarlo al sumar a alguien. */
+    @Transactional(readOnly = true)
+    public UsuarioDelEmailResponse usuarioDe(Long usuarioId, long eventoId, String email) {
+        panel.propio(usuarioId, eventoId, Tarea.EL_DIA);
+        return new UsuarioDelEmailResponse(usuarios.buscarPorEmail(CuentaService.normalizarEmail(email)).map(Usuario::getUsername).orElse(null));
+    }
+
+    /** La tienda o el juez suma a alguien por su email; si no tiene cuenta, queda anotado y le llega un mail para terminarla. */
     public InscripcionesTiendaResponse agregar(Long usuarioId, long eventoId, AgregarJugadorRequest pedido) {
         Evento evento = sinRepechaje(abiertaDeLaTienda(usuarioId, eventoId, Tarea.EL_DIA));
-        Jugador jugador;
-        if (pedido.jugadorId() != null) {
-            jugador = jugadores.buscarPorId(pedido.jugadorId())
-                    .orElseThrow(() -> new NoEncontradoException("No existe el jugador " + pedido.jugadorId()))
-                    .principal();
-        } else {
-            String nombre = pedido.nombre() == null ? "" : pedido.nombre().trim().replaceAll("\\s+", " ");
-            if (nombre.length() < 2) {
-                throw new DatoInvalidoException("Elegí un jugador o escribí el nombre del nuevo.");
-            }
-            jugador = jugadores.guardar(new Jugador(nombre));
-        }
+        Jugador jugador = cuentas.paraSumar(pedido.email(), pedido.username(), evento).getJugador().principal();
         if (inscripciones.buscar(eventoId, jugador.getId()).isPresent()) {
             throw new DatoInvalidoException(jugador.getNombre() + " ya está en la lista.");
-        }
-        if (evento.isPideLista() && usuarios.buscarPorJugador(jugador.getId()).isEmpty()) {
-            throw new DatoInvalidoException("Este evento pide deck list: " + jugador.getNombre()
-                    + " tiene que crearse una cuenta, anotarse y cargarla.");
         }
         inscripciones.guardar(new Inscripcion(evento, jugador, null, usuarios.referencia(usuarioId), lleno(evento)));
         return lista(usuarioId, eventoId);
@@ -312,7 +313,7 @@ public class InscripcionService {
 
     @Transactional(readOnly = true)
     public InscriptosResponse inscriptos(long eventoId) {
-        Evento evento = eventos.buscarPorId(eventoId)
+        Evento evento = eventos.buscarPorId(eventoId).filter(Evento::isPublicado)
                 .orElseThrow(() -> new NoEncontradoException("No existe el evento " + eventoId));
         List<Inscripcion> todas = inscripciones.listarDeEvento(eventoId);
         Function<Inscripcion, JugadorRef> ref = i -> {
@@ -331,9 +332,9 @@ public class InscripcionService {
         return abierto(panel.propioBloqueado(usuarioId, eventoId, tarea));
     }
 
-    /** El evento bloqueado, si todavía se puede anotar. */
+    /** El evento bloqueado, si está publicado y todavía se puede anotar. */
     private Evento abierto(long eventoId) {
-        return abierto(eventos.bloquear(eventoId)
+        return abierto(eventos.bloquear(eventoId).filter(Evento::isPublicado)
                 .orElseThrow(() -> new NoEncontradoException("No existe el evento " + eventoId)));
     }
 

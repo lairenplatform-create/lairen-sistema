@@ -36,7 +36,7 @@ export function MiCuenta({ hoja }: { hoja?: Hoja }) {
   const sesion = useSesion()
   const estado = useLocation().state as { bienvenida?: boolean; claveCambiada?: boolean } | null
   if (!sesion) return <Navigate to="/entrar" replace state={{ volverA: '/cuenta' }} />
-  if (sesion.rol !== 'JUGADOR') return <Navigate to={INICIO_PANEL[sesion.rol]} replace />
+  if (!sesion.modos.jugador) return <Navigate to={INICIO_PANEL[sesion.rol]} replace />
   return <Datos bienvenida={!!estado?.bienvenida} claveCambiada={!!estado?.claveCambiada} hoja={hoja} />
 }
 

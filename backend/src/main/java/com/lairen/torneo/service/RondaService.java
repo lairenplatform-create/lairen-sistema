@@ -28,8 +28,10 @@ import com.lairen.torneo.suizo.FilaSuizo;
 import com.lairen.torneo.suizo.Mesa;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -111,10 +113,10 @@ public class RondaService {
                     Emparejador.armar(activosEnOrden, s.rivales(), s.conBye(), ronda == 1, azar.nuevo()).mesas());
         }
         if (evento.getCorte() == null) {
-            int corte = s.corteDisponible;
+            int corte = Corte.llave(s.corteDisponible);
             evento.setCorte(corte);
             List<Mesa> mesas = evento.getTipo() == TipoEvento.REPECHAJE ? Corte.sorteo(activosEnOrden, corte, azar.nuevo())
-                    : Corte.primeraRonda(activosEnOrden.stream().limit(corte).toList());
+                    : Corte.primeraRonda(activosEnOrden.stream().limit(s.corteDisponible).toList());
             return new RondaNueva(evento.getRondasSuizas() + 1, Corte.etiqueta(corte), mesas);
         }
         List<Partido> ultima = s.rondasTop().getLast();
@@ -168,6 +170,19 @@ public class RondaService {
         return respuesta(situacion(evento));
     }
 
+    /** Vuelve a la lista de anotados: el evento se empezó pero todavía no se publicó ninguna ronda. */
+    public void noEmpezar(Long usuarioId, long eventoId) {
+        Evento evento = enCurso(usuarioId, eventoId);
+        if (!situacion(evento).partidos.isEmpty()) {
+            throw new DatoInvalidoException("Ya se publicó una ronda: el evento no puede volver atrás.");
+        }
+        borradores.borrarDeEvento(eventoId);
+        evento.setCorte(null);
+        evento.setRondasSuizas(null);
+        evento.setEstado(EstadoEvento.PROXIMA);
+        log.info("Evento {}: volvió a la lista de anotados", eventoId);
+    }
+
     /** Publica la ronda en borrador: pasa a partidos y la ven todos. */
     public RondasResponse publicar(Long usuarioId, long eventoId) {
         Evento evento = enCurso(usuarioId, eventoId);
@@ -208,9 +223,31 @@ public class RondaService {
             throw new DatoInvalidoException("El tiempo de esta ronda ya está corriendo.");
         }
         evento.setRelojRonda(ultima);
-        evento.setRelojInicio(java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS)); // la base guarda microsegundos
+        evento.setRelojInicio(ahora());
+        evento.setRelojPausa(null);
         log.info("Evento {}: largó el tiempo de la ronda {}", eventoId, ultima);
         return respuesta(situacion(evento));
+    }
+
+    /** Para el reloj o lo sigue desde donde estaba: al seguir, el inicio se corre lo que duró la pausa. */
+    public RondasResponse pausarReloj(Long usuarioId, long eventoId, boolean pausa) {
+        Evento evento = enCurso(usuarioId, eventoId);
+        SituacionEvento s = situacion(evento);
+        if (s.partidos.isEmpty() || !Integer.valueOf(s.partidos.getLast().getRonda()).equals(evento.getRelojRonda())) {
+            throw new DatoInvalidoException("El tiempo de esta ronda todavía no arrancó.");
+        }
+        if (pausa && evento.getRelojPausa() == null) {
+            evento.setRelojPausa(ahora());
+        } else if (!pausa && evento.getRelojPausa() != null) {
+            evento.setRelojInicio(evento.getRelojInicio().plus(Duration.between(evento.getRelojPausa(), ahora())));
+            evento.setRelojPausa(null);
+        }
+        return respuesta(s);
+    }
+
+    /** Con milisegundos: la base guarda microsegundos. */
+    private static Instant ahora() {
+        return Instant.now().truncatedTo(ChronoUnit.MILLIS);
     }
 
     /**
@@ -289,11 +326,16 @@ public class RondaService {
         return respuesta(despues);
     }
 
-    /** Cierra el evento: queda terminada y definitiva, y cuenta en las tablas. */
-    public RondasResponse terminar(Long usuarioId, long eventoId) {
+    /**
+     * Cierra el evento: queda terminada y definitiva, y cuenta en las tablas.
+     *
+     * @param sinCorte terminar con el suizo en lugar de armar el corte final
+     */
+    public RondasResponse terminar(Long usuarioId, long eventoId, boolean sinCorte) {
         Evento evento = enCurso(usuarioId, eventoId);
         SituacionEvento s = situacion(evento);
-        if (!TERMINAR.equals(s.siguiente)) {
+        boolean antesDelCorte = GENERAR.equals(s.siguiente) && s.corteDisponible != null && evento.getTipo() != TipoEvento.REPECHAJE;
+        if (!TERMINAR.equals(s.siguiente) && !(sinCorte && antesDelCorte)) {
             throw new DatoInvalidoException("Todavía no se puede terminar: " + motivoNoGenerar(s));
         }
         evento.setEstado(EstadoEvento.TERMINADA);
@@ -376,11 +418,10 @@ public class RondaService {
                 sanciones.listarPorEvento(s.evento.getId()).stream().map(SancionResponse::de).toList());
     }
 
-    /** Las rondas publicadas, cada una con sus mesas en orden. */
+    /** Las rondas publicadas, cada una con sus mesas en el orden en que se armaron: en el corte es el de las llaves. */
     private static List<RondasResponse.Ronda> rondas(SituacionEvento s) {
         return s.porRonda.values().stream()
                 .map(ps -> new RondasResponse.Ronda(ps.getFirst().getRonda(), ps.getFirst().getEtiquetaRonda(), ps.stream()
-                        .sorted(Comparator.comparing(Partido::getMesa, Comparator.nullsLast(Comparator.naturalOrder())))
                         .map(p -> new RondasResponse.Mesa(p.getMesa(), ref(p.getJugadorA()), ref(p.getJugadorB()),
                                 p.getGanador() == null ? null : p.getGanador().getId(), p.isEnJuego(), p.getId(),
                                 p.gamesDe(true), p.gamesDe(false), p.quienReporto()))

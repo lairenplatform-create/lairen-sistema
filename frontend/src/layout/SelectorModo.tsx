@@ -42,7 +42,7 @@ function Tarjeta({ modos, actual, elegir }: { modos: Modo[]; actual: number; ele
  * Elegir en qué modo está la cuenta (B1): un mismo login, varios modos. Solo aparece si tiene más de uno.
  * Al cambiar, va a la primera pantalla de ese modo.
  */
-export function SelectorModo({ className = '', compacto = false }: { className?: string; compacto?: boolean }) {
+export function SelectorModo() {
   const sesion = useSesion()
   const modos = useModos()
   const cambiar = useCambiarModo()
@@ -54,20 +54,5 @@ export function SelectorModo({ className = '', compacto = false }: { className?:
     cambiar(modo)
     navegar(INICIO_PANEL[modo.rol])
   }
-  if (!compacto) return <Tarjeta modos={modos} actual={actual} elegir={elegir} />
-
-  return (
-    <label className={`flex flex-col gap-1 ${className}`}>
-      <span className="sr-only">Modo</span>
-      <select
-        value={actual}
-        onChange={(e) => elegir(modos[Number(e.target.value)])}
-        className="min-h-10 bg-surface-container-high text-sm font-semibold w-full text-on-surface px-3 border-0 focus:outline-2 focus:outline-primary"
-      >
-        {modos.map((m, i) => (
-          <option key={`${m.rol}-${m.tienda?.id ?? ''}`} value={i}>{nombreModo(m)}</option>
-        ))}
-      </select>
-    </label>
-  )
+  return <Tarjeta modos={modos} actual={actual} elegir={elegir} />
 }

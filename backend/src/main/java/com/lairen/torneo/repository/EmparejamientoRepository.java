@@ -16,7 +16,7 @@ public class EmparejamientoRepository extends RepositorioBase<Emparejamiento> {
         return em.createQuery("""
                         from Emparejamiento e join fetch e.jugadorA left join fetch e.jugadorB
                         where e.evento.id = :evento
-                        order by e.mesa nulls last, e.id""", Emparejamiento.class)
+                        order by e.id""", Emparejamiento.class)
                 .setParameter("evento", eventoId)
                 .getResultList();
     }

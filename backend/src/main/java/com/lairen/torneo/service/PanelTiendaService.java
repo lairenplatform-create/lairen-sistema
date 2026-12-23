@@ -1,5 +1,6 @@
 package com.lairen.torneo.service;
 
+import com.lairen.torneo.dto.EventoDeTiendaResponse;
 import com.lairen.torneo.dto.EventoResponse;
 import com.lairen.torneo.dto.PremioJuezRequest;
 import com.lairen.torneo.dto.PremiosRequest.Premio;
@@ -13,13 +14,22 @@ import com.lairen.torneo.entity.MiembroTienda;
 import com.lairen.torneo.entity.Tarea;
 import com.lairen.torneo.entity.Tienda;
 import com.lairen.torneo.entity.Usuario;
+import com.lairen.torneo.entity.Partido;
 import com.lairen.torneo.repository.EventoRepository;
+import com.lairen.torneo.repository.InscripcionRepository;
+import com.lairen.torneo.repository.PartidoRepository;
+import com.lairen.torneo.repository.ResultadoEventoRepository;
 import com.lairen.torneo.repository.JuezEventoRepository;
 import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
 import com.lairen.torneo.repository.MiembroTiendaRepository;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.BinaryOperator;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,6 +59,9 @@ public class PanelTiendaService {
     private final PremioService premioService;
     private final UsuarioRepository usuarios;
     private final JuezEventoRepository jueces;
+    private final InscripcionRepository inscripciones;
+    private final PartidoRepository partidos;
+    private final ResultadoEventoRepository resultados;
 
     /**
      * La tienda en la que trabaja la persona logueada, si su rol puede hacer esa tarea.
@@ -82,14 +95,32 @@ public class PanelTiendaService {
     }
 
     @Transactional(readOnly = true)
-    public List<EventoResponse> eventos(Long usuarioId, Long tiendaId) {
-        return eventos.listarDeTienda(tiendaDe(usuarioId, tiendaId, Tarea.EL_DIA).getId()).stream()
-                .map(EventoResponse::paraTienda).toList();
+    public List<EventoDeTiendaResponse> eventos(Long usuarioId, Long tiendaId) {
+        List<Evento> suyos = eventos.listarDeTienda(tiendaDe(usuarioId, tiendaId, Tarea.EL_DIA).getId());
+        Map<Long, Long> anotados = inscripciones.contarDeProximos(false);
+        List<Long> terminados = idsDe(suyos, EstadoEvento.TERMINADA);
+        Map<Long, Integer> jugaron = resultados.contarPorEvento(terminados);
+        Map<Long, String> campeones = resultados.campeones(terminados);
+        Map<Long, String> rondas = partidos.listarPorEventos(idsDe(suyos, EstadoEvento.EN_CURSO)).stream()
+                .collect(Collectors.toMap(p -> p.getEvento().getId(), Function.identity(), BinaryOperator.maxBy(Comparator.comparing(Partido::getRonda))))
+                .entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().getEtiquetaRonda()));
+        return suyos.stream().map(e -> new EventoDeTiendaResponse(EventoResponse.paraTienda(e), anotados.getOrDefault(e.getId(), 0L),
+                rondas.get(e.getId()), jugaron.get(e.getId()), campeones.get(e.getId()))).toList();
+    }
+
+    private static List<Long> idsDe(List<Evento> eventos, EstadoEvento estado) {
+        return eventos.stream().filter(e -> e.getEstado() == estado).map(Evento::getId).toList();
     }
 
     public void borrar(Long usuarioId, long eventoId) {
         propio(usuarioId, eventoId, Tarea.EVENTOS);
         eventoService.borrar(eventoId);
+    }
+
+    /** Los premios del evento, también si todavía no se publicó. */
+    public List<PremioResponse> premios(Long usuarioId, long eventoId) {
+        propio(usuarioId, eventoId, Tarea.EVENTOS);
+        return premioService.de(eventoId);
     }
 
     /** Los premios se pueden cargar o corregir siempre: no cambian ninguna tabla. */

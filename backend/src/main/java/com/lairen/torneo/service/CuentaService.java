@@ -1,12 +1,15 @@
 package com.lairen.torneo.service;
 
+import com.lairen.torneo.dto.CuentaPorTerminarResponse;
 import com.lairen.torneo.entity.CodigoCuenta;
+import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.TipoCodigo;
 import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.mail.CorreosCuenta;
 import com.lairen.torneo.mail.MailPendiente;
 import com.lairen.torneo.repository.CodigoCuentaRepository;
+import com.lairen.torneo.repository.InscripcionRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
 import com.lairen.torneo.security.LimitadorPorClave;
@@ -42,6 +45,7 @@ public class CuentaService {
     private final UsuarioRepository usuarios;
     private final CodigoCuentaRepository codigos;
     private final JugadorRepository jugadores;
+    private final InscripcionRepository inscripciones;
     private final PasswordEncoder encoder;
     private final TokenService tokens;
     private final CorreosCuenta correos;
@@ -52,11 +56,13 @@ public class CuentaService {
     private final SecureRandom azar = new SecureRandom();
 
     public CuentaService(UsuarioRepository usuarios, CodigoCuentaRepository codigos, JugadorRepository jugadores,
+                         InscripcionRepository inscripciones,
                          PasswordEncoder encoder, TokenService tokens, CorreosCuenta correos,
                          ApplicationEventPublisher publicador, LimitesProperties limites) {
         this.usuarios = usuarios;
         this.codigos = codigos;
         this.jugadores = jugadores;
+        this.inscripciones = inscripciones;
         this.encoder = encoder;
         this.tokens = tokens;
         this.correos = correos;
@@ -98,6 +104,52 @@ public class CuentaService {
             return estrenarEmail(usar(codigo, TipoCodigo.CAMBIAR_EMAIL));
         }
         Usuario usuario = usar(codigo, TipoCodigo.CONFIRMAR_EMAIL);
+        confirmarEmail(usuario);
+        return entrar(usuario);
+    }
+
+    /**
+     * La cuenta de quien suma una tienda (con su jugador, para poder anotarlo): la que tiene ese email o una nueva,
+     * que queda por terminar. Si está por terminar le manda el link, que vence en 7 días.
+     */
+    @Transactional
+    public Usuario paraSumar(String email, String username, Evento evento) {
+        String mail = normalizarEmail(email);
+        Usuario usuario = usuarios.buscarPorEmail(mail).orElseGet(() -> {
+            controlarUsernameLibre(username);
+            return usuarios.guardar(Usuario.jugador(username, null, username, mail));
+        });
+        if (usuario.getJugador() == null) {
+            usuario.setJugador(jugadores.guardar(new Jugador(usuario.getNombre())));
+        }
+        // sin gastar el límite de mails de ese email: si se pasó, sigue valiendo el link anterior
+        if (porTerminar(usuario) && mailsPorEmail.consumir(mail)) {
+            String codigo = nuevoCodigo(usuario, TipoCodigo.TERMINAR_CUENTA);
+            publicador.publishEvent(new MailPendiente(correos.sumadoAUnEvento(usuario, evento, codigo)));
+        }
+        return usuario;
+    }
+
+    private static boolean porTerminar(Usuario usuario) {
+        return usuario.faltaConfirmarEmail() && !usuario.tieneClave();
+    }
+
+    /** Lo que ya cargó la tienda, para la pantalla de terminar la cuenta. */
+    @Transactional(readOnly = true)
+    public CuentaPorTerminarResponse porTerminar(String codigo) {
+        Usuario usuario = buscarCodigo(codigo, TipoCodigo.TERMINAR_CUENTA).getUsuario();
+        String tienda = inscripciones.ultimaDe(usuario.getJugador().getId())
+                .map(i -> i.getEvento().getTienda().getNombre()).orElse(null);
+        return new CuentaPorTerminarResponse(usuario.getEmail(), usuario.getUsername(), tienda);
+    }
+
+    /** Elige su contraseña y queda logueado: el link llegó a su email, así que también queda confirmado. */
+    @Transactional
+    public Token terminar(String codigo, String password, String provincia) {
+        validarClave(password);
+        Usuario usuario = usar(codigo, TipoCodigo.TERMINAR_CUENTA);
+        usuario.setPasswordHash(encoder.encode(password));
+        usuario.setProvincia(PedidoTiendaService.vacioANull(provincia));
         confirmarEmail(usuario);
         return entrar(usuario);
     }
@@ -236,6 +288,7 @@ public class CuentaService {
         if (!usuario.isEmailConfirmado()) {
             usuario.setEmailConfirmado(true);
             codigos.borrarDe(usuario.getId(), TipoCodigo.CONFIRMAR_EMAIL);
+            codigos.borrarDe(usuario.getId(), TipoCodigo.TERMINAR_CUENTA);
         }
         if (usuario.getJugador() == null) {
             usuario.setJugador(jugadores.guardar(new Jugador(usuario.getNombre())));
@@ -251,22 +304,40 @@ public class CuentaService {
 
     /** Busca el código y lo gasta (junto con los demás de ese tipo del usuario). */
     private Usuario usar(String codigo, TipoCodigo tipo) {
-        Instant ahora = Instant.now();
-        CodigoCuenta encontrado = codigo == null || codigo.isBlank() ? null
-                : codigos.buscarPorHash(hash(codigo.trim()), tipo).orElse(null);
-        if (encontrado == null || encontrado.vencido(ahora)) {
-            throw new DatoInvalidoException(tipo == TipoCodigo.CONFIRMAR_EMAIL
-                    ? "El link para confirmar no sirve: ya se usó, venció o pediste otro más nuevo. "
-                            + "Si ya confirmaste, entrá con tu usuario; si no, pedí que te lo reenviemos."
-                    : "El link para cambiar la contraseña no sirve: ya se usó, venció o pediste otro más nuevo. "
-                            + "Pedí uno nuevo.");
-        }
-        Usuario usuario = encontrado.getUsuario();
+        Usuario usuario = buscarCodigo(codigo, tipo).getUsuario();
         codigos.borrarDe(usuario.getId(), tipo);
         return usuario;
     }
 
+    private CodigoCuenta buscarCodigo(String codigo, TipoCodigo tipo) {
+        Instant ahora = Instant.now();
+        CodigoCuenta encontrado = codigo == null || codigo.isBlank() ? null
+                : codigos.buscarPorHash(hash(codigo.trim()), tipo).orElse(null);
+        if (encontrado == null || encontrado.vencido(ahora)) {
+            throw new DatoInvalidoException(switch (tipo) {
+                case CONFIRMAR_EMAIL -> "El link para confirmar no sirve: ya se usó, venció o pediste otro más nuevo. "
+                        + "Si ya confirmaste, entrá con tu usuario; si no, pedí que te lo reenviemos.";
+                case TERMINAR_CUENTA -> "El link para terminar tu cuenta no sirve: ya se usó, venció o te mandamos otro más nuevo. "
+                        + "Si ya la terminaste, entrá; si no, usá \"Me olvidé la contraseña\" con tu email.";
+                default -> "El link para cambiar la contraseña no sirve: ya se usó, venció o pediste otro más nuevo. "
+                        + "Pedí uno nuevo.";
+            });
+        }
+        return encontrado;
+    }
+
     private void mandarCodigo(Usuario usuario, TipoCodigo tipo) {
+        String codigo = nuevoCodigo(usuario, tipo);
+        publicador.publishEvent(new MailPendiente(switch (tipo) {
+            case CONFIRMAR_EMAIL -> correos.confirmacion(usuario, codigo);
+            case NUEVA_CLAVE -> correos.nuevaClave(usuario, codigo);
+            case CAMBIAR_EMAIL -> correos.cambioDeEmail(usuario, codigo);
+            case TERMINAR_CUENTA -> throw new IllegalArgumentException("lleva el evento: ver paraSumar");
+        }));
+    }
+
+    /** Guarda un código nuevo (anula el anterior de ese tipo) y lo devuelve. */
+    private String nuevoCodigo(Usuario usuario, TipoCodigo tipo) {
         Instant ahora = Instant.now();
         codigos.borrarVencidos(ahora);
         codigos.borrarDe(usuario.getId(), tipo);
@@ -274,11 +345,7 @@ public class CuentaService {
         azar.nextBytes(bytes);
         String codigo = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         codigos.guardar(new CodigoCuenta(usuario, tipo, hash(codigo), ahora));
-        publicador.publishEvent(new MailPendiente(switch (tipo) {
-            case CONFIRMAR_EMAIL -> correos.confirmacion(usuario, codigo);
-            case NUEVA_CLAVE -> correos.nuevaClave(usuario, codigo);
-            case CAMBIAR_EMAIL -> correos.cambioDeEmail(usuario, codigo);
-        }));
+        return codigo;
     }
 
     private void limitarMails(String ip, String email) {

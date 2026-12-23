@@ -43,7 +43,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/auth/sesion").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/cuenta/registro", "/api/cuenta/confirmar",
                                 "/api/cuenta/reenviar-confirmacion", "/api/cuenta/olvide-clave",
-                                "/api/cuenta/nueva-clave").permitAll()
+                                "/api/cuenta/nueva-clave", "/api/cuenta/terminar", "/api/cuenta/terminar/ver").permitAll()
                         .requestMatchers("/api/cuenta", "/api/cuenta/**").hasRole(TokenService.ROL_JUGADOR)
                         .requestMatchers("/api/eventos/*/inscripcion", "/api/eventos/*/inscripcion/lista").hasRole(TokenService.ROL_JUGADOR)
                         .requestMatchers("/api/admin/**").hasRole(TokenService.ROL_ADMIN)

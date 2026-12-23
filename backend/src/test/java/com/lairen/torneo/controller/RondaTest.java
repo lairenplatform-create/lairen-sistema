@@ -47,10 +47,15 @@ class RondaTest extends PruebaDeIntegracion {
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
         long evento = id.longValue();
         for (String n : nombres) {
-            pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content("{\"nombre\":\"" + n + "\"}"))
+            pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content(quien(n)))
                     .andExpect(status().isOk());
         }
         pedir(dealers, post("/api/tienda/eventos/" + evento + "/presentes")).andExpect(status().isOk());
+        if (nombres.length < 4) { // el mínimo para empezar es 4: los casos chicos se arman a mano
+            jdbc.update("update evento set estado = 'EN_CURSO', rondas_suizas = ? where id = ?",
+                    com.lairen.torneo.suizo.Emparejador.rondasPropuestas(nombres.length), evento);
+            return evento;
+        }
         pedir(dealers, post("/api/tienda/eventos/" + evento + "/empezar")).andExpect(status().isOk());
         return evento;
     }
@@ -276,7 +281,7 @@ class RondaTest extends PruebaDeIntegracion {
         // 7 jugaron la liga (menos de 16): juegan los 4 siguientes sin pase, y nadie más se anota
         assertThat(jdbc.queryForList("select jugador_id from inscripcion where evento_id = ?", Long.class, evento))
                 .containsExactlyInAnyOrder(tabla.subList(2, 6).stream().map(Number::longValue).toArray(Long[]::new));
-        pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content("{\"nombre\":\"Colado\"}"))
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content(quien("Colado")))
                 .andExpect(status().isBadRequest());
 
         // falta uno: con 3 la llave es de 4 y hay un bye
@@ -314,7 +319,7 @@ class RondaTest extends PruebaDeIntegracion {
     long especialJugado(String tipo, String nombre, List<String> anotados) throws Exception {
         long evento = especial(tipo, nombre);
         for (String n : anotados) {
-            pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content("{\"nombre\":\"" + n + "\"}"));
+            pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content(quien(n)));
         }
         jugar(evento);
         return evento;
@@ -343,7 +348,7 @@ class RondaTest extends PruebaDeIntegracion {
 
     void anotar(long evento, List<Number> jugadores) throws Exception {
         for (Number j : jugadores) {
-            pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content("{\"jugadorId\":" + j + "}"))
+            pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content(quien(j)))
                     .andExpect(status().isOk());
         }
     }
@@ -409,7 +414,7 @@ class RondaTest extends PruebaDeIntegracion {
         jdbc.update("update evento set inicio = inicio + interval '1 day' where id = ?", segundo);
         anotar(primero, orden);
         anotar(segundo, orden);
-        String gratis = "$.anotados[?(@.gratis == true)].jugadorId";
+        String gratis = "$.anotados[?(@.gratis != null)].jugadorId";
         pedir(dealers, get("/api/tienda/eventos/" + segundo + "/inscripciones")).andExpect(jsonPath(gratis, contains(campeon)));
         jugar(primero);
         pedir(dealers, get("/api/tienda/eventos/" + primero + "/inscripciones")).andExpect(jsonPath(gratis, contains(campeon)));
@@ -470,9 +475,9 @@ class RondaTest extends PruebaDeIntegracion {
         long regional = dato(pedir(admin, post("/api/admin/eventos").content(
                 "{\"tiendaId\":%d,\"tipo\":\"REGIONAL\",\"nombre\":\"Regional Norte\",\"inicio\":\"%s\",\"cupo\":32}"
                         .formatted(dealersId, MANANA))).andExpect(status().isCreated()), "$.id");
-        pedir(dealers, post("/api/tienda/eventos/" + regional + "/inscripciones").content("{\"jugadorId\":" + orden.get(0) + "}"));
-        pedir(dealers, post("/api/tienda/eventos/" + regional + "/inscripciones").content("{\"jugadorId\":" + orden.get(3) + "}"))
-                .andExpect(jsonPath("$.anotados[*].gratis", contains(true, false)));
+        pedir(dealers, post("/api/tienda/eventos/" + regional + "/inscripciones").content(quien(orden.get(0))));
+        pedir(dealers, post("/api/tienda/eventos/" + regional + "/inscripciones").content(quien(orden.get(3))))
+                .andExpect(jsonPath("$.anotados[*].gratis", contains("por el último Nacional", null)));
     }
 
     @Test
@@ -660,6 +665,37 @@ class RondaTest extends PruebaDeIntegracion {
     }
 
     @Test
+    void elTiempoSePausaYSePuedeTerminarSinJugarElCorte() throws Exception {
+        long evento = eventoEmpezado("4", "Ana", "Beto", "Caro", "Dani");
+        accion(evento, "/rondas/generar");
+        // se arrepiente antes de publicar: vuelve a la lista de anotados
+        pedir(dealers, delete("/api/tienda/eventos/" + evento + "/empezar")).andExpect(status().isNoContent());
+        pedir(dealers, get("/api/tienda/eventos/" + evento + "/inscripciones")).andExpect(jsonPath("$.abierta").value(true));
+        accion(evento, "/empezar").andExpect(status().isOk());
+        accion(evento, "/rondas/generar");
+        accion(evento, "/rondas/publicar");
+        pedir(dealers, delete("/api/tienda/eventos/" + evento + "/empezar")).andExpect(status().isBadRequest());
+
+        accion(evento, "/rondas/reloj/pausa").andExpect(status().isBadRequest()); // todavía no arrancó
+        accion(evento, "/rondas/reloj").andExpect(jsonPath("$.reloj.pausa").doesNotExist());
+        accion(evento, "/rondas/reloj/pausa").andExpect(jsonPath("$.reloj.pausa").exists());
+        jdbc.update("update evento set reloj_inicio = reloj_inicio - interval '15 minutes', reloj_pausa = reloj_pausa - interval '10 minutes' where id = ?", evento);
+        pedir(dealers, delete("/api/tienda/eventos/" + evento + "/rondas/reloj/pausa")).andExpect(jsonPath("$.reloj.pausa").doesNotExist());
+        // llevaba 5 minutos corriendo cuando se pausó: los 10 de la pausa no cuentan
+        assertThat(jdbc.queryForObject("select extract(epoch from now() - reloj_inicio) from evento where id = ?", Double.class, evento)).isBetween(299.0, 330.0);
+
+        resolver(evento);
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/terminar?sinCorte=true")).andExpect(status().isBadRequest()); // faltan rondas
+        pedir(dealers, put("/api/tienda/eventos/" + evento + "/rondas/cantidad").content("{\"rondas\":2}")).andExpect(status().isOk());
+        accion(evento, "/rondas/generar");
+        accion(evento, "/rondas/publicar");
+        resolver(evento);
+        accion(evento, "/terminar").andExpect(status().isBadRequest());
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/terminar?sinCorte=true")).andExpect(jsonPath("$.siguiente").value("TERMINADA"));
+        pedir(dealers, get("/api/tienda/eventos")).andExpect(jsonPath("$[0].jugaron").value(4)).andExpect(jsonPath("$[0].campeon").isNotEmpty());
+    }
+
+    @Test
     void lasRondasSeAjustanYElCorteSeAchicaSiQuedanPocos() throws Exception {
         long evento = eventoEmpezado("8", "Ana", "Beto", "Caro", "Dani", "Eze", "Fede");
         pedir(dealers, put("/api/tienda/eventos/" + evento + "/rondas/cantidad").content("{\"rondas\":1}"))
@@ -669,12 +705,15 @@ class RondaTest extends PruebaDeIntegracion {
         pedir(dealers, put("/api/tienda/eventos/" + evento + "/rondas/cantidad").content("{\"rondas\":0}"))
                 .andExpect(status().isBadRequest());
         resolver(evento);
-        rondas(evento).andExpect(jsonPath("$.etiquetaSiguiente").value("Semifinal"))
-                .andExpect(jsonPath("$.aviso").value(containsString("el top 8 se juega como semifinal")));
+        rondas(evento).andExpect(jsonPath("$.etiquetaSiguiente").value("Cuartos"))
+                .andExpect(jsonPath("$.aviso").value("Quedaron 6 jugadores, así que se juega un top 6."));
 
-        // en el corte no puede haber empate
+        // en el corte no puede haber empate; los dos primeros pasan directo
         accion(evento, "/rondas/generar");
-        accion(evento, "/rondas/publicar");
+        accion(evento, "/rondas/publicar").andExpect(jsonPath("$.rondas[-1:].mesas[?(@.b == null)]", hasSize(2)))
+                // en el orden de las llaves: 1.º, 4.º con 5.º, 2.º, 3.º con 6.º
+                .andExpect(jsonPath("$.rondas[1].mesas[0].b").doesNotExist()).andExpect(jsonPath("$.rondas[1].mesas[1].b").exists())
+                .andExpect(jsonPath("$.rondas[1].mesas[2].b").doesNotExist()).andExpect(jsonPath("$.rondas[1].mesas[3].b").exists());
         pedir(dealers, put("/api/tienda/eventos/" + evento + "/rondas/cantidad").content("{\"rondas\":2}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value(containsString("top cut ya empezó")));
         jdbc.update("update partido set en_juego = false, ganador_id = null where evento_id = ? and en_juego", evento);
@@ -771,7 +810,7 @@ class RondaTest extends PruebaDeIntegracion {
                 .andExpect(jsonPath("$.detail").value(containsString("todavía no empezó")));
         rondas(otra.longValue()).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("todavía no empezó")));
-        pedir(dealers, post("/api/tienda/torneos").content("{\"semana\":2,\"inicio\":\"%s\",\"cupo\":8,\"topCut\":6}".formatted(MANANA)))
+        pedir(dealers, post("/api/tienda/torneos").content("{\"semana\":2,\"inicio\":\"%s\",\"cupo\":8,\"topCut\":1}".formatted(MANANA)))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errores.topCut").exists());
     }
 }

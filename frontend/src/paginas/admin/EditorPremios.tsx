@@ -1,5 +1,5 @@
 // Popup para cargar los premios de un evento en texto libre (cada tienda da lo suyo: crédito, sobres...).
-// B11: cada premio va de un puesto a otro ("Top 8" = 1 a 8) y la lista va de mejor a peor. Lo usan el admin y cada tienda desde su lista de eventos.
+// B11: cada premio va de un puesto a otro ("Top 8" = 1 a 8) y la lista va de mejor a peor. Lo usa el admin desde su lista de eventos.
 
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -21,11 +21,10 @@ interface EventoConPremios {
   nombre: string
 }
 
-export function EditorPremios({ evento, anteriorId, deTienda, cerrar, avisar }: {
+export function EditorPremios({ evento, anteriorId, cerrar, avisar }: {
   evento: EventoConPremios
   /** El evento anterior de la misma tienda, para copiar sus premios (null si no hay). */
   anteriorId: number | null
-  deTienda: boolean
   cerrar: () => void
   avisar: (r: Resultado) => void
 }) {
@@ -56,8 +55,7 @@ export function EditorPremios({ evento, anteriorId, deTienda, cerrar, avisar }: 
         ) : detalle.isError || !detalle.data ? (
           <div className="p-space-md"><MensajeError error={detalle.error} reintentar={() => void detalle.refetch()} /></div>
         ) : (
-          <Formulario evento={evento} iniciales={detalle.data.premios} anteriorId={anteriorId} deTienda={deTienda}
-            cerrar={cerrar} avisar={avisar} />
+          <Formulario evento={evento} iniciales={detalle.data.premios} anteriorId={anteriorId} cerrar={cerrar} avisar={avisar} />
         )}
       </div>
     </div>
@@ -76,16 +74,15 @@ const vacias = (): Fila[] =>
 /** "1" o "5 al 8", para las etiquetas de cada fila. */
 const rango = (f: Fila) => (f.desde === f.hasta ? `${f.desde}` : `${f.desde} al ${f.hasta}`)
 
-function Formulario({ evento, iniciales, anteriorId, deTienda, cerrar, avisar }: {
+function Formulario({ evento, iniciales, anteriorId, cerrar, avisar }: {
   evento: EventoConPremios
   iniciales: Premio[]
   anteriorId: number | null
-  deTienda: boolean
   cerrar: () => void
   avisar: (r: Resultado) => void
 }) {
   const qc = useQueryClient()
-  const guardar = useGuardarPremios(deTienda)
+  const guardar = useGuardarPremios()
   const [filas, setFilas] = useState<Fila[]>(deLaTienda(iniciales).length ? deLaTienda(iniciales) : vacias())
   const [copiando, setCopiando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)

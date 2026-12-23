@@ -6,7 +6,9 @@ import java.time.Duration;
 public enum TipoCodigo {
     CONFIRMAR_EMAIL(Duration.ofHours(24)),
     NUEVA_CLAVE(Duration.ofHours(1)),
-    CAMBIAR_EMAIL(Duration.ofHours(24));
+    CAMBIAR_EMAIL(Duration.ofHours(24)),
+    /** Una tienda lo sumó a un evento: elige la contraseña de la cuenta que le armó. */
+    TERMINAR_CUENTA(Duration.ofDays(7));
 
     private final Duration duracion;
 

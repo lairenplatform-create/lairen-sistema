@@ -20,7 +20,7 @@ export function relojDeHace(minutos: number, { mazo = false, top = false } = {})
   const iso = (ms: number) => new Date(inicio + ms).toISOString()
   const juego = mazo ? 5 * 60_000 : 0
   return { ronda: 1, inicio: iso(0), finMazo: mazo ? iso(juego) : null, finPartida: top ? null : iso(juego + 35 * 60_000),
-    finAdicional: top ? null : iso(juego + 45 * 60_000), ahora: new Date().toISOString() }
+    finAdicional: top ? null : iso(juego + 45 * 60_000), ahora: new Date().toISOString(), pausa: null }
 }
 
 export function reiniciarMesa() {

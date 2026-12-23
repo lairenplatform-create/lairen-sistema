@@ -524,6 +524,17 @@ export interface EventoAdmin {
   rondasSuizas: number | null
   /** El corte que se jugó (puede ser menor que topCut). */
   corte: number | null
+  /** false: guardado sin abrir la inscripción; los jugadores no lo ven. */
+  publicado: boolean
+}
+
+/** Un evento en la lista de la tienda, con cómo viene. */
+export interface EventoDeTienda extends EventoAdmin {
+  anotados: number
+  /** La que se juega: "2", o "Cuartos" en el corte. */
+  ronda: string | null
+  jugaron: number | null
+  campeon: string | null
 }
 
 export interface JugadorAdmin {
@@ -621,6 +632,7 @@ export interface RespuestaGoogle {
 
 /** Evento nuevo o cambios: inicio en hora de Argentina, "2026-12-20T19:00". */
 export interface DatosEvento {
+  nombre: string
   inicio: string
   cupo: number
   /** null = sin top */
@@ -632,6 +644,7 @@ export interface DatosEvento {
   /** Hora de Argentina, "2026-12-19T23:59"; null = hasta que empieza. */
   listaHasta: string | null
   verMazo: boolean
+  publicado: boolean
 }
 
 /** Un especial que arma el admin en una tienda (B6). Sin nombre: "Regional de la tienda". */
@@ -640,7 +653,6 @@ export interface DatosEspecial extends DatosEvento {
   tiendaId: number | null
   convencion: { nombre: string; direccion: string } | null
   tipo: TipoEvento
-  nombre: string
 }
 
 export interface InscripcionTienda {
@@ -655,8 +667,8 @@ export interface InscripcionTienda {
   anotadoEn: Instante
   /** B8: la que cargó; el juez la ve siempre. */
   deckList: string | null
-  /** No paga la inscripción: por el Nacional en un Regional (B23) o por una Copa en un Clasificatorio (B24). */
-  gratis: boolean
+  /** Por qué no paga la inscripción ("ganó la Copa Guarida"); null si paga. */
+  gratis: string | null
 }
 
 export interface InscripcionesTienda {
@@ -666,10 +678,12 @@ export interface InscripcionesTienda {
   presentes: number
   anotados: InscripcionTienda[]
   espera: InscripcionTienda[]
+  /** Los que asignó el admin. */
+  jueces: JuezEvento[]
 }
 
-/** La tienda anota a alguien que ya jugó (jugadorId) o a alguien nuevo (nombre). */
-export type AgregarJugador = { jugadorId: number } | { nombre: string }
+/** Si el email ya tiene cuenta se suma esa; si no, queda una por terminar y le llega un mail. */
+export interface AgregarJugador { email: string; username: string }
 
 /** Quién va a un evento (público). */
 export interface Inscriptos {
@@ -720,6 +734,8 @@ export interface Reloj {
   finMazo: string | null
   /** Hora del servidor, para corregir si el reloj del celular está corrido. */
   ahora: string
+  /** Desde cuándo está en pausa; null si corre. */
+  pausa: string | null
 }
 
 /** Un jugador en la mesa en vivo. */
@@ -925,6 +941,8 @@ export interface PasesEvento {
   /** B23: el Nacional para el que cuentan (el Nacional da pases al siguiente). */
   temporada: number
   destino: DestinoPase
+  /** Quedaron más arriba pero ya tenían pase, así que fue al siguiente. */
+  yaTenian: string[]
 }
 
 /** B20: qué pasó al armar el repechaje; sin evento si quedaba uno solo o nadie sin pase. */

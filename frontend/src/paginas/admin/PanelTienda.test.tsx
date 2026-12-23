@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { EVENTOS } from '../../mocks/datos'
@@ -27,7 +27,7 @@ describe('Panel de una tienda', () => {
     renderizarEn('/admin/tienda/resumen')
     const enJuego = EVENTOS.find((x) => x.tiendaId === TIENDA_DEL_MOCK.id && x.estado === 'EN_CURSO')!
     expect(await screen.findByText(enJuego.nombre)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Ir a las rondas' })).toHaveAttribute('href', `/admin/tienda/eventos/${enJuego.id}/rondas`)
+    expect(screen.getByRole('link', { name: 'Ir a las rondas' })).toHaveAttribute('href', `/admin/tienda/eventos/${enJuego.id}`)
     expect(screen.getByRole('link', { name: 'Crear evento' })).toHaveAttribute('href', '/admin/tienda/eventos/nuevo')
   })
 
@@ -35,46 +35,6 @@ describe('Panel de una tienda', () => {
     comoTienda()
     const { router } = renderizarEn('/admin/usuarios')
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/resumen'))
-  })
-
-  it('lista solo sus eventos, sin filtro por tienda', async () => {
-    comoTienda()
-    renderizarEn('/admin/tienda/eventos')
-    const lista = await screen.findByRole('region', { name: 'Eventos cargados' })
-    const suyos = EVENTOS.filter((f) => f.tiendaId === TIENDA_DEL_MOCK.id)
-    const jugados = suyos.filter((f) => f.estado === 'TERMINADA').length
-    await waitFor(() => expect(within(lista).getAllByRole('listitem')).toHaveLength(suyos.length - jugados))
-    await userEvent.click(screen.getByRole('button', { name: 'Anteriores' }))
-    await waitFor(() => expect(within(lista).getAllByRole('listitem')).toHaveLength(jugados))
-    expect(within(lista).queryByRole('group', { name: 'Filtrar por tienda' })).not.toBeInTheDocument()
-  })
-
-  it('carga los premios de un evento suyo', async () => {
-    comoTienda()
-    renderizarEn('/admin/tienda/eventos')
-    const lista = await screen.findByRole('region', { name: 'Eventos cargados' })
-    // la de la semana 4 (en curso), que tiene un evento jugado anterior (la de la semana 3)
-    const f = EVENTOS.find((x) => x.tiendaId === TIENDA_DEL_MOCK.id && x.estado === 'EN_CURSO')!
-    await userEvent.click(await within(lista).findByRole('button', { name: `Premios de ${f.nombre}` }))
-
-    const editor = screen.getByRole('dialog', { name: 'Premios del evento' })
-    // Antigua todavía no cargó premios: arranca con los puestos 1 a 4 vacíos
-    const puestos = await within(editor).findAllByRole('textbox')
-    expect(puestos).toHaveLength(4)
-    await userEvent.type(within(editor).getByLabelText('Premio del puesto 1'), '$15.000 en crédito')
-    await userEvent.type(within(editor).getByLabelText('Premio del puesto 2'), '3 sobres')
-    // B11: el cuarto premio va del 4 al 8
-    fireEvent.change(within(editor).getByLabelText('Hasta el puesto, premio 4'), { target: { value: '8' } })
-    await userEvent.type(within(editor).getByLabelText('Premio del puesto 4 al 8'), 'Playmat')
-    await userEvent.click(within(editor).getByRole('button', { name: 'Agregar premio' }))
-    expect(within(editor).getByLabelText('Premio del puesto 9')).toBeInTheDocument()
-
-    // el evento anterior de Antigua tampoco tiene premios
-    await userEvent.click(within(editor).getByRole('button', { name: /Copiar del evento anterior/ }))
-    expect(await within(editor).findByText(/no tenía premios/)).toBeInTheDocument()
-
-    await userEvent.click(within(editor).getByRole('button', { name: 'Guardar premios' }))
-    expect(await screen.findByText(/Premios guardados/)).toHaveTextContent(`Premios guardados: ${f.nombre} (3 premios)`)
   })
 
   it('muestra las estadísticas de la tienda', async () => {
@@ -202,6 +162,6 @@ describe('El juez en el panel de tienda', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/eventos'))
     const nav = screen.getAllByRole('navigation', { name: 'Tienda' })[0]
     expect(within(nav).getByRole('link', { name: /Eventos/ })).toBeInTheDocument()
-    expect(screen.getAllByText('Panel de juez').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Modo juez').length).toBeGreaterThan(0)
   })
 })

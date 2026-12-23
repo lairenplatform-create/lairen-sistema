@@ -18,7 +18,7 @@ public record EventoResponse(long id, long tiendaId, String tienda, LocalDate di
                             Instant inicio, EstadoEvento estado, boolean definitiva, String cargadaPor,
                             Integer cupo, Integer topCut, Integer rondasSuizas, Integer corte,
                             TipoEvento tipo, String nombre, int mejorDeSuizo, int mejorDeTop, String formato,
-                            boolean pideLista, Instant listaHasta, boolean verMazo) {
+                            boolean pideLista, Instant listaHasta, boolean verMazo, boolean publicado) {
 
     /** El evento tiene que venir con tienda y cargadaPor ya cargados (EventoRepository.buscarConDetalle). */
     public static EventoResponse de(Evento f) {
@@ -41,6 +41,7 @@ public record EventoResponse(long id, long tiendaId, String tienda, LocalDate di
         return new EventoResponse(f.getId(), f.getTienda().getId(), f.getTienda().getNombre(),
                 f.getDia(), f.getInicio(), f.getEstado(), f.isDefinitiva(), cargadaPor,
                 f.getCupo(), f.getTopCut(), f.getRondasSuizas(), f.getCorte(), f.getTipo(), f.getNombre(),
-                f.getMejorDeSuizo(), f.getMejorDeTop(), f.getFormato(), f.isPideLista(), f.getListaHasta(), f.isVerMazo());
+                f.getMejorDeSuizo(), f.getMejorDeTop(), f.getFormato(), f.isPideLista(), f.getListaHasta(), f.isVerMazo(),
+                f.isPublicado());
     }
 }

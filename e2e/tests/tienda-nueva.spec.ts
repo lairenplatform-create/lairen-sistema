@@ -3,7 +3,7 @@
 
 import { expect, test } from '@playwright/test'
 import { ADMIN, CLAVE_JUGADOR } from '../datos.mjs'
-import { entrarAlPanel, nuevoJugador } from './ayudas'
+import { entrarAlPanel, manana, nuevoJugador } from './ayudas'
 
 test('una tienda nueva: pedido, rechazo, corrección y aprobación', async ({ page: admin, browser }) => {
   const dueno = await nuevoJugador(browser, 'Gonza Medina')
@@ -53,13 +53,10 @@ test('una tienda nueva: pedido, rechazo, corrección y aprobación', async ({ pa
     await dueno.page.getByRole('button', { name: 'Tienda: Goblin Games' }).click()
     await expect(dueno.page).toHaveURL(/\/admin\/tienda\/resumen$/)
     await dueno.page.getByRole('link', { name: 'Crear evento' }).click()
-    const nuevo = dueno.page.getByRole('region', { name: 'Nuevo evento' })
-    const manana = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)
-    await nuevo.getByLabel(/Día y hora/).fill(`${manana}T19:00`)
-    await nuevo.getByLabel(/Cupo/).fill('16')
-    await nuevo.getByRole('button', { name: 'Crear torneo' }).click()
-    await expect(dueno.page).toHaveURL(/\/admin\/tienda\/eventos\/\d+$/)
-    await expect(dueno.page.getByRole('heading', { name: 'Torneo de Goblin Games' })).toBeVisible()
-
+    await dueno.page.getByLabel('Nombre (opcional)').fill('Torneo de Goblin Games')
+    await dueno.page.getByLabel('Fecha', { exact: true }).fill(manana())
+    await dueno.page.getByRole('button', { name: 'Publicar', exact: true }).click()
+    await expect(dueno.page.getByText('Publicado. Ya se pueden anotar.')).toBeVisible()
+    await expect(dueno.page.getByRole('list', { name: 'Próximos' })).toContainText('Torneo de Goblin Games')
   })
 })

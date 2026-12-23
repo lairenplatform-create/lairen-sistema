@@ -1,11 +1,10 @@
 // Eventos del panel: los próximos y los anteriores, con ver, premios y borrar. Tocar uno es llevarlo.
-// La usan el admin (todas las tiendas) y cada tienda (solo las suyas, con la tienda fija).
+// Las de todas las tiendas: cada tienda tiene las suyas en paginas/tienda.
 
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { useBorrarEvento, useBorrarEventoMiTienda, useEventos, useEventosDeMiTienda, useTiendas } from '../../api/consultas'
-import type { EventoAdmin, Evento as EventoPublica } from '../../api/tipos'
-import { usePuede, useSesion } from '../../api/useSesion'
+import { useBorrarEvento, useEventos, useTiendas } from '../../api/consultas'
+import type { Evento } from '../../api/tipos'
 import { useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
 import { BOTON_PRINCIPAL, filaClara } from '../../ui/clases'
@@ -13,50 +12,25 @@ import { Chip, Pestanas } from '../../ui/filtros'
 import { momentoArgentina } from '../../ui/formato'
 import { DiaEvento } from '../../componentes/FilaEvento'
 import { Icono } from '../../ui/Icono'
-import { MisArbitrajes } from '../cuenta/MisArbitrajes'
 import { EditorPremios } from './EditorPremios'
 import { JuecesDelEvento } from './JuecesDelEvento'
 import { AvisoResultado, CabeceraAdmin, Confirmar, type Resultado } from './piezas'
 import { ESPECIALES, porJugar, TIPOS_EVENTO } from '../../torneo/evento'
 
-/** Lo que muestra la lista, que es igual para el evento pública y la del panel. */
-type Evento = Pick<EventoPublica & EventoAdmin, 'id' | 'tiendaId' | 'tienda' | 'tipo' | 'nombre' | 'dia' | 'estado' | 'cupo' | 'inicio'>
-
-
 const ICONO = 'w-11 h-11 grid place-items-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest'
-
-/** null en el panel del admin; la tienda del usuario en el panel de una tienda. */
-type TiendaFija = { id: number; nombre: string } | null
 
 export function AdminEventos() {
   useTitulo('Admin · Eventos')
-  return <PanelEventos tienda={null} />
-}
-
-export function TiendaEventos() {
-  const tienda = useSesion()?.tienda ?? null
-  useTitulo(`${tienda?.nombre ?? 'Tienda'} · Eventos`)
-  return <PanelEventos tienda={tienda} />
-}
-
-function PanelEventos({ tienda }: { tienda: TiendaFija }) {
   const [resultado, setResultado] = useState<Resultado>(null)
-  const manejaEventos = usePuede('EVENTOS')
-
   return (
     <div className="flex flex-col gap-space-lg">
-      <CabeceraAdmin titulo={manejaEventos ? 'Eventos' : 'Mis eventos'}
-        descripcion={manejaEventos ? undefined : 'El día que se juegan llevás la lista, los presentes y las rondas.'}
-        acciones={manejaEventos && <Link to="nuevo" className={BOTON_PRINCIPAL}>Crear evento</Link>} />
+      <CabeceraAdmin titulo="Eventos" acciones={<Link to="nuevo" className={BOTON_PRINCIPAL}>Crear evento</Link>} />
       <AvisoResultado resultado={resultado} cerrar={() => setResultado(null)} />
-      {!manejaEventos && <MisArbitrajes />}
-      {!tienda && (
-        <nav aria-label="Más de los eventos" className="flex flex-col gap-1">
-          <Atajo to="/admin/entretienda"><strong>Entretienda</strong>, la tabla general de varias ligas</Atajo>
-          <Atajo to="/clasificados"><strong>Clasificados</strong> al Nacional y al Cónclave, para bajar en Excel</Atajo>
-        </nav>
-      )}
-      <ListaEventos tienda={tienda} avisar={setResultado} />
+      <nav aria-label="Más de los eventos" className="flex flex-col gap-1">
+        <Atajo to="/admin/entretienda"><strong>Entretienda</strong>, la tabla general de varias ligas</Atajo>
+        <Atajo to="/clasificados"><strong>Clasificados</strong> al Nacional y al Cónclave, para bajar en Excel</Atajo>
+      </nav>
+      <ListaEventos avisar={setResultado} />
     </div>
   )
 }
@@ -69,27 +43,16 @@ function Atajo({ to, children }: { to: string; children: ReactNode }) {
   )
 }
 
-/** Los eventos y las acciones de cada panel: el admin usa /api/admin y una tienda /api/tienda. */
-function useOperaciones(tienda: TiendaFija, filtro: number | null = null) {
-  const publicas = useEventos(filtro ? { tienda: filtro } : {})
-  const propias = useEventosDeMiTienda({ enabled: tienda !== null })
-  const borrar = { admin: useBorrarEvento(), tienda: useBorrarEventoMiTienda() }
-  return {
-    eventos: tienda ? propias : publicas,
-    borrar: borrar[tienda ? 'tienda' : 'admin'],
-  }
-}
-
-function ListaEventos({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resultado) => void }) {
-  const manejaEventos = usePuede('EVENTOS')
+function ListaEventos({ avisar }: { avisar: (r: Resultado) => void }) {
   const { data: tiendas = [] } = useTiendas()
   const [filtro, setFiltro] = useState<number | null>(null)
-  const { eventos, borrar } = useOperaciones(tienda, filtro)
+  const eventos = useEventos(filtro ? { tienda: filtro } : {})
+  const borrar = useBorrarEvento()
   const [aBorrar, setABorrar] = useState<Evento | null>(null)
   const [premiosDe, setPremiosDe] = useState<Evento | null>(null)
   const [juecesDe, setJuecesDe] = useState<Evento | null>(null)
   const [ver, setVer] = useState<'proximos' | 'anteriores'>('proximos')
-  const lista = eventos.data as Evento[] | undefined
+  const lista = eventos.data
   const aLaVista = lista && (ver === 'proximos' ? porJugar(lista) : lista.filter((e) => e.estado === 'TERMINADA'))
 
   /** El evento anterior (jugada) de la misma tienda: la lista va del más reciente al más viejo. */
@@ -116,12 +79,10 @@ function ListaEventos({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resu
     <section aria-label="Eventos cargados" className="flex flex-col gap-space-md">
       <Pestanas etiqueta="Qué eventos" valor={ver} elegir={setVer}
         opciones={[{ valor: 'proximos', texto: 'Próximos' }, { valor: 'anteriores', texto: 'Anteriores' }]} />
-      {!tienda && (
-        <div role="group" aria-label="Filtrar por tienda" className="flex flex-wrap gap-2">
-          <Chip activo={filtro === null} elegir={() => setFiltro(null)}>Todas</Chip>
-          {tiendas.map((t) => <Chip key={t.id} activo={filtro === t.id} elegir={() => setFiltro(t.id)}>{t.nombre}</Chip>)}
-        </div>
-      )}
+      <div role="group" aria-label="Filtrar por tienda" className="flex flex-wrap gap-2">
+        <Chip activo={filtro === null} elegir={() => setFiltro(null)}>Todas</Chip>
+        {tiendas.map((t) => <Chip key={t.id} activo={filtro === t.id} elegir={() => setFiltro(t.id)}>{t.nombre}</Chip>)}
+      </div>
       {eventos.isPending ? (
         <Cargando />
       ) : eventos.isError ? (
@@ -132,9 +93,8 @@ function ListaEventos({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resu
         <ul className="flex flex-col gap-1">
           {aLaVista.map((f) => {
             // el admin lleva los especiales desde su panel (B6)
-            const lleva = f.cupo === null ? null : tienda ? '/admin/tienda/eventos' : ESPECIALES.includes(f.tipo) ? '/admin/eventos' : null
-            const [adonde, que] = !lleva || f.estado === 'TERMINADA' ? [`/eventos/${f.id}`, 'Ver evento']
-              : f.estado === 'EN_CURSO' ? [`${lleva}/${f.id}/rondas`, 'Rondas de'] : [`${lleva}/${f.id}`, 'Lista de']
+            const [adonde, que] = f.cupo === null || !ESPECIALES.includes(f.tipo) || f.estado === 'TERMINADA' ? [`/eventos/${f.id}`, 'Ver evento']
+              : [`/admin/eventos/${f.id}`, 'Llevar']
             return (
               <li key={f.id} className={`flex flex-wrap items-center justify-end gap-x-4 transition-colors ${filaClara(f.estado === 'EN_CURSO')}`}>
                 <Link to={adonde} aria-label={`${que} ${f.nombre}`} className="flex-1 min-w-64 flex items-center gap-4 md:gap-5.5 p-4 md:px-5">
@@ -142,7 +102,7 @@ function ListaEventos({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resu
                   <span className="flex-1 min-w-0">
                     <span className="block font-headline-sm text-headline-sm text-on-surface">{f.nombre}</span>
                     <span className="block font-body-sm text-body-sm text-on-surface-variant">
-                      {[!tienda && f.tienda, f.inicio && `${momentoArgentina(f.inicio).hora} hs`, TIPOS_EVENTO[f.tipo], f.cupo !== null && `${f.cupo} lugares`].filter(Boolean).join(', ')}
+                      {[f.tienda, f.inicio && `${momentoArgentina(f.inicio).hora} hs`, TIPOS_EVENTO[f.tipo], f.cupo !== null && `${f.cupo} lugares`].filter(Boolean).join(', ')}
                     </span>
                     {f.estado === 'EN_CURSO' && <span className="block font-body-sm text-body-sm font-semibold text-primary">Se juega ahora</span>}
                   </span>
@@ -153,21 +113,17 @@ function ListaEventos({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resu
                       <Icono nombre="visibility" className="text-[20px]" />
                     </Link>
                   )}
-                  {manejaEventos && (
-                    <button type="button" onClick={() => setPremiosDe(f)} aria-label={`Premios de ${f.nombre}`} title="Premios" className={ICONO}>
-                      <Icono nombre="redeem" className="text-[20px]" />
-                    </button>
-                  )}
-                  {!tienda && f.estado !== 'TERMINADA' && (
+                  <button type="button" onClick={() => setPremiosDe(f)} aria-label={`Premios de ${f.nombre}`} title="Premios" className={ICONO}>
+                    <Icono nombre="redeem" className="text-[20px]" />
+                  </button>
+                  {f.estado !== 'TERMINADA' && (
                     <button type="button" onClick={() => setJuecesDe(f)} aria-label={`Jueces de ${f.nombre}`} title="Jueces" className={ICONO}>
                       <Icono nombre="gavel" className="text-[20px]" />
                     </button>
                   )}
-                  {manejaEventos && (
-                    <button type="button" onClick={() => setABorrar(f)} aria-label={`Borrar ${f.nombre}`} title="Borrar" className={`${ICONO} hover:text-error`}>
-                      <Icono nombre="delete" className="text-[20px]" />
-                    </button>
-                  )}
+                  <button type="button" onClick={() => setABorrar(f)} aria-label={`Borrar ${f.nombre}`} title="Borrar" className={`${ICONO} hover:text-error`}>
+                    <Icono nombre="delete" className="text-[20px]" />
+                  </button>
                 </span>
               </li>
             )
@@ -177,8 +133,7 @@ function ListaEventos({ tienda, avisar }: { tienda: TiendaFija; avisar: (r: Resu
 
       {juecesDe && <JuecesDelEvento id={juecesDe.id} titulo={juecesDe.nombre} cerrar={() => setJuecesDe(null)} />}
       {premiosDe && (
-        <EditorPremios evento={premiosDe} anteriorId={anteriorDe(premiosDe)} deTienda={tienda !== null}
-          cerrar={() => setPremiosDe(null)} avisar={avisar} />
+        <EditorPremios evento={premiosDe} anteriorId={anteriorDe(premiosDe)} cerrar={() => setPremiosDe(null)} avisar={avisar} />
       )}
       {aBorrar && (
         <Confirmar titulo="¿Borrar este evento?" textoConfirmar="Borrar evento" peligro ocupado={borrar.isPending}

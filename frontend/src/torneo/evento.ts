@@ -3,7 +3,7 @@
 import type { Balance, Evento, MejorDe, MiInscripcion, TipoEvento } from '../api/tipos'
 
 /** "3-1-0" (victorias-derrotas-empates). Los byes van aparte. */
-export function textoRecord(r: Balance) {
+export function textoRecord(r: Omit<Balance, 'byes'>) {
   return `${r.victorias}-${r.derrotas}-${r.empates}`
 }
 

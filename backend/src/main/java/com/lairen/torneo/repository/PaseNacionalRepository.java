@@ -17,6 +17,11 @@ public class PaseNacionalRepository extends RepositorioBase<PaseNacional> {
         return em.createQuery("from PaseNacional p join fetch p.jugador order by p.creadoEn desc, p.id desc", PaseNacional.class).getResultList();
     }
 
+    public List<PaseNacional> listarDeEvento(long eventoId) {
+        return em.createQuery("from PaseNacional p join fetch p.jugador where p.evento.id = :evento", PaseNacional.class)
+                .setParameter("evento", eventoId).getResultList();
+    }
+
     /** B23: los de un destino en esa temporada, el más reciente primero. */
     public List<PaseNacional> listarDeTemporada(DestinoPase destino, int temporada) {
         return em.createQuery("""

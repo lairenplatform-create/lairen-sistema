@@ -4,7 +4,9 @@ import com.lairen.torneo.config.OpenApiConfig;
 import com.lairen.torneo.dto.AgregarJugadorRequest;
 import com.lairen.torneo.dto.CrearTorneoRequest;
 import com.lairen.torneo.dto.EditarEventoRequest;
+import com.lairen.torneo.dto.EmailRequest;
 import com.lairen.torneo.dto.EventoResponse;
+import com.lairen.torneo.dto.UsuarioDelEmailResponse;
 import com.lairen.torneo.dto.InscripcionesTiendaResponse;
 import com.lairen.torneo.dto.PresenteRequest;
 import com.lairen.torneo.security.TokenService;
@@ -56,7 +58,7 @@ public class InscripcionTiendaController {
         return inscripcion.editar(id(usuario), id, pedido);
     }
 
-    @Operation(summary = "Empezar el evento", description = "Cierra la inscripción; juegan solo los presentes (mínimo 2).")
+    @Operation(summary = "Empezar el evento", description = "Cierra la inscripción; juegan solo los presentes (mínimo 4).")
     @PostMapping("/eventos/{id}/empezar")
     public EventoResponse empezar(@PathVariable long id, @AuthenticationPrincipal Jwt usuario) {
         return inscripcion.empezar(id(usuario), id);
@@ -68,7 +70,13 @@ public class InscripcionTiendaController {
         return inscripcion.lista(id(usuario), id);
     }
 
-    @Operation(summary = "Anotar a alguien", description = "Un jugador que ya existe (jugadorId) o uno nuevo (nombre).")
+    @Operation(summary = "¿Ese email ya tiene cuenta?", description = "Devuelve su usuario, o null.")
+    @PostMapping("/eventos/{id}/cuenta")
+    public UsuarioDelEmailResponse usuarioDe(@PathVariable long id, @Valid @RequestBody EmailRequest pedido, @AuthenticationPrincipal Jwt usuario) {
+        return inscripcion.usuarioDe(id(usuario), id, pedido.email());
+    }
+
+    @Operation(summary = "Sumar a alguien", description = "Por su email. Si no tiene cuenta queda anotado igual y le llega un mail para terminarla.")
     @PostMapping("/eventos/{id}/inscripciones")
     public InscripcionesTiendaResponse agregar(@PathVariable long id, @Valid @RequestBody AgregarJugadorRequest pedido,
                                                @AuthenticationPrincipal Jwt usuario) {

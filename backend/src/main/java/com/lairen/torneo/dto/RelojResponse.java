@@ -13,9 +13,10 @@ import java.time.Instant;
  * @param finAdicional null en el top
  * @param ahora        la hora del servidor, para que el celular corrija si su reloj está corrido
  * @param finMazo      cuándo terminan los 5 minutos de ver el mazo rival; null si el evento no los tiene
+ * @param pausa        desde cuándo está en pausa; null si corre
  */
 public record RelojResponse(int ronda, Instant inicio, Instant finPartida, Instant finAdicional, Instant ahora,
-                            Instant finMazo) {
+                            Instant finMazo, Instant pausa) {
 
     public static final Duration VER_MAZO = Duration.ofMinutes(5);
     public static final Duration PARTIDA = Duration.ofMinutes(35);
@@ -31,11 +32,12 @@ public record RelojResponse(int ronda, Instant inicio, Instant finPartida, Insta
         Instant finMazo = evento.isVerMazo() ? inicio.plus(VER_MAZO) : null;
         boolean corte = evento.getRondasSuizas() != null && ronda > evento.getRondasSuizas();
         Instant fin = corte ? null : (finMazo == null ? inicio : finMazo).plus(PARTIDA);
-        return new RelojResponse(ronda, inicio, fin, fin == null ? null : fin.plus(ADICIONAL), Instant.now(), finMazo);
+        return new RelojResponse(ronda, inicio, fin, fin == null ? null : fin.plus(ADICIONAL), Instant.now(), finMazo,
+                evento.getRelojPausa());
     }
 
     /** true durante los 5 minutos de ver el mazo del rival. */
     public boolean viendoMazo() {
-        return finMazo != null && ahora.isBefore(finMazo);
+        return finMazo != null && (pausa == null ? ahora : pausa).isBefore(finMazo);
     }
 }

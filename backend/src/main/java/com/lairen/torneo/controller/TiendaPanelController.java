@@ -2,6 +2,7 @@ package com.lairen.torneo.controller;
 
 import com.lairen.torneo.config.OpenApiConfig;
 import com.lairen.torneo.dto.EstadisticasTiendaResponse;
+import com.lairen.torneo.dto.EventoDeTiendaResponse;
 import com.lairen.torneo.dto.EventoResponse;
 import com.lairen.torneo.dto.PremioJuezRequest;
 import com.lairen.torneo.dto.PremiosRequest;
@@ -54,8 +55,14 @@ public class TiendaPanelController {
 
     @Operation(summary = "Eventos de la tienda", description = "Del más reciente al más viejo.")
     @GetMapping("/eventos")
-    public List<EventoResponse> eventos(@AuthenticationPrincipal Jwt usuario, @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda) {
+    public List<EventoDeTiendaResponse> eventos(@AuthenticationPrincipal Jwt usuario, @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda) {
         return panel.eventos(usuarioId(usuario), tienda);
+    }
+
+    @Operation(summary = "Los premios de un evento de la tienda", description = "También si todavía no se publicó.")
+    @GetMapping("/eventos/{id}/premios")
+    public List<PremioResponse> premios(@PathVariable long id, @AuthenticationPrincipal Jwt usuario) {
+        return panel.premios(usuarioId(usuario), id);
     }
 
     @Operation(summary = "Cargar los premios de un evento de la tienda",

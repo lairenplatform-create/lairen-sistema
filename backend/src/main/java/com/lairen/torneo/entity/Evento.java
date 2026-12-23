@@ -65,7 +65,7 @@ public class Evento extends EntidadBase {
     @Column(name = "rondas_suizas")
     private Integer rondasSuizas;
 
-    /** Top cut que eligió la tienda al crearla: 4, 8, 16 o 32; null = sin top. */
+    /** Cuántos pasan al corte, los que haya elegido la tienda (2 o más); null = sin top. */
     @Column(name = "top_cut")
     private Integer topCut;
 
@@ -76,7 +76,15 @@ public class Evento extends EntidadBase {
     @Column(name = "reloj_inicio")
     private Instant relojInicio;
 
-    /** El corte que se jugó de verdad (más chico si quedaron menos jugadores); null hasta empezarlo. */
+    /** Desde cuándo está en pausa el reloj; null si corre. */
+    @Column(name = "reloj_pausa")
+    private Instant relojPausa;
+
+    /** False: guardado sin publicar; solo lo ve quien lo organiza y nadie se puede anotar. */
+    @Column(nullable = false)
+    private boolean publicado = true;
+
+    /** La llave que se jugó (potencia de 2: un top 6 va en una de 8, con dos que pasan directo); null hasta empezarla. */
     private Integer corte;
 
     /** B7: el suizo y el top se juegan a 1 o al mejor de 3. */
@@ -86,7 +94,7 @@ public class Evento extends EntidadBase {
     @Column(name = "mejor_de_top", nullable = false)
     private int mejorDeTop = 1;
 
-    /** Texto libre, solo se muestra; null = sin formato. */
+    /** Uno de Formato.LISTA (los eventos viejos tienen texto libre); null = sin formato. */
     private String formato;
 
     /** B8: pide deck list; se carga hasta listaHasta (null = hasta que empieza). */

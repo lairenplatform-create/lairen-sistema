@@ -141,7 +141,7 @@ final class SituacionEvento {
     private void decidirCorte() {
         long activos = activos();
         boolean repechaje = evento.getTipo() == TipoEvento.REPECHAJE; // B20: entran todos, con byes
-        corteDisponible = repechaje ? Corte.llave((int) activos) : Corte.tamano(evento.getTopCut(), (int) activos);
+        corteDisponible = Corte.tamano(repechaje ? Integer.valueOf((int) activos) : evento.getTopCut(), (int) activos);
         if (corteDisponible == null) {
             siguiente = TERMINAR;
             if (evento.getTopCut() != null) {
@@ -149,10 +149,9 @@ final class SituacionEvento {
             }
             return;
         }
-        generar(Corte.etiqueta(corteDisponible));
+        generar(Corte.etiqueta(Corte.llave(corteDisponible)));
         if (!repechaje && !corteDisponible.equals(evento.getTopCut())) {
-            aviso = "Quedaron " + activos + " jugadores: el top " + evento.getTopCut() + " se juega como "
-                    + Corte.etiqueta(corteDisponible).toLowerCase() + ".";
+            aviso = "Quedaron " + activos + " jugadores, así que se juega un top " + corteDisponible + ".";
         }
     }
 

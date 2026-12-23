@@ -1,5 +1,6 @@
 // Hooks de TanStack Query para cada endpoint. Las pantallas usan estos hooks, no `api` directo.
 
+import { useRef } from 'react'
 import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from './cliente'
 import { api } from './endpoints'
@@ -322,21 +323,20 @@ export function useEventosDeMiTienda({ enabled = true } = {}) {
   return useQuery({ queryKey: claves.miTiendaEventos, queryFn: ({ signal }) => api.eventosDeMiTienda({ signal }), enabled })
 }
 
+export function usePremiosMiTienda(id: number) {
+  return useQuery({ queryKey: ['mi-tienda', 'premios', id], queryFn: ({ signal }) => api.premiosMiTienda(id, { signal }) })
+}
+
 export function useEstadisticasMiTienda() {
   return useQuery({ queryKey: claves.miTiendaEstadisticas, queryFn: ({ signal }) => api.estadisticasMiTienda({ signal }) })
 }
 
-export function useBorrarEventoMiTienda() {
-  const invalidar = useInvalidarTodo()
-  return useMutation({ mutationFn: (id: number) => api.borrarEventoMiTienda(id), onSuccess: invalidar })
-}
-
-/** Guarda los premios de un evento (por el panel del admin o el de la tienda, según quién esté logueado). */
-export function useGuardarPremios(deTienda: boolean) {
+/** El admin guarda los premios de un evento. */
+export function useGuardarPremios() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ id, premios }: { id: number; premios: PremioTienda[] }) =>
-      deTienda ? api.guardarPremiosMiTienda(id, premios) : api.guardarPremios(id, premios),
+      api.guardarPremios(id, premios),
     onSuccess: (_, { id }) => qc.invalidateQueries({ queryKey: claves.evento(id) }),
   })
 }
@@ -368,6 +368,14 @@ export function useReenviarConfirmacion() {
 
 export function useOlvideClave() {
   return useMutation({ mutationFn: (email: string) => api.olvideClave(email) })
+}
+
+export function useCuentaPorTerminar(codigo: string) {
+  return useQuery({ queryKey: ['por-terminar', codigo], queryFn: () => api.cuentaPorTerminar(codigo), enabled: codigo !== '', retry: false, staleTime: Infinity })
+}
+
+export function useTerminarCuenta() {
+  return useMutation({ mutationFn: api.terminarCuenta, onSuccess: guardarSesion })
 }
 
 /** Elige la contraseña nueva con el código del link y deja la sesión iniciada. */
@@ -449,9 +457,24 @@ export function useInscriptos(id: number | undefined, { enabled = true } = {}) {
   })
 }
 
-export function useCrearTorneo() {
+/** Lo que se guarda en el formulario de un evento de la tienda. `id` si ya existe; `liga` si va a ser una fecha. */
+export interface GuardarEvento { id?: number; datos: DatosEvento; premios: PremioTienda[]; liga?: number }
+
+/** Crea o cambia el evento, con sus premios y su liga. */
+export function useGuardarEvento() {
   const invalidar = useInvalidarTodo()
-  return useMutation({ mutationFn: api.crearTorneo, onSuccess: invalidar })
+  const creado = useRef<number | undefined>(undefined) // si falla a mitad de camino, el segundo intento no crea otro
+  return useMutation({
+    mutationFn: async ({ id = creado.current, datos, premios, liga }: GuardarEvento) => {
+      const nuevo = !id
+      if (id) await api.editarEventoMiTienda(id, datos)
+      else id = creado.current = (await api.crearTorneo(datos)).id
+      if (premios.length || !nuevo) await api.guardarPremiosMiTienda(id, premios)
+      if (liga) await api.sumarFecha(liga, id)
+      return id
+    },
+    onSuccess: invalidar,
+  })
 }
 
 export function useCrearEspecial() {
@@ -482,8 +505,6 @@ function useCambioLista<V>(id: number, cambio: (variables: V) => Promise<unknown
   })
 }
 
-export const useEditarEventoMiTienda = (id: number) => useCambioLista(id, (datos: DatosEvento) => api.editarEventoMiTienda(id, datos))
-export const useEmpezarEvento = (id: number) => useCambioLista(id, () => api.empezarEvento(id))
 export const useAgregarALista = (id: number) => useCambioLista(id, (quien: AgregarJugador) => api.agregarALista(id, quien))
 export const useSacarDeLista = (id: number) => useCambioLista(id, (inscripcionId: number) => api.sacarDeLista(id, inscripcionId))
 export const useMarcarPresente = (id: number) =>
@@ -498,7 +519,7 @@ export function useMisInscripciones({ enabled = true } = {}) {
 /** Las tiendas que sigo (con cuenta de jugador). `primero` pone lo de esas tiendas adelante, sin cambiar el resto del orden. */
 export function useTiendasSeguidas() {
   const { data: ids = [] } = useQuery({
-    queryKey: claves.tiendasSeguidas, queryFn: ({ signal }) => api.tiendasSeguidas({ signal }), enabled: useSesion()?.rol === 'JUGADOR' })
+    queryKey: claves.tiendasSeguidas, queryFn: ({ signal }) => api.tiendasSeguidas({ signal }), enabled: !!useSesion()?.modos.jugador })
   const sigo = (tiendaId: number) => ids.includes(tiendaId)
   return {
     sigo,
@@ -576,13 +597,54 @@ function useCambioRondas<V>(id: number, cambio: (variables: V) => Promise<import
 export const useGenerarRonda = (id: number) => useCambioRondas(id, () => api.generarRonda(id))
 export const useIntercambiar = (id: number) =>
   useCambioRondas(id, ({ a, b }: { a: number; b: number }) => api.intercambiar(id, a, b))
-export const useDescartarBorrador = (id: number) => useCambioRondas(id, () => api.descartarBorrador(id))
 export const usePublicarRonda = (id: number) => useCambioRondas(id, () => api.publicarRonda(id))
-export const useCantidadRondas = (id: number) => useCambioRondas(id, (rondas: number) => api.cantidadRondas(id, rondas))
 export const useDrop = (id: number) =>
   useCambioRondas(id, ({ inscripcionId, drop }: { inscripcionId: number; drop: boolean }) => api.drop(id, inscripcionId, drop))
-export const useTerminarEvento = (id: number) => useCambioRondas(id, () => api.terminarEvento(id))
+export const useTerminarEvento = (id: number) => useCambioRondas(id, (sinCorte: boolean) => api.terminarEvento(id, sinCorte))
 export const useLargarReloj = (id: number) => useCambioRondas(id, () => api.largarReloj(id))
+export const usePausarReloj = (id: number) => useCambioRondas(id, (pausar: boolean) => api.pausarReloj(id, pausar))
+/** Arma lo que sigue y lo publica de una: las llaves no pasan por el borrador. */
+export const usePublicarLlaves = (id: number) => useCambioRondas(id, async (borrador: boolean) => {
+  if (!borrador) await api.generarRonda(id)
+  return api.publicarRonda(id)
+})
+/** Cierra la inscripción y arma las mesas de la primera ronda. */
+export const useArmarLasMesas = (id: number) => useCambioEvento(id, async () => {
+  await api.empezarEvento(id)
+  return api.generarRonda(id)
+})
+/** Cancela el borrador: el de la primera ronda vuelve a abrir la inscripción. */
+export const useCancelarMesas = (id: number) => useCambioEvento(id, (primera: boolean) => (primera ? api.noEmpezarEvento(id) : api.descartarBorrador(id)))
+
+/** Un cambio que pasa el evento de "por jugar" a "en juego" o al revés: se vuelve a pedir todo lo suyo. */
+function useCambioEvento<V>(id: number, cambio: (variables: V) => Promise<unknown>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: cambio,
+    // también si falla: pudo empezar y no armar la ronda
+    onSettled: () => Promise.all([claves.rondas(id), claves.listaEvento(id), claves.eventos, claves.miTiendaEventos]
+      .map((queryKey) => qc.invalidateQueries({ queryKey }))),
+  })
+}
+
+/** El usuario de la cuenta con ese email; null si no tiene. */
+export function useCuentaDe(id: number, email: string) {
+  return useQuery({
+    queryKey: ['mi-tienda', 'cuenta', email],
+    queryFn: async ({ signal }) => (await api.cuentaDe(id, email, { signal })).username,
+    enabled: email !== '',
+  })
+}
+
+/** Los pases que da un evento terminado. */
+export function usePasesDeEvento(id: number, { enabled = true } = {}) {
+  return useQuery({ queryKey: ['pases', 'evento', id], queryFn: ({ signal }) => api.pasesDeEvento(id, { signal }), enabled })
+}
+
+export function useConfirmarPasesDeEvento(id: number) {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: () => api.confirmarPasesDeEvento(id), onSuccess: () => qc.invalidateQueries({ queryKey: ['pases'] }) })
+}
 /** El juez carga (games) o borra (null) el resultado de una mesa. */
 export const useResultadoJuez = (id: number) =>
   useCambioRondas(id, ({ partidoId, games }: { partidoId: number; games: [number, number] | null }) =>
@@ -608,8 +670,8 @@ export function useLigasDeTienda(tiendaId: number) {
   return useQuery({ queryKey: claves.ligasDeTienda(tiendaId), queryFn: ({ signal }) => api.ligasDeTienda(tiendaId, { signal }) })
 }
 
-export function useMisLigas() {
-  return useQuery({ queryKey: claves.misLigas, queryFn: ({ signal }) => api.misLigas({ signal }) })
+export function useMisLigas({ enabled = true } = {}) {
+  return useQuery({ queryKey: claves.misLigas, queryFn: ({ signal }) => api.misLigas({ signal }), enabled })
 }
 
 /** Crear, borrar o cambiar las fechas de una liga de mi tienda: después se vuelven a pedir las ligas. */

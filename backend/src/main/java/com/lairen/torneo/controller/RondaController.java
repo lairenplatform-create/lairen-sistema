@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** S6: rondas de un evento en curso (suizo, top cut, drops y terminar). Tienda o su juez activo. */
@@ -74,6 +76,25 @@ public class RondaController {
         return rondas.largarReloj(TokenService.usuarioId(usuario), id);
     }
 
+    @Operation(summary = "Pausar el tiempo de la ronda")
+    @PostMapping("/rondas/reloj/pausa")
+    public RondasResponse pausar(@PathVariable long id, @AuthenticationPrincipal Jwt usuario) {
+        return rondas.pausarReloj(TokenService.usuarioId(usuario), id, true);
+    }
+
+    @Operation(summary = "Seguir con el tiempo pausado", description = "Sigue desde donde estaba.")
+    @DeleteMapping("/rondas/reloj/pausa")
+    public RondasResponse seguir(@PathVariable long id, @AuthenticationPrincipal Jwt usuario) {
+        return rondas.pausarReloj(TokenService.usuarioId(usuario), id, false);
+    }
+
+    @Operation(summary = "No empezar todavía", description = "Descarta las mesas de la ronda 1 sin publicar y vuelve a la lista de anotados.")
+    @DeleteMapping("/empezar")
+    public ResponseEntity<Void> noEmpezar(@PathVariable long id, @AuthenticationPrincipal Jwt usuario) {
+        rondas.noEmpezar(TokenService.usuarioId(usuario), id);
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "Cargar o corregir el resultado de una mesa")
     @PutMapping("/partidos/{partidoId}/resultado")
     public RondasResponse resultado(@PathVariable long id, @PathVariable long partidoId,
@@ -115,9 +136,10 @@ public class RondaController {
         return sanciones.sacar(TokenService.usuarioId(usuario), id, sancionId);
     }
 
-    @Operation(summary = "Terminar el evento", description = "Queda terminado y definitivo; suma en las tablas.")
+    @Operation(summary = "Terminar el evento", description = "Queda terminado y definitivo; suma en las tablas. Con sinCorte, termina con el suizo en lugar de jugar el corte.")
     @PostMapping("/terminar")
-    public RondasResponse terminar(@PathVariable long id, @AuthenticationPrincipal Jwt usuario) {
-        return rondas.terminar(TokenService.usuarioId(usuario), id);
+    public RondasResponse terminar(@PathVariable long id, @RequestParam(defaultValue = "false") boolean sinCorte,
+                                   @AuthenticationPrincipal Jwt usuario) {
+        return rondas.terminar(TokenService.usuarioId(usuario), id, sinCorte);
     }
 }

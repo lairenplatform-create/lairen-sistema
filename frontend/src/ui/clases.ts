@@ -10,4 +10,11 @@ export const BOTON_CHICO = 'inline-flex items-center gap-2 min-h-11 px-4 bg-surf
 export const BOTON_CHICO_DORADO = 'inline-flex items-center gap-2 min-h-11 px-4 bg-primary text-on-primary hover:bg-primary-fixed font-body-sm text-body-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-60'
 /** Fila que se puede tocar; la que tiene algo mío va en dorado oscuro. */
 export const filaClara = (mia: boolean) => (mia ? 'bg-dorado-oscuro hover:bg-secondary-container' : 'bg-surface-container-low hover:bg-surface-container-high')
+/** Títulos de las pantallas de tienda, juez y admin. */
+export const TITULO = 'font-headline-lg text-[32px] md:text-[46px] leading-[1.1] font-semibold text-balance text-on-surface'
+export const SUBTITULO = 'font-headline-sm text-2xl md:text-[28px] leading-[1.2] font-semibold text-on-surface'
+export const ENLACE = 'min-h-11 text-sm text-primary underline hover:text-primary-fixed disabled:opacity-50'
+/** Aviso de que algo salió bien, y alerta debajo de un campo. */
+export const AVISO = 'px-4 py-3.5 bg-dorado-oscuro text-[15px] leading-[22px] font-semibold text-primary-fixed'
+export const ALERTA = 'text-[13px] leading-[18px] text-error'
 export const CLASE_VOLVER = 'self-start justify-self-start inline-flex items-center gap-2 min-h-11 pl-3.5 pr-4.5 border-[1.5px] border-primary rounded-l-full bg-gradient-to-r from-secondary-container to-[#241a0b] text-primary-fixed font-bold hover:brightness-125'

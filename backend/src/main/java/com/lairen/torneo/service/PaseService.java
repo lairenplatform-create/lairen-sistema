@@ -27,6 +27,12 @@ import com.lairen.torneo.repository.SancionRepository;
 import com.lairen.torneo.repository.LigaRepository;
 import com.lairen.torneo.repository.PaseNacionalRepository;
 import com.lairen.torneo.repository.TemporadaRepository;
+import com.lairen.torneo.entity.Tarea;
+import com.lairen.torneo.mail.CorreosCuenta;
+import com.lairen.torneo.mail.MailPendiente;
+import com.lairen.torneo.repository.UsuarioRepository;
+import org.springframework.context.ApplicationEventPublisher;
+import java.util.Map;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
@@ -54,6 +60,10 @@ public class PaseService {
     private final JugadorRepository jugadores;
     private final TemporadaRepository temporadas;
     private final InscripcionRepository inscripciones;
+    private final UsuarioRepository usuarios;
+    private final PanelTiendaService panel;
+    private final CorreosCuenta correos;
+    private final ApplicationEventPublisher publicador;
 
     /** B22: la lista pública de una temporada (B23; por defecto la abierta), el más reciente primero. */
     @Transactional(readOnly = true)
@@ -100,33 +110,34 @@ public class PaseService {
         return TemporadaResponse.de(nueva);
     }
 
-    /** Los que no pagan ese evento: en un Regional (B23) o en un Clasificatorio (B24). */
+    /** Los que no pagan ese evento y por qué: en un Regional (B23) o en un Clasificatorio (B24). */
     @Transactional(readOnly = true)
-    public Set<Long> conInscripcionGratis(Evento evento) {
+    public Map<Long, String> conInscripcionGratis(Evento evento) {
         return switch (evento.getTipo()) {
             case REGIONAL -> conRegionalGratis();
             case CLASIFICATORIO -> conClasificatorioGratis(evento.getInicio());
-            default -> Set.of();
+            default -> Map.of();
         };
     }
 
     /** B24: campeones de Copa de la temporada abierta que no la usaron en otro Clasificatorio que empezó antes. */
     @Transactional(readOnly = true)
-    public Set<Long> conClasificatorioGratis(Instant antesDe) {
+    public Map<Long, String> conClasificatorioGratis(Instant antesDe) {
         List<PaseNacional> ganados = pases.listarDeTemporada(DestinoPase.CLASIFICATORIO, abierta());
         if (ganados.isEmpty()) {
-            return Set.of();
+            return Map.of();
         }
         List<Inscripcion> jugadas = inscripciones.listarJugadas(TipoEvento.CLASIFICATORIO);
         return ganados.stream().filter(p -> jugadas.stream().noneMatch(i -> i.getJugador().principal().equals(p.getJugador().principal())
                         && i.getEvento().getInicio().isAfter(p.getCreadoEn()) && i.getEvento().getInicio().isBefore(antesDe)))
-                .map(p -> p.getJugador().principal().getId()).collect(Collectors.toSet());
+                .collect(Collectors.toMap(p -> p.getJugador().principal().getId(),
+                        p -> "ganó " + (p.getEvento() == null ? "una Copa" : p.getEvento().getNombre()), (a, b) -> a));
     }
 
     /** Campeón y subcampeón del último Nacional: inscripción gratis a los Regionales de la temporada abierta. */
-    private Set<Long> conRegionalGratis() {
+    private Map<Long, String> conRegionalGratis() {
         return pases.listarDeTemporada(DestinoPase.NACIONAL, abierta()).stream().filter(p -> p.getOrigen() == OrigenPase.NACIONAL)
-                .map(p -> p.getJugador().principal().getId()).collect(Collectors.toSet());
+                .collect(Collectors.toMap(p -> p.getJugador().principal().getId(), p -> "por el último Nacional", (a, b) -> a));
     }
 
     /** Su puesto en el último Nacional terminado, solo si quedó entre los 32 primeros. */
@@ -207,6 +218,30 @@ public class PaseService {
         }).toList();
     }
 
+    /** Los pases de un evento terminado, para quien lo organiza: la propuesta o, si ya se confirmaron, los que se dieron. */
+    @Transactional(readOnly = true)
+    public PasesEventoResponse deEvento(Long usuarioId, long eventoId) {
+        Evento evento = panel.propio(usuarioId, eventoId, Tarea.EL_DIA);
+        if (evento.getEstado() != EstadoEvento.TERMINADA) {
+            throw new DatoInvalidoException("El evento todavía no terminó.");
+        }
+        List<ResultadoEvento> orden = resultados.listarPorEvento(eventoId);
+        if (!evento.isPasesConfirmados()) {
+            int temporada = paraTemporada(evento, abierta());
+            return respuesta(evento, orden, elegidos(evento, orden, conPase(destino(evento), temporada), cupos(evento.getTipo(), orden.size())), temporada);
+        }
+        List<PaseNacional> dados = pases.listarDeEvento(eventoId).stream().filter(p -> p.getOrigen() != OrigenPase.EXTRA).toList();
+        Set<Long> van = dados.stream().map(p -> p.getJugador().principal().getId()).collect(Collectors.toSet());
+        return respuesta(evento, orden, orden.stream().filter(r -> van.contains(r.getJugador().principal().getId())).toList(),
+                dados.isEmpty() ? abierta() : dados.getFirst().getTemporada());
+    }
+
+    /** La tienda confirma los pases de su evento. */
+    public PasesEventoResponse confirmar(Long usuarioId, long eventoId) {
+        panel.propio(usuarioId, eventoId, Tarea.EVENTOS);
+        return confirmar(eventoId);
+    }
+
     /** Da los pases de la propuesta (una sola vez) y deja el evento marcado. */
     public PasesEventoResponse confirmar(long eventoId) {
         Evento evento = eventos.bloquear(eventoId).orElseThrow(() -> new NoEncontradoException("No existe el evento " + eventoId));
@@ -227,6 +262,8 @@ public class PaseService {
             }
         }
         evento.setPasesConfirmados(true);
+        elegidos.forEach(r -> usuarios.buscarPorJugador(r.getJugador().principal().getId()).filter(u -> u.getEmail() != null)
+                .ifPresent(u -> publicador.publishEvent(new MailPendiente(correos.paseConfirmado(u, evento, destino(evento), temporada)))));
         return respuesta(evento, orden, elegidos, temporada);
     }
 
@@ -253,12 +290,26 @@ public class PaseService {
                 .limit(cupos).toList();
     }
 
-    private static PasesEventoResponse respuesta(Evento evento, List<ResultadoEvento> orden, List<ResultadoEvento> elegidos,
+    private PasesEventoResponse respuesta(Evento evento, List<ResultadoEvento> orden, List<ResultadoEvento> elegidos,
                                                  int temporada) {
         return new PasesEventoResponse(evento.getId(), evento.getNombre(), evento.getTienda().getNombre(), evento.getTipo(),
                 orden.size(), cupos(evento.getTipo(), orden.size()), elegidos.stream()
                 .map(r -> new PasesEventoResponse.Propuesto(r.getPosicion(), r.getJugador().principal().getId(),
-                        r.getJugador().principal().getNombre())).toList(), evento.isPasesConfirmados(), temporada, destino(evento));
+                        r.getJugador().principal().getNombre())).toList(), evento.isPasesConfirmados(), temporada, destino(evento),
+                yaTenian(evento, orden, elegidos));
+    }
+
+    /** Los que quedaron más arriba que el último elegido y no lo recibieron porque ya tenían pase (no los descalificados). */
+    private List<String> yaTenian(Evento evento, List<ResultadoEvento> orden, List<ResultadoEvento> elegidos) {
+        if (elegidos.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> descalificados = sanciones.listarPorEvento(evento.getId()).stream()
+                .filter(s -> s.getTipo() == TipoSancion.DESCALIFICACION)
+                .map(s -> s.getInscripcion().getJugador().principal().getId()).collect(Collectors.toSet());
+        return orden.subList(0, orden.indexOf(elegidos.getLast())).stream().filter(r -> !elegidos.contains(r)
+                        && !descalificados.contains(r.getJugador().principal().getId()))
+                .map(r -> r.getJugador().principal().getNombre()).toList();
     }
 
     /** Los ids (principales, siguiendo las uniones) de los que ya tienen pase al Nacional de la temporada abierta. */

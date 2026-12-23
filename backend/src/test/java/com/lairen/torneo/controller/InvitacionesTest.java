@@ -17,6 +17,8 @@ import com.lairen.torneo.entity.RolTienda;
 import com.lairen.torneo.mail.Mail;
 import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -220,6 +222,7 @@ class InvitacionesTest extends PruebaDeIntegracion {
                 .andExpect(jsonPath("$.detail").value(containsString("asignó el admin")));
         pedir(organizador, get(lista)).andExpect(status().isOk());
         pedir(deAntigua, post("/api/tienda/eventos/" + evento + "/premios").content("{\"premios\":[]}")).andExpect(status().isForbidden());
+        pedir(deAntigua, get("/api/tienda/eventos/" + evento + "/premios")).andExpect(status().isForbidden());
 
         // el admin la saca y todo vuelve
         pedir(admin, delete("/api/admin/jueces/" + asignacion)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
@@ -237,7 +240,7 @@ class InvitacionesTest extends PruebaDeIntegracion {
 
         pedir(juez, post("/api/eventos/" + evento + "/inscripcion")).andExpect(status().is2xxSuccessful());
         pedir(juez, get(base + "/inscripciones")).andExpect(status().isOk());
-        pedir(juez, post(base + "/inscripciones").content("{\"nombre\":\"Ana Gómez\"}")).andExpect(status().is2xxSuccessful());
+        pedir(juez, post(base + "/inscripciones").content(quien("Ana.Gomez"))).andExpect(status().is2xxSuccessful());
     }
 
     @Test
@@ -248,10 +251,12 @@ class InvitacionesTest extends PruebaDeIntegracion {
         long evento = id(pedir(organizador, post("/api/tienda/torneos")
                 .content("{\"semana\":1,\"inicio\":\"%s\",\"cupo\":8}".formatted(MANANA))).andExpect(status().isCreated()));
         String base = "/api/tienda/eventos/" + evento;
-        pedir(juez, post(base + "/inscripciones").content("{\"nombre\":\"Ana Gómez\"}")).andExpect(status().isOk());
-        pedir(juez, post(base + "/inscripciones").content("{\"nombre\":\"Beto Paz\"}")).andExpect(status().isOk());
+        pedir(juez, post(base + "/inscripciones").content(quien("Ana.Gomez"))).andExpect(status().isOk());
+        for (String mas : List.of("Beto.Paz", "Caro", "Dani")) {
+            pedir(juez, post(base + "/inscripciones").content(quien(mas))).andExpect(status().isOk());
+        }
         String sorteo = "{\"descripcion\":\"Sorteo: playmat\",\"jugadorId\":%d}";
-        long ana = jdbc.queryForObject("select id from jugador where nombre = 'Ana Gómez'", Long.class);
+        long ana = jdbc.queryForObject("select id from jugador where nombre = 'Ana.Gomez'", Long.class);
 
         // antes de empezar, no
         pedir(juez, post(base + "/premios/juez").content(sorteo.formatted(ana))).andExpect(status().isBadRequest());
@@ -259,7 +264,7 @@ class InvitacionesTest extends PruebaDeIntegracion {
         pedir(juez, post(base + "/empezar")).andExpect(status().isOk());
 
         pedir(juez, post(base + "/premios/juez").content(sorteo.formatted(ana))).andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].delJuez").value(true)).andExpect(jsonPath("$[0].jugador").value("Ana Gómez"));
+                .andExpect(jsonPath("$[0].delJuez").value(true)).andExpect(jsonPath("$[0].jugador").value("Ana.Gomez"));
         pedir(juez, post(base + "/premios/juez").content("{\"desde\":1,\"jugadorId\":%d,\"descripcion\":\"x\"}".formatted(ana)))
                 .andExpect(status().isBadRequest());
         long premio = dato(pedir(juez, post(base + "/premios/juez").content("{\"desde\":1,\"hasta\":2,\"descripcion\":\"Promo\"}"))
@@ -293,7 +298,7 @@ class InvitacionesTest extends PruebaDeIntegracion {
 
         // el día del evento, sí
         pedir(juez, get("/api/tienda/eventos")).andExpect(status().isOk());
-        long ana = dato(pedir(juez, post(base + "/inscripciones").content("{\"nombre\":\"Ana Gómez\"}"))
+        long ana = dato(pedir(juez, post(base + "/inscripciones").content(quien("Ana.Gomez")))
                 .andExpect(status().isOk()), "$.anotados[0].id");
         pedir(juez, put(base + "/inscripciones/" + ana + "/presente").content("{\"presente\":true}")).andExpect(status().isOk());
 

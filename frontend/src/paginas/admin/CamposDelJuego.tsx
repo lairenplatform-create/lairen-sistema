@@ -1,9 +1,11 @@
-// Cómo se juega un evento (B7): el suizo y el top a 1 o al mejor de 3, y el formato en texto libre.
+// Cómo se juega un evento (B7): el suizo y el top a 1 o al mejor de 3, y el formato.
 // B8: si pide deck list y hasta cuándo se carga.
 
 import type { DatosEvento, MejorDe } from '../../api/tipos'
 import { claseCampo } from './estilos'
 import { Campo } from './piezas'
+
+const FORMATOS = ['Construido', 'Pre release', 'Sellado', 'Draft', 'Chaos draft', 'Qubo']
 
 export type ComoSeJuega = Pick<DatosEvento, 'mejorDeSuizo' | 'mejorDeTop' | 'formato' | 'pideLista' | 'listaHasta' | 'verMazo'>
 
@@ -20,8 +22,10 @@ export function CamposDelJuego({ valor, cambiar, conTop }: { valor: ComoSeJuega;
     <>
       {partidas('Partidas del suizo', 'mejorDeSuizo')}
       {conTop && partidas('Partidas del top', 'mejorDeTop')}
-      <Campo etiqueta="Formato" ayuda="Opcional, por ejemplo Constructed">
-        <input type="text" maxLength={40} value={valor.formato} onChange={(e) => cambiar({ ...valor, formato: e.target.value })} className={claseCampo()} />
+      <Campo etiqueta="Formato">
+        <select value={valor.formato} onChange={(e) => cambiar({ ...valor, formato: e.target.value })} className={claseCampo()}>
+          {FORMATOS.map((f) => <option key={f}>{f}</option>)}
+        </select>
       </Campo>
       <Campo etiqueta="Deck list" ayuda="Los jugadores la pegan; la ven el juez y el rival">
         <label className="flex items-center gap-2 font-body-md text-body-md text-on-surface py-2">

@@ -37,7 +37,7 @@ export function reiniciarLigas() {
     conclave: [{ jugadorId: 3, jugador: 'Tomás Gil', origen: 'EVENTO', motivo: 'Puesto 1 en Clasificatorio Sur', creadoEn: null }],
     // B21: un regional terminado con 12 jugadores: 2 pases para confirmar
     pases: [{ eventoId: 50, evento: 'Regional Córdoba', tienda: 'Antigua', tipo: 'REGIONAL', jugaron: 12, cupos: 2, confirmados: false, temporada: 2027, destino: 'NACIONAL',
-      propuestos: [{ posicion: 1, jugadorId: 1, nombre: 'Lucas Ferreyra' }, { posicion: 3, jugadorId: 3, nombre: 'Tomás Gil' }] }],
+      propuestos: [{ posicion: 1, jugadorId: 1, nombre: 'Lucas Ferreyra' }, { posicion: 3, jugadorId: 3, nombre: 'Tomás Gil' }], yaTenian: [] }],
     ligas: [
       { id: 1, tiendaId: 2, tienda: 'Antigua', nombre: 'Liga de verano', arrancada: true, fechas: [fecha(7)],
         reglas: { victoria: 3, empate: 1, derrota: 0, descartes: 1, asistencia: 1, extraGanador: 2 },

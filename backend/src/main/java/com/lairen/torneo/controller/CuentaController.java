@@ -4,7 +4,9 @@ import com.lairen.torneo.config.OpenApiConfig;
 import com.lairen.torneo.dto.CambioClaveRequest;
 import com.lairen.torneo.dto.CodigoRequest;
 import com.lairen.torneo.dto.CuentaResponse;
+import com.lairen.torneo.dto.CuentaPorTerminarResponse;
 import com.lairen.torneo.dto.EmailRequest;
+import com.lairen.torneo.dto.TerminarCuentaRequest;
 import com.lairen.torneo.dto.LoginResponse;
 import com.lairen.torneo.dto.MisDatosRequest;
 import com.lairen.torneo.dto.NuevaClaveRequest;
@@ -62,6 +64,18 @@ public class CuentaController {
     @PostMapping("/confirmar")
     public LoginResponse confirmar(@Valid @RequestBody CodigoRequest pedido) {
         return LoginResponse.de(cuentas.confirmar(pedido.codigo()));
+    }
+
+    @Operation(summary = "Ver la cuenta que armó una tienda", description = "Con el código del mail: el email y el usuario que cargó.")
+    @PostMapping("/terminar/ver")
+    public CuentaPorTerminarResponse porTerminar(@Valid @RequestBody CodigoRequest pedido) {
+        return cuentas.porTerminar(pedido.codigo());
+    }
+
+    @Operation(summary = "Terminar la cuenta que armó una tienda", description = "Elige la contraseña y devuelve la sesión.")
+    @PostMapping("/terminar")
+    public LoginResponse terminar(@Valid @RequestBody TerminarCuentaRequest pedido) {
+        return LoginResponse.de(cuentas.terminar(pedido.codigo(), pedido.password(), pedido.provincia()));
     }
 
     @Operation(summary = "Reenviar el mail de confirmación",

@@ -127,8 +127,8 @@ class SuizoTest {
     @Test
     void corte() {
         assertThat(Corte.tamano(8, 20)).isEqualTo(8);
-        assertThat(Corte.tamano(8, 6)).isEqualTo(4);
-        assertThat(Corte.tamano(4, 3)).isEqualTo(2);
+        assertThat(Corte.tamano(8, 6)).isEqualTo(6);
+        assertThat(Corte.tamano(4, 3)).isEqualTo(3);
         assertThat(Corte.tamano(4, 1)).isNull();
         assertThat(Corte.tamano(null, 20)).isNull();
         assertThat(Corte.rondas(8)).isEqualTo(3);

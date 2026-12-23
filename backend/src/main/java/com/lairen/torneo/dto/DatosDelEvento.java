@@ -9,7 +9,7 @@ public interface DatosDelEvento {
 
     Integer cupo();
 
-    /** 4, 8, 16 o 32; null = sin top. */
+    /** Cuántos pasan, 2 o más; null = sin top. */
     Integer topCut();
 
     /** 1 o 3; null = a 1. */
@@ -18,7 +18,7 @@ public interface DatosDelEvento {
     /** 1 o 3; null = a 1. */
     Integer mejorDeTop();
 
-    /** Texto libre, por ejemplo "Constructed"; null = sin formato. */
+    /** Uno de Formato.LISTA; null = sin formato. */
     String formato();
 
     /** B8: pide deck list; null = no. */
@@ -29,4 +29,7 @@ public interface DatosDelEvento {
 
     /** B9: 5 minutos para ver el mazo del rival antes de cada ronda; null = no. */
     Boolean verMazo();
+
+    /** False = guardar sin publicar; null = publicado. Un evento ya publicado no vuelve atrás. */
+    Boolean publicado();
 }

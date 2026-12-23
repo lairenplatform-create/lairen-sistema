@@ -16,7 +16,6 @@ import com.lairen.torneo.repository.InscripcionRepository;
 import com.lairen.torneo.repository.PartidoRepository;
 import com.lairen.torneo.repository.SancionRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -144,7 +143,6 @@ public class MesaService {
         }
         int ultima = todos.getLast().getRonda();
         List<VivoResponse.Mesa> mesas = todos.stream().filter(p -> p.getRonda() == ultima)
-                .sorted(Comparator.comparing(Partido::getMesa, Comparator.nullsLast(Comparator.naturalOrder())))
                 .map(p -> new VivoResponse.Mesa(p.getMesa(), MesaResponse.Lado.de(p, true), MesaResponse.Lado.de(p, false),
                         p.isEnJuego(), p.getGanador() == null ? null : p.getGanador().getId(),
                         p.getGamesGanador(), p.getGamesPerdedor(), p.getTurnoAdicional()))

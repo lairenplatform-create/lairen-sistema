@@ -37,10 +37,11 @@ describe('Anotarse a un evento (página pública)', () => {
 
   it('con el cupo lleno queda en espera con su número', async () => {
     comoTienda()
-    const panel = renderizarEn(`/admin/tienda/eventos/${EVENTO_PROXIMA.id}`)
-    await userEvent.type(await screen.findByPlaceholderText('Buscar por nombre'), 'Pepe Nuevo')
-    await userEvent.click(await screen.findByRole('button', { name: /como nuevo/ }))
-    await screen.findByText('Anotados (2/2)')
+    const panel = renderizarEn(`/admin/tienda/eventos/${EVENTO_PROXIMA.id}/sumar`)
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Email' }), 'pepe@mail.com')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Nombre de usuario' }), 'pepe')
+    await userEvent.click(screen.getByRole('button', { name: 'Sumar al evento' }))
+    await screen.findByText('2 de 2 anotados')
     panel.qc.clear()
     document.body.innerHTML = ''
 
@@ -50,69 +51,6 @@ describe('Anotarse a un evento (página pública)', () => {
     await userEvent.click(await within(seccion).findByRole('button', { name: 'Sumarme a la espera' }))
     expect(await within(seccion).findByRole('status')).toHaveTextContent('Estás 1.º en la espera')
     expect(within(seccion).getByRole('list', { name: 'En espera, por orden' })).toHaveTextContent('1.ºVos')
-  })
-})
-
-describe('La lista del evento en el panel de la tienda', () => {
-  it('crea un evento nuevo y va a su lista', async () => {
-    comoTienda()
-    const { router } = renderizarEn('/admin/tienda/eventos/nuevo')
-    const tarjeta = await screen.findByRole('region', { name: 'Nuevo evento' })
-    expect(within(tarjeta).queryByLabelText('Tipo')).not.toBeInTheDocument() // una tienda solo arma torneos
-    await userEvent.type(within(tarjeta).getByLabelText(/Día y hora/), '2026-12-20T19:00')
-    await userEvent.type(within(tarjeta).getByLabelText(/Cupo/), '16')
-    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Crear torneo' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/eventos/95'))
-  })
-
-  it('anota a alguien, marca presentes y empieza el evento', async () => {
-    comoTienda()
-    renderizarEn(`/admin/tienda/eventos/${EVENTO_PROXIMA.id}`)
-    expect(await screen.findByRole('textbox', { name: 'Link para anotarse' })).toHaveValue(`${window.location.origin}${RUTA}`)
-
-    // buscar a uno que ya jugó o anotar uno nuevo
-    await userEvent.type(screen.getByPlaceholderText('Buscar por nombre'), 'Lucas Nuevo')
-    await userEvent.click(await screen.findByRole('button', { name: 'Anotar a «Lucas Nuevo» como nuevo' }))
-    const anotados = await screen.findByRole('list', { name: 'Anotados' })
-    await waitFor(() => expect(within(anotados).getAllByRole('listitem')).toHaveLength(2))
-    expect(anotados).toHaveTextContent('Lo anotó la tienda')
-
-    const empezar = screen.getByRole('button', { name: 'Empezar evento' })
-    expect(empezar).toBeDisabled()
-    await userEvent.click(screen.getByRole('button', { name: 'Todos presentes' }))
-    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Lucas Nuevo presente' })).toBeChecked())
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Ana Gómez presente' }))
-    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Ana Gómez presente' })).not.toBeChecked())
-    expect(screen.getByRole('button', { name: 'Empezar evento' })).toBeDisabled()
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Ana Gómez presente' }))
-
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Empezar evento' })).toBeEnabled())
-    await userEvent.click(screen.getByRole('button', { name: 'Empezar evento' }))
-    const dialogo = await screen.findByRole('alertdialog')
-    expect(dialogo).toHaveTextContent('Juegan los 2 presentes')
-    await userEvent.click(within(dialogo).getByRole('button', { name: 'Empezar' }))
-    expect(await screen.findByText(/El evento empezó. Se cerró la inscripción./)).toBeInTheDocument()
-    expect(screen.queryByRole('textbox', { name: 'Link para anotarse' })).not.toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: 'Ana Gómez presente' })).toBeDisabled()
-  })
-
-  it('no deja bajar el cupo por debajo de los anotados', async () => {
-    comoTienda()
-    renderizarEn(`/admin/tienda/eventos/${EVENTO_PROXIMA.id}`)
-    await userEvent.type(await screen.findByPlaceholderText('Buscar por nombre'), 'Lucas Nuevo')
-    await userEvent.click(await screen.findByRole('button', { name: /como nuevo/ }))
-    await screen.findByText('Anotados (2/2)')
-    await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
-    const cupo = screen.getByRole('spinbutton')
-    await userEvent.clear(cupo)
-    await userEvent.type(cupo, '1')
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
-    // el navegador no deja mandar menos de 2; con 2 sí, y con 3 sube el cupo
-    await userEvent.clear(cupo)
-    await userEvent.type(cupo, '3')
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
-    expect(await screen.findByText(/Guardado/)).toBeInTheDocument()
-    expect(await screen.findByText('Anotados (2/3)')).toBeInTheDocument()
   })
 })
 

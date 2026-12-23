@@ -3,7 +3,7 @@
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
 import type {
-  Cuenta, MisDatos, Privacidad, EstadisticasTienda, EstadoEvento, Evento, EventoAdmin, JugadorUnido, LoginRespuesta, Modos, NuevaCuenta,
+  Cuenta, MisDatos, Privacidad, EstadisticasTienda, EstadoEvento, Evento, EventoAdmin, EventoDeTienda, JugadorUnido, LoginRespuesta, Modos, NuevaCuenta,
   Premio, PremioJuez, PremioTienda, SesionRespuesta, UsuarioPanel,
 } from '../api/tipos'
 import { detalleDeEvento, ENTRETIENDA, EVENTOS, NOMBRES, TABLA_GENERAL } from './datos'
@@ -100,7 +100,7 @@ const sinToken = (request: Request) =>
 function eventoAdmin(f: Evento): EventoAdmin {
   return {
     id: f.id, tiendaId: f.tiendaId, tienda: f.tienda, tipo: f.tipo, nombre: f.nombre, mejorDeSuizo: f.mejorDeSuizo, mejorDeTop: f.mejorDeTop, formato: f.formato, pideLista: f.pideLista, listaHasta: f.listaHasta, verMazo: f.verMazo, dia: f.dia, inicio: f.inicio,
-    estado: f.estado, definitiva: !f.provisoria, cargadaPor: 'admin', cupo: f.cupo, topCut: f.topCut, rondasSuizas: f.rondasSuizas, corte: null,
+    estado: f.estado, definitiva: !f.provisoria, cargadaPor: 'admin', cupo: f.cupo, topCut: f.topCut, rondasSuizas: f.rondasSuizas, corte: null, publicado: true,
   }
 }
 
@@ -191,17 +191,10 @@ function handlersTienda(esperar: () => Promise<void> | undefined) {
   return [
     http.get(url('/api/tienda/eventos'), async ({ request }) => {
       await esperar()
-      return sinToken(request) ?? HttpResponse.json(propias().map(eventoAdmin))
+      return sinToken(request) ?? HttpResponse.json(propias().map((f): EventoDeTienda => ({
+        ...eventoAdmin(f), anotados: 5, ronda: f.estado === 'EN_CURSO' ? '1' : null, jugaron: 5, campeon: f.estado === 'TERMINADA' ? NOMBRES[0] : null })))
     }),
-    http.delete(url('/api/tienda/eventos/:id'), async ({ params, request }) => {
-      await esperar()
-      const falta = sinToken(request)
-      if (falta) return falta
-      const f = EVENTOS.find((x) => x.id === Number(params.id))
-      if (!f) return noEncontrado(`No existe el evento ${params.id}`)
-      if (f.tiendaId !== TIENDA_DEL_MOCK.id) return prohibido(`Ese evento es de ${f.tienda}, no de tu tienda`)
-      return new HttpResponse(null, { status: 204 })
-    }),
+    http.get(url('/api/tienda/eventos/:id/premios'), () => HttpResponse.json([])),
     http.post(url('/api/tienda/eventos/:id/premios'), async ({ params, request }) => {
       await esperar()
       const falta = sinToken(request)

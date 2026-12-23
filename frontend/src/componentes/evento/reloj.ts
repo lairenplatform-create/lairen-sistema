@@ -20,7 +20,7 @@ export function useReloj(reloj: Reloj | null) {
     return () => { clearTimeout(primero); clearInterval(id) }
   }, [reloj])
   if (!reloj) return null
-  const t = ahora ?? new Date(reloj.ahora).getTime()
+  const t = reloj.pausa ? new Date(reloj.pausa).getTime() : ahora ?? new Date(reloj.ahora).getTime()
   const finMazo = reloj.finMazo ? new Date(reloj.finMazo).getTime() : null
   if (finMazo !== null && t < finMazo) return { fase: 'mazo' as FaseReloj, quedan: Math.ceil((finMazo - t) / 1_000) }
   if (!reloj.finPartida || !reloj.finAdicional) { // top: sin límite, cuenta para arriba

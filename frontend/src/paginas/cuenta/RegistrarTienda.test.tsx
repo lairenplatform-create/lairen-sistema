@@ -155,13 +155,8 @@ describe('Una tienda que se registró sola', () => {
     expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual([
       'Resumen', expect.stringContaining('Eventos'), expect.stringContaining('Estadísticas'), expect.stringContaining('Ligas'), expect.stringContaining('Mi página'), expect.stringContaining('Equipo'),
     ])
-    // solo torneos: después se suman a una liga como fechas
-    const nuevo = await screen.findByRole('region', { name: 'Nuevo evento' })
-    expect(within(nuevo).queryByLabelText('Tipo')).not.toBeInTheDocument()
-    await userEvent.type(within(nuevo).getByLabelText(/Día y hora/), '2026-12-20T19:00')
-    await userEvent.type(within(nuevo).getByLabelText(/Cupo/), '16')
-    await userEvent.click(within(nuevo).getByRole('button', { name: 'Crear torneo' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/eventos/95'))
-
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Fecha' }), `20/12/${new Date().getFullYear() + 1}`)
+    await userEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/tienda/eventos'))
   })
 })

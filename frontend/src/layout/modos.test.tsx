@@ -44,7 +44,7 @@ describe('una cuenta con varios modos', () => {
     }))
     renderizarEn('/admin/tienda/eventos')
     await waitFor(() => expect(tiendas).toContain('3'))
-    expect(screen.getAllByText('Panel de juez').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Modo juez').length).toBeGreaterThan(0)
   })
 
   it('al volver a entrar, arranca en el último modo que eligió', () => {
@@ -62,10 +62,11 @@ describe('una cuenta con varios modos', () => {
     expect(leerSesion()).toMatchObject({ rol: 'JUGADOR', tienda: null })
   })
 
-  it('con un solo modo no muestra el selector', async () => {
+  it('con un solo modo no ofrece cambiar', async () => {
     entrarComo('TIENDA')
     renderizarEn('/admin/tienda/eventos')
     expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
-    expect(screen.queryByRole('combobox', { name: 'Modo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Cambiar' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Salir/ })).toBeInTheDocument()
   })
 })

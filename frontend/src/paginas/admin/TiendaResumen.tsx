@@ -96,7 +96,7 @@ function Proximo({ evento: e }: { evento: EventoAdmin }) {
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        {enCurso && <Link to={`${ruta}/rondas`} className={BOTON_PRINCIPAL}>Ir a las rondas</Link>}
+        {enCurso && <Link to={ruta} className={BOTON_PRINCIPAL}>Ir a las rondas</Link>}
         <Link to={ruta} className={BOTON_SECUNDARIO}>Ver anotados</Link>
         <Link to={`/eventos/${e.id}`} className={BOTON_SECUNDARIO}>Página pública</Link>
       </div>

@@ -45,7 +45,7 @@ class MesaTest extends PruebaDeIntegracion {
         for (String j : List.of(ana, beto, caro)) {
             pedir(j, post("/api/eventos/" + evento + "/inscripcion")).andExpect(status().isCreated());
         }
-        pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content("{\"nombre\":\"Dani\"}"))
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content(quien("Dani")))
                 .andExpect(status().isOk());
         juez("/presentes").andExpect(status().isOk());
         juez("/empezar").andExpect(status().isOk());

@@ -51,6 +51,13 @@ public class ResultadoEventoRepository extends RepositorioBase<ResultadoEvento> 
                 .getResultStream().collect(Collectors.toMap(f -> (Long) f[0], f -> ((Long) f[1]).intValue()));
     }
 
+    /** El nombre del que ganó cada uno de esos eventos. */
+    public Map<Long, String> campeones(Collection<Long> eventoIds) {
+        return em.createQuery("select r.evento.id, r.jugador.nombre from ResultadoEvento r where r.posicion = 1 and r.evento.id in :ids", Object[].class)
+                .setParameter("ids", eventoIds)
+                .getResultStream().collect(Collectors.toMap(f -> (Long) f[0], f -> (String) f[1]));
+    }
+
     /** Cada sincronización reemplaza los resultados del evento, sin acumular (RF-04). */
     public int borrarPorEvento(Long eventoId) {
         return em.createQuery("delete from ResultadoEvento r where r.evento.id = :eventoId")

@@ -6,6 +6,7 @@ import com.lairen.torneo.dto.PasesExtraRequest;
 import com.lairen.torneo.dto.publico.ClasificadoResponse;
 import com.lairen.torneo.dto.publico.TemporadaResponse;
 import com.lairen.torneo.entity.DestinoPase;
+import com.lairen.torneo.security.TokenService;
 import com.lairen.torneo.service.PaseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -13,6 +14,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -60,6 +63,18 @@ public class PaseController {
     @GetMapping("/api/admin/pases/para-confirmar")
     public List<PasesEventoResponse> paraConfirmar() {
         return pases.paraConfirmar();
+    }
+
+    @Operation(summary = "Los pases de un evento terminado", description = "Para la tienda: la propuesta o, si ya se confirmaron, los que se dieron.")
+    @GetMapping("/api/tienda/eventos/{id}/pases")
+    public PasesEventoResponse deEvento(@PathVariable long id, @AuthenticationPrincipal Jwt usuario) {
+        return pases.deEvento(TokenService.usuarioId(usuario), id);
+    }
+
+    @Operation(summary = "La tienda confirma los pases de su evento", description = "Una sola vez.")
+    @PostMapping("/api/tienda/eventos/{id}/pases")
+    public PasesEventoResponse confirmarDeTienda(@PathVariable long id, @AuthenticationPrincipal Jwt usuario) {
+        return pases.confirmar(TokenService.usuarioId(usuario), id);
     }
 
     @Operation(summary = "Confirmar los pases de un evento (B21)", description = "Una sola vez; da los pases de la propuesta.")

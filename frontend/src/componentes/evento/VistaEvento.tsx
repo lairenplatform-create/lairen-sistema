@@ -46,7 +46,7 @@ export function VistaEvento({ detalle, partida }: { detalle: EventoDetalle; part
       {hayTop && (
         <section aria-label="Top" className={`min-w-0 ${clase('llaves')} ${partida ? '' : 'lg:col-span-2'}`}>
           <h2 className={titulo}>Top</h2>
-          <Llaves rondas={detalle.rondas} standing={detalle.standing} yo={yo} />
+          <Llaves rondas={detalle.rondas} yo={yo} />
         </section>
       )}
       {!(hayTop && partida) && (

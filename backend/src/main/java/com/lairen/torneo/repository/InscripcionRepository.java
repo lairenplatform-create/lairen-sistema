@@ -74,6 +74,15 @@ public class InscripcionRepository extends RepositorioBase<Inscripcion> {
                 .setMaxResults(1));
     }
 
+    /** La última que se le cargó a un jugador, con su evento y su tienda. */
+    public Optional<Inscripcion> ultimaDe(Long jugadorId) {
+        return primero(em.createQuery("""
+                        from Inscripcion i join fetch i.evento e join fetch e.tienda
+                        where i.jugador.id = :jugador order by i.creadaEn desc, i.id desc""", Inscripcion.class)
+                .setParameter("jugador", jugadorId)
+                .setMaxResults(1));
+    }
+
     /** Las inscripciones de un jugador en eventos que todavía no terminaron, la más próxima primero. */
     public List<Inscripcion> listarVigentesDeJugador(Long jugadorId) {
         return em.createQuery("""

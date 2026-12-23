@@ -39,7 +39,7 @@ function respuesta(): Rondas {
   const evento: EventoAdmin = {
     id: EN_CURSO.id, tiendaId: EN_CURSO.tiendaId, tienda: EN_CURSO.tienda, tipo: EN_CURSO.tipo, nombre: EN_CURSO.nombre, mejorDeSuizo: EN_CURSO.mejorDeSuizo, mejorDeTop: EN_CURSO.mejorDeTop, formato: EN_CURSO.formato, pideLista: EN_CURSO.pideLista, listaHasta: EN_CURSO.listaHasta, verMazo: EN_CURSO.verMazo, dia: EN_CURSO.dia,
     inicio: EN_CURSO.inicio, estado: estado.terminada ? 'TERMINADA' : 'EN_CURSO', definitiva: estado.terminada,
-    cargadaPor: 'antigua', cupo: 16, topCut: null, rondasSuizas: estado.rondasSuizas, corte: null,
+    cargadaPor: 'antigua', cupo: 16, topCut: null, rondasSuizas: estado.rondasSuizas, corte: null, publicado: true,
   }
   const enJuego = estado.rondas.at(-1)?.mesas.some((m) => m.enJuego)
   const siguiente = estado.terminada ? 'TERMINADA' : estado.borrador ? 'BORRADOR' : enJuego ? 'ESPERANDO_RESULTADOS'
@@ -130,7 +130,7 @@ export function handlersRondas(espera = 0) {
       if (estado.reloj?.ronda === ronda) return invalido('El tiempo de esta ronda ya está corriendo.')
       const inicio = Date.now()
       const iso = (ms: number) => new Date(inicio + ms).toISOString()
-      estado.reloj = { ronda, inicio: iso(0), finPartida: iso(35 * 60_000), finAdicional: iso(45 * 60_000), ahora: iso(0), finMazo: null }
+      estado.reloj = { ronda, inicio: iso(0), finPartida: iso(35 * 60_000), finAdicional: iso(45 * 60_000), ahora: iso(0), finMazo: null, pausa: null }
       return HttpResponse.json(respuesta())
     }),
     http.put(url(`${base}/partidos/:partido/resultado`), async ({ params, request }) => {
@@ -148,11 +148,14 @@ export function handlersRondas(espera = 0) {
       cambiarMesa(Number(params.partido), (m) => ({ ...m, enJuego: true, ganadorId: null, gamesA: 0, gamesB: 0, reportadoPor: null }))
       return HttpResponse.json(respuesta())
     }),
-    http.put(url(`${base}/rondas/cantidad`), async ({ request }) => {
+    http.post(url(`${base}/rondas/reloj/pausa`), async () => {
       await esperar()
-      const { rondas } = (await request.json()) as { rondas: number }
-      if (rondas < estado.rondas.length) return invalido(`Ya se armaron ${estado.rondas.length} rondas: no pueden ser menos.`)
-      estado.rondasSuizas = rondas
+      estado.reloj!.pausa = new Date().toISOString()
+      return HttpResponse.json(respuesta())
+    }),
+    http.delete(url(`${base}/rondas/reloj/pausa`), async () => {
+      await esperar()
+      estado.reloj!.pausa = null
       return HttpResponse.json(respuesta())
     }),
     http.put(url(`${base}/inscripciones/:inscripcion/drop`), async ({ params, request }) => {

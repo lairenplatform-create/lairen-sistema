@@ -2,8 +2,8 @@ import { type RouteObject } from 'react-router'
 import { InicioPanel, RutaProtegida, SoloRol, SoloSiPuede } from './layout/LayoutAdmin'
 import { LayoutPublico } from './layout/LayoutPublico'
 import {
-  AdminEventos, AdminJugadores, AdminEntretienda, AdminLigas, AdminTiendas, AdminUsuarios, TiendaEquipo, TiendaEstadisticas, TiendaEventos, TiendaPagina, TiendaLigas,
-  ListaEvento, NuevoEvento, TiendaResumen, TiendaRondas,
+  AdminEventos, AdminJugadores, AdminEntretienda, AdminLigas, AdminTiendas, AdminUsuarios, TiendaEquipo, TiendaEstadisticas, TiendaPagina, TiendaLigas,
+  EditarEvento, EventosDeTienda, EventoDeTienda, NuevoEvento, Sumar, TiendaResumen,
 } from './paginas/admin/secciones'
 import { Login } from './paginas/admin/Login'
 import { CompletarGoogle } from './paginas/cuenta/CompletarGoogle'
@@ -14,6 +14,7 @@ import { RegistrarTienda } from './paginas/cuenta/RegistrarTienda'
 import { MiMesa } from './paginas/cuenta/MiMesa'
 import { NuevaClave } from './paginas/cuenta/NuevaClave'
 import { OlvideClave } from './paginas/cuenta/OlvideClave'
+import { TerminarCuenta } from './paginas/cuenta/TerminarCuenta'
 import { Registro } from './paginas/cuenta/Registro'
 import { ErrorDeRuta, NoEncontrada } from './paginas/Errores'
 import { Entretienda } from './paginas/Entretienda'
@@ -36,12 +37,13 @@ import { Tiendas } from './paginas/Tiendas'
  *     Ligas y tiendas (listados)   /ligas, /ligas/:id, /tiendas
  *     Entretienda (general)        /entretienda, /entretienda/:id
  *   4 Buscador                     /buscar?q=
- *     Cuenta de jugador            /entrar, /registro, /registro/google, /cuenta, /cuenta/datos, /cuenta/clave, /cuenta/privacidad, /cuenta/tiendas, /cuenta/historial, /cuenta/vitrina, /cuenta/confirmar, /cuenta/olvide, /cuenta/nueva-clave
+ *     Cuenta de jugador            /entrar, /registro, /registro/google, /cuenta, /cuenta/datos, /cuenta/clave, /cuenta/privacidad, /cuenta/tiendas, /cuenta/historial, /cuenta/vitrina, /cuenta/confirmar, /cuenta/olvide, /cuenta/nueva-clave, /cuenta/terminar
  */
 export const rutas: RouteObject[] = [
   // sin menú: solo "Volver al inicio"
   { path: 'entrar', element: <Entrar />, errorElement: <ErrorDeRuta /> },
   { path: 'registro', element: <Registro />, errorElement: <ErrorDeRuta /> },
+  { path: 'cuenta/terminar', element: <TerminarCuenta />, errorElement: <ErrorDeRuta /> },
   {
     element: <LayoutPublico />,
     errorElement: <ErrorDeRuta />,
@@ -88,8 +90,8 @@ export const rutas: RouteObject[] = [
           { path: 'eventos', element: <AdminEventos /> },
           { path: 'eventos/nuevo', element: <NuevoEvento /> },
           // los especiales los lleva también el admin (B6)
-          { path: 'eventos/:eventoId', element: <ListaEvento /> },
-          { path: 'eventos/:eventoId/rondas', element: <TiendaRondas /> },
+          { path: 'eventos/:eventoId', element: <EventoDeTienda /> },
+          { path: 'eventos/:eventoId/sumar', element: <Sumar /> },
           { path: 'entretienda', element: <AdminEntretienda /> },
           { path: 'jugadores', element: <AdminJugadores /> },
           { path: 'usuarios', element: <AdminUsuarios /> },
@@ -103,10 +105,11 @@ export const rutas: RouteObject[] = [
         children: [
           { index: true, element: <InicioPanel /> },
           { path: 'resumen', element: <SoloSiPuede tarea="EVENTOS"><TiendaResumen /></SoloSiPuede> },
-          { path: 'eventos', element: <TiendaEventos /> },
-          { path: 'eventos/nuevo', element: <SoloSiPuede tarea="EVENTOS"><NuevoEvento /></SoloSiPuede> },
-          { path: 'eventos/:eventoId', element: <ListaEvento /> },
-          { path: 'eventos/:eventoId/rondas', element: <TiendaRondas /> },
+          { path: 'eventos', element: <EventosDeTienda /> },
+          { path: 'eventos/nuevo', element: <SoloSiPuede tarea="EVENTOS"><EditarEvento /></SoloSiPuede> },
+          { path: 'eventos/:eventoId', element: <EventoDeTienda /> },
+          { path: 'eventos/:eventoId/editar', element: <SoloSiPuede tarea="EVENTOS"><EditarEvento /></SoloSiPuede> },
+          { path: 'eventos/:eventoId/sumar', element: <Sumar /> },
           { path: 'estadisticas', element: <TiendaEstadisticas /> },
           { path: 'ligas', element: <SoloSiPuede tarea="EVENTOS"><TiendaLigas /></SoloSiPuede> },
           { path: 'equipo', element: <TiendaEquipo /> },

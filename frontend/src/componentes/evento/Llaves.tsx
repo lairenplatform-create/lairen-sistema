@@ -2,15 +2,15 @@
 // El número es el puesto con el que entró cada uno.
 
 import { Link } from 'react-router'
-import type { FilaStanding, JugadorRef, Partido, Ronda } from '../../api/tipos'
-import { llavesDe, type Llave } from '../../torneo/top'
+import type { JugadorRef, Partido, Ronda } from '../../api/tipos'
+import { llavesDe, puestosDe, type Llave } from '../../torneo/top'
 import { Icono } from '../../ui/Icono'
 
 const LINEA = 'before:hidden after:hidden md:before:absolute md:after:absolute before:border-[#6b5836] after:border-[#6b5836]'
 
-export function Llaves({ rondas, standing, yo }: { rondas: Ronda[]; standing: FilaStanding[]; yo?: number | null }) {
+export function Llaves({ rondas, yo }: { rondas: Ronda[]; yo?: number | null }) {
   const columnas = llavesDe(rondas)
-  const puestos = new Map(standing.map((f) => [f.jugador.id, f.posicion]))
+  const puestos = puestosDe((columnas[0]?.partidos ?? []).flatMap((p) => (p ? [[p.jugadorA, p.jugadorB]] : [])))
   return (
     <ol aria-label="Llaves" className="flex flex-col-reverse md:flex-row gap-6 md:gap-12">
       {columnas.map((c, n) => {

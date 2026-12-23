@@ -14,19 +14,12 @@ public final class Corte {
     private Corte() {
     }
 
-    /** El corte que se puede jugar: el que eligió la tienda, o más chico si no hay tantos jugadores. Null = sin corte. */
+    /** Cuántos entran al corte: los que eligió la tienda, o los que quedaron si son menos. Null = sin corte. */
     public static Integer tamano(Integer elegido, int jugadores) {
-        if (elegido == null) {
-            return null;
-        }
-        int corte = elegido;
-        while (corte > jugadores) {
-            corte /= 2;
-        }
-        return corte >= 2 ? corte : null;
+        return elegido == null || jugadores < 2 ? null : (Integer) Math.min(elegido, jugadores);
     }
 
-    /** B20: la llave del repechaje: la potencia de 2 que entra a todos (5 → 8); null si no hay ni 2. */
+    /** La llave donde entran todos: la potencia de 2 que sigue (5 → 8); null si no hay ni 2. */
     public static Integer llave(int jugadores) {
         return jugadores < 2 ? null : Integer.highestOneBit(jugadores - 1) << 1;
     }
@@ -66,15 +59,16 @@ public final class Corte {
 
     /**
      * Primera ronda del corte. Las mesas van en orden de llave: los ganadores de las mesas 1 y 2 se
-     * cruzan después, y así.
+     * cruzan después, y así. Si no llenan la llave, los primeros pasan directo (sin rival).
      *
      * @param clasificados los del corte, del 1 al último
      */
     public static List<Mesa> primeraRonda(List<Long> clasificados) {
-        List<Integer> orden = ordenDeLlave(clasificados.size());
+        List<Integer> orden = ordenDeLlave(llave(clasificados.size()));
         List<Mesa> mesas = new ArrayList<>();
         for (int i = 0; i < orden.size(); i += 2) {
-            mesas.add(new Mesa(clasificados.get(orden.get(i) - 1), clasificados.get(orden.get(i + 1) - 1)));
+            int rival = orden.get(i + 1);
+            mesas.add(new Mesa(clasificados.get(orden.get(i) - 1), rival > clasificados.size() ? null : clasificados.get(rival - 1)));
         }
         return mesas;
     }

@@ -173,7 +173,7 @@ public class JugadorConsultaService {
                 ve.resultados() && ve.lugar() ? porTienda(fechas, historial) : List.of(),
                 ve.resultados() ? historial : List.of(),
                 pases.motivosDe(cuentas, DestinoPase.NACIONAL), pases.motivosDe(cuentas, DestinoPase.CONCLAVE),
-                pases.conClasificatorioGratis(Instant.MAX).contains(jugador.getId()),
+                pases.conClasificatorioGratis(Instant.MAX).containsKey(jugador.getId()),
                 pases.puestoEnNacional(cuentas),
                 cuenta == null ? null : cuenta.rutaFoto(),
                 cuenta == null || !ve.lugar() ? null : cuenta.getProvincia(),

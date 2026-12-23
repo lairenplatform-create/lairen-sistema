@@ -47,9 +47,10 @@ class DeckListTest extends PruebaDeIntegracion {
         cargar(ana, evento, LISTA).andExpect(status().isNoContent());
         cargar(beto, evento, "Subtipos: DRAGON\nReino: (total: 45)").andExpect(status().isNoContent());
         pedir(ana, get("/api/cuenta/inscripciones")).andExpect(jsonPath("$[0].deckList").value(LISTA.strip()));
-        // sin cuenta no se juega un evento con lista
-        pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content("{\"nombre\":\"Dani\"}"))
-                .andExpect(status().isBadRequest());
+        // a quien suma la tienda le llega el mail para terminar la cuenta y cargarla
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content(quien("Caro"))).andExpect(status().isOk());
+        pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content(quien("Dani")))
+                .andExpect(status().isOk());
         // el juez la ve; el público no
         pedir(dealers, get("/api/tienda/eventos/" + evento + "/inscripciones"))
                 .andExpect(jsonPath("$.anotados[?(@.nombre == 'jugana Pérez')].deckList").value(LISTA.strip()));
@@ -65,6 +66,15 @@ class DeckListTest extends PruebaDeIntegracion {
         pedir(dealers, post(juez + "/presentes")).andExpect(status().isOk());
         pedir(dealers, post(juez + "/empezar")).andExpect(status().isOk());
         pedir(dealers, post(juez + "/rondas/generar")).andExpect(status().isOk());
+        // ana y beto en la misma mesa
+        long rivalDeAna = jdbc.queryForObject("""
+                select case when m.jugador_a_id = j.id then m.jugador_b_id else m.jugador_a_id end from emparejamiento m
+                join jugador j on j.id in (m.jugador_a_id, m.jugador_b_id) where j.nombre = 'jugana Pérez'""", Long.class);
+        long idBeto = jdbc.queryForObject("select id from jugador where nombre = 'jugbeto Pérez'", Long.class);
+        if (rivalDeAna != idBeto) {
+            pedir(dealers, post(juez + "/rondas/borrador/intercambio")
+                    .content("{\"jugadorA\":%d,\"jugadorB\":%d}".formatted(rivalDeAna, idBeto))).andExpect(status().isOk());
+        }
         pedir(dealers, post(juez + "/rondas/publicar")).andExpect(status().isOk());
         // B9: la lista del rival se ve solo en los 5 minutos de ver el mazo, que arrancan con el reloj
         pedir(ana, get("/api/cuenta/mesa")).andExpect(jsonPath("$.listaRival").doesNotExist());
