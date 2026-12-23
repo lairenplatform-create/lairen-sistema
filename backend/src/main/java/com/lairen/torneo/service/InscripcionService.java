@@ -1,7 +1,6 @@
 package com.lairen.torneo.service;
 
 import com.lairen.torneo.dto.AgregarJugadorRequest;
-import com.lairen.torneo.dto.CrearEspecialRequest;
 import com.lairen.torneo.dto.CrearTorneoRequest;
 import com.lairen.torneo.dto.DatosDelEvento;
 import com.lairen.torneo.dto.EditarEventoRequest;
@@ -29,7 +28,6 @@ import com.lairen.torneo.mail.MailPendiente;
 import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.InscripcionRepository;
 import com.lairen.torneo.repository.JuezEventoRepository;
-import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
 import com.lairen.torneo.security.LimitadorPorClave;
 import com.lairen.torneo.suizo.Corte;
@@ -72,7 +70,6 @@ public class InscripcionService {
 
     private final LimitadorPorClave avisosDeMazo = new LimitadorPorClave(1, CADA_AVISO);
     private final EventoRepository eventos;
-    private final TiendaRepository tiendas;
     private final InscripcionRepository inscripciones;
     private final CuentaService cuentas;
     private final JuezEventoRepository jueces;
@@ -88,34 +85,6 @@ public class InscripcionService {
     public EventoResponse crearTorneo(Long usuarioId, Long tiendaId, CrearTorneoRequest pedido) {
         Tienda tienda = panel.tiendaDe(usuarioId, tiendaId, Tarea.EVENTOS);
         return crearEvento(new Evento(tienda, TipoEvento.TORNEO, pedido.nombre(), usuarios.referencia(usuarioId)), pedido);
-    }
-
-    /** Un especial (Copa, Regional, ...): solo el admin, en cualquier tienda que no esté pausada. */
-    public EventoResponse crearEspecial(Long adminId, CrearEspecialRequest pedido) {
-        if (!pedido.tipo().especial()) {
-            throw new DatoInvalidoException("El admin crea solo especiales: Copa, Regional, Clasificatorio, Nacional, "
-                    + "Winter Cup o Summer Cup.");
-        }
-        if ((pedido.tiendaId() == null) == (pedido.convencion() == null)) {
-            throw new DatoInvalidoException("Elegí una tienda o poné los datos de la convención.");
-        }
-        Tienda tienda = pedido.tiendaId() == null ? lugar(pedido.convencion()) : tiendas.buscarPorId(pedido.tiendaId())
-                .orElseThrow(() -> new NoEncontradoException("No existe la tienda " + pedido.tiendaId()));
-        if (tienda.isPausada()) {
-            throw new DatoInvalidoException(tienda.getNombre() + " está pausada: reactivala antes de armarle un evento.");
-        }
-        return crearEvento(new Evento(tienda, pedido.tipo(), pedido.nombre(), usuarios.referencia(adminId)), pedido);
-    }
-
-    /** El lugar de la convención: el mismo si ya se jugó ahí otro evento (con la dirección nueva, si la cambiaron). */
-    private Tienda lugar(CrearEspecialRequest.Convencion convencion) {
-        String nombre = convencion.nombre().strip();
-        String direccion = convencion.direccion() == null || convencion.direccion().isBlank() ? null : convencion.direccion().strip();
-        Tienda lugar = tiendas.buscarPorNombre(nombre).orElseGet(() -> tiendas.guardar(Tienda.convencion(nombre, direccion)));
-        if (!lugar.isConvencion()) {
-            throw new DatoInvalidoException("Ya hay una tienda que se llama " + nombre + ": elegila de la lista o cambiá el nombre.");
-        }
-        return lugar;
     }
 
     /** B20: el repechaje de una liga, con sus jugadores ya anotados (sin presente: lo marca la tienda el día). */
@@ -175,6 +144,10 @@ public class InscripcionService {
         if (!evento.isPublicado() && evento.getLiga() != null && !evento.getLiga().aprobada()) {
             throw new DatoInvalidoException("La inscripción se abre cuando un admin apruebe la liga.");
         }
+        if (!evento.isPublicado() && evento.getId() != null) { // los jueces que ya eligió el admin se enteran ahora (B15)
+            jueces.listarDeEvento(evento.getId()).stream().filter(j -> !j.isAceptado())
+                    .forEach(j -> publicador.publishEvent(new MailPendiente(correos.juezAsignado(j))));
+        }
         evento.setPublicado(true);
     }
 
@@ -184,7 +157,7 @@ public class InscripcionService {
         eventos.borrar(evento);
     }
 
-    private void avisarATodos(Evento evento, Function<Usuario, Mail> mail) {
+    void avisarATodos(Evento evento, Function<Usuario, Mail> mail) {
         inscripciones.listarDeEvento(evento.getId()).forEach(i -> avisar(i, mail));
     }
 
@@ -192,7 +165,7 @@ public class InscripcionService {
         conMail(inscripcion).ifPresent(cuenta -> publicador.publishEvent(new MailPendiente(mail.apply(cuenta))));
     }
 
-    private EventoResponse crearEvento(Evento evento, DatosDelEvento pedido) {
+    EventoResponse crearEvento(Evento evento, DatosDelEvento pedido) {
         programar(evento, pedido);
         eventos.guardar(evento);
         log.info("{} creó {} ({} lugares, top {})", evento.getTienda().getNombre(), evento.getNombre(), pedido.cupo(),
@@ -202,8 +175,11 @@ public class InscripcionService {
 
     /** Cambiar día, hora o cupo antes de empezar. Si sube el cupo, sube gente de la espera; si cambia la fecha, avisa (B27). */
     public EventoResponse editar(Long usuarioId, long eventoId, EditarEventoRequest pedido) {
-        Evento evento = abiertaDeLaTienda(usuarioId, eventoId, Tarea.EVENTOS);
-        long anotados = inscripciones.contarAnotados(eventoId);
+        return cambiar(abiertaDeLaTienda(usuarioId, eventoId, Tarea.EVENTOS), pedido.nombre(), pedido);
+    }
+
+    EventoResponse cambiar(Evento evento, String nombre, DatosDelEvento pedido) {
+        long anotados = inscripciones.contarAnotados(evento.getId());
         if (pedido.cupo() < anotados) {
             throw new DatoInvalidoException("Ya hay " + anotados + " anotados: el cupo no puede ser menor. "
                     + "Si hace falta, sacá a alguien de la lista primero.");
@@ -212,8 +188,8 @@ public class InscripcionService {
         if (evento.getTipo() == TipoEvento.REPECHAJE) {
             fecha(evento, pedido.inicio()); // B20: del repechaje la tienda solo cambia el día
         } else {
-            if (pedido.nombre() != null && !pedido.nombre().isBlank()) {
-                evento.setNombre(pedido.nombre().strip());
+            if (nombre != null && !nombre.isBlank()) {
+                evento.setNombre(nombre.strip());
             }
             programar(evento, pedido);
         }
@@ -425,7 +401,7 @@ public class InscripcionService {
                 .orElseThrow(() -> new NoEncontradoException("No existe el evento " + eventoId)));
     }
 
-    private static Evento abierto(Evento evento) {
+    static Evento abierto(Evento evento) {
         if (evento.getCupo() == null) {
             throw new DatoInvalidoException("En este evento no hay inscripción.");
         }

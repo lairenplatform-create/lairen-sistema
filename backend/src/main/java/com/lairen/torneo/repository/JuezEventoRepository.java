@@ -18,9 +18,16 @@ public class JuezEventoRepository extends RepositorioBase<JuezEvento> {
                 .getResultList();
     }
 
+    /** Los jueces de esos eventos. */
+    public List<JuezEvento> listarDeEventos(List<Long> eventoIds) {
+        return em.createQuery("from JuezEvento j join fetch j.usuario where j.evento.id in :ids order by j.id", JuezEvento.class)
+                .setParameter("ids", eventoIds)
+                .getResultList();
+    }
+
     /** Las del juez, con el evento y su tienda, de la más nueva a la más vieja. */
     public List<JuezEvento> listarDe(Long usuarioId) {
-        return em.createQuery("from JuezEvento j join fetch j.evento e join fetch e.tienda where j.usuario.id = :usuarioId order by e.inicio desc",
+        return em.createQuery("from JuezEvento j join fetch j.evento e join fetch e.tienda where j.usuario.id = :usuarioId and e.publicado order by e.inicio desc",
                         JuezEvento.class)
                 .setParameter("usuarioId", usuarioId)
                 .getResultList();

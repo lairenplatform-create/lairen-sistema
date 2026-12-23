@@ -43,20 +43,36 @@ public class JuezEventoService {
         return jueces.listarDeEvento(eventoId).stream().map(JuezEventoResponse::de).toList();
     }
 
-    public List<JuezEventoResponse> asignar(Long adminId, long eventoId, String usuarioOEmail) {
-        Evento evento = eventos.buscarConDetalle(eventoId).orElseThrow(() -> new NoEncontradoException("No existe el evento " + eventoId));
-        Usuario juez = usuarios.buscarParaLogin(usuarioOEmail.trim())
-                .orElseThrow(() -> new DatoInvalidoException("No hay ninguna cuenta con ese mail o usuario."));
+    /** Los jueces del evento pasan a ser esos. A los nuevos les llega el mail, o cuando se publique. */
+    void dejar(Evento evento, Long adminId, List<Long> usuarioIds) {
+        List<JuezEvento> estaban = jueces.listarDeEvento(evento.getId());
+        estaban.stream().filter(j -> !usuarioIds.contains(j.getUsuario().getId())).forEach(jueces::borrar);
+        jueces.flush();
+        usuarioIds.stream().distinct().filter(id -> estaban.stream().noneMatch(j -> j.getUsuario().getId().equals(id)))
+                .forEach(id -> nuevo(evento, adminId, usuarios.buscarPorId(id)
+                        .orElseThrow(() -> new DatoInvalidoException("Uno de los jueces ya no tiene cuenta."))));
+    }
+
+    private void nuevo(Evento evento, Long adminId, Usuario juez) {
         boolean esJuez = miembros.listarDe(juez.getId()).stream().anyMatch(m -> m.activo() && m.getRol() == RolTienda.JUEZ);
         if (!esJuez) {
             throw new DatoInvalidoException(juez.getUsername() + " no es juez de ninguna tienda: primero tiene que estar en un equipo como juez.");
         }
+        JuezEvento asignacion = jueces.guardar(new JuezEvento(evento, juez, usuarios.referencia(adminId)));
+        if (evento.isPublicado()) {
+            publicador.publishEvent(new MailPendiente(correos.juezAsignado(asignacion)));
+        }
+        log.info("{} asignado como juez de {}", juez.getUsername(), evento.getNombre());
+    }
+
+    public List<JuezEventoResponse> asignar(Long adminId, long eventoId, String usuarioOEmail) {
+        Evento evento = eventos.buscarConDetalle(eventoId).orElseThrow(() -> new NoEncontradoException("No existe el evento " + eventoId));
+        Usuario juez = usuarios.buscarParaLogin(usuarioOEmail.trim())
+                .orElseThrow(() -> new DatoInvalidoException("No hay ninguna cuenta con ese mail o usuario."));
         if (jueces.buscar(eventoId, juez.getId()).isPresent()) {
             throw new DatoInvalidoException(juez.getUsername() + " ya está asignado a este evento.");
         }
-        JuezEvento asignacion = jueces.guardar(new JuezEvento(evento, juez, usuarios.referencia(adminId)));
-        publicador.publishEvent(new MailPendiente(correos.juezAsignado(asignacion)));
-        log.info("{} asignado como juez de {}", juez.getUsername(), evento.getNombre());
+        nuevo(evento, adminId, juez);
         return deEvento(eventoId);
     }
 

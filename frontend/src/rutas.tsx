@@ -2,8 +2,8 @@ import { type RouteObject } from 'react-router'
 import { InicioPanel, RutaProtegida, SoloRol, SoloSiPuede } from './layout/LayoutAdmin'
 import { LayoutPublico } from './layout/LayoutPublico'
 import {
-  AdminEventos, AdminJugadores, AdminEntretienda, AdminClasificados, AdminJugador, AdminTienda, AdminTiendas, PedidoDeHistorial, PedidoDeLiga, PedidoDeTienda, Pendientes, TiendaEquipo, Invitar, TiendaEstadisticas, TiendaPagina, LigasDeTienda, LigaDeTienda, EditarLiga,
-  EditarEvento, EnCurso, JugadorDelEvento, EventosDeTienda, EventoDeTienda, NuevoEvento, Sumar, TiendaResumen,
+  AdminEventos, AdminJugadores, AdminEntretienda, EditarEntretienda, AdminClasificados, AdminJugador, AdminTienda, AdminTiendas, PedidoDeHistorial, PedidoDeLiga, PedidoDeTienda, Pendientes, TiendaEquipo, Invitar, TiendaEstadisticas, TiendaPagina, LigasDeTienda, LigaDeTienda, EditarLiga,
+  EditarEvento, EnCurso, JugadorDelEvento, EventosDeTienda, EventoDeTienda, EventoDelAdmin, Sumar, TiendaResumen,
 } from './paginas/admin/secciones'
 import { Login } from './paginas/admin/Login'
 import { CompletarGoogle } from './paginas/cuenta/CompletarGoogle'
@@ -90,12 +90,15 @@ export const rutas: RouteObject[] = [
         element: <SoloRol roles={['ADMIN']} />,
         children: [
           { path: 'eventos', element: <AdminEventos /> },
-          { path: 'eventos/nuevo', element: <NuevoEvento /> },
+          { path: 'eventos/nuevo', element: <EventoDelAdmin /> },
+          { path: 'eventos/:eventoId/editar', element: <EventoDelAdmin /> },
           // los especiales los lleva también el admin (B6)
           { path: 'eventos/:eventoId', element: <EventoDeTienda /> },
           { path: 'eventos/:eventoId/sumar', element: <Sumar /> },
           { path: 'eventos/:eventoId/jugadores/:inscripcionId', element: <JugadorDelEvento /> },
           { path: 'entretienda', element: <AdminEntretienda /> },
+          { path: 'entretienda/nuevo', element: <EditarEntretienda /> },
+          { path: 'entretienda/:entretiendaId', element: <EditarEntretienda /> },
           { path: 'jugadores', element: <AdminJugadores /> },
           { path: 'tiendas', element: <AdminTiendas /> },
           { path: 'jugadores/:jugadorId', element: <AdminJugador /> },

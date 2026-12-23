@@ -1,104 +1,109 @@
-// Admin → Entretienda (B19): cada Entretienda es una tabla general que suma las ligas que elige el admin, por
-// semana de calendario y descartando la peor fecha de cada semana cerrada. El inicio muestra el último creado.
+// Admin → Torneos Entretienda (B19): cada uno es una tabla general que suma las ligas que elige el admin.
 
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
-import { useCambioEntretienda, useEntretiendas, useLigasAprobadas } from '../../api/consultas'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { useCambioEntretienda, useEntretiendas, useLigasAprobadas, useTodasLasTiendas } from '../../api/consultas'
 import type { Entretienda } from '../../api/tipos'
-import { useTitulo } from '../../layout/useTitulo'
-import { Volver } from '../../ui/Volver'
+import { useIdParam, useTitulo } from '../../layout/useTitulo'
+import { ALERTA, AVISO, BOTON_PRINCIPAL, TITULO } from '../../ui/clases'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
-import { ErrorFormulario } from '../cuenta/piezas'
-import { botonChico, claseCampo } from './estilos'
-import { BotonPrincipal, CabeceraAdmin, Campo, Confirmar, Tarjeta } from './piezas'
+import { Volver } from '../../ui/Volver'
+import { Campo, clase } from '../tienda/campos'
+import { Falla } from '../tienda/piezas'
+import { Fila, Lista } from './lista'
 
-type Datos = { nombre: string; ligas: number[] }
+const LISTA = '/admin/entretienda'
+const TEXTO = 'text-[15px] leading-[22px] text-on-surface-variant'
 
 export function AdminEntretienda() {
-  useTitulo('Admin · Entretienda')
+  useTitulo('Torneos Entretienda')
   const todos = useEntretiendas()
-  const cambiar = useCambioEntretienda()
+  const aviso = (useLocation().state as { aviso?: string } | null)?.aviso
   return (
-    <div className="flex flex-col gap-space-lg">
-      <Volver to="/admin/eventos" />
-      <CabeceraAdmin titulo="Entretienda"
-        descripcion="Cada uno suma las ligas que elijas, por semana (lunes a domingo): al cerrar la semana se descarta la peor fecha de cada jugador. El inicio muestra el último que creaste." />
-      <Tarjeta titulo="Nuevo Entretienda">
-        <FormEntretienda nombreForm="Nuevo Entretienda" texto="Crear" inicial={{ nombre: '', ligas: [] }} ocupado={cambiar.isPending}
-          error={cambiar.error} enviar={(datos, listo) => cambiar.mutate({ crear: datos }, { onSuccess: listo })} />
-      </Tarjeta>
-      {todos.isPending ? <Cargando /> : todos.isError
-        ? <MensajeError error={todos.error} reintentar={() => void todos.refetch()} />
-        : todos.data.length === 0 ? <Vacio titulo="Todavía no hay ningún Entretienda" />
-        : todos.data.map((e, i) => <Existente key={e.id} entretienda={e} actual={i === 0} />)}
+    <div className="max-w-[820px] flex flex-col gap-4.5 md:gap-6">
+      <div className="flex flex-col gap-3.5">
+        <Volver to="/admin/eventos" />
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4.5">
+          <h1 className={TITULO}>Torneos Entretienda</h1>
+          <Link to="nuevo" className={BOTON_PRINCIPAL}>Crear torneo</Link>
+        </div>
+      </div>
+      {aviso && <p role="status" className={AVISO}>{aviso}</p>}
+      <p className={TEXTO}>Son torneos casuales: suman lo que cada jugador hace en las ligas que elijas, como una tabla general. No dan pases; los pases los dan las ligas.</p>
+      {todos.isPending ? <Cargando /> : todos.isError ? <MensajeError error={todos.error} reintentar={() => void todos.refetch()} /> : (
+        <Lista etiqueta="Torneos Entretienda">
+          {todos.data.map((e) => <Fila key={e.id} a={`${e.id}`} titulo={e.nombre} detalle={`${e.ligas.length === 1 ? '1 liga' : `${e.ligas.length} ligas`}: ${e.ligas.map((l) => l.nombre).join(', ')}`} />)}
+        </Lista>
+      )}
     </div>
   )
 }
 
-function Existente({ entretienda, actual }: { entretienda: Entretienda; actual: boolean }) {
-  const cambiar = useCambioEntretienda()
-  const [editando, setEditando] = useState(false)
-  const [borrando, setBorrando] = useState(false)
-  return (
-    <Tarjeta titulo={entretienda.nombre} subtitulo={actual ? 'El que muestra el inicio' : undefined}
-      acciones={<span className="flex flex-wrap gap-1">
-        <Link to={`/entretienda/${entretienda.id}`} className={botonChico}>Ver tabla</Link>
-        <button type="button" className={botonChico} aria-label={`Editar ${entretienda.nombre}`} onClick={() => setEditando(!editando)}>Editar</button>
-        <button type="button" className={botonChico} aria-label={`Borrar ${entretienda.nombre}`} onClick={() => setBorrando(true)}>Borrar</button>
-      </span>}>
-      <ul aria-label={`Ligas de ${entretienda.nombre}`} className="flex flex-col divide-y divide-surface-container-highest border-y border-surface-container-highest text-[15px]">
-        {entretienda.ligas.map((l) => <li key={l.id} className="py-1.5 text-on-surface">{l.nombre}<span className="text-outline"> · {l.tienda}</span></li>)}
-      </ul>
-      {editando && (
-        <FormEntretienda nombreForm={`Editar ${entretienda.nombre}`} texto="Guardar" ocupado={cambiar.isPending} error={cambiar.error}
-          inicial={{ nombre: entretienda.nombre, ligas: entretienda.ligas.map((l) => l.id) }}
-          enviar={(datos) => cambiar.mutate({ editar: entretienda.id, datos }, { onSuccess: () => setEditando(false) })} />
-      )}
-      {borrando && (
-        <Confirmar titulo={`¿Borrar ${entretienda.nombre}?`} textoConfirmar="Borrar" peligro ocupado={cambiar.isPending}
-          confirmar={() => cambiar.mutate({ borrar: entretienda.id }, { onSettled: () => setBorrando(false) })} cancelar={() => setBorrando(false)}>
-          <p>Se borra su tabla general. Las ligas y sus fechas no se tocan.</p>
-        </Confirmar>
-      )}
-    </Tarjeta>
-  )
+/** Crear uno (/nuevo) o cambiarlo (/:entretiendaId). */
+export function EditarEntretienda() {
+  const id = useIdParam('entretiendaId')
+  const todos = useEntretiendas()
+  if (id === undefined) return <Formulario />
+  if (todos.isPending) return <Cargando />
+  if (todos.isError) return <MensajeError error={todos.error} reintentar={() => void todos.refetch()} />
+  const viejo = todos.data.find((e) => e.id === id)
+  return viejo ? <Formulario viejo={viejo} /> : <Vacio titulo="No existe ese torneo" />
 }
 
-function FormEntretienda({ nombreForm, texto, inicial, ocupado, error, enviar }: {
-  nombreForm: string
-  texto: string
-  inicial: Datos
-  ocupado: boolean
-  error: Error | null
-  enviar: (datos: Datos, listo: () => void) => void
-}) {
+function Formulario({ viejo }: { viejo?: Entretienda }) {
+  useTitulo(viejo ? 'Editar torneo' : 'Crear torneo')
+  const navegar = useNavigate()
+  const guardar = useCambioEntretienda()
   const ligas = useLigasAprobadas()
-  const [datos, setDatos] = useState(inicial)
-  const alternar = (id: number) =>
-    setDatos({ ...datos, ligas: datos.ligas.includes(id) ? datos.ligas.filter((x) => x !== id) : [...datos.ligas, id] })
-  const mandar = (e: FormEvent) => {
+  const tiendas = useTodasLasTiendas().data ?? []
+  const [nombre, setNombre] = useState(viejo?.nombre ?? '')
+  const [elegidas, setElegidas] = useState(viejo?.ligas.map((l) => l.id) ?? [])
+  const [intento, setIntento] = useState(false)
+  const faltan = elegidas.length < 2
+  const enviar = (e: FormEvent) => {
     e.preventDefault()
-    enviar(datos, () => setDatos(inicial))
+    setIntento(true)
+    if (!nombre.trim() || faltan) return
+    const datos = { nombre: nombre.trim(), ligas: elegidas }
+    guardar.mutate(viejo ? { editar: viejo.id, datos } : { crear: datos },
+      { onSuccess: () => void navegar(LISTA, { state: { aviso: viejo ? 'Cambios guardados.' : `Listo. ${datos.nombre} ya se ve en Ligas.` } }) })
   }
   return (
-    <form aria-label={nombreForm} onSubmit={mandar} className="flex flex-col gap-space-md">
-      <Campo etiqueta="Nombre">
-        <input required maxLength={80} value={datos.nombre} onChange={(e) => setDatos({ ...datos, nombre: e.target.value })}
-          placeholder="Temporada II" className={claseCampo()} />
-      </Campo>
-      <fieldset className="flex flex-col text-[15px] text-on-surface">
-        <legend className="text-sm font-semibold mb-1">Ligas que suma</legend>
-        {ligas.isPending ? <Cargando /> : ligas.isError ? <MensajeError error={ligas.error} reintentar={() => void ligas.refetch()} />
-          : ligas.data.length === 0 ? <p className="text-outline">Todavía no hay ligas aprobadas.</p>
-          : ligas.data.map((l) => (
-            <label key={l.id} className="flex items-center gap-2.5 min-h-11">
-              <input type="checkbox" className="w-5 h-5 accent-primary" checked={datos.ligas.includes(l.id)} onChange={() => alternar(l.id)} />
-              {l.nombre}<span className="text-outline">· {l.tienda}</span>
-            </label>
-          ))}
-      </fieldset>
-      {error && <ErrorFormulario error={error} />}
-      <BotonPrincipal type="submit" ocupado={ocupado} disabled={datos.ligas.length === 0}>{texto}</BotonPrincipal>
-    </form>
+    <div className="flex flex-col gap-6 md:gap-8">
+      <header className="flex flex-col gap-3.5"><Volver to={LISTA} /><h1 className={TITULO}>{viejo ? 'Editar torneo' : 'Crear torneo Entretienda'}</h1></header>
+      <form noValidate onSubmit={enviar} className="max-w-[560px] flex flex-col gap-5 md:gap-6">
+        <Campo etiqueta="Nombre">{(id) => (
+          <>
+            <input id={id} autoComplete="off" maxLength={80} placeholder="Ej.: Torneo Entretienda 2027" value={nombre} onChange={(e) => setNombre(e.target.value)} className={clase(intento && !nombre.trim())} />
+            {intento && !nombre.trim() && <span role="alert" className={ALERTA}>Escribí el nombre.</span>}
+          </>
+        )}</Campo>
+        <fieldset className="min-w-0 flex flex-col gap-2">
+          <legend className="pb-1 text-sm font-semibold">Ligas que suman</legend>
+          <span role="status" className="text-sm text-on-surface-variant">{!elegidas.length ? 'Ninguna elegida' : elegidas.length === 1 ? '1 liga elegida' : `${elegidas.length} ligas elegidas`}</span>
+          {ligas.isPending ? <Cargando /> : ligas.isError ? <MensajeError error={ligas.error} reintentar={() => void ligas.refetch()} />
+            : !ligas.data.length ? <p className={TEXTO}>Todavía no hay ligas aprobadas.</p> : (
+              <div className="flex flex-col gap-1">
+                {ligas.data.map((l) => {
+                  const marcada = elegidas.includes(l.id)
+                  return (
+                    <label key={l.id} className={`flex items-center gap-3.5 min-h-19 px-3.5 py-2 cursor-pointer ${marcada ? 'bg-dorado-oscuro' : 'bg-surface-container-low'}`}>
+                      <input type="checkbox" checked={marcada} onChange={() => setElegidas(marcada ? elegidas.filter((x) => x !== l.id) : [...elegidas, l.id])} className="flex-none w-5.5 h-5.5 accent-primary" />
+                      <span className="min-w-0">
+                        <span className="block text-base leading-[22px] font-semibold">{l.nombre}</span>
+                        <span className="block text-sm leading-[19px] text-on-surface-variant">{[l.tienda, tiendas.find((t) => t.id === l.tiendaId)?.provincia].filter(Boolean).join(', ')}</span>
+                      </span>
+                    </label>
+                  )
+                })}
+              </div>
+            )}
+          {intento && faltan && <span role="alert" className={ALERTA}>Elegí al menos 2 ligas.</span>}
+        </fieldset>
+        <p className={TEXTO}>Cada jugador suma los puntos que hace en esas ligas. Se ve en Ligas, como un torneo más.</p>
+        <button type="submit" disabled={guardar.isPending} className={`${BOTON_PRINCIPAL} md:self-start`}>{viejo ? 'Guardar cambios' : 'Crear torneo'}</button>
+        <Falla error={guardar.error} />
+      </form>
+    </div>
   )
 }

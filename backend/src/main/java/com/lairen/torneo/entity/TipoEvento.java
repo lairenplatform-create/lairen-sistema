@@ -24,6 +24,16 @@ public enum TipoEvento {
         return texto;
     }
 
+    /** A qué da pases por reglamento; null si no da. */
+    public DestinoPase daPaseA() {
+        return switch (this) {
+            case REGIONAL, WINTER_CUP, SUMMER_CUP, NACIONAL -> DestinoPase.NACIONAL;
+            case CLASIFICATORIO -> DestinoPase.CONCLAVE;
+            case COPA -> DestinoPase.CLASIFICATORIO; // B24: inscripción gratis
+            default -> null;
+        };
+    }
+
     /** Los que crea solo el admin. */
     public boolean especial() {
         return this != TORNEO && this != REPECHAJE;

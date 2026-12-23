@@ -104,6 +104,13 @@ public class CorreosCuenta {
                 "Ver otros eventos", front + "/eventos", "Si tenés dudas, hablá con la tienda.");
     }
 
+    /** Al dueño: el admin armó un evento que maneja su tienda. */
+    public Mail eventoAsignado(Usuario usuario, Evento evento) {
+        return armar(usuario, "Tu tienda organiza " + evento.getNombre(),
+                "%s organiza %s, el %s.".formatted(evento.getTienda().getNombre(), evento.getNombre(), cuando(evento)),
+                "Ver el evento", front + "/admin/tienda/eventos/" + evento.getId(), "Lo armó el admin y lo maneja tu tienda.");
+    }
+
     /** Entró al repechaje de una liga: ya está anotado. */
     public Mail repechaje(Usuario usuario, Evento evento) {
         return armar(usuario, "Jugás el " + evento.getNombre(),

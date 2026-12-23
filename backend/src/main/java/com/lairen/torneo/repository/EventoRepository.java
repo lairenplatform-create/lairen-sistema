@@ -3,7 +3,6 @@ package com.lairen.torneo.repository;
 import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.TipoEvento;
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
@@ -66,6 +65,17 @@ public class EventoRepository extends RepositorioBase<Evento> {
                 .getResultList();
     }
 
+    /** Los que no terminaron, de todas las tiendas y también sin publicar, por fecha (para el admin). */
+    public List<Evento> listarSinTerminar() {
+        return em.createQuery("""
+                        from Evento f
+                        join fetch f.tienda
+                        left join fetch f.cargadaPor
+                        where f.estado <> TERMINADA
+                        order by f.inicio nulls first, f.id""", Evento.class)
+                .getResultList();
+    }
+
     /** Los que le faltan arbitrar: los de las tiendas donde es juez, si no los llevan otros, y los que le asignó el admin. */
     public List<Evento> listarParaArbitrar(Long usuarioId) {
         return em.createQuery("""
@@ -94,14 +104,13 @@ public class EventoRepository extends RepositorioBase<Evento> {
     }
 
 
-    /** B21: terminados de esos tipos cuyos pases el admin todavía no confirmó. */
-    public List<Evento> listarPasesSinConfirmar(Collection<TipoEvento> tipos) {
+    /** B21: terminados que dan pases y todavía no se confirmaron. */
+    public List<Evento> listarPasesSinConfirmar() {
         return em.createQuery("""
                         from Evento e join fetch e.tienda
-                        where e.estado = :terminada and e.tipo in :tipos and e.pasesConfirmados = false
+                        where e.estado = :terminada and e.pasesDestino is not null and e.pasesConfirmados = false
                         order by e.inicio, e.id""", Evento.class)
                 .setParameter("terminada", EstadoEvento.TERMINADA)
-                .setParameter("tipos", tipos)
                 .getResultList();
     }
 }

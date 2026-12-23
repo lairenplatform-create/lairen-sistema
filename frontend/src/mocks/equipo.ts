@@ -32,7 +32,7 @@ export function reiniciarEquipo() {
     ],
     // B15: asignaciones del admin; la de juanp (la cuenta del mock) está pendiente
     jueces: [
-      { id: 20, eventoId: 1, evento: null, tienda: 'Antigua', direccion: 'Av. Cabildo 3652, CABA', inicio: '2026-12-20T22:00:00Z', juez: 'Juan Pérez', aceptado: false },
+      { id: 20, eventoId: 1, evento: null, tienda: 'Antigua', direccion: 'Av. Cabildo 3652, CABA', inicio: '2026-12-20T22:00:00Z', usuarioId: 1, juez: 'Juan Pérez', aceptado: false },
     ],
   }
 }
@@ -162,28 +162,6 @@ export function handlersEquipo(espera: number) {
       await esperar()
       estado.jueces = estado.jueces.filter((x) => x.id !== Number(params.id))
       return HttpResponse.json(estado.jueces.filter((x) => x.juez === 'Juan Pérez'))
-    }),
-    http.get(url('/api/admin/eventos/:id/jueces'), async ({ params }) => {
-      await esperar()
-      return HttpResponse.json(estado.jueces.filter((j) => j.eventoId === Number(params.id)))
-    }),
-    http.post(url('/api/admin/eventos/:id/jueces'), async ({ params, request }) => {
-      await esperar()
-      const { usuario } = (await request.json()) as { usuario: string }
-      const m = estado.miembros.find((x) => x.username === usuario.trim().toLowerCase() && x.rol === 'JUEZ')
-      if (!m) return invalido(`${usuario} no es juez de ninguna tienda: primero tiene que estar en un equipo como juez.`)
-      const eventoId = Number(params.id)
-      const juez = m.nombre ?? m.username
-      if (estado.jueces.some((j) => j.eventoId === eventoId && j.juez === juez)) return invalido(`${m.username} ya está asignado a este evento.`)
-      estado.jueces.push({ id: estado.siguiente++, eventoId, evento: null, tienda: 'Antigua', direccion: 'Av. Cabildo 3652, CABA', inicio: new Date().toISOString(), juez, aceptado: false })
-      return HttpResponse.json(estado.jueces.filter((j) => j.eventoId === eventoId))
-    }),
-    http.delete(url('/api/admin/jueces/:id'), async ({ params }) => {
-      await esperar()
-      const j = estado.jueces.find((x) => x.id === Number(params.id))
-      if (!j) return noEncontrado('No existe esa asignación')
-      estado.jueces = estado.jueces.filter((x) => x.id !== j.id)
-      return HttpResponse.json(estado.jueces.filter((x) => x.eventoId === j.eventoId))
     }),
   ]
 }

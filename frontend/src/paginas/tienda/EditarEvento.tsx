@@ -7,17 +7,14 @@ import { useEventosDeMiTienda, useGuardarEvento, useListaEvento, useMisLigas, us
 import type { InscripcionesTienda, Liga, Premio } from '../../api/tipos'
 import { useSesion } from '../../api/useSesion'
 import { useIdParam, useTitulo } from '../../layout/useTitulo'
-import { errorPremios, leerDia, premiosDe, renglonDe, type RenglonPremio } from '../../torneo/formulario'
 import { ALERTA, BOTON_PRINCIPAL, ENLACE, TITULO } from '../../ui/clases'
 import { Cargando, MensajeError } from '../../ui/Estados'
-import { entradaArgentina, momentoArgentina } from '../../ui/formato'
+import { momentoArgentina } from '../../ui/formato'
 import { Volver } from '../../ui/Volver'
-import { Calendario } from './Calendario'
-import { Campo, clase, Premios, Selector, Tilde } from './campos'
+import { Campo, clase, Premios, Selector } from './campos'
+import { ABIERTOS, AsiLoVen, CuandoYComo, useCamposEvento } from './CamposEvento'
 import { Falla } from './piezas'
 
-/** Los formatos en que el mazo se arma en el momento: no hay lista que pedir. */
-const ABIERTOS = ['Pre release', 'Sellado', 'Draft', 'Chaos draft', 'Qubo']
 const LIGA = 'Liga'
 const LISTA = '/admin/tienda/eventos'
 
@@ -47,62 +44,29 @@ function Formulario({ viejo, premios = [], ligas }: { viejo?: InscripcionesTiend
   const guardar = useGuardarEvento()
   const tienda = useSesion()?.tienda?.nombre
   const eventos = useEventosDeMiTienda().data ?? []
-  const [hoy] = useState(() => entradaArgentina(new Date().toISOString()).slice(0, 10))
   const deLiga = v && ligas.find((l) => l.fechas.some((x) => x.id === v.id))
   const conLugar = ligas.filter((l) => !l.cerrada && !(l.oficial && l.fechas.length >= 8))
 
   const [tipo, setTipo] = useState(deLiga ? LIGA : v?.formato && ABIERTOS.includes(v.formato) ? v.formato : 'Torneo')
   const [ligaId, setLigaId] = useState(String(conLugar[0]?.id ?? ''))
   const [nombre, setNombre] = useState(v?.nombre ?? '')
-  const diaViejo = v?.inicio ? entradaArgentina(v.inicio).slice(0, 10) : ''
-  const [textoDia, setTextoDia] = useState(diaViejo.split('-').reverse().join('/'))
-  const [hora, setHora] = useState(v?.inicio ? entradaArgentina(v.inicio).slice(11) : '19:00')
-  const [cupo, setCupo] = useState(String(v?.cupo ?? 16))
-  const [partidas, setPartidas] = useState(String(v?.mejorDeSuizo ?? 1))
-  const topViejo = String(v?.topCut ?? 0)
-  const [corte, setCorte] = useState(['0', '4', '8', '16'].includes(topViejo) ? topViejo : 'otro')
-  const [cuantos, setCuantos] = useState(corte === 'otro' ? topViejo : '')
-  const [mazo, setMazo] = useState(v?.pideLista ?? true)
-  const [verMazo, setVerMazo] = useState(v ? v.verMazo : true)
-  const [hasta, setHasta] = useState(v?.listaHasta ? entradaArgentina(v.listaHasta) : '')
-  const [renglones, setRenglones] = useState<RenglonPremio[]>(() => premios.filter((p) => !p.delJuez && p.desde !== null)
-    .map((p) => renglonDe({ desde: p.desde!, hasta: p.hasta ?? p.desde!, descripcion: p.descripcion })))
-  const [intento, setIntento] = useState(false)
-
-  const dia = leerDia(textoDia, hoy)
-  const abierto = ABIERTOS.includes(tipo)
-  const pideLista = mazo && !abierto
-  const topCut = corte === 'otro' ? Number(cuantos) : Number(corte)
-  const anotados = viejo?.anotados.length ?? 0
+  const campos = useCamposEvento({ v, premios, anotados: viejo?.anotados.length ?? 0, tipo, alCrear: { hora: '19:00', cupo: 16, topCut: 0 } })
+  const { dia } = campos
   const ocupados = eventos.filter((e) => e.id !== v?.id).flatMap((e) => e.dia ?? [])
-
-  const errorDia = !dia ? (textoDia.trim() ? 'Escribila así: 19/12/2026.' : 'Falta la fecha.') : dia < hoy && dia !== diaViejo ? 'Ese día ya pasó.' : ''
-  const errorCupo = !Number.isInteger(Number(cupo)) || Number(cupo) < 4 ? 'Tienen que ser 4 o más.' : Number(cupo) < anotados ? `Ya hay ${anotados} anotados.` : ''
-  const errorTop = corte === 'otro' && (!Number.isInteger(topCut) || topCut < 2) ? 'Escribí cuántos pasan, 2 o más.'
-    : !errorCupo && topCut > Number(cupo) ? 'El corte no puede ser mayor que los lugares.' : ''
-  const errorPr = errorPremios(renglones)
-  const mal = intento && !!(errorDia || errorCupo || errorTop || errorPr)
 
   const liga = deLiga ?? conLugar.find((l) => l.id === Number(ligaId))
   const fechaN = `${liga?.nombre}, fecha ${(liga?.fechas.length ?? 0) + 1}`
   const nombreAuto = tipo + (dia ? ` del ${momentoArgentina(`${dia}T12:00:00-03:00`).dia.toLowerCase()}` : '')
   const nombreFinal = tipo === LIGA ? (deLiga ? v!.nombre : fechaN) : nombre.trim() || nombreAuto
-  const inicio = `${dia}T${hora || '19:00'}`
 
   const enviar = (publicado: boolean) => {
-    setIntento(true)
-    if (errorDia || errorCupo || errorTop || errorPr) return
-    const mejorDeSuizo = Number(partidas) as 1 | 3
+    campos.setIntento(true)
+    if (campos.conError) return
     guardar.mutate({
       id: v?.id,
       liga: tipo === LIGA && !deLiga ? liga?.id : undefined,
-      premios: premiosDe(renglones),
-      datos: {
-        nombre: nombreFinal, inicio, cupo: Number(cupo), topCut: topCut || null, mejorDeSuizo,
-        // si no se tocó, queda como estaba: hay eventos viejos con el top distinto del suizo
-        mejorDeTop: v && v.mejorDeSuizo === mejorDeSuizo ? v.mejorDeTop : mejorDeSuizo,
-        formato: abierto ? tipo : 'Construido', pideLista, verMazo: pideLista && verMazo, listaHasta: (pideLista && hasta) || null, publicado,
-      },
+      premios: campos.premios,
+      datos: campos.datos(nombreFinal, publicado),
     }, {
       onSuccess: () => void navegar(LISTA, { state: { aviso: v && v.publicado === publicado ? 'Cambios guardados.'
         : publicado ? 'Publicado. Ya se pueden anotar.' : 'Guardado. Los jugadores todavía no lo ven.' } }),
@@ -130,75 +94,17 @@ function Formulario({ viejo, premios = [], ligas }: { viejo?: InscripcionesTiend
           {tipo === LIGA && (
             <p className="text-[15px] leading-[22px] text-on-surface-variant">{deLiga ? `${v!.nombre}.` : `Va a ser la fecha ${liga!.fechas.length + 1} de la ${liga!.nombre}.`}</p>
           )}
-          <div className="flex flex-col gap-2">
-            <div className="grid grid-cols-[minmax(0,1fr)_132px] gap-3">
-              <Calendario texto={textoDia} dia={dia} hoy={hoy} ocupados={ocupados} mal={intento && !!errorDia} cambiar={setTextoDia} />
-              <Campo etiqueta="Hora">{(id) => <input id={id} type="time" value={hora} onChange={(e) => setHora(e.target.value)} className={clase(false)} />}</Campo>
-            </div>
-            {intento && errorDia && <span role="alert" className={ALERTA}>{errorDia}</span>}
-            {dia && ocupados.includes(dia) && <span role="status" className="text-[13px] leading-[18px] text-primary-fixed">Ya tenés un evento ese día.</span>}
-          </div>
-          <Campo etiqueta="Lugares">{(id) => (
-            <>
-              <input id={id} type="number" inputMode="numeric" min={4} max={512} value={cupo} onChange={(e) => setCupo(e.target.value)} className={clase(intento && !!errorCupo)} />
-              {intento && errorCupo && <span role="alert" className={ALERTA}>{errorCupo}</span>}
-            </>
-          )}</Campo>
-          <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-2 gap-3">
-              <Campo etiqueta="Cada ronda se juega">{(id) => <Selector id={id} valor={partidas} cambiar={setPartidas}><option value="1">A 1 partida</option><option value="3">Al mejor de 3</option></Selector>}</Campo>
-              <Campo etiqueta="Corte final">{(id) => (
-                <Selector id={id} valor={corte} cambiar={setCorte}>
-                  <option value="0">Sin corte</option><option value="4">Top 4</option><option value="8">Top 8</option><option value="16">Top 16</option><option value="otro">Personalizar</option>
-                </Selector>
-              )}</Campo>
-            </div>
-            {corte === 'otro' && (
-              <Campo etiqueta="Cuántos pasan al corte">{(id) => <input id={id} type="number" inputMode="numeric" min={2} value={cuantos} onChange={(e) => setCuantos(e.target.value)} className={clase(intento && !!errorTop)} />}</Campo>
-            )}
-            {intento && errorTop && <span role="alert" className={ALERTA}>{errorTop}</span>}
-          </div>
-          {!abierto && (
-            <div className="flex flex-col gap-3">
-              <Tilde marcado={mazo} cambiar={() => setMazo(!mazo)} titulo="Pedir lista de mazo">Antes de cada ronda hay 5 minutos para ver el mazo del rival y sidear.</Tilde>
-              {mazo && (
-                <>
-                  <Tilde marcado={verMazo} cambiar={() => setVerMazo(!verMazo)} titulo="Dar esos 5 minutos" />
-                  <Campo etiqueta="Lista hasta (opcional)">{(id) => <input id={id} type="datetime-local" value={hasta} onChange={(e) => setHasta(e.target.value)} className={clase(false)} />}</Campo>
-                </>
-              )}
-            </div>
-          )}
-          <Premios renglones={renglones} cambiar={setRenglones} error={intento ? errorPr : ''} />
+          <CuandoYComo campos={campos} ocupados={ocupados} textoOcupado="Ya tenés un evento ese día." />
+          <Premios renglones={campos.renglones} cambiar={campos.setRenglones} error={campos.intento ? campos.errorPr : ''} />
           <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-6">
             <button type="submit" disabled={guardar.isPending} className={BOTON_PRINCIPAL}>{v?.publicado ? 'Guardar cambios' : v ? 'Guardar y abrir inscripción' : 'Publicar'}</button>
             {!v?.publicado && <button type="button" disabled={guardar.isPending} onClick={() => enviar(false)} className={ENLACE}>Guardar sin publicar</button>}
           </div>
-          {mal && <span role="alert" className={ALERTA}>Revisá lo que está marcado en rojo.</span>}
+          {campos.intento && campos.conError && <span role="alert" className={ALERTA}>Revisá lo que está marcado en rojo.</span>}
           <Falla error={guardar.error} />
         </form>
-        <aside aria-label="Así lo ven los jugadores" className="max-lg:hidden flex-1 max-w-[420px] flex flex-col gap-3">
-          <span className="text-sm text-on-surface-variant">Así lo ven los jugadores</span>
-          <div className="flex items-center gap-5 px-5.5 py-6 bg-[linear-gradient(120deg,#3d2e10,#1b1b20_75%)]">
-            <Arco dia={dia} />
-            <span className="min-w-0 flex flex-col gap-1 text-sm text-on-surface-variant">
-              <strong className="font-headline-sm text-[26px] leading-[1.15] font-semibold text-on-surface break-words">{nombreFinal}</strong>
-              <span>{[tienda, hora].filter(Boolean).join(', ')}</span>
-              <span>{cupo || 0} lugares, {partidas === '1' ? 'a 1 partida' : 'al mejor de 3'}{topCut > 0 && `, top ${topCut}`}</span>
-              {pideLista && <span className="text-primary-fixed">Pide mazo</span>}
-            </span>
-          </div>
-        </aside>
+        <AsiLoVen campos={campos} nombre={nombreFinal} donde={tienda} />
       </div>
     </div>
-  )
-}
-
-function Arco({ dia }: { dia: string }) {
-  const m = dia ? momentoArgentina(`${dia}T12:00:00-03:00`) : { semana: 'Día', numero: '–', mes: '' }
-  return (
-    <span className="flex-none w-19 h-[98px] pt-3.5 rounded-t-full border-[1.5px] border-primary bg-[radial-gradient(90%_70%_at_50%_100%,#4a3813,#0e0e13)] text-center text-[13px] leading-[17px]">
-      {m.semana}<span className="block font-headline-md text-[32px] leading-8 font-semibold text-on-surface lining-nums">{m.numero}</span>{m.mes}
-    </span>
   )
 }

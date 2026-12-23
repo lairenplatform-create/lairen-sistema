@@ -1,5 +1,4 @@
 import { screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { EVENTOS } from '../../mocks/datos'
 import { ESTADISTICAS_DE_EJEMPLO, TIENDA_DEL_MOCK } from '../../mocks/handlers'
@@ -55,23 +54,6 @@ describe('Panel de una tienda', () => {
 })
 
 describe('Admin', () => {
-  it('el admin edita los premios de cualquier tienda y puede copiar los del evento anterior', async () => {
-    comoAdmin()
-    renderizarEn('/admin/eventos')
-    const lista = await screen.findByRole('region', { name: 'Eventos cargados' })
-    const proxima = EVENTOS.find((x) => x.estado === 'PROXIMA')! // Card Citadel, ya con sus premios
-    await userEvent.click(await within(lista).findByRole('button', { name: `Premios de ${proxima.nombre}` }))
-    const editor = screen.getByRole('dialog', { name: 'Premios del evento' })
-    expect(await within(editor).findByLabelText('Premio del puesto 1')).toHaveValue('6 sobres')
-
-    await userEvent.clear(within(editor).getByLabelText('Premio del puesto 1'))
-    await userEvent.click(within(editor).getByRole('button', { name: /Copiar del evento anterior/ }))
-    await waitFor(() => expect(within(editor).getByLabelText('Premio del puesto 1')).toHaveValue('6 sobres'))
-    await userEvent.click(within(editor).getByRole('button', { name: 'Quitar el premio del puesto 4' }))
-    await userEvent.click(within(editor).getByRole('button', { name: 'Guardar premios' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('(3 premios)')
-  })
-
   it('un admin que abre el panel de tienda vuelve al suyo', async () => {
     comoAdmin()
     const { router } = renderizarEn('/admin/tienda/estadisticas')

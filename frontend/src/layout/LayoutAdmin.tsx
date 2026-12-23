@@ -31,6 +31,9 @@ const SECCIONES_TIENDA: (Seccion & { tarea: Tarea })[] = [
   { ruta: '/admin/tienda/equipo', etiqueta: 'Equipo', icono: 'group', tarea: 'EL_DIA' },
 ]
 
+/** Entretienda y Clasificados se abren desde Eventos. */
+const esDeEventos = (ruta: string, pathname: string) => ruta === '/admin/eventos' && /^\/admin\/(entretienda|clasificados)/.test(pathname)
+
 /** Las del juez: "En curso" va derecho al evento que se juega (con varios, al que está mirando). */
 function seccionesDelJuez(vivo: EventoDeTienda | undefined, pathname: string): Seccion[] {
   const enCurso = vivo ? `/admin/tienda/eventos/${vivo.id}` : '/admin/tienda/en-curso'
@@ -97,7 +100,7 @@ function LayoutAdmin() {
           <nav aria-label={nombreNav} className="hidden lg:flex items-center gap-7">
             {SECCIONES.map((s) => (
               <NavLink key={s.etiqueta} to={s.ruta} end={s.end}
-                className={({ isActive }) => `font-label-md text-label-md leading-[44px] uppercase whitespace-nowrap transition-colors ${isActive ? 'text-primary' : 'text-on-surface-variant hover:text-on-surface'}`}>
+                className={({ isActive }) => `font-label-md text-label-md leading-[44px] uppercase whitespace-nowrap transition-colors ${isActive || esDeEventos(s.ruta, pathname) ? 'text-primary' : 'text-on-surface-variant hover:text-on-surface'}`}>
                 {s.etiqueta}
               </NavLink>
             ))}
@@ -132,7 +135,7 @@ function LayoutAdmin() {
         <div className="grid grid-flow-col auto-cols-fr h-16">
           {SECCIONES.map((s) => (
             <NavLink key={s.etiqueta} to={s.ruta} end={s.end}
-              className={({ isActive }) => `min-w-0 flex flex-col items-center justify-center gap-0.5 transition-colors ${isActive ? 'text-primary' : 'text-outline hover:text-on-surface'}`}>
+              className={({ isActive }) => `min-w-0 flex flex-col items-center justify-center gap-0.5 transition-colors ${isActive || esDeEventos(s.ruta, pathname) ? 'text-primary' : 'text-outline hover:text-on-surface'}`}>
               <Icono nombre={s.icono} className="text-[22px]" />
               <span className="text-[11px] leading-4 font-semibold">{s.etiqueta}</span>
             </NavLink>

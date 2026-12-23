@@ -3,7 +3,7 @@
 
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
-import type { AjusteLiga, Clasificado, DatosLiga, FilaLiga, Liga, PasesExtra, TablaLiga, Temporada } from '../api/tipos'
+import type { AjusteLiga, Clasificado, DatosLiga, FilaLiga, Liga, TablaLiga, Temporada } from '../api/tipos'
 import { EVENTOS } from './datos'
 
 const url = (ruta: string) => API_URL + ruta
@@ -166,16 +166,6 @@ export function handlersLigas(espera: number) {
       estado.conclave = []
       return HttpResponse.json(nueva)
     }),
-    // B22: en el mock el pase extra va siempre a Martina Ríos
-    http.post(url('/api/admin/pases/extra'), async ({ request }) => {
-      await esperar()
-      const { eventoId, ligaId, motivo, destino } = (await request.json()) as PasesExtra
-      if ((eventoId === null) === (ligaId === null)) return invalido('Elegí un evento o una liga.')
-      const nuevo: Clasificado = { jugadorId: 2, jugador: 'Martina Ríos', origen: 'EXTRA', creadoEn: null,
-        motivo: `Pase extra${motivo ? `: ${motivo}` : ''}` }
-      ;(destino === 'CONCLAVE' ? estado.conclave : estado.clasificados).unshift(nuevo)
-      return HttpResponse.json([nuevo])
-    }),
     http.get(url('/api/admin/ligas'), async () => {
       await esperar()
       return HttpResponse.json(estado.ligas.filter((l) => l.estado === 'APROBADO'))
@@ -191,10 +181,6 @@ export function handlersLigas(espera: number) {
           ligas: elegidas.map((l) => ({ id: l!.id, nombre: l!.nombre, tiendaId: l!.tiendaId, tienda: l!.tienda })) },
         { status: metodo === 'post' ? 201 : 200 })
       })),
-    http.delete(url('/api/admin/entretiendas/:id'), async () => {
-      await esperar()
-      return new HttpResponse(null, { status: 204 })
-    }),
     http.get(url('/api/admin/ligas/pendientes'), async () => {
       await esperar()
       return HttpResponse.json(estado.ligas.filter((l) => l.estado === 'PENDIENTE')

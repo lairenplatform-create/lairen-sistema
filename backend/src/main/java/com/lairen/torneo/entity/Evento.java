@@ -112,6 +112,22 @@ public class Evento extends EntidadBase {
     @Column(name = "pases_confirmados", nullable = false)
     private boolean pasesConfirmados;
 
+    /** Dónde se juega, si no es en la tienda que lo organiza. */
+    @Column(length = 200)
+    private String direccion;
+
+    /** A qué da pases; null = no da. Al crearlo, lo que dice el reglamento para su tipo. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "pases_destino", length = 20)
+    private DestinoPase pasesDestino;
+
+    /** B22: los que el admin suma a los del reglamento, y por qué (lo ven los jugadores). */
+    @Column(name = "pases_extra", nullable = false)
+    private int pasesExtra;
+
+    @Column(name = "pases_motivo", length = 150)
+    private String pasesMotivo;
+
     /** Se puede cargar o cambiar la deck list: antes de empezar y antes del plazo. */
     public boolean listaAbierta(Instant ahora) {
         return inscripcionAbierta() && (listaHasta == null || ahora.isBefore(listaHasta));
@@ -127,6 +143,7 @@ public class Evento extends EntidadBase {
         this.tienda = tienda;
         this.tipo = tipo;
         this.nombre = nombre == null || nombre.isBlank() ? tipo.texto() + " de " + tienda.getNombre() : nombre.strip();
+        this.pasesDestino = tipo.daPaseA();
         this.estado = EstadoEvento.PROXIMA;
         this.cargadaPor = cargadaPor;
     }

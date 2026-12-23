@@ -165,7 +165,7 @@ public class PaseService {
         List<Jugador> elegidos;
         if (pedido.eventoId() != null) {
             evento = eventos.bloquear(pedido.eventoId()).orElseThrow(() -> new NoEncontradoException("No existe el evento " + pedido.eventoId()));
-            if (evento.getEstado() != EstadoEvento.TERMINADA || (CON_PASES.contains(evento.getTipo()) && !evento.isPasesConfirmados())) {
+            if (evento.getEstado() != EstadoEvento.TERMINADA || (evento.getPasesDestino() != null && !evento.isPasesConfirmados())) {
                 throw new DatoInvalidoException(evento.getEstado() != EstadoEvento.TERMINADA ? "El evento todavía no terminó."
                         : "Confirmá primero los pases de " + evento.getNombre() + ".");
             }
@@ -193,9 +193,14 @@ public class PaseService {
                 motivo, null)).toList();
     }
 
-    /** B21: los que dan pases que confirma el admin (B23: el Nacional, para el siguiente; B24: Clasificatorios y Copas). */
-    static final List<TipoEvento> CON_PASES = List.of(TipoEvento.REGIONAL, TipoEvento.WINTER_CUP, TipoEvento.SUMMER_CUP,
-            TipoEvento.NACIONAL, TipoEvento.CLASIFICATORIO, TipoEvento.COPA);
+    /** Cuántos pases da: los del reglamento, si van a donde dice, más los que sumó el admin (B22). */
+    static int cupos(Evento evento, int jugaron) {
+        return delReglamento(evento, jugaron) + evento.getPasesExtra();
+    }
+
+    private static int delReglamento(Evento evento, int jugaron) {
+        return evento.getPasesDestino() != null && evento.getPasesDestino() == evento.getTipo().daPaseA() ? cupos(evento.getTipo(), jugaron) : 0;
+    }
 
     /** B21: cuántos pases da según los que jugaron. */
     static int cupos(TipoEvento tipo, int jugaron) {
@@ -211,10 +216,10 @@ public class PaseService {
     @Transactional(readOnly = true)
     public List<PasesEventoResponse> paraConfirmar() {
         int abierta = abierta();
-        return eventos.listarPasesSinConfirmar(CON_PASES).stream().map(e -> {
+        return eventos.listarPasesSinConfirmar().stream().map(e -> {
             List<ResultadoEvento> orden = resultados.listarPorEvento(e.getId());
             int temporada = paraTemporada(e, abierta);
-            return respuesta(e, orden, elegidos(e, orden, conPase(destino(e), temporada), cupos(e.getTipo(), orden.size())), temporada);
+            return respuesta(e, orden, elegidos(e, orden, conPase(e.getPasesDestino(), temporada), cupos(e, orden.size())), temporada);
         }).toList();
     }
 
@@ -228,9 +233,9 @@ public class PaseService {
         List<ResultadoEvento> orden = resultados.listarPorEvento(eventoId);
         if (!evento.isPasesConfirmados()) {
             int temporada = paraTemporada(evento, abierta());
-            return respuesta(evento, orden, elegidos(evento, orden, conPase(destino(evento), temporada), cupos(evento.getTipo(), orden.size())), temporada);
+            return respuesta(evento, orden, elegidos(evento, orden, conPase(evento.getPasesDestino(), temporada), cupos(evento, orden.size())), temporada);
         }
-        List<PaseNacional> dados = pases.listarDeEvento(eventoId).stream().filter(p -> p.getOrigen() != OrigenPase.EXTRA).toList();
+        List<PaseNacional> dados = pases.listarDeEvento(eventoId);
         Set<Long> van = dados.stream().map(p -> p.getJugador().principal().getId()).collect(Collectors.toSet());
         return respuesta(evento, orden, orden.stream().filter(r -> van.contains(r.getJugador().principal().getId())).toList(),
                 dados.isEmpty() ? abierta() : dados.getFirst().getTemporada());
@@ -245,35 +250,29 @@ public class PaseService {
     /** Da los pases de la propuesta (una sola vez) y deja el evento marcado. */
     public PasesEventoResponse confirmar(long eventoId) {
         Evento evento = eventos.bloquear(eventoId).orElseThrow(() -> new NoEncontradoException("No existe el evento " + eventoId));
-        if (!CON_PASES.contains(evento.getTipo()) || evento.getEstado() != EstadoEvento.TERMINADA || evento.isPasesConfirmados()) {
+        if (evento.getPasesDestino() == null || evento.getEstado() != EstadoEvento.TERMINADA || evento.isPasesConfirmados()) {
             throw new DatoInvalidoException(evento.isPasesConfirmados() ? "Los pases de este evento ya están confirmados."
                     : "Ese evento no terminó o no da pases.");
         }
         List<ResultadoEvento> orden = resultados.listarPorEvento(eventoId);
         int temporada = paraTemporada(evento, abierta());
-        List<ResultadoEvento> elegidos = elegidos(evento, orden, conPase(destino(evento), temporada), cupos(evento.getTipo(), orden.size()));
+        List<ResultadoEvento> elegidos = elegidos(evento, orden, conPase(evento.getPasesDestino(), temporada), cupos(evento, orden.size()));
         for (int i = 0; i < elegidos.size(); i++) {
             ResultadoEvento r = elegidos.get(i);
-            if (evento.getTipo() == TipoEvento.NACIONAL) {
+            if (i >= delReglamento(evento, orden.size())) {
+                dar(r.getJugador(), OrigenPase.EXTRA, null, evento, "Pase extra en " + evento.getNombre()
+                        + (evento.getPasesMotivo() == null ? "" : ": " + evento.getPasesMotivo()), evento.getPasesDestino(), temporada);
+            } else if (evento.getTipo() == TipoEvento.NACIONAL) {
                 dar(r.getJugador(), OrigenPase.NACIONAL, null, evento, (i == 0 ? "Campeón" : "Subcampeón") + " de " + evento.getNombre()
-                        + ": pase directo e inscripción gratis a los Regionales de " + temporada, destino(evento), temporada);
+                        + ": pase directo e inscripción gratis a los Regionales de " + temporada, evento.getPasesDestino(), temporada);
             } else {
-                dar(r.getJugador(), OrigenPase.EVENTO, null, evento, "Puesto " + r.getPosicion() + " en " + evento.getNombre(), destino(evento), temporada);
+                dar(r.getJugador(), OrigenPase.EVENTO, null, evento, "Puesto " + r.getPosicion() + " en " + evento.getNombre(), evento.getPasesDestino(), temporada);
             }
         }
         evento.setPasesConfirmados(true);
         elegidos.forEach(r -> usuarios.buscarPorJugador(r.getJugador().principal().getId()).filter(u -> u.getEmail() != null)
-                .ifPresent(u -> publicador.publishEvent(new MailPendiente(correos.paseConfirmado(u, evento, destino(evento), temporada)))));
+                .ifPresent(u -> publicador.publishEvent(new MailPendiente(correos.paseConfirmado(u, evento, evento.getPasesDestino(), temporada)))));
         return respuesta(evento, orden, elegidos, temporada);
-    }
-
-    /** B24: el Clasificatorio da pase al Cónclave; la Copa, inscripción gratis a un Clasificatorio; el resto, al Nacional. */
-    private static DestinoPase destino(Evento evento) {
-        return switch (evento.getTipo()) {
-            case CLASIFICATORIO -> DestinoPase.CONCLAVE;
-            case COPA -> DestinoPase.CLASIFICATORIO;
-            default -> DestinoPase.NACIONAL;
-        };
     }
 
     /** El Nacional da pases para la temporada siguiente; el resto, para la abierta. */
@@ -293,9 +292,9 @@ public class PaseService {
     private PasesEventoResponse respuesta(Evento evento, List<ResultadoEvento> orden, List<ResultadoEvento> elegidos,
                                                  int temporada) {
         return new PasesEventoResponse(evento.getId(), evento.getNombre(), evento.getTienda().getNombre(), evento.getTipo(),
-                orden.size(), cupos(evento.getTipo(), orden.size()), elegidos.stream()
+                orden.size(), cupos(evento, orden.size()), elegidos.stream()
                 .map(r -> new PasesEventoResponse.Propuesto(r.getPosicion(), r.getJugador().principal().getId(),
-                        r.getJugador().principal().getNombre())).toList(), evento.isPasesConfirmados(), temporada, destino(evento),
+                        r.getJugador().principal().getNombre())).toList(), evento.isPasesConfirmados(), temporada, evento.getPasesDestino(),
                 yaTenian(evento, orden, elegidos));
     }
 

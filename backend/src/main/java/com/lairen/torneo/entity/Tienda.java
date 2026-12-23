@@ -103,15 +103,6 @@ public class Tienda extends EntidadBase {
         pausada = pausar;
     }
 
-    /** El lugar de una convención, para los eventos que arma el admin ahí. */
-    public static Tienda convencion(String nombre, String direccion) {
-        Tienda t = new Tienda();
-        t.nombre = nombre;
-        t.direccion = direccion;
-        t.convencion = true;
-        return t;
-    }
-
     /** Una tienda nueva, con los datos del pedido que aprobó el admin. */
     public static Tienda nueva(PedidoTienda pedido) {
         Tienda t = new Tienda();

@@ -3,7 +3,7 @@
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
 import type {
-  Cuenta, MisDatos, Privacidad, EstadisticasTienda, EstadoEvento, Evento, EventoAdmin, EventoDeTienda, CuentaJugadorDetalle, LoginRespuesta, Modos, NuevaCuenta,
+  Cuenta, MisDatos, Privacidad, EstadisticasTienda, EstadoEvento, Evento, EventoAdmin, EventoDelAdmin, DatosDelAdmin, DatosEvento, EventoDeTienda, CuentaJugadorDetalle, LoginRespuesta, Modos, NuevaCuenta,
   Premio, PremioJuez, PremioTienda, SesionRespuesta,
 } from '../api/tipos'
 import { detalleDeEvento, ENTRETIENDA, EVENTOS, NOMBRES, TABLA_GENERAL } from './datos'
@@ -100,9 +100,19 @@ const sinToken = (request: Request) =>
 function eventoAdmin(f: Evento): EventoAdmin {
   return {
     id: f.id, tiendaId: f.tiendaId, tienda: f.tienda, tipo: f.tipo, nombre: f.nombre, mejorDeSuizo: f.mejorDeSuizo, mejorDeTop: f.mejorDeTop, formato: f.formato, pideLista: f.pideLista, listaHasta: f.listaHasta, verMazo: f.verMazo, dia: f.dia, inicio: f.inicio,
-    estado: f.estado, definitiva: !f.provisoria, cargadaPor: 'admin', cupo: f.cupo, topCut: f.topCut, rondasSuizas: f.rondasSuizas, corte: null, publicado: true,
+    estado: f.estado, definitiva: !f.provisoria, cargadaPor: 'admin', cupo: f.cupo, topCut: f.topCut, rondasSuizas: f.rondasSuizas, corte: null, publicado: true, direccion: null, pasesDestino: null,
   }
 }
+
+/** Los eventos sin terminar, como los ve el admin. */
+const delAdmin: EventoDelAdmin[] = EVENTOS.filter((e) => e.estado !== 'TERMINADA')
+  .map((e) => ({ ...eventoAdmin(e), anotados: 5, ligaId: null, pasesExtra: 0, pasesMotivo: null, cupos: 0, jueces: [] }))
+
+const cambiosDelAdmin = ({ pases, jueces, ...d }: DatosEvento & DatosDelAdmin) => ({
+  ...d, tienda: EVENTOS.find((e) => e.tiendaId === d.tiendaId)?.tienda ?? '', dia: d.inicio.slice(0, 10), inicio: `${d.inicio}:00-03:00`,
+  pasesDestino: pases.destino, pasesExtra: pases.extra, pasesMotivo: pases.motivo, cupos: 1 + pases.extra,
+  jueces: jueces.map((usuarioId) => ({ id: usuarioId, eventoId: 94, evento: d.nombre, tienda: '', direccion: null, inicio: d.inicio, usuarioId, juez: 'martin', aceptado: false })),
+})
 
 /** Las cuentas como las ve el admin: la primera tiene una sanción y un historial sumado. */
 function cuentaDeEjemplo(id: number): CuentaJugadorDetalle {
@@ -255,13 +265,31 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       return sesion ? HttpResponse.json(sesion) : noEncontrado('Sesión desconocida en el mock')
     }),
     ...handlersCuenta(esperar),
+    http.get(url('/api/admin/eventos'), async ({ request }) => {
+      await esperar()
+      return sinToken(request) ?? HttpResponse.json(delAdmin)
+    }),
+    http.post(url('/api/admin/eventos'), async ({ request }) => {
+      await esperar()
+      const nuevo = { ...delAdmin[0], id: 94, anotados: 0, ...cambiosDelAdmin((await request.json()) as DatosEvento & DatosDelAdmin) }
+      delAdmin.push(nuevo)
+      return HttpResponse.json(nuevo, { status: 201 })
+    }),
+    http.put(url('/api/admin/eventos/:id'), async ({ params, request }) => {
+      await esperar()
+      const e = delAdmin.find((x) => x.id === Number(params.id))
+      if (!e) return noEncontrado(`No existe el evento ${params.id}`)
+      return HttpResponse.json(Object.assign(e, cambiosDelAdmin((await request.json()) as DatosEvento & DatosDelAdmin)))
+    }),
+    http.get(url('/api/admin/eventos/:id/premios'), () => HttpResponse.json([])),
     http.delete(url('/api/admin/eventos/:id'), async ({ params, request }) => {
       await esperar()
       const falta = sinToken(request)
       if (falta) return falta
-      return EVENTOS.some((x) => x.id === Number(params.id))
-        ? new HttpResponse(null, { status: 204 })
-        : noEncontrado(`No existe el evento ${params.id}`)
+      const i = delAdmin.findIndex((x) => x.id === Number(params.id))
+      if (i < 0) return noEncontrado(`No existe el evento ${params.id}`)
+      delAdmin.splice(i, 1)
+      return new HttpResponse(null, { status: 204 })
     }),
     http.post(url('/api/admin/eventos/:id/premios'), async ({ params, request }) => {
       await esperar()
@@ -283,7 +311,11 @@ function handlersAdmin(esperar: () => Promise<void> | undefined) {
       await esperar()
       return HttpResponse.json(cuentaDeEjemplo(Number(params.id)))
     }),
-    http.get(url('/api/admin/usuarios'), () => HttpResponse.json([{ id: 1, username: 'mara', email: 'mara@mail.com', rol: 'DUENO', tiendaId: 2 }])),
+    http.get(url('/api/admin/usuarios'), () => HttpResponse.json([
+      { id: 1, username: 'mara', email: 'mara@mail.com', rol: 'DUENO', tiendaId: 2, tienda: 'Antigua' },
+      { id: 4, username: 'martin', email: 'martin@mail.com', rol: 'JUEZ', tiendaId: 2, tienda: 'Antigua' },
+      { id: 5, username: 'sofia', email: 'sofia@mail.com', rol: 'JUEZ', tiendaId: 3, tienda: 'Card Citadel' },
+    ])),
     http.post(url('/api/admin/jugadores/merge'), async ({ request }) => {
       await esperar()
       const falta = sinToken(request)

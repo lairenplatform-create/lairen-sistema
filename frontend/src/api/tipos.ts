@@ -76,6 +76,8 @@ export type TipoEvento = 'TORNEO' | 'COPA' | 'REGIONAL' | 'CLASIFICATORIO' | 'NA
 
 export interface Evento {
   id: number
+  /** Dónde se juega, si no es en la tienda. */
+  direccion?: string | null
   tiendaId: number
   tienda: string
   tipo: TipoEvento
@@ -491,6 +493,10 @@ export interface EstadisticasTienda {
 /** Evento como la devuelven los endpoints de admin. */
 export interface EventoAdmin {
   id: number
+  /** Dónde se juega, si no es en la tienda. */
+  direccion: string | null
+  /** A qué da pases; null si no da. */
+  pasesDestino: DestinoPase | null
   tiendaId: number
   tienda: string
   tipo: TipoEvento
@@ -588,6 +594,7 @@ export interface MiembroDeTienda {
   email: string | null
   rol: RolTienda
   tiendaId: number
+  tienda: string
 }
 
 
@@ -687,12 +694,26 @@ export interface DatosEvento {
   publicado: boolean
 }
 
-/** Un especial que arma el admin en una tienda (B6). Sin nombre: "Regional de la tienda". */
-export interface DatosEspecial extends DatosEvento {
-  /** null si es en una convención. */
-  tiendaId: number | null
-  convencion: { nombre: string; direccion: string } | null
+/** Lo que el admin suma a un evento: quién lo organiza, dónde, los jueces (cuentas) y los pases. */
+export interface DatosDelAdmin {
+  tiendaId: number
+  /** null = en la tienda */
+  direccion: string | null
   tipo: TipoEvento
+  jueces: number[]
+  /** destino null = no da pases; extra = los que se suman a los del reglamento */
+  pases: { destino: DestinoPase | null; extra: number; motivo: string | null }
+}
+
+/** Un evento sin terminar, de cualquier tienda, como lo ve el admin. */
+export interface EventoDelAdmin extends EventoAdmin {
+  anotados: number
+  ligaId: number | null
+  pasesExtra: number
+  pasesMotivo: string | null
+  /** Los pases que da hoy, con los de más. */
+  cupos: number
+  jueces: JuezEvento[]
 }
 
 export interface InscripcionTienda {
@@ -894,6 +915,7 @@ export interface JuezEvento {
   tienda: string
   direccion: string | null
   inicio: string
+  usuarioId: number
   juez: string
   aceptado: boolean
 }
@@ -973,15 +995,6 @@ export interface Clasificado {
   origen: OrigenPase
   motivo: string
   creadoEn: Instante | null
-}
-
-/** B22: pases de más a un evento terminado o a una liga cerrada (uno de los dos); van en cascada. */
-export interface PasesExtra {
-  eventoId: number | null
-  ligaId: number | null
-  cantidad: number
-  motivo: string
-  destino: DestinoPase
 }
 
 /** B21: los pases al Nacional de un regional o una Winter/Summer Cup terminados, que confirma el admin. */

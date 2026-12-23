@@ -1,7 +1,8 @@
 package com.lairen.torneo.controller;
 
 import com.lairen.torneo.config.OpenApiConfig;
-import com.lairen.torneo.dto.CrearEspecialRequest;
+import com.lairen.torneo.dto.EventoDelAdminRequest;
+import com.lairen.torneo.dto.EventoDelAdminResponse;
 import com.lairen.torneo.dto.EventoResponse;
 import com.lairen.torneo.dto.AsignarJuezRequest;
 import com.lairen.torneo.dto.CuentaJugadorResponse;
@@ -16,6 +17,7 @@ import com.lairen.torneo.dto.PremiosRequest;
 import com.lairen.torneo.dto.publico.PremioResponse;
 import com.lairen.torneo.service.InscripcionService;
 import com.lairen.torneo.service.PremioService;
+import com.lairen.torneo.service.EventoAdminService;
 import com.lairen.torneo.service.HistorialService;
 import com.lairen.torneo.service.JuezEventoService;
 import com.lairen.torneo.service.JugadorAdminService;
@@ -36,6 +38,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -51,6 +54,7 @@ public class AdminController {
     private final EventoService eventos;
     private final JugadorService jugadores;
     private final JugadorAdminService cuentasDeJugadores;
+    private final EventoAdminService eventosDelAdmin;
     private final HistorialService historiales;
     private final UsuarioService usuarios;
     private final PremioService premios;
@@ -62,9 +66,27 @@ public class AdminController {
     @Operation(summary = "Crear un especial", description = "Copa, Regional, Clasificatorio, Nacional, Winter o Summer Cup en "
             + "una tienda. Lo llevan el equipo de la tienda y el admin.")
     @PostMapping("/eventos")
-    public ResponseEntity<EventoResponse> crearEspecial(@Valid @RequestBody CrearEspecialRequest pedido, @AuthenticationPrincipal Jwt admin) {
-        EventoResponse evento = inscripcion.crearEspecial(usuarioId(admin), pedido);
+    public ResponseEntity<EventoResponse> crearEvento(@Valid @RequestBody EventoDelAdminRequest pedido, @AuthenticationPrincipal Jwt admin) {
+        EventoResponse evento = eventosDelAdmin.crear(usuarioId(admin), pedido);
         return ResponseEntity.created(URI.create("/api/eventos/" + evento.id())).body(evento);
+    }
+
+    @Operation(summary = "Eventos sin terminar", description = "De todas las tiendas, también los que no se publicaron, con sus jueces y sus pases.")
+    @GetMapping("/eventos")
+    public List<EventoDelAdminResponse> eventos() {
+        return eventosDelAdmin.listar();
+    }
+
+    @Operation(summary = "Cambiar un evento que no empezó", description = "También la tienda que lo organiza, los jueces y los pases.")
+    @PutMapping("/eventos/{id}")
+    public EventoResponse editarEvento(@PathVariable long id, @Valid @RequestBody EventoDelAdminRequest pedido, @AuthenticationPrincipal Jwt admin) {
+        return eventosDelAdmin.editar(usuarioId(admin), id, pedido);
+    }
+
+    @Operation(summary = "Los premios de un evento", description = "También si todavía no se publicó.")
+    @GetMapping("/eventos/{id}/premios")
+    public List<PremioResponse> premiosCargados(@PathVariable long id) {
+        return premios.de(id);
     }
 
     @Operation(summary = "Cargar los premios de un evento",
@@ -77,7 +99,7 @@ public class AdminController {
     @Operation(summary = "Borrar un evento con sus resultados y partidos (RF-07)")
     @DeleteMapping("/eventos/{id}")
     public ResponseEntity<Void> borrarEvento(@PathVariable long id) {
-        eventos.borrar(id);
+        eventosDelAdmin.cancelar(id);
         return ResponseEntity.noContent().build();
     }
 

@@ -110,15 +110,16 @@ function Reloj({ id }: { id: number }) {
 function Datos({ evento: e, tienda }: { evento: Evento; tienda: TiendaDetalle | undefined }) {
   const m = e.inicio ? momentoArgentina(e.inicio) : null
   const proximo = e.estado === 'PROXIMA'
+  const direccion = e.direccion ?? tienda?.direccion
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
       <Dato etiqueta="Cuándo" titulo={m ? m.hora : 'Sin hora'} texto={m?.largo ?? (diaCorto(e.dia) || 'Sin día')}
         sello={m ? <>{m.semana}<span className="font-headline-md text-[28px] leading-7 lining-nums">{m.numero}</span>{m.mes}</> : <Icono nombre="event" />}>
-        {proximo && e.inicio && <a href={linkCalendario(e.nombre, e.inicio, tienda?.direccion ?? e.tienda)} target="_blank" rel="noopener noreferrer" className={BOTON_CHICO}>Agregar al calendario</a>}
+        {proximo && e.inicio && <a href={linkCalendario(e.nombre, e.inicio, direccion ?? e.tienda)} target="_blank" rel="noopener noreferrer" className={BOTON_CHICO}>Agregar al calendario</a>}
       </Dato>
-      <Dato etiqueta="Dónde" titulo={tienda?.direccion?.split(',')[0] ?? e.tienda} texto={[e.tienda, lugarDe(tienda)].filter(Boolean).join(', ')}
+      <Dato etiqueta="Dónde" titulo={direccion?.split(',')[0] ?? e.tienda} texto={[e.tienda, !e.direccion && lugarDe(tienda)].filter(Boolean).join(', ')}
         sello={<Icono nombre="location_on" className="text-[26px]" />}>
-        {proximo && tienda?.direccion && <a href={linkGoogleMaps(tienda.direccion)} target="_blank" rel="noopener noreferrer" className={BOTON_CHICO}>Ver en Google Maps</a>}
+        {proximo && direccion && <a href={linkGoogleMaps(direccion)} target="_blank" rel="noopener noreferrer" className={BOTON_CHICO}>Ver en Google Maps</a>}
       </Dato>
       <Dato etiqueta="Formato" titulo={e.formato ?? tipoDe(e)} sello={<Icono nombre="playing_cards" className="text-[26px]" />}
         texto={comoSeJuega(e)} />

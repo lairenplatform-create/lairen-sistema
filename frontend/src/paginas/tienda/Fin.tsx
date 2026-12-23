@@ -1,14 +1,12 @@
 // El evento terminado: quién ganó, los pases que da, las llaves y las posiciones finales con sus premios.
 
 import { useConfirmarPasesDeEvento, useEvento, useMisLigas, usePasesDeEvento } from '../../api/consultas'
-import type { PasesEvento, Rondas, TipoEvento } from '../../api/tipos'
+import type { PasesEvento, Rondas } from '../../api/tipos'
 import { usePuede, useSesion } from '../../api/useSesion'
 import { esDelTop, textoRecord, TIPOS_EVENTO } from '../../torneo/evento'
 import { AVISO, BOTON_PRINCIPAL, SUBTITULO } from '../../ui/clases'
 import { Cuadro } from './Cuadro'
 import { Corona, Falla } from './piezas'
-
-const CON_PASES: TipoEvento[] = ['COPA', 'REGIONAL', 'CLASIFICATORIO', 'WINTER_CUP', 'SUMMER_CUP']
 
 export function Fin({ datos }: { datos: Rondas }) {
   const { evento, jugadores } = datos
@@ -24,7 +22,7 @@ export function Fin({ datos }: { datos: Rondas }) {
         </strong>
         <SumaALaLiga eventoId={evento.id} />
       </section>
-      {maneja && CON_PASES.includes(evento.tipo) && <LosPases eventoId={evento.id} />}
+      {maneja && evento.pasesDestino && <LosPases eventoId={evento.id} />}
       {datos.rondas.some(esDelTop) && (
         <section aria-label="Corte final" className="flex flex-col gap-3.5">
           <h2 className={SUBTITULO}>Corte final</h2>
@@ -59,14 +57,16 @@ function SumaALaLiga({ eventoId }: { eventoId: number }) {
 const enLista = (nombres: string[]) => nombres.join(', ').replace(/, ([^,]+)$/, ' y $1')
 
 /** Qué se reparte, cómo y qué pasa al confirmarlo. */
-function textos({ tipo, cupos, jugaron, temporada }: PasesEvento) {
-  if (tipo === 'COPA') {
+function textos({ tipo, destino, cupos, jugaron, temporada }: PasesEvento) {
+  if (destino === 'CLASIFICATORIO' && cupos === 1) {
     return ['Pase gratis al Clasificatorio', 'El campeón se anota gratis en un Clasificatorio.', 'Pase confirmado. Se anota gratis en el Clasificatorio que elija y le avisamos por mail.']
   }
   const listo = 'Pases confirmados. Ya aparecen en Clasificados y les avisamos por mail.'
-  if (tipo === 'CLASIFICATORIO') return ['Pase al Cónclave', 'El campeón va al Cónclave de Campeones.', listo]
+  if (destino === 'CONCLAVE' && cupos === 1) return ['Pase al Cónclave', 'El campeón va al Cónclave de Campeones.', listo]
   const da = `da ${cupos} ${cupos === 1 ? 'pase' : 'pases'}.`
-  return [`Pases al Nacional ${temporada}`, tipo === 'REGIONAL' ? `Con ${jugaron} jugadores, el Regional ${da}` : `La ${TIPOS_EVENTO[tipo]} ${da}`, listo]
+  const adonde = { NACIONAL: `Nacional ${temporada}`, CONCLAVE: 'Cónclave', CLASIFICATORIO: 'Clasificatorio' }[destino]
+  const articulo = ['COPA', 'WINTER_CUP', 'SUMMER_CUP'].includes(tipo) ? 'La' : 'El'
+  return [`Pases al ${adonde}`, tipo === 'REGIONAL' ? `Con ${jugaron} jugadores, el Regional ${da}` : `${articulo} ${TIPOS_EVENTO[tipo]} ${da}`, listo]
 }
 
 function LosPases({ eventoId }: { eventoId: number }) {

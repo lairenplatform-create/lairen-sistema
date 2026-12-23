@@ -1,8 +1,10 @@
 package com.lairen.torneo.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -55,24 +57,31 @@ class EventosTest extends PruebaDeIntegracion {
     }
 
     @Test
-    void elAdminCreaUnEspecialEnUnaConvencion() throws Exception {
-        String especial = "{\"convencion\":{\"nombre\":\"Comic-Con\",\"direccion\":\"Costa Salguero\"},\"tipo\":\"COPA\",\"inicio\":\"%s\",\"cupo\":32}";
-        long copa = id(pedir(admin, post("/api/admin/eventos").content(especial.formatted(MANANA)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.tienda").value("Comic-Con"))
-                .andExpect(jsonPath("$.nombre").value("Copa de Comic-Con")));
-        // otro evento en la misma convención usa el mismo lugar
-        pedir(admin, post("/api/admin/eventos").content(especial.formatted(MANANA))).andExpect(status().isCreated());
-        assertThat(jdbc.queryForObject("select count(*) from tienda where convencion", Long.class)).isEqualTo(1);
+    void elAdminArmaUnEventoLoCambiaDeTiendaYLoCancela() throws Exception {
+        long dealers = carga.tienda(ReglaEnum.DEALERS);
+        long citadel = carga.tienda(ReglaEnum.CITADEL);
+        String cuerpo = "{\"tiendaId\":%d,\"tipo\":\"%s\",\"nombre\":\"Gran Regional\",\"direccion\":\"Costa Salguero\",\"inicio\":\"%s\",\"cupo\":32,"
+                + "\"publicado\":%s,\"pases\":{\"destino\":\"%s\",\"extra\":2,\"motivo\":\"Más lugares\"}}";
+        long evento = id(pedir(admin, post("/api/admin/eventos").content(cuerpo.formatted(dealers, "REGIONAL", MANANA, false, "NACIONAL")))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.publicado").value(false)));
+        pedir(admin, get("/api/admin/eventos")).andExpect(jsonPath("$[0].id").value(evento)).andExpect(jsonPath("$[0].cupos").value(3)) // 1 y 2 de más
+                .andExpect(jsonPath("$[0].direccion").value("Costa Salguero")).andExpect(jsonPath("$[0].pasesMotivo").value("Más lugares"));
+        pedir(null, get("/api/eventos/" + evento)).andExpect(status().isNotFound());
 
-        // no es una tienda: no aparece en las listas, y la lleva el admin
-        pedir(null, get("/api/tiendas/todas")).andExpect(jsonPath("$[?(@.nombre == 'Comic-Con')]").isEmpty());
-        pedir(admin, post("/api/tienda/eventos/" + copa + "/inscripciones").content(quien("Ana")))
-                .andExpect(status().isOk());
+        pedir(admin, put("/api/admin/eventos/" + evento).content(cuerpo.formatted(citadel, "TORNEO", MANANA, true, "CONCLAVE"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.tiendaId").value(citadel)).andExpect(jsonPath("$.tipo").value("TORNEO"));
+        pedir(admin, get("/api/admin/eventos")).andExpect(jsonPath("$[0].cupos").value(2)); // un torneo no da: son todos de más
+        pedir(null, get("/api/eventos")).andExpect(jsonPath("$[0].direccion").value("Costa Salguero"));
+        pedir(admin, put("/api/admin/eventos/" + evento).content(cuerpo.formatted(citadel, "REPECHAJE", MANANA, true, "NACIONAL"))).andExpect(status().isBadRequest());
+        pedir(admin, delete("/api/admin/eventos/" + evento)).andExpect(status().isNoContent());
+        pedir(admin, get("/api/admin/eventos")).andExpect(jsonPath("$.length()").value(0));
+        pedir(null, get("/api/admin/eventos")).andExpect(status().isUnauthorized());
+    }
 
+    @Test
+    void sinTiendaNoSeArma() throws Exception {
         pedir(admin, post("/api/admin/eventos").content("{\"tipo\":\"COPA\",\"inicio\":\"%s\",\"cupo\":8}".formatted(MANANA)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("Elegí una tienda o poné los datos de la convención."));
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -85,7 +94,7 @@ class EventosTest extends PruebaDeIntegracion {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.tipo").value("REGIONAL"))
                 .andExpect(jsonPath("$.nombre").value("Regional Buenos Aires")));
-        pedir(admin, post("/api/admin/eventos").content(especial.formatted(dealers, "TORNEO", MANANA)))
+        pedir(admin, post("/api/admin/eventos").content(especial.formatted(dealers, "REPECHAJE", MANANA)))
                 .andExpect(status().isBadRequest());
         pedir(tienda, post("/api/admin/eventos").content(especial.formatted(dealers, "COPA", MANANA)))
                 .andExpect(status().isForbidden());

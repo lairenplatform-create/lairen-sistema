@@ -3,11 +3,11 @@
 
 export { AdminEventos } from './AdminEventos'
 export { AdminJugador, AdminJugadores } from './AdminJugadores'
-export { AdminEntretienda } from './AdminEntretienda'
+export { AdminEntretienda, EditarEntretienda } from './AdminEntretienda'
 export { AdminTienda, AdminTiendas } from './AdminTiendas'
 export { AdminClasificados } from './AdminClasificados'
 export { PedidoDeHistorial, PedidoDeLiga, PedidoDeTienda, Pendientes } from './Pendientes'
-export { NuevoEvento } from './NuevoEvento'
+export { EventoDelAdmin } from './EventoDelAdmin'
 export { Resumen as TiendaResumen } from '../tienda/Resumen'
 export { Eventos as EventosDeTienda } from '../tienda/Eventos'
 export { Evento as EventoDeTienda } from '../tienda/Evento'

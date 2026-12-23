@@ -169,25 +169,4 @@ describe('B15 · jueces asignados por el admin', () => {
     await userEvent.click(within(region).getByRole('button', { name: 'Aceptar arbitrar el evento de Antigua' }))
     expect(await within(region).findByRole('link', { name: 'Llevar el evento de Antigua' })).toHaveAttribute('href', '/admin/tienda/eventos/1')
   })
-
-  it('el admin asigna solo a quien ya es juez y lo puede sacar', async () => {
-    entrarComo('ADMIN', { token: 'token-de-ejemplo', expiraEn: new Date(Date.now() + 3_600_000).toISOString() })
-    renderizarEn('/admin/eventos')
-    await userEvent.click((await screen.findAllByRole('button', { name: /^Jueces de / }))[0])
-    const tarjeta = await screen.findByRole('region', { name: /^Jueces de / })
-    const campo = within(tarjeta).getByRole('textbox', { name: 'Usuario o mail del juez' })
-
-    await userEvent.type(campo, 'lucia')
-    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Asignar' }))
-    expect(await within(tarjeta).findByText(/no es juez de ninguna tienda/)).toBeInTheDocument()
-
-    await userEvent.clear(campo)
-    await userEvent.type(campo, 'martin')
-    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Asignar' }))
-    const lista = await within(tarjeta).findByRole('list', { name: 'Jueces asignados' })
-    await waitFor(() => expect(lista).toHaveTextContent('Martín López · falta que acepte'))
-
-    await userEvent.click(within(lista).getByRole('button', { name: 'Sacar a Martín López' }))
-    await waitFor(() => expect(within(tarjeta).queryByText(/Martín López/)).not.toBeInTheDocument())
-  })
 })

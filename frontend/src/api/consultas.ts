@@ -8,8 +8,7 @@ import { useSesion } from './useSesion'
 import { achicarFoto } from '../ui/achicarFoto'
 import { actualizarModos, cerrarSesion, guardarSesion } from './sesion'
 import type {
-  PasesExtra,
-  AgregarJugador, Cuenta, DatosEvento, DatosLiga, DatosTiendaNueva, DestinoPase, FiltrosEventos, FiltrosPartidos, LadoMesa, MiMesa, NuevaCuenta, NuevaInvitacion, PremioJuez, PremioTienda, RolTienda, TipoSancion,
+  AgregarJugador, Cuenta, DatosDelAdmin, DatosEvento, DatosLiga, DatosTiendaNueva, DestinoPase, FiltrosEventos, FiltrosPartidos, LadoMesa, MiMesa, NuevaCuenta, NuevaInvitacion, PremioJuez, PremioTienda, RolTienda, TipoSancion,
 } from './tipos'
 
 /** Cada cuánto se refresca lo que está en vivo. */
@@ -56,7 +55,6 @@ export const claves = {
   ligasAbiertas: ['ligas', 'abiertas'] as const,
   tablaLiga: (id: number) => ['ligas', id] as const,
   ligasDeTienda: (tiendaId: number) => ['ligas', 'tienda', tiendaId] as const,
-  jueces: (id: number) => ['jueces', id] as const,
   miPedidoTienda: ['miCuenta', 'tienda'] as const,
   pedidosTienda: ['pedidos-tienda'] as const,
   todasLasTiendas: ['tiendas', 'todas'] as const,
@@ -112,9 +110,8 @@ export function useTablaEntretienda(id: number | undefined) {
 export function useCambioEntretienda() {
   const invalidar = useInvalidarTodo()
   return useMutation({
-    mutationFn: (p: { crear: { nombre: string; ligas: number[] } } | { editar: number; datos: { nombre: string; ligas: number[] } }
-      | { borrar: number }): Promise<unknown> =>
-      'crear' in p ? api.crearEntretienda(p.crear) : 'editar' in p ? api.editarEntretienda(p.editar, p.datos) : api.borrarEntretienda(p.borrar),
+    mutationFn: (p: { crear: { nombre: string; ligas: number[] } } | { editar: number; datos: { nombre: string; ligas: number[] } }): Promise<unknown> =>
+      'crear' in p ? api.crearEntretienda(p.crear) : api.editarEntretienda(p.editar, p.datos),
     onSuccess: invalidar,
   })
 }
@@ -304,16 +301,6 @@ export function useEstadisticasMiTienda() {
   return useQuery({ queryKey: claves.miTiendaEstadisticas, queryFn: ({ signal }) => api.estadisticasMiTienda({ signal }) })
 }
 
-/** El admin guarda los premios de un evento. */
-export function useGuardarPremios() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, premios }: { id: number; premios: PremioTienda[] }) =>
-      api.guardarPremios(id, premios),
-    onSuccess: (_, { id }) => qc.invalidateQueries({ queryKey: claves.evento(id) }),
-  })
-}
-
 /** B12: el juez suma o saca sus premios (premioId para sacar). */
 export function usePremioJuez(id: number) {
   const qc = useQueryClient()
@@ -430,19 +417,19 @@ export function useInscriptos(id: number | undefined, { enabled = true } = {}) {
   })
 }
 
-/** Lo que se guarda en el formulario de un evento de la tienda. `id` si ya existe; `liga` si va a ser una fecha. */
-export interface GuardarEvento { id?: number; datos: DatosEvento; premios: PremioTienda[]; liga?: number }
+/** Lo que se guarda en el formulario de un evento. `id` si ya existe; `liga` si va a ser una fecha; `admin` si lo guarda el admin. */
+export interface GuardarEvento { id?: number; datos: DatosEvento; premios: PremioTienda[]; liga?: number; admin?: DatosDelAdmin }
 
 /** Crea o cambia el evento, con sus premios y su liga. */
 export function useGuardarEvento() {
   const invalidar = useInvalidarTodo()
   const creado = useRef<number | undefined>(undefined) // si falla a mitad de camino, el segundo intento no crea otro
   return useMutation({
-    mutationFn: async ({ id = creado.current, datos, premios, liga }: GuardarEvento) => {
+    mutationFn: async ({ id = creado.current, datos, premios, liga, admin }: GuardarEvento) => {
       const nuevo = !id
-      if (id) await api.editarEventoMiTienda(id, datos)
-      else id = creado.current = (await api.crearTorneo(datos)).id
-      if (premios.length || !nuevo) await api.guardarPremiosMiTienda(id, premios)
+      if (id) await (admin ? api.editarEventoAdmin(id, { ...datos, ...admin }) : api.editarEventoMiTienda(id, datos))
+      else id = creado.current = (await (admin ? api.crearEventoAdmin({ ...datos, ...admin }) : api.crearTorneo(datos))).id
+      if (premios.length || !nuevo) await (admin ? api.guardarPremios : api.guardarPremiosMiTienda)(id, premios)
       if (liga) await api.sumarFecha(liga, id)
       return id
     },
@@ -450,9 +437,13 @@ export function useGuardarEvento() {
   })
 }
 
-export function useCrearEspecial() {
-  const invalidar = useInvalidarTodo()
-  return useMutation({ mutationFn: api.crearEspecial, onSuccess: invalidar })
+/** Los eventos sin terminar de todas las tiendas, para el admin. */
+export function useEventosDelAdmin() {
+  return useQuery({ queryKey: ['eventosDelAdmin'], queryFn: ({ signal }) => api.eventosDelAdmin({ signal }) })
+}
+
+export function usePremiosDelAdmin(id: number) {
+  return useQuery({ queryKey: ['eventosDelAdmin', 'premios', id], queryFn: ({ signal }) => api.premiosDelAdmin(id, { signal }) })
 }
 
 export function useListaEvento(id: number | undefined) {
@@ -641,8 +632,8 @@ export function useTablaLiga(id: number | undefined) {
   return useQuery({ queryKey: claves.tablaLiga(id ?? 0), queryFn: ({ signal }) => api.tablaLiga(id!, { signal }), enabled: id !== undefined })
 }
 
-export function useLigasDeTienda(tiendaId: number) {
-  return useQuery({ queryKey: claves.ligasDeTienda(tiendaId), queryFn: ({ signal }) => api.ligasDeTienda(tiendaId, { signal }) })
+export function useLigasDeTienda(tiendaId: number, { enabled = true } = {}) {
+  return useQuery({ queryKey: claves.ligasDeTienda(tiendaId), queryFn: ({ signal }) => api.ligasDeTienda(tiendaId, { signal }), enabled })
 }
 
 export function useMisLigas({ enabled = true } = {}) {
@@ -721,12 +712,6 @@ export function useCerrarTemporada() {
   return useMutation({ mutationFn: () => api.cerrarTemporada(), onSuccess: () => qc.invalidateQueries({ queryKey: ['pases'] }) })
 }
 
-/** B22: el admin suma pases de más a un evento o una liga; van en cascada. */
-export function usePasesExtra() {
-  const qc = useQueryClient()
-  return useMutation({ mutationFn: (datos: PasesExtra) => api.pasesExtra(datos), onSuccess: () => qc.invalidateQueries({ queryKey: ['pases'] }) })
-}
-
 export function useRevisarLiga() {
   const qc = useQueryClient()
   return useMutation({
@@ -746,21 +731,6 @@ export function useAjusteLiga(id: number) {
 }
 
 // -------------------------------------------------------------- jueces asignados (B15)
-
-/** Los jueces que el admin asignó a un evento. */
-export function useJuecesDelEvento(id: number) {
-  return useQuery({ queryKey: claves.jueces(id), queryFn: ({ signal }) => api.juecesDelEvento(id, { signal }) })
-}
-
-/** El admin asigna (por usuario o mail) o saca un juez; el back devuelve la lista nueva. */
-export function useCambioJueces(id: number) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (p: { usuario: string } | { quitar: number }) =>
-      'quitar' in p ? api.quitarJuez(p.quitar) : api.asignarJuez(id, p.usuario),
-    onSuccess: (lista) => qc.setQueryData(claves.jueces(id), lista),
-  })
-}
 
 /** Los eventos a los que me asignó el admin como juez (Mi cuenta). */
 export function useMisArbitrajes() {

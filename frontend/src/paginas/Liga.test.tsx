@@ -127,26 +127,6 @@ describe('B16 · ligas', () => {
     expect(await screen.findByText('La liga está abierta otra vez.')).toBeInTheDocument()
   })
 
-  it('B22: el admin suma un pase extra a una liga cerrada', async () => {
-    entrarComo('TIENDA', { token: 'token-de-tienda' })
-    await api.cerrarLiga(1)
-    cleanup()
-    entrarComo('ADMIN', { token: 'token-de-ejemplo' })
-    renderizarEn('/admin/clasificados')
-    // B22: un pase extra a la liga cerrada, que aparece en la lista pública
-    const extra = await screen.findByRole('form', { name: 'Pases extra' })
-    await within(extra).findByRole('option', { name: 'Liga de verano · Antigua' })
-    await userEvent.selectOptions(within(extra).getByLabelText('Evento o liga'), 'Liga de verano · Antigua')
-    await userEvent.type(within(extra).getByLabelText('Motivo (opcional)'), 'Invitación')
-    await userEvent.click(within(extra).getByRole('button', { name: 'Sumar pases' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('Pase para Martina Ríos.')
-    cleanup()
-    renderizarEn('/clasificados')
-    const clasificados = await screen.findByRole('table', { name: 'Clasificados' })
-    expect(within(clasificados).getAllByRole('row')[1]).toHaveTextContent('Martina RíosPase extra: Invitación')
-    expect(within(clasificados).getByRole('link', { name: 'Rodrigo Alarcón' })).toHaveAttribute('href', '/jugadores/1')
-  })
-
   it('B23: el admin cierra la temporada y la lista de clasificados deja elegir la anterior', async () => {
     renderizarEn('/clasificados')
     expect(await screen.findByRole('heading', { name: 'Al Nacional 2027' })).toBeInTheDocument()
@@ -156,8 +136,8 @@ describe('B16 · ligas', () => {
     entrarComo('ADMIN', { token: 'token-de-ejemplo' })
     renderizarEn('/admin/clasificados')
     await userEvent.click(await screen.findByRole('button', { name: 'Cerrar la temporada 2027' }))
-    expect(screen.getByRole('alertdialog')).toHaveTextContent('Se abre la 2028')
-    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cerrar temporada' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('da pases para el Nacional 2028')
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Sí, cerrarla' }))
     expect(await screen.findByRole('button', { name: 'Cerrar la temporada 2028' })).toBeInTheDocument()
     cleanup()
 
@@ -167,27 +147,10 @@ describe('B16 · ligas', () => {
     expect(await screen.findByRole('heading', { name: 'Al Nacional 2027' })).toBeInTheDocument()
   })
 
-  it('B24: el admin suma un pase al Cónclave, que sale en su lista y no en la del Nacional', async () => {
-    entrarComo('ADMIN', { token: 'token-de-ejemplo' })
-    renderizarEn('/admin/clasificados')
-    const extra = await screen.findByRole('form', { name: 'Pases extra' })
-    const origen = within(extra).getByLabelText('Evento o liga')
-    const opcion = await waitFor(() => {
-      const o = origen.querySelector<HTMLOptionElement>('option[value^="evento-"]')
-      expect(o).not.toBeNull()
-      return o!
-    })
-    await userEvent.selectOptions(origen, opcion)
-    await userEvent.selectOptions(within(extra).getByLabelText('Pase a'), 'Cónclave')
-    await userEvent.click(within(extra).getByRole('button', { name: 'Sumar pases' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('Pase para Martina Ríos.')
-    cleanup()
-
+  it('B24: los del Cónclave salen en su lista y en su perfil', async () => {
     renderizarEn('/clasificados')
-    expect(await screen.findByRole('table', { name: 'Clasificados' })).not.toHaveTextContent('Martina Ríos')
-    await userEvent.click(screen.getByRole('button', { name: 'Cónclave' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Cónclave' }))
     const conclave = await screen.findByRole('table', { name: 'Clasificados al Cónclave' })
-    expect(conclave).toHaveTextContent('Martina Ríos')
     expect(conclave).toHaveTextContent('Tomás GilPuesto 1 en Clasificatorio Sur')
     cleanup()
 
@@ -199,12 +162,12 @@ describe('B16 · ligas', () => {
   it('el admin baja los clasificados para Excel; los demás no ven el botón', async () => {
     renderizarEn('/clasificados')
     await screen.findByRole('table', { name: 'Clasificados' })
-    expect(screen.queryByRole('link', { name: 'Bajar para Excel' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Descargar Excel/ })).not.toBeInTheDocument()
     cleanup()
 
     entrarComo('ADMIN', { token: 'token-de-ejemplo' })
     renderizarEn('/clasificados')
-    const bajar = await screen.findByRole('link', { name: 'Bajar para Excel' })
+    const bajar = await screen.findByRole('link', { name: /Descargar Excel/ })
     expect(bajar).toHaveAttribute('download', 'clasificados-2027.csv')
     const texto = decodeURIComponent(bajar.getAttribute('href')!)
     expect(texto).toContain('"Rodrigo Alarcón";"Nacional";"Liga";"Clasificado en Liga de verano";""')

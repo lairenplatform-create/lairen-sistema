@@ -72,7 +72,7 @@ function lista(): InscripcionesTienda {
       formato: EVENTO_PROXIMA.formato, pideLista: EVENTO_PROXIMA.pideLista, listaHasta: EVENTO_PROXIMA.listaHasta, verMazo: EVENTO_PROXIMA.verMazo,
       dia: EVENTO_PROXIMA.dia, inicio: EVENTO_PROXIMA.inicio, estado: estado.abierta ? 'PROXIMA' : 'EN_CURSO',
       definitiva: false, cargadaPor: 'antigua', cupo: estado.cupo, topCut: 8,
-      rondasSuizas: estado.abierta ? null : 3, corte: null, publicado: true,
+      rondasSuizas: estado.abierta ? null : 3, corte: null, publicado: true, direccion: null, pasesDestino: null,
     },
     abierta: estado.abierta,
     presentes: anotados.filter((i) => i.presente).length,
@@ -172,15 +172,6 @@ export function handlersInscripcion(espera = 0) {
         id: 95, tiendaId: 4, tienda: 'Dragon Shop', tipo: 'TORNEO', nombre,
         dia: inicio.slice(0, 10), inicio: `${inicio}:00-03:00`, estado: 'PROXIMA', definitiva: false, cargadaPor: 'dragon', cupo, topCut,
         rondasSuizas: null, corte: null, publicado,
-      }, { status: 201 })
-    }),
-    http.post(url('/api/admin/eventos'), async ({ request }) => {
-      await esperar()
-      const { tiendaId, convencion, tipo, nombre, inicio, cupo, topCut } = (await request.json()) as
-        { tiendaId: number | null; convencion: { nombre: string } | null; tipo: string; nombre: string; inicio: string; cupo: number; topCut: number | null }
-      return HttpResponse.json({
-        id: convencion ? 95 : 94, tiendaId: tiendaId ?? 50, tienda: convencion?.nombre ?? 'Antigua', tipo, nombre, dia: inicio.slice(0, 10), inicio: `${inicio}:00-03:00`,
-        estado: 'PROXIMA', definitiva: false, cargadaPor: 'admin', cupo, topCut, rondasSuizas: null, corte: null,
       }, { status: 201 })
     }),
     http.get(url('/api/tienda/eventos/:id/inscripciones'), async ({ params }) => {

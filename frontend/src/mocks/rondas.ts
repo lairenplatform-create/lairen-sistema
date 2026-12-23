@@ -39,7 +39,7 @@ function respuesta(): Rondas {
   const evento: EventoAdmin = {
     id: EN_CURSO.id, tiendaId: EN_CURSO.tiendaId, tienda: EN_CURSO.tienda, tipo: EN_CURSO.tipo, nombre: EN_CURSO.nombre, mejorDeSuizo: EN_CURSO.mejorDeSuizo, mejorDeTop: EN_CURSO.mejorDeTop, formato: EN_CURSO.formato, pideLista: EN_CURSO.pideLista, listaHasta: EN_CURSO.listaHasta, verMazo: EN_CURSO.verMazo, dia: EN_CURSO.dia,
     inicio: EN_CURSO.inicio, estado: estado.terminada ? 'TERMINADA' : 'EN_CURSO', definitiva: estado.terminada,
-    cargadaPor: 'antigua', cupo: 16, topCut: null, rondasSuizas: estado.rondasSuizas, corte: null, publicado: true,
+    cargadaPor: 'antigua', cupo: 16, topCut: null, rondasSuizas: estado.rondasSuizas, corte: null, publicado: true, direccion: null, pasesDestino: null,
   }
   const enJuego = estado.rondas.at(-1)?.mesas.some((m) => m.enJuego)
   const siguiente = estado.terminada ? 'TERMINADA' : estado.borrador ? 'BORRADOR' : enJuego ? 'ESPERANDO_RESULTADOS'

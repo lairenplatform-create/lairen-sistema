@@ -23,7 +23,7 @@ export function EventoDelJuez({ lista }: { lista: InscripcionesTienda }) {
   return (
     <div className="flex flex-col gap-5 md:gap-6">
       <CabeceraEvento evento={evento} volver="/admin/tienda/eventos">
-        <p className={TEXTO}>{[evento.tienda, tienda?.direccion?.split(',')[0]].filter(Boolean).join(', ')}</p>
+        <p className={TEXTO}>{[evento.tienda, (evento.direccion ?? tienda?.direccion)?.split(',')[0]].filter(Boolean).join(', ')}</p>
       </CabeceraEvento>
       {lista.abierta ? <SinEmpezar lista={lista} /> : <Empezado lista={lista} />}
     </div>

@@ -95,9 +95,9 @@ export function Antes({ datos }: { datos: InscripcionesTienda }) {
 }
 
 /** "Lo creó un admin. Vos manejás los anotados y las rondas. Arbitran hernan y marina. Falta que acepte rafael." */
-function quienLoCreo({ jueces }: InscripcionesTienda) {
+function quienLoCreo({ evento, jueces }: InscripcionesTienda) {
   const [van, faltan] = [true, false].map((si) => jueces.filter((j) => j.aceptado === si).map((j) => j.juez))
-  return ['Lo creó un admin. Vos manejás los anotados y las rondas.',
+  return [`Lo creó un admin${evento.direccion ? ` y se juega en ${evento.direccion}` : ''}.`, 'Vos manejás los anotados y las rondas.',
     van.length > 0 && `${van.length === 1 ? 'Arbitra' : 'Arbitran'} ${enLista(van)}.`,
     faltan.length > 0 && `Falta que ${faltan.length === 1 ? 'acepte' : 'acepten'} ${enLista(faltan)}.`].filter(Boolean).join(' ')
 }

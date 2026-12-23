@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { EVENTOS, NOMBRES } from '../../mocks/datos'
+import { api } from '../../api/endpoints'
+import { NOMBRES } from '../../mocks/datos'
 import { renderizarEn } from '../../test/renderizar'
 import { entrarComo } from '../../test/sesiones'
 
@@ -11,64 +12,49 @@ beforeEach(() => {
 })
 
 describe('Admin · Eventos', () => {
-  it('lista los eventos cargados, sin alta por link ni sincronización', async () => {
-    renderizarEn('/admin/eventos')
-    const lista = await screen.findByRole('region', { name: 'Eventos cargados' })
-    await waitFor(() => expect(within(lista).getAllByRole('listitem')).toHaveLength(EVENTOS.filter((f) => f.estado !== 'TERMINADA').length))
-    expect(screen.queryByRole('region', { name: 'Cargar evento' })).not.toBeInTheDocument()
-    expect(within(lista).queryByRole('button', { name: /Sincronizar/ })).not.toBeInTheDocument()
+  it('crea un evento oficial con jueces y pases de más', async () => {
+    renderizarEn('/admin/eventos/nuevo')
+    await userEvent.click(await screen.findByRole('button', { name: 'Publicar y asignar' }))
+    expect(await screen.findByText('Elegí qué tienda lo organiza.')).toBeInTheDocument()
+
+    await userEvent.selectOptions(screen.getByLabelText('Tienda que lo organiza'), 'Antigua')
+    expect(screen.getByLabelText('Formato')).toHaveValue('REGIONAL')
+    await userEvent.type(screen.getByLabelText('Nombre (opcional)'), 'Regional Sur')
+    await userEvent.type(screen.getByLabelText('Fecha'), '20/11/2027')
+    const buscar = screen.getByRole('searchbox', { name: 'Buscar un juez o pegar emails' })
+    await userEvent.type(buscar, 'nadie@mail.com')
+    expect(screen.getByText(/nadie@mail.com: todavía no es juez de ninguna tienda/)).toBeInTheDocument()
+    await userEvent.clear(buscar)
+    await userEvent.click(buscar)
+    await userEvent.paste('martin@mail.com, sofia@mail.com')
+    await userEvent.click(screen.getByRole('button', { name: 'Marcar a los 2' }))
+    expect(screen.getByText('2 jueces elegidos')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Un pase más' }))
+    expect(screen.getByText(/^En total: lo que diga la tabla, con 1 pase de más al Nacional/)).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText(/^Por qué/), 'Más lugares')
+    await userEvent.selectOptions(screen.getByLabelText('Da pases a'), 'CONCLAVE')
+    expect(screen.getByText('En total: 1 pase al Cónclave de Campeones.')).toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText('Formato'), 'WINTER_CUP')
+    expect(screen.getByText(/^En total: 5 pases al Nacional/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Publicar y asignar' }))
+    expect(await screen.findByText('Publicado. Se lo asignamos a Antigua y le avisamos por mail. Invitamos a 2 jueces.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Regional Sur/ })).toHaveTextContent('Antigua, 0 de 64 anotados, 2 jueces, 2 pases al Nacional (1 de más)')
   })
 
-  it('arma un especial en una tienda y va a su lista (B6)', async () => {
-    const { router } = renderizarEn('/admin/eventos/nuevo')
-    const nuevo = await screen.findByRole('region', { name: 'Nuevo especial' })
-    expect(within(nuevo).getByLabelText('Tipo')).toHaveValue('COPA')
-    await userEvent.selectOptions(within(nuevo).getByLabelText('Tipo'), 'REGIONAL')
-    await userEvent.selectOptions(within(nuevo).getByLabelText('Tienda'), await within(nuevo).findByRole('option', { name: 'Antigua' }))
-    await userEvent.type(within(nuevo).getByLabelText(/Nombre/), 'Regional Buenos Aires')
-    await userEvent.type(within(nuevo).getByLabelText(/Día y hora/), '2026-12-20T19:00')
-    await userEvent.type(within(nuevo).getByLabelText(/Cupo/), '32')
-    await userEvent.click(within(nuevo).getByRole('button', { name: 'Crear especial' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/eventos/94'))
-  })
-
-  it('arma un especial en una convención, con el nombre del lugar', async () => {
-    const { router } = renderizarEn('/admin/eventos/nuevo')
-    const nuevo = await screen.findByRole('region', { name: 'Nuevo especial' })
-    await userEvent.selectOptions(within(nuevo).getByLabelText('Tienda'), 'En una convención…')
-    await userEvent.type(within(nuevo).getByLabelText(/^Convención/), 'Comic-Con')
-    await userEvent.type(within(nuevo).getByLabelText(/^Dirección/), 'Costa Salguero')
-    await userEvent.type(within(nuevo).getByLabelText(/Día y hora/), '2026-12-20T19:00')
-    await userEvent.type(within(nuevo).getByLabelText(/Cupo/), '32')
-    await userEvent.click(within(nuevo).getByRole('button', { name: 'Crear especial' }))
-    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/eventos/95'))
-  })
-
-  it('borrar pide confirmación y se puede cancelar', async () => {
-    renderizarEn('/admin/eventos')
-    const lista = await screen.findByRole('region', { name: 'Eventos cargados' })
-    const f = EVENTOS.find((x) => x.estado === 'TERMINADA')!
-    await userEvent.click(screen.getByRole('button', { name: 'Anteriores' }))
-    await userEvent.click(await within(lista).findByRole('button', { name: `Borrar ${f.nombre}` }))
-    const dialogo = screen.getByRole('alertdialog', { name: '¿Borrar este evento?' })
-    expect(dialogo).toHaveTextContent(`${f.nombre}`)
-    await userEvent.click(within(dialogo).getByRole('button', { name: 'Cancelar' }))
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-
-    await userEvent.click(within(lista).getByRole('button', { name: `Borrar ${f.nombre}` }))
-    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar evento' }))
-    expect(await screen.findByText(/Borrado el evento de/)).toHaveTextContent(`${f.nombre}`)
+  it('cancela un evento después de avisar a cuántos les llega', async () => {
+    renderizarEn('/admin/eventos/11/editar')
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar evento' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Hay 5 anotados. Les avisamos por mail, y también a Card Citadel.')
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, cancelarlo' }))
+    expect(await screen.findByText(/quedó cancelado\.$/)).toBeInTheDocument()
   })
 
   it('filtra la lista por tienda', async () => {
     renderizarEn('/admin/eventos')
-    const lista = await screen.findByRole('region', { name: 'Eventos cargados' })
-    await userEvent.click(await within(within(lista).getByRole('group', { name: 'Filtrar por tienda' })).findByRole('button', { name: 'Antigua' }))
-    await waitFor(() => {
-      const items = within(lista).getAllByRole('listitem')
-      expect(items).toHaveLength(EVENTOS.filter((f) => f.tiendaId === 2 && f.estado !== 'TERMINADA').length)
-      expect(items.every((li) => li.textContent?.includes('Antigua'))).toBe(true)
-    })
+    const lista = await screen.findByRole('list', { name: 'Eventos' })
+    await userEvent.selectOptions(screen.getByLabelText('Tienda'), await screen.findByRole('option', { name: 'Antigua' }))
+    expect(within(lista).getAllByRole('listitem').every((li) => li.textContent?.includes('Antigua'))).toBe(true)
   })
 })
 
@@ -118,20 +104,19 @@ describe('Admin · Pendientes', () => {
 })
 
 describe('Admin · Entretienda (B19)', () => {
-  it('muestra el actual con sus ligas y arma uno nuevo con las ligas aprobadas', async () => {
+  it('cambia las ligas que suma un torneo, con dos o más', async () => {
+    await api.aprobarLiga(2)
     renderizarEn('/admin/entretienda')
-    const actual = await screen.findByRole('region', { name: 'Temporada I' })
-    expect(actual).toHaveTextContent('El que muestra el inicio')
-    expect(within(actual).getByRole('list', { name: 'Ligas de Temporada I' })).toHaveTextContent('Liga de verano')
-
-    const nuevo = screen.getByRole('form', { name: 'Nuevo Entretienda' })
-    const crear = within(nuevo).getByRole('button', { name: /Crear/ })
-    await userEvent.type(within(nuevo).getByLabelText('Nombre'), 'Temporada II')
-    expect(crear).toBeDisabled() // sin ligas no se puede
-    // solo las aprobadas: la oficial pendiente no aparece
-    expect(within(nuevo).queryByRole('checkbox', { name: /Oficial 2027/ })).not.toBeInTheDocument()
-    await userEvent.click(await within(nuevo).findByRole('checkbox', { name: /Liga de verano/ }))
-    await userEvent.click(crear)
-    await waitFor(() => expect(within(nuevo).getByLabelText('Nombre')).toHaveValue(''))
+    await userEvent.click(await screen.findByRole('link', { name: /Temporada I/ }))
+    const elegidas = await screen.findAllByRole('checkbox', { checked: true })
+    for (const c of elegidas) await userEvent.click(c)
+    expect(screen.getByText('Ninguna elegida')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    expect(screen.getByText('Elegí al menos 2 ligas.')).toBeInTheDocument()
+    const todas = screen.getAllByRole('checkbox')
+    await userEvent.click(todas[0])
+    await userEvent.click(todas[1])
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    expect(await screen.findByText('Cambios guardados.')).toBeInTheDocument()
   })
 })
