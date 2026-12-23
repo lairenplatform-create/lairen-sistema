@@ -15,7 +15,7 @@ export function PantallaCuenta({ titulo, bajada, portada = false, children }: { 
           <img src="/lairen.webp" alt="" className="w-full max-w-md" />
         </div>
       )}
-      <div className="contenedor py-space-xl flex justify-center lg:items-center">
+      <div className="contenedor pt-5 pb-8 md:py-space-xl flex justify-center lg:items-center">
         <section aria-label={titulo} className="w-full max-w-[460px] flex flex-col gap-5">
           <header className="flex flex-col gap-1.5">
             <h1 className="font-headline-lg text-[40px] leading-[1.1] font-semibold text-on-surface">{titulo}</h1>

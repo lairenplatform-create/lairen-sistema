@@ -122,7 +122,6 @@ export const api = {
     pedir<PedidoTienda>('/api/cuenta/tienda', { metodo: 'POST', cuerpo: datos, admin: true }),
   corregirPedidoTienda: (datos: DatosTiendaNueva) =>
     pedir<PedidoTienda>('/api/cuenta/tienda', { metodo: 'PUT', cuerpo: datos, admin: true }),
-  cancelarPedidoTienda: () => pedir<void>('/api/cuenta/tienda', { metodo: 'DELETE', admin: true }),
   pedidosTienda: ({ signal }: Senal = {}) => pedir<PedidoTienda[]>('/api/admin/pedidos-tienda', { admin: true, signal }),
   aprobarPedidoTienda: (id: number) =>
     pedir<PedidoTienda>(`/api/admin/pedidos-tienda/${id}/aprobar`, { metodo: 'POST', admin: true }),

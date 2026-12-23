@@ -14,6 +14,7 @@ import java.util.List;
  * @param ciudad    ciudad o barrio (opcional)
  * @param whatsapp  para que el admin confirme que la tienda es suya; no se publica
  * @param instagram usuario de Instagram, con o sin la arroba (opcional: vacío o null es que no tiene)
+ * @param logo      PNG, JPG o WebP de hasta 300 KB, en base64 (opcional)
  */
 public record PedidoTiendaRequest(
         @NotBlank @Size(max = 60) String nombre,
@@ -22,5 +23,6 @@ public record PedidoTiendaRequest(
         @NotBlank @Size(max = 40) String provincia,
         @Size(max = 80) String ciudad,
         @NotBlank @Pattern(regexp = "\\+?[0-9 ()-]{6,30}", message = "tiene que ser un número de teléfono") String whatsapp,
-        @Pattern(regexp = "(@?[A-Za-z0-9._]{1,30})?", message = "tiene que ser un usuario de Instagram") String instagram) {
+        @Pattern(regexp = "(@?[A-Za-z0-9._]{1,30})?", message = "tiene que ser un usuario de Instagram") String instagram,
+        byte[] logo) {
 }

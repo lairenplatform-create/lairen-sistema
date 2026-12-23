@@ -12,6 +12,17 @@ export const PROVINCIAS = ['CABA', 'Buenos Aires', 'Córdoba', 'Santa Fe', 'Mend
 export const lugarDe = (t: { ciudad: string | null; provincia: string | null } | undefined) =>
   [t?.ciudad, t?.provincia].filter(Boolean).join(', ')
 
+/** "Av. Cabildo 3652, CABA" (la calle sola: hay direcciones cargadas con el código postal); sin dirección, "Almagro, CABA". */
+export const dondeQueda = (t: { direccion: string | null; ciudad: string | null; provincia: string | null }) =>
+  (t.direccion ? [t.direccion.split(',')[0], t.provincia].filter(Boolean).join(', ') : lugarDe(t))
+
+/** "Juega los martes y sábados". */
+export function cuandoJuega(diaJuego: string | null) {
+  if (!diaJuego) return null
+  const dias = diaJuego.toLowerCase().split(/, ?/).map((d) => (d.endsWith('s') ? d : `${d}s`))
+  return `Juega los ${dias.join(', ').replace(/, ([^,]+)$/, ' y $1')}`
+}
+
 /** La dirección del logo que subió el admin (cambia con cada logo nuevo), o null si no tiene. */
 export const urlLogo = (t: { id: number; logo: number | null }) =>
   t.logo ? `${API_URL}/api/tiendas/${t.id}/logo?v=${t.logo}` : null

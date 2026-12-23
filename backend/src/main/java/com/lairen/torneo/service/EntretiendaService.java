@@ -50,7 +50,7 @@ public class EntretiendaService {
         TablaGeneral tabla = tablas.tablaGeneral(entretienda.orElse(null));
         return new TablaResponse(entretienda.map(EntretiendaResponse::de).orElse(null), tabla.provisoria(),
                 tabla.filas().stream().map(f -> new TablaResponse.Fila(f.posicion(), new JugadorRef(f.jugadorId(), f.nombre()),
-                        f.eventosJugados(), f.total(), f.promedioOponente())).toList());
+                        f.eventosJugados(), f.total(), f.promedioOponente(), f.semanas())).toList());
     }
 
     public EntretiendaResponse crear(Long adminId, EntretiendaRequest pedido) {

@@ -49,6 +49,9 @@ public class PedidoTienda extends EntidadBase {
     @Column(length = 60)
     private String instagram;
 
+    /** Opcional; al aprobarlo pasa a ser el de la tienda. */
+    private byte[] logo;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     private EstadoPedido estado = EstadoPedido.PENDIENTE;
@@ -105,10 +108,11 @@ public class PedidoTienda extends EntidadBase {
         ciudad = d.ciudad();
         whatsapp = d.whatsapp();
         instagram = d.instagram();
+        logo = d.logo();
     }
 
     /** Los datos de la tienda, ya limpios (sin espacios de más, Instagram sin la arroba). */
     public record DatosTienda(String nombre, String diasJuego, String direccion, String provincia, String ciudad,
-                              String whatsapp, String instagram) {
+                              String whatsapp, String instagram, byte[] logo) {
     }
 }

@@ -64,7 +64,7 @@ function Tablero({ mesa }: { mesa: Mesa }) {
     return <Partida mesa={mesa} rival={rival} terminado={terminado} volver={() => setPantalla('panel')} reportar={() => setPantalla('reportar')} />
   }
   return (
-    <div className="contenedor py-space-xl flex flex-col gap-space-xl">
+    <div className="contenedor pt-5 pb-8 md:py-space-xl flex flex-col gap-space-xl">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4 min-w-0">
           <LogoTienda regla={tienda?.regla} subido={tienda && urlLogo(tienda)} className="h-12 w-12 md:h-16 md:w-16" />

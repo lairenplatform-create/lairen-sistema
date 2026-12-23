@@ -5,87 +5,25 @@ import { describe, expect, it } from 'vitest'
 import { renderizarEn } from '../test/renderizar'
 import { servidor, TABLA_GENERAL, url } from '../test/servidor'
 
-// En jsdom no hay CSS: las versiones desktop y mobile se renderizan las dos. Por eso se busca dentro de
-// la tabla (desktop) o con getAll.
-
 describe('Entretienda', () => {
-  it('muestra el podio y el top 10 de la tabla general', async () => {
+  it('es como una liga: la tabla general, con los puntos de cada semana, y la de cada tienda', async () => {
     renderizarEn('/entretienda')
-    const tabla = await screen.findByRole('table')
-    const filas = within(tabla).getAllByRole('row').slice(1)
-    expect(filas).toHaveLength(10)
-    expect(filas[0]).toHaveTextContent('Rodrigo Alarcón')
-    expect(filas[0]).toHaveTextContent('36')
-    expect(filas[0]).toHaveTextContent('68.4%')
-    expect(screen.getByText('Líder provisorio')).toBeInTheDocument()
-    expect(screen.getAllByRole('link', { name: /Rodrigo Alarcón/ })[0]).toHaveAttribute('href', '/jugadores/1')
+    const tabla = await screen.findByRole('list', { name: 'Tabla de la liga' })
+    const primero = within(tabla).getByRole('button', { name: '1.º Rodrigo Alarcón, 9 fechas, 36 puntos' })
+    await userEvent.click(primero)
+    expect(await within(tabla).findByText('Sem. 1, Antigua')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Antigua' }))
+    expect(await screen.findByRole('button', { name: '1.º Lucas Ferreyra, 1 fecha, 14 puntos' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Fechas' }))
+    expect(screen.getByRole('list', { name: 'Fechas' })).toHaveTextContent('Semana 1Antigua')
   })
 
-  it('el podio marca oro, plata y bronce', async () => {
-    renderizarEn('/entretienda')
-    const podio = await screen.findByRole('region', { name: 'Podio' })
-    // en jsdom se renderizan la versión desktop y la mobile; se mira la de desktop (las primeras 3)
-    const [oro, plata, bronce] = await within(podio).findAllByRole('link')
-    expect(oro).toHaveAccessibleName('1° Rodrigo Alarcón, 36 puntos')
-    expect(oro).toHaveTextContent('Oro')
-    expect(oro).toHaveAttribute('href', '/jugadores/1')
-    expect(plata).toHaveAccessibleName('2° Ignacio Valdés, 33 puntos')
-    expect(plata).toHaveTextContent('Plata')
-    expect(bronce).toHaveAccessibleName('3° Sofía Bravo, 31 puntos')
-    expect(bronce).toHaveTextContent('Bronce')
-  })
-
-  it('los empatados comparten posición', async () => {
-    renderizarEn('/entretienda')
-    const filas = within(await screen.findByRole('table')).getAllByRole('row').slice(1)
-    expect(within(filas[8]).getAllByRole('cell')[0]).toHaveTextContent('9')
-    expect(within(filas[9]).getAllByRole('cell')[0]).toHaveTextContent('9')
-  })
-
-  it('"Ver tabla completa" muestra a todos y se puede volver al top 10', async () => {
-    renderizarEn('/entretienda')
-    await userEvent.click(await screen.findByRole('button', { name: 'Ver tabla completa (16 jugadores)' }))
-    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(17)
-    await userEvent.click(screen.getByRole('button', { name: 'Ver solo el top 10' }))
-    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(11)
-  })
-
-  it('la cabecera muestra el Entretienda, sus ligas, jugadores y tienda líder', async () => {
-    renderizarEn('/entretienda')
-    expect(await screen.findByRole('link', { name: 'Liga de verano (Antigua)' })).toHaveAttribute('href', '/ligas/1')
-    expect(screen.getByText('Temporada I')).toBeInTheDocument()
-    expect(screen.getByText(/puntos provisorios/)).toBeInTheDocument()
-    // la liga de Antigua reparte 14 + 7: Antigua lidera el balance
-    expect((await screen.findAllByText('21 pts')).length).toBeGreaterThan(0)
-    expect(screen.getByText('Tienda líder').parentElement).toHaveTextContent('Antigua')
-  })
-
-  it('un Entretienda anterior tiene su página con su tabla', async () => {
+  it('en Cómo suma dice que la peor de cada semana no cuenta', async () => {
     renderizarEn('/entretienda/1')
-    expect(await screen.findByRole('link', { name: 'Liga de verano (Antigua)' })).toBeInTheDocument()
-    expect(within(await screen.findByRole('table')).getAllByRole('row').slice(1)).toHaveLength(10)
-  })
-
-  it('el balance territorial suma los puntos de las ligas de cada tienda', async () => {
-    renderizarEn('/entretienda')
-    const titulo = await screen.findByRole('heading', { name: 'Balance territorial por tienda' })
-    const balance = titulo.parentElement!
-    expect(balance).toHaveTextContent('21 pts en total')
-    const antigua = within(balance).getByRole('link', { name: /Antigua/ })
-    expect(antigua).toHaveTextContent('21 pts')
-    expect(antigua).toHaveTextContent('(100.0%)')
-    expect(antigua).toHaveTextContent('Líder')
-    expect(antigua).toHaveAttribute('href', '/tiendas/2')
-  })
-
-  it('las reglas van debajo del balance, con la general, las ligas y los desempates', async () => {
-    renderizarEn('/entretienda')
-    const balance = await screen.findByRole('heading', { name: 'Balance territorial por tienda' })
-    const reglas = screen.getByRole('heading', { level: 2, name: 'Reglas' })
-    expect(balance.compareDocumentPosition(reglas) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    for (const titulo of ['Tabla general', 'Ligas de cada tienda', 'Desempates']) {
-      expect(screen.getByRole('heading', { level: 3, name: titulo })).toBeInTheDocument()
-    }
+    await userEvent.click(await screen.findByRole('button', { name: 'Cómo suma' }))
+    expect(screen.getByRole('list', { name: 'Reglas' })).toHaveTextContent('De las fechas de cada semana, tu peor no cuenta.')
   })
 
   it('sin resultados muestra un aviso', async () => {

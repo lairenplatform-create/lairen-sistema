@@ -125,7 +125,7 @@ export function buscarJugadores(texto: string): JugadorBusqueda[] {
   const buscado = normalizar(texto.trim())
   const desde = (id: number) => {
     const fila = TABLA_GENERAL.filas.find((f) => f.jugador.id === id)
-    return { id, nombre: NOMBRES[id - 1], posicionGeneral: fila?.posicion ?? null, totalGeneral: fila?.total ?? 0 }
+    return { id, nombre: NOMBRES[id - 1], posicionGeneral: fila?.posicion ?? null, totalGeneral: fila?.total ?? 0, lugar: id === 1 ? 'CABA, juega en Antigua' : null }
   }
   if (!buscado) return TABLA_GENERAL.filas.slice(0, 20).map((f) => desde(f.jugador.id))
   return NOMBRES.map((_, i) => i + 1).filter((id) => normalizar(NOMBRES[id - 1]).includes(buscado)).map(desde).slice(0, 20)
@@ -135,7 +135,7 @@ export function caraACara(id: number, rivalId: number): CaraACara {
   const partidos = partidosDe(id).filter((p) => p.rival?.id === rivalId)
   const lado = (j: number, victorias: number) => {
     const fila = TABLA_GENERAL.filas.find((f) => f.jugador.id === j)
-    return { jugador: { id: j, nombre: NOMBRES[j - 1] }, victorias, posicionGeneral: fila?.posicion ?? null, totalGeneral: fila?.total ?? 0 }
+    return { jugador: { id: j, nombre: NOMBRES[j - 1] }, victorias, posicionGeneral: fila?.posicion ?? null, totalGeneral: fila?.total ?? 0, lugar: id === 1 ? 'CABA, juega en Antigua' : null }
   }
   return {
     jugador: lado(id, partidos.filter((p) => p.resultado === 'VICTORIA').length),

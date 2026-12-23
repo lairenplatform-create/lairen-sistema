@@ -18,12 +18,11 @@ import { Registro } from './paginas/cuenta/Registro'
 import { ErrorDeRuta, NoEncontrada } from './paginas/Errores'
 import { Entretienda } from './paginas/Entretienda'
 import { Inicio } from './paginas/Inicio'
-import { EnVivo } from './paginas/EnVivo'
 import { DetalleEvento } from './paginas/DetalleEvento'
+import { EnviarMazo } from './paginas/EnviarMazo'
 import { Eventos } from './paginas/Eventos'
 import { Perfil } from './paginas/Perfil'
 import { Buscar } from './paginas/Buscar'
-import { CaraACara } from './paginas/CaraACara'
 import { PaginaTienda } from './paginas/PaginaTienda'
 import { Clasificados } from './paginas/Clasificados'
 import { Liga } from './paginas/Liga'
@@ -33,8 +32,6 @@ import { Tiendas } from './paginas/Tiendas'
 /**
  * Mapa de pantallas → rutas:
  *   1 Inicio                       /                    5 Perfil        /jugadores/:id
- *   2 Tabla de tienda              /tiendas/:tiendaId   6 Cara a cara   /jugadores/:id/vs/:rivalId
- *   3 En vivo                      /en-vivo             7 Panel admin   /admin/*
  *     Eventos (listado y detalle)   /eventos, /eventos/:id
  *     Ligas y tiendas (listados)   /ligas, /ligas/:id, /tiendas
  *     Entretienda (general)        /entretienda, /entretienda/:id
@@ -50,9 +47,9 @@ export const rutas: RouteObject[] = [
       { path: 'tiendas', element: <Tiendas /> },
       { path: 'tiendas/registrar', element: <RegistrarTienda /> },
       { path: 'tiendas/:tiendaId', element: <PaginaTienda /> },
-      { path: 'en-vivo', element: <EnVivo /> },
       { path: 'eventos', element: <Eventos /> },
       { path: 'eventos/:eventoId', element: <DetalleEvento /> },
+      { path: 'eventos/:eventoId/mazo', element: <EnviarMazo /> },
       { path: 'ligas', element: <Ligas /> },
       { path: 'ligas/:ligaId', element: <Liga /> },
       { path: 'clasificados', element: <Clasificados /> },
@@ -60,7 +57,6 @@ export const rutas: RouteObject[] = [
       { path: 'entretienda/:entretiendaId', element: <Entretienda /> },
       { path: 'buscar', element: <Buscar /> },
       { path: 'jugadores/:jugadorId', element: <Perfil /> },
-      { path: 'jugadores/:jugadorId/vs/:rivalId', element: <CaraACara /> },
       { path: 'entrar', element: <Entrar /> },
       { path: 'registro', element: <Registro /> },
       { path: 'registro/google', element: <CompletarGoogle /> },

@@ -76,10 +76,7 @@ public class PaginaTiendaService {
 
     /** El admin sube el logo (PNG, JPG o WebP, hasta 300 KB); reemplaza al anterior. */
     public TiendaResponse subirLogo(long tiendaId, byte[] datos) {
-        String tipo = tipoDeImagen(datos);
-        if (datos.length == 0 || datos.length > MAX_LOGO) {
-            throw new DatoInvalidoException("El logo tiene que pesar menos de 300 KB.");
-        }
+        String tipo = controlarLogo(datos);
         Tienda tienda = tiendas.buscarPorId(tiendaId)
                 .orElseThrow(() -> new NoEncontradoException("No existe la tienda " + tiendaId));
         LogoDeTienda logo = logos.buscarDe(tiendaId).orElseGet(() -> new LogoDeTienda(tienda));
@@ -124,6 +121,15 @@ public class PaginaTiendaService {
                 .map(h -> new Horario(h.dia().strip(), h.desde(), h.hasta()))
                 .sorted(Comparator.comparing(h -> PedidoTiendaService.DIAS.indexOf(h.dia())))
                 .toList();
+    }
+
+    /** Que sea una imagen y no pese de más; devuelve el tipo. */
+    static String controlarLogo(byte[] datos) {
+        String tipo = tipoDeImagen(datos);
+        if (datos.length > MAX_LOGO) {
+            throw new DatoInvalidoException("El logo tiene que pesar menos de 300 KB.");
+        }
+        return tipo;
     }
 
     /** Por los primeros bytes, no por lo que dice el navegador: así nunca se sirve otra cosa como imagen. */

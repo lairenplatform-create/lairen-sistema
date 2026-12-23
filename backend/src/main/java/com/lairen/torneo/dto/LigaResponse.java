@@ -42,8 +42,8 @@ public record LigaResponse(long id, long tiendaId, String tienda, String nombre,
     }
 
     /**
-     * La tabla pública: las filas ya incluyen los ajustes, que además se listan con su motivo. Cerrada (B18), las
-     * filas vienen vacías y manda la tabla final guardada.
+     * La tabla pública: las filas ya incluyen los ajustes, que además se listan con su motivo. Cerrada (B18), manda la
+     * tabla final guardada y las filas quedan para ver cada fecha.
      */
     public record Tabla(LigaResponse liga, List<FilaTabla> filas, List<Ajuste> ajustes, List<Final> finales) {
     }

@@ -222,7 +222,7 @@ function Ajustes({ ligaId }: { ligaId: number }) {
   const [jugadorId, setJugadorId] = useState('')
   const [puntos, setPuntos] = useState(0)
   const [motivo, setMotivo] = useState('')
-  if (!tabla?.filas.length) return null
+  if (!tabla?.filas.length || tabla.liga.cerrada) return null
 
   const enviar = (e: FormEvent) => {
     e.preventDefault()

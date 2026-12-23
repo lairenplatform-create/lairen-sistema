@@ -146,11 +146,11 @@ export function useEvento(id: number | undefined, { enVivo = false } = {}) {
   })
 }
 
-export function useBuscarJugadores(texto: string) {
+export function useBuscarJugadores(texto: string, { enabled = true } = {}) {
   return useQuery({
     queryKey: claves.busqueda(texto.trim()),
     queryFn: ({ signal }) => api.buscarJugadores(texto, { signal }),
-    placeholderData: keepPreviousData,
+    placeholderData: keepPreviousData, enabled,
   })
 }
 
@@ -765,14 +765,6 @@ export function useGuardarPedidoTienda() {
     mutationFn: ({ datos, corregir }: { datos: DatosTiendaNueva; corregir: boolean }) =>
       corregir ? api.corregirPedidoTienda(datos) : api.pedirTienda(datos),
     onSuccess: (pedido) => qc.setQueryData(claves.miPedidoTienda, pedido),
-  })
-}
-
-export function useCancelarPedidoTienda() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: () => api.cancelarPedidoTienda(),
-    onSuccess: () => qc.setQueryData(claves.miPedidoTienda, null),
   })
 }
 

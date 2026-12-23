@@ -27,10 +27,11 @@ describe('Anotarse a un evento (página pública)', () => {
     const seccion = await screen.findByRole('region', { name: 'Inscripción' })
     await userEvent.click(await within(seccion).findByRole('button', { name: 'Anotarme' }))
     expect(await within(seccion).findByRole('status')).toHaveTextContent('Estás anotado')
-    expect(within(seccion).getByRole('list', { name: 'Jugadores' })).toHaveTextContent('Juan Pérez')
-    expect(within(seccion).getByText(/Cupo lleno/)).toBeInTheDocument()
+    expect(within(seccion).getByRole('list', { name: 'Jugadores' })).toHaveTextContent('Vos')
+    expect(within(seccion).getByText('Lleno')).toBeInTheDocument()
 
     await userEvent.click(within(seccion).getByRole('button', { name: 'Bajarme' }))
+    await userEvent.click(within(seccion).getByRole('button', { name: 'Sí, bajarme' }))
     expect(await within(seccion).findByRole('button', { name: 'Anotarme' })).toBeInTheDocument()
   })
 
@@ -47,8 +48,8 @@ describe('Anotarse a un evento (página pública)', () => {
     renderizarEn(RUTA)
     const seccion = await screen.findByRole('region', { name: 'Inscripción' })
     await userEvent.click(await within(seccion).findByRole('button', { name: 'Sumarme a la espera' }))
-    expect(await within(seccion).findByRole('status')).toHaveTextContent('Estás en la lista de espera (#1)')
-    expect(within(seccion).getByRole('list', { name: 'En espera, por orden' })).toHaveTextContent('Juan Pérez')
+    expect(await within(seccion).findByRole('status')).toHaveTextContent('Estás 1.º en la espera')
+    expect(within(seccion).getByRole('list', { name: 'En espera, por orden' })).toHaveTextContent('1.ºVos')
   })
 })
 
@@ -129,20 +130,23 @@ describe('Mi cuenta', () => {
   })
 })
 
-describe('Deck list (B8)', () => {
-  it('el jugador anotado pega su lista y queda guardada', async () => {
+describe('Enviar mazo (B8)', () => {
+  it('el jugador anotado pega su mazo y queda enviado', async () => {
     EVENTO_PROXIMA.pideLista = true
     try {
       comoJugador()
-      renderizarEn(RUTA)
+      const { router } = renderizarEn(RUTA)
       const seccion = await screen.findByRole('region', { name: 'Inscripción' })
-      expect(within(seccion).queryByRole('form', { name: 'Mi deck list' })).not.toBeInTheDocument()
+      expect(within(seccion).queryByRole('link', { name: 'Enviar mazo' })).not.toBeInTheDocument()
       await userEvent.click(await within(seccion).findByRole('button', { name: 'Anotarme' }))
-      const form = await within(seccion).findByRole('form', { name: 'Mi deck list' })
-      await userEvent.type(within(form).getByLabelText('Mi deck list'), 'Subtipos: DEMONIO INSECTO{enter}CONSQUITO x4')
-      await userEvent.click(within(form).getByRole('button', { name: 'Guardar lista' }))
-      expect(await within(form).findByRole('status')).toHaveTextContent('Lista guardada.')
-      expect(within(form).getByText(/La ven el juez y tu rival/)).toBeInTheDocument()
+      await userEvent.click(await within(seccion).findByRole('link', { name: 'Enviar mazo' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Enviar mazo' }))
+      expect(screen.getByRole('alert')).toHaveTextContent('Pegá tu mazo antes de enviarlo.')
+      await userEvent.type(screen.getByLabelText('Pegá tu mazo'), 'Reino: (total: 45){enter}CONSQUITO x4{enter}2 Otra carta')
+      expect(screen.getByRole('status')).toHaveTextContent('6 cartas')
+      await userEvent.click(screen.getByRole('button', { name: 'Enviar mazo' }))
+      expect(await screen.findByText('Mazo enviado')).toHaveTextContent('6 cartas')
+      expect(router.state.location.pathname).toBe(RUTA)
     } finally {
       EVENTO_PROXIMA.pideLista = false
     }

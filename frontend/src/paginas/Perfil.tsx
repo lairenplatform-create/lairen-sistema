@@ -30,7 +30,7 @@ export function Perfil() {
   if (id === undefined || (perfil.error instanceof ApiError && perfil.error.status === 404)) return <NoEncontrada />
   if (perfil.isPending) return <Cargando texto="Cargando el perfil…" />
   if (perfil.isError || !perfil.data) {
-    return <section className="contenedor py-space-xl"><MensajeError error={perfil.error} reintentar={() => void perfil.refetch()} /></section>
+    return <section className="contenedor pt-5 pb-8 md:py-space-xl"><MensajeError error={perfil.error} reintentar={() => void perfil.refetch()} /></section>
   }
   // Una cuenta unida a otra muestra el perfil del principal: la URL pasa a ser la suya
   if (perfil.data.id !== id) return <Navigate to={`/jugadores/${perfil.data.id}`} replace />
@@ -46,7 +46,7 @@ export function ContenidoPerfil({ perfil, mio }: { perfil: DatosPerfil; mio?: { 
   const { data: tiendas = [] } = useTiendasActivas()
   const [ver, setVer] = useState<'resultados' | 'rivales' | 'cuenta'>(useLocation().hash === EN_MI_CUENTA && mio ? 'cuenta' : 'resultados')
   const miId = useMiCuenta({ enabled: useSesion()?.rol === 'JUGADOR' }).data?.jugadorId
-  const columnas = 'contenedor py-space-xl grid grid-cols-1 lg:grid-cols-[340px_1fr] items-start gap-8 lg:gap-14'
+  const columnas = 'contenedor pt-5 pb-8 md:py-space-xl grid grid-cols-1 lg:grid-cols-[340px_1fr] items-start gap-8 lg:gap-14'
   if (mio?.hoja) {
     return (
       <div className={columnas}>
@@ -178,7 +178,7 @@ function ContraVos({ miId, rivalId }: { miId: number; rivalId: number }) {
     <section aria-label="Contra vos" className="p-5 md:p-7 bg-gradient-to-br from-dorado-oscuro to-surface-container-low to-70%">
       <h2 className="font-headline-md text-[28px] leading-8 font-semibold">Contra vos</h2>
       <p className="py-1 font-headline-sm text-[22px] font-semibold text-primary">Le ganaste {gane} {gane === 1 ? 'vez' : 'veces'}, perdiste {perdi}, empataste {empate}</p>
-      <Link to={`/jugadores/${miId}/vs/${rivalId}`} className="text-on-surface-variant underline hover:text-on-surface">Ver todas</Link>
+      <p className="text-on-surface-variant">La última: {data.partidos.at(-1)!.nombre}</p>
     </section>
   )
 }
@@ -275,7 +275,7 @@ function Rivales({ perfil, mio }: { perfil: DatosPerfil; mio: boolean }) {
           const ancho = (n: number) => ({ width: `${(n * 100) / r.partidos}%` })
           return (
             <li key={r.rival.id} className="break-inside-avoid border-b border-surface-container-highest">
-              <Link to={`/jugadores/${perfil.id}/vs/${r.rival.id}`} className="group flex flex-col gap-2 py-3.5">
+              <Link to={`/jugadores/${r.rival.id}`} className="group flex flex-col gap-2 py-3.5">
                 <span className="flex items-baseline justify-between gap-4 text-[15px] leading-5">
                   <strong className="font-semibold text-on-surface group-hover:underline">{r.rival.nombre}</strong>
                   <span className="text-sm text-right text-on-surface-variant">{textoBalance(r)}</span>

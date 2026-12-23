@@ -1,22 +1,21 @@
 // Buscador de jugadores, tiendas y eventos (B28).
 // Busca mientras se escribe (el texto queda en la URL: /buscar?q=...). Los jugadores los busca el back;
 // las tiendas y los eventos se filtran acá, con las listas que ya usan el menú y la página Eventos.
-// Sin texto muestra el top de la general.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { useBuscarJugadores, useEventos, useTiendasActivas } from '../api/consultas'
+import { useBuscarJugadores, useEventos, useMiCuenta, useTiendasActivas } from '../api/consultas'
 import type { Evento, JugadorBusqueda, TiendaDetalle } from '../api/tipos'
+import { useSesion } from '../api/useSesion'
 import { useTitulo } from '../layout/useTitulo'
 import { TIPOS_EVENTO } from '../torneo/evento'
 import { BOTON_SECUNDARIO, filaClara } from '../ui/clases'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
-import { inicial, normalizar } from '../ui/formato'
+import { inicial, momentoArgentina, normalizar } from '../ui/formato'
 import { Icono } from '../ui/Icono'
 import { LogoTienda } from '../ui/LogoTienda'
-import { urlLogo } from '../ui/tiendas'
+import { cuandoJuega, urlLogo } from '../ui/tiendas'
 import { useDemorado } from '../ui/useDemorado'
-import { FilaEvento } from '../componentes/FilaEvento'
 
 const EVENTOS_A_LA_VISTA = 9
 
@@ -33,7 +32,7 @@ export function Buscar() {
   const [params, setParams] = useSearchParams()
   const [texto, setTexto] = useState(params.get('q') ?? '')
   const buscado = useDemorado(texto).trim()
-  const busqueda = useBuscarJugadores(buscado)
+  const busqueda = useBuscarJugadores(buscado, { enabled: !!buscado })
   const todasLasTiendas = useTiendasActivas()
   const todosLosEventos = useEventos()
   const consultas = [busqueda, todasLasTiendas, todosLosEventos]
@@ -47,7 +46,7 @@ export function Buscar() {
 
   useEffect(() => entrada.current?.focus(), [])
 
-  const jugadores = busqueda.data ?? []
+  const jugadores = buscado ? busqueda.data ?? [] : []
   const tiendas = buscado ? (todasLasTiendas.data ?? []).filter((t) => coincide(buscado, t.nombre, t.ciudad, t.provincia)) : []
   const eventos = buscado ? (todosLosEventos.data ?? []).filter((e) => coincide(buscado, e.nombre, e.tienda, TIPOS_EVENTO[e.tipo])) : []
   const resumen = [
@@ -57,7 +56,7 @@ export function Buscar() {
   ].filter(Boolean).join(' · ')
 
   return (
-    <div className="contenedor py-space-xl flex flex-col gap-5">
+    <div className="contenedor pt-5 pb-8 md:py-10 flex flex-col gap-5">
       <h1 className="font-headline-lg-mobile text-headline-lg-mobile md:font-display-hero md:text-display-hero text-on-surface">Buscar</h1>
       <div className="max-w-[820px] flex flex-col gap-2">
         <label className="flex items-center gap-3 px-4 bg-surface-container-low focus-within:outline-2 focus-within:outline-primary">
@@ -72,24 +71,24 @@ export function Buscar() {
           )}
         </label>
         <p role="status" aria-live="polite" className="font-body-sm text-body-sm text-on-surface-variant">
-          {buscado ? consultas.every((c) => c.isSuccess) && <><strong className="text-on-surface">{resumen || 'Nada'}</strong> para “{buscado}”</> : 'Escribí un nombre'}
+          {buscado ? consultas.every((c) => c.isSuccess) && <><strong className="text-on-surface">{resumen || 'Nada'}</strong> para “{buscado}”</> : 'Escribí un nombre o un lugar.'}
         </p>
       </div>
 
       <section className="max-w-[820px] flex flex-col gap-3" aria-label="Resultados">
-        {fallo ? (
+        {!buscado ? null : fallo ? (
           <MensajeError error={fallo.error} reintentar={() => void fallo.refetch()} />
         ) : consultas.some((c) => c.isPending) ? (
           <Cargando texto="Buscando…" />
         ) : jugadores.length + tiendas.length + eventos.length === 0 ? (
-          <Vacio titulo={buscado ? `Nada coincide con “${buscado}”` : 'Todavía no hay jugadores'}>
-            {buscado && 'Probá con una parte del nombre.'}
+          <Vacio titulo={`Nada coincide con “${buscado}”`}>
+            Probá con una parte del nombre.
           </Vacio>
         ) : (
           <>
             {jugadores.length > 0 && (
               <>
-                <Subtitulo>{buscado ? 'Jugadores' : 'Top de la general'}</Subtitulo>
+                <Subtitulo>Jugadores</Subtitulo>
                 <ul aria-label="Jugadores" className={`flex flex-col gap-1 transition-opacity ${busqueda.isFetching ? 'opacity-60' : ''}`}>
                   {jugadores.map((j) => <li key={j.id}><Resultado jugador={j} /></li>)}
                 </ul>
@@ -106,7 +105,7 @@ export function Buscar() {
 }
 
 function Subtitulo({ children }: { children: string }) {
-  return <h2 className="mt-4 font-headline-md text-[28px] leading-8 font-semibold text-on-surface">{children}</h2>
+  return <h2 className="mt-4 font-headline-md text-[22px] md:text-[28px] leading-8 font-semibold text-on-surface">{children}</h2>
 }
 
 function Tiendas({ tiendas }: { tiendas: TiendaDetalle[] }) {
@@ -116,7 +115,7 @@ function Tiendas({ tiendas }: { tiendas: TiendaDetalle[] }) {
       <ul aria-label="Tiendas" className="flex flex-col gap-1">
         {tiendas.map((t) => (
           <li key={t.id}>
-            <Fila to={`/tiendas/${t.id}`} titulo={t.nombre} detalle={[t.ciudad, t.provincia].filter(Boolean).join(', ')}>
+            <Fila to={`/tiendas/${t.id}`} titulo={t.nombre} detalle={[t.provincia ?? t.ciudad, cuandoJuega(t.diaJuego)?.toLowerCase()].filter(Boolean).join(', ')}>
               <LogoTienda regla={t.regla} subido={urlLogo(t)} className="h-11 w-11" />
             </Fila>
           </li>
@@ -130,12 +129,21 @@ function Tiendas({ tiendas }: { tiendas: TiendaDetalle[] }) {
 function Eventos({ eventos }: { eventos: Evento[] }) {
   const { data: tiendas = [] } = useTiendasActivas()
   const [todos, setTodos] = useState(false)
+  const de = (e: Evento) => tiendas.find((t) => t.id === e.tiendaId)
+  const cuando = (inicio: string | null) => {
+    const m = inicio ? momentoArgentina(inicio) : null
+    return m && `${m.largo}, ${m.hora}`
+  }
   return (
     <>
       <Subtitulo>Eventos</Subtitulo>
       <ul aria-label="Eventos" className="flex flex-col gap-1">
         {(todos ? eventos : eventos.slice(0, EVENTOS_A_LA_VISTA)).map((e) => (
-          <li key={e.id}><FilaEvento evento={e} donde={[e.tienda, tiendas.find((t) => t.id === e.tiendaId)?.provincia].filter(Boolean).join(', ')} /></li>
+          <li key={e.id}>
+            <Fila to={`/eventos/${e.id}`} titulo={e.nombre} detalle={[cuando(e.inicio), e.tienda].filter(Boolean).join('. ')}>
+              <LogoTienda regla={de(e)?.regla} subido={de(e) && urlLogo(de(e)!)} className="h-11 w-11" />
+            </Fila>
+          </li>
         ))}
       </ul>
       {!todos && eventos.length > EVENTOS_A_LA_VISTA && (
@@ -148,8 +156,9 @@ function Eventos({ eventos }: { eventos: Evento[] }) {
 }
 
 function Resultado({ jugador: j }: { jugador: JugadorBusqueda }) {
+  const miId = useMiCuenta({ enabled: useSesion()?.rol === 'JUGADOR' }).data?.jugadorId
   return (
-    <Fila to={`/jugadores/${j.id}`} titulo={j.nombre} detalle={j.posicionGeneral !== null ? `${j.posicionGeneral}.º en el Entretienda, ${j.totalGeneral} puntos` : undefined}>
+    <Fila to={`/jugadores/${j.id}`} titulo={j.id === miId ? `${j.nombre} (vos)` : j.nombre} detalle={j.lugar ?? undefined}>
       <span aria-hidden="true" className="flex-none w-11 h-11 grid place-items-center bg-surface-container-high font-headline-sm text-2xl text-primary">{inicial(j.nombre)}</span>
     </Fila>
   )

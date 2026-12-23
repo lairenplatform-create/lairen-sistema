@@ -39,20 +39,20 @@ describe('Registrar mi tienda', () => {
     expect(within(form).getByText('Dejanos un WhatsApp para confirmar que es tuya.')).toBeInTheDocument()
   })
 
-  it('manda el pedido, muestra qué sigue y se puede cancelar', async () => {
+  it('manda el pedido, con el logo, y muestra qué sigue', async () => {
     comoJugador()
     renderizarEn('/tiendas/registrar')
     const form = await llenar()
     expect(within(form).getByRole('button', { name: 'Martes' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.upload(within(form).getByLabelText('Elegir logo'), new File(['logo'], 'logo.png', { type: 'image/png' }))
+    expect(await within(form).findByLabelText('Cambiar logo')).toBeInTheDocument()
     await userEvent.click(within(form).getByRole('button', { name: 'Enviar pedido' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('Pedido enviado')
     expect(screen.getByRole('status')).toHaveTextContent('La Cueva del Goblin')
     expect(screen.getByText('Un admin la revisa')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Cancelar pedido' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Sí, cancelar el pedido' }))
-    expect(await screen.findByRole('button', { name: 'Enviar pedido' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver tiendas' })).toHaveAttribute('href', '/tiendas')
   })
 
   it('no deja usar el nombre de una tienda que ya existe', async () => {

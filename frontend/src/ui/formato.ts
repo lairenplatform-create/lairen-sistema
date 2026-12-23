@@ -44,6 +44,7 @@ export function momentoArgentina(instante: string) {
     mes: parte({ month: 'long' }).slice(0, 3),
     largo: `${dia} ${parte({ day: 'numeric' })} de ${parte({ month: 'long' })}`,
     evento: d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', timeZone: ZONA }),
+    anio: parte({ year: 'numeric' }),
     hora: d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: ZONA }),
   }
 }

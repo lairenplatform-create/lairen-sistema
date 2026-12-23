@@ -101,7 +101,8 @@ class InscripcionTest extends PruebaDeIntegracion {
                 .andExpect(jsonPath("$.anotados[*].nombre").value(org.hamcrest.Matchers.contains("ana Pérez", "beto Pérez")))
                 .andExpect(jsonPath("$.espera[*].nombre").value(org.hamcrest.Matchers.contains("caro Pérez", "dani Pérez")));
         // el listado público cuenta solo a los que tienen lugar
-        mvc.perform(get("/api/eventos?estado=PROXIMA")).andExpect(jsonPath("$[?(@.id == " + evento + ")].anotados").value(2));
+        mvc.perform(get("/api/eventos?estado=PROXIMA")).andExpect(jsonPath("$[?(@.id == " + evento + ")].anotados").value(2))
+                .andExpect(jsonPath("$[?(@.id == " + evento + ")].espera").value(2));
         pedir(dani, get("/api/cuenta/inscripciones")).andExpect(jsonPath("$[0].evento.id").value(evento))
                 .andExpect(jsonPath("$[0].lugarEspera").value(2));
 

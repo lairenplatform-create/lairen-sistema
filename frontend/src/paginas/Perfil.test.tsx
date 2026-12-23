@@ -60,7 +60,7 @@ describe('Perfil del jugador', () => {
     const [r] = esperados
     expect(filas[0]).toHaveTextContent(r.rival.nombre)
     if (r.victorias) expect(filas[0]).toHaveTextContent(`${r.victorias} ganada`)
-    expect(within(filas[0]).getByRole('link')).toHaveAttribute('href', `/jugadores/1/vs/${r.rival.id}`)
+    expect(within(filas[0]).getByRole('link')).toHaveAttribute('href', `/jugadores/${r.rival.id}`)
     expect(screen.queryByRole('button', { name: 'Números' })).not.toBeInTheDocument()
     expect(screen.queryByText('Enfrentamientos')).not.toBeInTheDocument()
   })

@@ -23,9 +23,9 @@ export function textoRecord(r: Balance) {
   return `${r.victorias}-${r.derrotas}-${r.empates}`
 }
 
-/** "1" → "Ronda 1"; "Top 8" queda igual. */
-export function nombreRonda(etiqueta: string) {
-  return /^\d+$/.test(etiqueta) ? `Ronda ${etiqueta}` : etiqueta
+/** "1" → "Ronda 1" (o "Ronda 1 de 4"); "Top 8" queda igual. */
+export function nombreRonda(etiqueta: string, total?: number | null) {
+  return /^\d+$/.test(etiqueta) ? `Ronda ${etiqueta}${total ? ` de ${total}` : ''}` : etiqueta
 }
 
 export const TIPOS_EVENTO: Record<TipoEvento, string> = {
@@ -40,14 +40,17 @@ export const TIPOS_EVENTO: Record<TipoEvento, string> = {
   CONCLAVE: 'Cónclave de Campeones',
 }
 
+/** Las fechas de una liga son torneos: al público se le dice "Liga". */
+export const tipoDe = (e: Pick<Evento, 'tipo' | 'ligaId'>) => (e.ligaId ? 'Liga' : TIPOS_EVENTO[e.tipo])
+
 /** Los que crea solo el admin. */
 export const ESPECIALES: TipoEvento[] = ['COPA', 'REGIONAL', 'CLASIFICATORIO', 'NACIONAL', 'WINTER_CUP', 'SUMMER_CUP', 'CONCLAVE']
 
 
 /** Games que gana el match en esa ronda (B7): las suizas y el top se juegan a 1 o al mejor de 3. */
-/** "1°" o "5° a 8°". */
+/** "1.º" o "5.º a 8.º". */
 export function rangoPremio(p: { desde: number; hasta: number }) {
-  return p.desde === p.hasta ? `${p.desde}°` : `${p.desde}° a ${p.hasta}°`
+  return p.desde === p.hasta ? `${p.desde}.º` : `${p.desde}.º a ${p.hasta}.º`
 }
 
 export function paraGanar(e: { rondasSuizas: number | null; mejorDeSuizo: MejorDe; mejorDeTop: MejorDe }, ronda: number) {
@@ -55,12 +58,11 @@ export function paraGanar(e: { rondasSuizas: number | null; mejorDeSuizo: MejorD
   return Math.floor((corte ? e.mejorDeTop : e.mejorDeSuizo) / 2) + 1
 }
 
-/** "A 1 · Top al mejor de 3 · Sealed": cómo se juega, para la cabecera del evento. */
-export function comoSeJuega(e: { topCut: number | null; mejorDeSuizo: MejorDe; mejorDeTop: MejorDe; formato: string | null }) {
+/** "Torneo, partidos a 1. Top 8, al mejor de 3": cómo se juega, para la cabecera del evento. */
+export function comoSeJuega(e: Evento) {
   const partidas = (n: MejorDe) => (n === 1 ? 'a 1' : 'al mejor de 3')
-  const top = e.topCut !== null && e.mejorDeTop !== e.mejorDeSuizo ? ` · Top ${partidas(e.mejorDeTop)}` : ''
-  const texto = `${partidas(e.mejorDeSuizo)}${top}${e.formato ? ` · ${e.formato}` : ''}`
-  return texto[0].toUpperCase() + texto.slice(1)
+  const top = e.topCut === null ? '' : `. Top ${e.topCut}${e.mejorDeTop !== e.mejorDeSuizo ? `, ${partidas(e.mejorDeTop)}` : ''}`
+  return `${tipoDe(e)}, partidos ${partidas(e.mejorDeSuizo)}${top}`
 }
 
 /** "12 de 24 anotados". */
@@ -70,15 +72,24 @@ export function porJugar<T extends Pick<Evento, 'estado' | 'inicio'>>(eventos: T
   return eventos.filter((e) => e.estado !== 'TERMINADA').sort((a, b) => orden(a).localeCompare(orden(b)))
 }
 
+/** Si está lleno: "16 de 16, con espera". */
+export const estaLleno = (e: Evento) => e.estado === 'PROXIMA' && e.cupo !== null && (e.anotados ?? 0) >= e.cupo
+
 export const textoAnotados = (e: Evento) =>
   e.anotados == null ? null : e.cupo === null ? `${e.anotados} anotados` : `${e.anotados} de ${e.cupo} anotados`
 
 /** Cómo estoy yo en ese evento, o null si no estoy. */
 export function miEstado(m: MiInscripcion | undefined) {
   if (!m) return null
-  if (m.lugarEspera !== null) return `En espera, ${m.lugarEspera}.º`
+  if (m.lugarEspera !== null) return `Estás ${m.lugarEspera}.º en espera`
   return m.evento.pideLista && !m.deckList ? 'Te falta el mazo' : 'Estás anotado'
 }
 
 /** Las rondas del top tienen nombre ("Cuartos", "Final"); las suizas, número. */
 export const esDelTop = (r: { etiqueta: string }) => !/^\d+$/.test(r.etiqueta)
+
+/** "40 cartas": suma la cantidad de cada renglón ("4 Carta" o "Carta x4"); los que no tienen (títulos) no cuentan. */
+export function cuantasCartas(mazo: string) {
+  const total = mazo.split('\n').reduce((n, l) => n + Number(/^\s*(\d+)\s*x?\s+\S/i.exec(l)?.[1] ?? /\sx\s*(\d+)\s*$/i.exec(l)?.[1] ?? 0), 0)
+  return total === 1 ? '1 carta' : `${total} cartas`
+}

@@ -5,7 +5,7 @@ import { Icono } from '../ui/Icono'
 
 function Aviso({ titulo, detalle }: { titulo: string; detalle: string }) {
   return (
-    <section className="contenedor py-space-xl flex flex-col items-center text-center gap-space-md">
+    <section className="contenedor pt-5 pb-8 md:py-space-xl flex flex-col items-center text-center gap-space-md">
       <Icono nombre="shield" className="text-[40px] text-outline-variant" />
       <h1 className="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">{titulo}</h1>
       <Divisor className="w-48" />

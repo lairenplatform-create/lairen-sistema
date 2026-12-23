@@ -89,7 +89,7 @@ public class LigaService {
         List<AjusteLiga> suyos = ajustes.listarDeLiga(ligaId);
         List<LigaResponse.Ajuste> conMotivo = suyos.stream().map(LigaResponse.Ajuste::de).toList();
         if (liga.cerrada()) {
-            return new LigaResponse.Tabla(LigaResponse.de(liga, fechas), List.of(), conMotivo,
+            return new LigaResponse.Tabla(LigaResponse.de(liga, fechas), calcular(liga, fechas, suyos), conMotivo,
                     posiciones.listarDeLiga(ligaId).stream().map(LigaResponse.Final::de).toList());
         }
         return new LigaResponse.Tabla(LigaResponse.de(liga, fechas), calcular(liga, fechas, suyos), conMotivo, List.of());

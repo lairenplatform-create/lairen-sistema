@@ -59,7 +59,7 @@ function tabla(liga: Liga): TablaLiga {
     .reduce((s, a) => s + a.puntos, 0) })) : []
   const finales = liga.cerrada ? filas.map((f, i) => ({ posicion: f.posicion, jugadorId: f.jugadorId, nombre: f.nombre, total: f.total,
     fechasJugadas: f.eventosJugados, clasificado: liga.paseNacional && i < (liga.clasifican ?? 0) })) : []
-  return { liga, filas: liga.cerrada ? [] : filas, finales,
+  return { liga, filas, finales,
     ajustes: ajustes.map(({ id, jugadorId, jugador, puntos, motivo }) => ({ id, jugadorId, jugador, puntos, motivo })) }
 }
 

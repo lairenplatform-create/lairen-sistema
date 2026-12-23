@@ -15,26 +15,16 @@ describe('Listado de eventos', () => {
     expect(screen.queryByRole('button', { name: 'Mis eventos' })).not.toBeInTheDocument()
   })
 
-  it('los terminados van del más nuevo al más viejo y queda en la URL', async () => {
-    const { router } = renderizarEn('/eventos')
-    await eventosA()
-    await userEvent.click(screen.getByRole('button', { name: 'Terminados' }))
-    expect(router.state.location.search).toBe('?ver=terminados')
-    const terminados = await eventosA()
-    expect(terminados).toHaveLength(9)
-    expect(terminados[0]).toBe('/eventos/9')
-  })
-
   it('busca por tienda, y "Solo con lugar" deja afuera a los llenos y a los que ya empezaron', async () => {
     const { servidor } = await import('../test/servidor')
     const { http, HttpResponse } = await import('msw')
     const { url } = await import('../mocks/handlers')
     const { EVENTOS } = await import('../mocks/datos')
     const proxima = EVENTOS.find((e) => e.estado === 'PROXIMA')!
-    servidor.use(http.get(url('/api/eventos'), () => HttpResponse.json([{ ...proxima, id: 90, anotados: 16 }, ...EVENTOS])))
+    servidor.use(http.get(url('/api/eventos'), () => HttpResponse.json([{ ...proxima, id: 90, anotados: 16, espera: 3 }, ...EVENTOS])))
     renderizarEn('/eventos')
     expect(await eventosA()).toHaveLength(3)
-    expect(screen.getByText('Lleno, con espera')).toBeInTheDocument()
+    expect(screen.getByText('Lleno, 3 en espera')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Solo con lugar' }))
     expect(await eventosA()).toEqual(['/eventos/11'])
     await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar evento o tienda' }), 'antigua')
@@ -50,7 +40,7 @@ describe('Listado de eventos', () => {
     entrarComo('JUGADOR')
     servidor.use(http.get(url('/api/cuenta/inscripciones'), () => HttpResponse.json([{ evento: EVENTOS[0], lugarEspera: 2, deckList: null }])))
     renderizarEn('/eventos?ver=mios')
-    expect(await screen.findByText('En espera, 2.º')).toBeInTheDocument()
+    expect(await screen.findByText('Estás 2.º en espera')).toBeInTheDocument()
     expect(await eventosA()).toEqual(['/eventos/11'])
   })
 })
@@ -66,20 +56,19 @@ describe('Detalle de evento', () => {
     const standing = screen.getByRole('region', { name: 'Posiciones' })
     expect(within(within(standing).getByRole('table')).getAllByRole('row')).toHaveLength(detalle.standing.length + 1)
     expect(screen.getByRole('list', { name: `Mesas de Ronda ${detalle.rondas.length}` })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Todos los eventos/ })).toHaveAttribute('href', '/eventos')
+    expect(screen.getByRole('link', { name: /Volver/ })).toHaveAttribute('href', '/eventos')
   })
 
-  it('un evento en curso es provisorio y lleva a En vivo', async () => {
+  it('un evento en curso es provisorio', async () => {
     renderizarEn('/eventos/10')
     expect(await screen.findByText(/Resultados provisorios/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Ver en vivo/ })).toHaveAttribute('href', '/en-vivo')
   })
 
   it('un evento próximo dice cuándo, dónde y cómo se juega', async () => {
     renderizarEn('/eventos/11')
     expect(await screen.findByRole('region', { name: 'Cuándo' })).toHaveTextContent('Viernes 4 de diciembre')
     expect((await within(screen.getByRole('region', { name: 'Dónde' })).findByRole('link', { name: 'Ver en Google Maps' })).getAttribute('href')).toContain('google.com/maps')
-    expect(screen.getByRole('region', { name: 'Formato' })).toHaveTextContent('Al mejor de 3 · Top 8')
+    expect(screen.getByRole('region', { name: 'Formato' })).toHaveTextContent('Torneo, partidos al mejor de 3. Top 8')
     expect(screen.getByRole('link', { name: 'Agregar al calendario' }).getAttribute('href')).toContain('dates=20261204T220000Z%2F20261205T020000Z')
   })
 
@@ -88,8 +77,8 @@ describe('Detalle de evento', () => {
     const premios = await screen.findByRole('region', { name: 'Premios' })
     const puestos = within(premios).getAllByRole('listitem')
     expect(puestos).toHaveLength(PREMIOS_POR_TIENDA[3].length)
-    expect(puestos[0]).toHaveTextContent('1°6 sobres')
-    expect(puestos[3]).toHaveTextContent('4°1 sobre')
+    expect(puestos[0]).toHaveTextContent('1.º6 sobres')
+    expect(puestos[3]).toHaveTextContent('4.º1 sobre')
   })
 
   it('en un evento terminado cada premio aparece al lado de su puesto en el standing', async () => {

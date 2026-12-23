@@ -56,7 +56,7 @@ function Datos({ bienvenida, claveCambiada, hoja }: { bienvenida: boolean; clave
   if (cuenta.data && perfil.data) {
     return <ContenidoPerfil perfil={perfil.data} mio={{ avisos, eventos: <MisEventos />, cuenta: <Opciones />, hoja: abierta }} />
   }
-  if (abierta) return <div className="contenedor py-space-xl">{abierta}</div>
+  if (abierta) return <div className="contenedor pt-5 pb-8 md:py-space-xl">{abierta}</div>
   // Sin perfil (falló, o la cuenta no tiene jugador) los avisos y la cuenta se pueden usar igual
   return (
     <PantallaCuenta titulo="Mi cuenta">

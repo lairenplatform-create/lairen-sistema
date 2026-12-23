@@ -42,6 +42,7 @@ public class PedidoTiendaService {
     private final TiendaRepository tiendas;
     private final MiembroTiendaRepository miembros;
     private final UsuarioRepository usuarios;
+    private final PaginaTiendaService paginas;
     private final CorreosCuenta correos;
     private final ApplicationEventPublisher publicador;
 
@@ -101,6 +102,9 @@ public class PedidoTiendaService {
         Usuario duenio = pedido.getUsuario();
         miembros.guardar(new MiembroTienda(duenio, tienda, RolTienda.DUENO));
         pedido.aprobar(tienda);
+        if (pedido.getLogo() != null) {
+            paginas.subirLogo(tienda.getId(), pedido.getLogo());
+        }
         publicador.publishEvent(new MailPendiente(correos.tiendaAprobada(pedido)));
         log.info("Aprobada la tienda {} ({}), dueño {}", tienda.getNombre(), tienda.getId(), duenio.getUsername());
         return PedidoTiendaResponse.de(pedido);
@@ -164,7 +168,15 @@ public class PedidoTiendaService {
     static DatosTienda limpiar(PedidoTiendaRequest d) {
         return new DatosTienda(d.nombre().strip(), dias(d.diasJuego()), d.direccion().strip(), d.provincia().strip(),
                 vacioANull(d.ciudad()), d.whatsapp().strip(),
-                d.instagram() == null ? null : vacioANull(d.instagram().strip().replaceFirst("^@", "")));
+                d.instagram() == null ? null : vacioANull(d.instagram().strip().replaceFirst("^@", "")), logo(d.logo()));
+    }
+
+    private static byte[] logo(byte[] datos) {
+        if (datos == null || datos.length == 0) {
+            return null;
+        }
+        PaginaTiendaService.controlarLogo(datos);
+        return datos;
     }
 
     static String dias(Collection<String> elegidos) {

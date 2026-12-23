@@ -1,5 +1,6 @@
 package com.lairen.torneo.dto.publico;
 
+import com.lairen.torneo.service.tabla.FilaTablaGeneral.SemanaDeJugador;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -14,7 +15,9 @@ public record TablaResponse(EntretiendaResponse entretienda, boolean provisoria,
     /**
      * @param posicion         los empatados comparten posición (1, 2, 2, 4)
      * @param promedioOponente promedio del dato de oponente sobre los eventos que cuentan (desempate)
+     * @param semanas          sus puntos en cada fecha, por semana (las descartadas no cuentan)
      */
-    public record Fila(int posicion, JugadorRef jugador, int eventosJugados, int total, BigDecimal promedioOponente) {
+    public record Fila(int posicion, JugadorRef jugador, int eventosJugados, int total, BigDecimal promedioOponente,
+                       List<SemanaDeJugador> semanas) {
     }
 }

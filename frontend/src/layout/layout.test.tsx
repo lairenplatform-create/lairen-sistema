@@ -7,15 +7,14 @@ import { servidor, url } from '../test/servidor'
 import { entrarComo } from '../test/sesiones'
 
 describe('layout público', () => {
-  it('tiene las mismas secciones arriba y en la barra de abajo, que suma "Usuario"', async () => {
+  it('tiene las mismas secciones arriba y en la barra de abajo, que suma "Usuario"', () => {
     renderizarEn('/')
     const [compu, celular] = screen.getAllByRole('navigation', { name: 'Principal' })
     const rutas = (nav: HTMLElement) => within(nav).getAllByRole('link').map((a) => a.getAttribute('href'))
     expect(rutas(compu)).toEqual(['/', '/eventos', '/ligas', '/tiendas'])
     expect(rutas(celular)).toEqual(['/', '/eventos', '/ligas', '/tiendas', '/entrar'])
     expect(screen.getByRole('link', { name: 'Buscar' })).toHaveAttribute('href', '/buscar')
-    expect(screen.getByRole('link', { name: /panel admin/i })).toHaveAttribute('href', '/admin')
-    expect(await screen.findByText('Servidor activo')).toBeInTheDocument()
+    expect(screen.getByRole('contentinfo')).toHaveTextContent('Lairen: La Historia, Argentina y Uruguay')
   })
 
   it('con sesión muestra mi nombre y el modo, y lleva a mi cuenta o al panel', () => {
@@ -35,16 +34,10 @@ describe('layout público', () => {
     expect(router.state.location.search).toBe('?q=ana')
   })
 
-  it('si el back no responde lo avisa en el footer', async () => {
-    servidor.use(http.get(url('/api/tiendas/todas'), () => HttpResponse.error()))
-    renderizarEn('/')
-    expect(await screen.findByText('Servidor sin respuesta')).toBeInTheDocument()
-  })
-
   it('una ruta inexistente muestra el 404 dentro del layout', () => {
     renderizarEn('/no-existe')
     expect(screen.getByRole('heading', { name: 'Página no encontrada' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Panel admin/ })).toBeInTheDocument()
+    expect(screen.getByRole('contentinfo')).toBeInTheDocument()
   })
 })
 

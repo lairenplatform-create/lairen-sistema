@@ -9,14 +9,15 @@ describe('B16 · ligas', () => {
     renderizarEn('/ligas/1')
     expect(await screen.findByRole('heading', { name: 'Liga de verano' })).toBeInTheDocument()
     const tabla = screen.getByRole('list', { name: 'Tabla de la liga' })
-    const primero = within(tabla).getByRole('button', { name: '1.º Lucas Ferreyra, 14 puntos en 1 fecha' })
+    const primero = within(tabla).getByRole('button', { name: '1.º Lucas Ferreyra, 1 fecha, 14 puntos' })
     await userEvent.click(primero)
     expect(primero.closest('li')).toHaveTextContent('Fecha 114')
     await userEvent.click(screen.getByRole('button', { name: 'Fechas' }))
-    expect(screen.getByRole('list', { name: 'Fechas' })).toHaveTextContent('Antigua semana 3')
+    await userEvent.click(screen.getByRole('button', { name: /^Fecha 1/ }))
+    expect(screen.getByRole('list', { name: 'Primeros de Fecha 1' })).toHaveTextContent('1Lucas Ferreyra142Martina Ríos7')
     await userEvent.click(screen.getByRole('button', { name: 'Cómo suma' }))
-    expect(screen.getByRole('list', { name: 'Reglas' })).toHaveTextContent('Ganar 3, empatar 1 y perder 0 por partida')
-    expect(screen.getByRole('list', { name: 'Reglas' })).toHaveTextContent('No cuenta la peor fecha')
+    expect(screen.getByRole('list', { name: 'Reglas' })).toHaveTextContent('3Por cada partido que ganás.')
+    expect(screen.getByRole('list', { name: 'Reglas' })).toHaveTextContent('−1Tu peor fecha no cuenta.')
   })
 
   it('la lista de ligas marca la mía con mi puesto', async () => {
@@ -26,7 +27,7 @@ describe('B16 · ligas', () => {
     await waitFor(() => expect(mia).toHaveTextContent('1.º14 puntos'))
     expect(screen.getByRole('link', { name: /Clasificados/ })).toHaveAttribute('href', '/clasificados')
     await userEvent.click(screen.getByRole('button', { name: 'Mis ligas' }))
-    expect(within(screen.getByRole('list', { name: 'Ligas' })).getAllByRole('link')).toHaveLength(1)
+    expect(within(screen.getByRole('list', { name: 'Ligas' })).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/ligas/1', '/entretienda'])
   })
 
   it('la tienda crea una liga y carga un ajuste que se ve en la tabla', async () => {
@@ -90,9 +91,8 @@ describe('B16 · ligas', () => {
     cleanup()
 
     renderizarEn('/ligas/1')
-    const final = await screen.findByRole('table', { name: 'Tabla final' })
-    expect(within(final).getAllByRole('row')[1]).toHaveTextContent('Lucas Ferreyra')
-    expect(final).not.toHaveTextContent('Clasificado') // sin pase
+    expect(await screen.findByText('Terminada')).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Tabla de la liga' })).getAllByRole('listitem')[0]).toHaveTextContent('Lucas Ferreyra')
     cleanup()
 
     entrarComo('ADMIN', { token: 'token-de-ejemplo' })

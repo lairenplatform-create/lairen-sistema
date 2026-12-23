@@ -52,13 +52,14 @@ public class InscripcionRepository extends RepositorioBase<Inscripcion> {
                 .getSingleResult();
     }
 
-    /** Cuántos anotados con lugar tiene cada evento que no empezó (los que no tienen ninguno no aparecen). */
-    public Map<Long, Long> contarAnotadosDeProximos() {
+    /** Cuántos tienen lugar (o esperan uno) en cada evento que no empezó (los que no tienen ninguno no aparecen). */
+    public Map<Long, Long> contarDeProximos(boolean enEspera) {
         return em.createQuery("""
                         select i.evento.id, count(i) from Inscripcion i
-                        where i.evento.estado = :estado and i.enEspera = false
+                        where i.evento.estado = :estado and i.enEspera = :enEspera
                         group by i.evento.id""", Object[].class)
                 .setParameter("estado", EstadoEvento.PROXIMA)
+                .setParameter("enEspera", enEspera)
                 .getResultStream()
                 .collect(Collectors.toMap(f -> (Long) f[0], f -> (Long) f[1]));
     }

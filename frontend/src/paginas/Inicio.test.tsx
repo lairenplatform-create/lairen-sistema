@@ -36,20 +36,26 @@ describe('Inicio', () => {
 
   it('sin sesión invita a buscar un evento y a entrar', () => {
     renderizarEn('/')
-    const mio = screen.getByRole('region', { name: 'Mi evento' })
+    const mio = screen.getByRole('region', { name: 'Mis eventos' })
     expect(within(mio).getByRole('heading', { name: 'No estás en ningún evento' })).toBeInTheDocument()
     expect(within(mio).getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/entrar')
   })
 
-  it('anotado en varios, muestra el que se juega antes', async () => {
+  it('anotado en varios, muestra primero el que se juega antes, qué falta del mazo y el repechaje aparte', async () => {
     entrarComo('JUGADOR')
-    const mia = (id: number, nombre: string, inicio: string) => ({ evento: { ...PROXIMA, id, nombre, inicio }, lugarEspera: null, deckList: null })
-    servidor.use(http.get(url('/api/cuenta/inscripciones'), () =>
-      HttpResponse.json([mia(71, 'Copa', '2027-03-01T20:00:00Z'), mia(70, 'Torneo del martes', '2027-02-01T20:00:00Z')])))
+    const mia = (id: number, nombre: string, inicio: string, mas = {}) => ({ evento: { ...PROXIMA, id, nombre, inicio, ...mas }, lugarEspera: null, deckList: null })
+    servidor.use(http.get(url('/api/cuenta/inscripciones'), () => HttpResponse.json([
+      mia(71, 'Copa', '2027-03-01T20:00:00Z', { pideLista: true }), mia(70, 'Torneo del martes', '2027-02-01T20:00:00Z'),
+      mia(72, 'Repechaje Liga de verano', '2027-01-29T22:00:00Z', { tipo: 'REPECHAJE', cupo: 4 })])))
     renderizarEn('/')
-    const mio = screen.getByRole('region', { name: 'Mi evento' })
-    expect(await within(mio).findByRole('heading', { name: 'Torneo del martes' })).toBeInTheDocument()
-    expect(within(mio).getByRole('link', { name: 'Ver mi evento' })).toHaveAttribute('href', '/eventos/70')
+    const mios = await screen.findByRole('region', { name: 'Mis eventos' })
+    const [martes, copa, ...otras] = await within(mios).findAllByRole('article')
+    expect(otras).toHaveLength(0)
+    expect(martes).toHaveTextContent('No pide mazo')
+    expect(within(martes).getByRole('link', { name: 'Ver evento' })).toHaveAttribute('href', '/eventos/70')
+    expect(copa).toHaveTextContent('Te falta enviar el mazo')
+    expect(within(copa).getByRole('link', { name: 'Enviar mazo' })).toHaveAttribute('href', '/eventos/71/mazo')
+    expect(screen.getByRole('region', { name: 'Tu repechaje' })).toHaveTextContent('Jugás el repechaje de la Liga de verano')
   })
 
   it('el carrusel pasa al siguiente y da la vuelta', async () => {
@@ -69,8 +75,8 @@ describe('Inicio en plena partida', () => {
     servidor.use(http.get(url('/api/cuenta/inscripciones'), () => HttpResponse.json([{ evento: EVENTO_EN_CURSO, lugarEspera: null, deckList: null }])))
     renderizarEn('/')
     expect(await screen.findByRole('heading', { level: 1, name: 'Mesa 3' })).toBeInTheDocument()
-    const mio = screen.getByRole('region', { name: 'Mi evento' })
+    const mio = screen.getByRole('region', { name: 'Mi partida' })
     expect(mio).toHaveTextContent('Jugás contra Beto Rival')
-    expect(within(mio).getByRole('link', { name: 'Panel de partida' })).toHaveAttribute('href', '/mesa')
+    expect(within(mio).getByRole('link', { name: 'Panel de partido' })).toHaveAttribute('href', '/mesa')
   })
 })

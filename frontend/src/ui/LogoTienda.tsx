@@ -23,12 +23,12 @@ export function LogoTienda({ regla, subido, className = 'h-6 w-6' }: {
 }
 
 /** El logo adentro de un arco dorado, como en las tarjetas y la página de cada tienda. */
-export function ArcoTienda({ grande = false, regla, subido }: { grande?: boolean; regla: Regla | null | undefined; subido?: string | null }) {
+export function ArcoTienda({ grande = false, sigo = false, regla, subido }: { grande?: boolean; sigo?: boolean; regla: Regla | null | undefined; subido?: string | null }) {
   return (
-    <span className={`flex-none grid place-items-center border-[1.5px] border-primary/60 rounded-t-full bg-[radial-gradient(80%_60%_at_50%_100%,#4a3813,#17130c)] ${
-      grande ? 'w-32 h-40 md:w-42 md:h-[206px]' : 'w-20 h-24 md:w-24 md:h-[118px]'
+    <span className={`flex-none grid place-items-center border-[1.5px] rounded-t-full bg-[radial-gradient(80%_60%_at_50%_100%,#4a3813,#17130c)] ${sigo ? 'border-primary' : 'border-primary/50'} ${
+      grande ? 'w-28 h-[138px] md:w-42 md:h-[206px]' : 'w-18 h-22 md:w-24 md:h-[118px]'
     }`}>
-      <LogoTienda regla={regla} subido={subido} className={`!bg-transparent ${grande ? 'h-22 w-22 md:h-30 md:w-30' : 'h-14 w-14 md:h-17 md:w-17'}`} />
+      <LogoTienda regla={regla} subido={subido} className={`!bg-transparent ${grande ? 'h-20 w-20 md:h-30 md:w-30' : 'h-12.5 w-12.5 md:h-17 md:w-17'}`} />
     </span>
   )
 }

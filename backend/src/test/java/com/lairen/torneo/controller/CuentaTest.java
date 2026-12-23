@@ -339,9 +339,12 @@ class CuentaTest {
         mvc.perform(get(perfil)).andExpect(jsonPath("$.historial.length()").value(1));
         mvc.perform(get(perfil + "/partidos")).andExpect(jsonPath("$.length()").value(1));
 
+        mvc.perform(get("/api/jugadores?buscar=juan")).andExpect(jsonPath("$[0].lugar").value(org.hamcrest.Matchers.startsWith("Córdoba, juega en ")));
+
         pedir(token, put("/api/cuenta/privacidad").content("{\"resultados\":false,\"rivales\":false,\"lugar\":false}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.privacidad.rivales").value(false));
 
+        mvc.perform(get("/api/jugadores?buscar=juan")).andExpect(jsonPath("$[0].lugar").doesNotExist());
         mvc.perform(get(perfil)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.nombre").value("Juan Pérez"))
                 .andExpect(jsonPath("$.verResultados").value(false))

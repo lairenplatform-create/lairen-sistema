@@ -77,24 +77,37 @@ public class JugadorConsultaService {
         if (texto == null || texto.isBlank()) {
             return general.stream()
                     .limit(MAXIMO_BUSQUEDA)
-                    .map(f -> new JugadorBusquedaResponse(f.jugadorId(), f.nombre(), f.posicion(), f.total()))
+                    .map(f -> new JugadorBusquedaResponse(f.jugadorId(), f.nombre(), f.posicion(), f.total(), null))
                     .toList();
         }
         Map<Long, FilaTablaGeneral> porJugador = porJugador(general);
         String buscado = normalizar(texto);
-        return jugadores.listarTodos().stream()
+        List<JugadorBusquedaResponse> encontrados = jugadores.listarTodos().stream()
                 .filter(j -> j.getUnidoA() == null)
                 .filter(j -> normalizar(j.getNombre()).contains(buscado))
                 .map(j -> {
                     FilaTablaGeneral fila = porJugador.get(j.getId());
                     return new JugadorBusquedaResponse(j.getId(), j.getNombre(),
-                            fila == null ? null : fila.posicion(), fila == null ? 0 : fila.total());
+                            fila == null ? null : fila.posicion(), fila == null ? 0 : fila.total(), null);
                 })
                 .sorted(Comparator.comparing(JugadorBusquedaResponse::posicionGeneral,
                                 Comparator.nullsLast(Comparator.naturalOrder()))
                         .thenComparing(JugadorBusquedaResponse::nombre, String.CASE_INSENSITIVE_ORDER))
                 .limit(MAXIMO_BUSQUEDA)
                 .toList();
+        return conLugar(encontrados);
+    }
+
+    /** Dónde juega cada uno, si lo cargó y lo muestra. */
+    private List<JugadorBusquedaResponse> conLugar(List<JugadorBusquedaResponse> encontrados) {
+        Map<Long, String> lugares = new HashMap<>();
+        usuarios.listarPorJugadores(encontrados.stream().map(JugadorBusquedaResponse::id).toList()).stream()
+                .filter(Usuario::isVerLugar)
+                .forEach(u -> lugares.put(u.getJugador().getId(), Stream.of(u.getProvincia(),
+                                u.getTiendaSiempre() == null ? null : "juega en " + u.getTiendaSiempre().getNombre())
+                        .filter(Objects::nonNull).collect(Collectors.joining(", "))));
+        return encontrados.stream().map(j -> new JugadorBusquedaResponse(j.id(), j.nombre(), j.posicionGeneral(),
+                j.totalGeneral(), lugares.get(j.id()))).toList();
     }
 
     static String normalizar(String texto) {

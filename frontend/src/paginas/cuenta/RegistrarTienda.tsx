@@ -3,13 +3,14 @@
 
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate } from 'react-router'
-import { useCancelarPedidoTienda, useGuardarPedidoTienda, useMiPedidoTienda } from '../../api/consultas'
+import { useGuardarPedidoTienda, useMiPedidoTienda } from '../../api/consultas'
 import type { DatosTiendaNueva, PedidoTienda } from '../../api/tipos'
 import { useSesion } from '../../api/useSesion'
 import { useTitulo } from '../../layout/useTitulo'
 import { Cargando, MensajeError } from '../../ui/Estados'
-import { BOTON_PELIGRO, BOTON_PRINCIPAL, BOTON_SECUNDARIO } from '../../ui/clases'
+import { BOTON_CHICO, BOTON_PRINCIPAL, BOTON_SECUNDARIO } from '../../ui/clases'
 import { Icono } from '../../ui/Icono'
+import { ArcoTienda } from '../../ui/LogoTienda'
 import { Volver } from '../../ui/Volver'
 import { claseCampo } from '../admin/estilos'
 import { AvisoOk, BotonCuenta, CampoTexto, ErrorFormulario } from './piezas'
@@ -24,8 +25,8 @@ export function RegistrarTienda() {
   const sesion = useSesion()
   if (!sesion) return <Navigate to="/entrar" replace state={{ volverA: '/tiendas/registrar' }} />
   return (
-    <div className="contenedor py-space-lg">
-      <section aria-label="Registrar mi tienda" className="w-full max-w-xl flex flex-col gap-space-md">
+    <div className="contenedor pt-5 pb-8 md:py-10">
+      <section aria-label="Registrar mi tienda" className="w-full max-w-[640px] mx-auto flex flex-col gap-space-md">
         <Volver to="/tiendas" />
         <h1 className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-on-surface">Registrar mi tienda</h1>
         {sesion.modos.jugador ? <Contenido /> : (
@@ -52,23 +53,21 @@ function Contenido() {
     : <Enviado pedido={actual} corregir={() => setCorrigiendo(true)} />
 }
 
-/** Esperando al admin: los pasos que siguen, y corregir o cancelar. */
+/** Esperando al admin: los pasos que siguen, y corregir. */
 function Enviado({ pedido, corregir }: { pedido: PedidoTienda; corregir: () => void }) {
-  const cancelar = useCancelarPedidoTienda()
-  const [seguro, setSeguro] = useState(false)
   return (
     <div className="flex flex-col gap-space-md">
       <div role="status" className="flex flex-col gap-1 p-space-md md:p-7 bg-gradient-to-br from-secondary-container to-surface-container-low to-60%">
         <span className="font-headline-md text-[32px] leading-10 font-semibold text-primary">Pedido enviado</span>
         <span className="font-body-md text-body-md text-on-surface">
-          Pediste sumar <strong>{pedido.nombre}</strong>. Te avisamos por mail a {pedido.email}.
+          {[pedido.nombre, pedido.ciudad, pedido.provincia].filter(Boolean).join(', ')}
         </span>
       </div>
       <ol className="flex flex-col">
         {[
           ['Un admin la revisa', 'Puede escribirte por WhatsApp para confirmar que es tuya.'],
-          ['Te avisamos por mail', 'Hasta entonces, la tienda no aparece en Lairen.'],
-          ['Se activa el modo tienda', 'Ahí armás tu equipo: organizadores y jueces.'],
+          ['Te avisamos por mail', 'Hasta entonces, la tienda no aparece en la lista.'],
+          ['Se activa el modo Tienda', 'Ahí armás tu página, tus torneos y tu liga.'],
         ].map(([titulo, texto], i) => (
           <li key={titulo} className="flex gap-space-sm py-space-sm border-t border-surface-container-highest">
             <strong className="w-6 font-headline-sm text-headline-sm text-primary leading-none">{i + 1}</strong>
@@ -78,23 +77,12 @@ function Enviado({ pedido, corregir }: { pedido: PedidoTienda; corregir: () => v
           </li>
         ))}
       </ol>
-      <ErrorFormulario error={cancelar.error} />
       <div className="flex flex-wrap gap-space-sm">
+        <Link to="/tiendas" className={`${BOTON_SECUNDARIO} flex-1`}>Ver tiendas</Link>
         <button type="button" onClick={corregir}
           className={`${BOTON_SECUNDARIO} flex-1`}>
           Corregir
         </button>
-        {seguro ? (
-          <button type="button" onClick={() => cancelar.mutate()} disabled={cancelar.isPending}
-            className={`${BOTON_PELIGRO} flex-1`}>
-            Sí, cancelar el pedido
-          </button>
-        ) : (
-          <button type="button" onClick={() => setSeguro(true)}
-            className={`${BOTON_SECUNDARIO} flex-1`}>
-            Cancelar pedido
-          </button>
-        )}
       </div>
     </div>
   )
@@ -129,6 +117,7 @@ function Formulario({ pedido, listo }: { pedido: PedidoTienda | null; listo: () 
     ciudad: inicial?.ciudad ?? '',
     whatsapp: inicial?.whatsapp ?? '',
     instagram: inicial?.instagram ?? '',
+    logo: inicial?.logo ?? null,
   })
   const [intento, setIntento] = useState(false)
   const poner = (campo: keyof DatosTiendaNueva) => (valor: string) => setDatos((d) => ({ ...d, [campo]: valor }))
@@ -140,7 +129,7 @@ function Formulario({ pedido, listo }: { pedido: PedidoTienda | null; listo: () 
   const errores = {
     nombre: intento && !datos.nombre.trim() ? 'Poné el nombre de la tienda.' : del.nombre,
     dias: intento && datos.diasJuego.length === 0 ? 'Elegí al menos un día.' : del.diasJuego,
-    direccion: intento && !datos.direccion.trim() ? 'Poné la dirección, así te encuentran.' : del.direccion,
+    direccion: intento && !datos.direccion.trim() ? 'Poné la dirección, así te encuentran en el mapa.' : del.direccion,
     whatsapp: intento && !TELEFONO.test(datos.whatsapp.trim()) ? 'Dejanos un WhatsApp para confirmar que es tuya.' : del.whatsapp,
     instagram: intento && datos.instagram.trim() && !INSTAGRAM.test(datos.instagram.trim())
       ? 'Solo el usuario: letras, números, punto o guion bajo.' : del.instagram,
@@ -163,6 +152,7 @@ function Formulario({ pedido, listo }: { pedido: PedidoTienda | null; listo: () 
         </p>
       )}
       <Grupo titulo="Tu tienda">
+        <Logo logo={datos.logo} cambiar={(logo) => setDatos((d) => ({ ...d, logo }))} />
         <CampoTexto etiqueta="Nombre de la tienda" valor={datos.nombre} cambiar={poner('nombre')} autoComplete="organization"
           maxLength={60} error={errores.nombre} />
         <Dias elegidos={datos.diasJuego} tocar={tocarDia} error={errores.dias} />
@@ -190,7 +180,7 @@ function Formulario({ pedido, listo }: { pedido: PedidoTienda | null; listo: () 
           </button>
         )}
         <p className="font-body-sm text-body-sm text-outline">
-          Un admin revisa cada tienda antes de publicarla. El logo lo carga después el admin.
+          Un admin revisa cada tienda antes de publicarla.
         </p>
       </div>
     </form>
@@ -203,6 +193,34 @@ function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
       <legend className="pb-space-sm font-headline-sm text-2xl font-semibold text-on-surface">{titulo}</legend>
       {children}
     </fieldset>
+  )
+}
+
+/** Como en la base: base64 sin el "data:...", que se arma al mostrarlo. */
+function Logo({ logo, cambiar }: { logo: string | null; cambiar: (logo: string) => void }) {
+  const [error, setError] = useState('')
+  const texto = logo ? 'Cambiar logo' : 'Elegir logo'
+  const elegir = (archivo: File | undefined) => {
+    if (!archivo) return
+    if (archivo.size > 300 * 1024) return setError('El logo tiene que pesar menos de 300 KB.')
+    setError('')
+    const lector = new FileReader()
+    lector.onload = () => cambiar((lector.result as string).split(',')[1])
+    lector.readAsDataURL(archivo)
+  }
+  return (
+    <div className="flex items-center gap-4">
+      <ArcoTienda regla={null} subido={logo && `data:image/*;base64,${logo}`} />
+      <div className="flex flex-col items-start gap-1.5">
+        <span className="text-sm font-semibold text-on-surface">Logo</span>
+        <label className={`${BOTON_CHICO} cursor-pointer focus-within:outline-2 focus-within:outline-primary`}>
+          {texto}
+          <input type="file" accept="image/png,image/jpeg,image/webp" aria-label={texto} className="sr-only"
+            onChange={(e) => { elegir(e.target.files?.[0]); e.target.value = '' }} />
+        </label>
+        {error && <span role="alert" className="font-body-sm text-body-sm text-error">{error}</span>}
+      </div>
+    </div>
   )
 }
 

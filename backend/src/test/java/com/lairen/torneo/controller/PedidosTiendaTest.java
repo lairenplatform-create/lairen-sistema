@@ -89,6 +89,18 @@ class PedidosTiendaTest extends PruebaDeIntegracion {
     }
 
     @Test
+    void elLogoDelPedidoQuedaEnLaTiendaCuandoSeAprueba() throws Exception {
+        String lucia = jugador("lucia");
+        String logo = java.util.Base64.getEncoder().encodeToString(PaginaTiendaTest.PNG);
+        String svg = java.util.Base64.getEncoder().encodeToString("<svg>".getBytes());
+        pedirTienda(lucia, DRAGON.replaceFirst("\\{", "{\"logo\":\"" + svg + "\",")).andExpect(status().isBadRequest());
+
+        long pedido = id(pedirTienda(lucia, DRAGON.replaceFirst("\\{", "{\"logo\":\"" + logo + "\",")));
+        pedir(admin, post("/api/admin/pedidos-tienda/" + pedido + "/aprobar")).andExpect(status().isOk());
+        pedir(null, get("/api/tiendas/todas")).andExpect(jsonPath("$[?(@.nombre == 'Dragon Shop')].logo").value(1));
+    }
+
+    @Test
     void elAdminLaRechazaConUnMotivoYSeCorrige() throws Exception {
         String lucia = jugador("lucia");
         long pedido = id(pedirTienda(lucia, DRAGON));

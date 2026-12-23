@@ -1,17 +1,19 @@
 // Detalle de un evento (/eventos/:id): cuándo, dónde y formato. Antes de empezar, la inscripción y los premios;
-// después, el standing y las mesas de VistaEvento, los mismos de En vivo.
+// después, el reloj de la ronda y el standing y las mesas de VistaEvento.
 
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ApiError } from '../api/cliente'
-import { useEvento, useTiendasActivas } from '../api/consultas'
+import { useEvento, useSeguirTienda, useTiendasActivas, useTiendasSeguidas, useVivo } from '../api/consultas'
 import type { Evento, EventoDetalle, TiendaDetalle } from '../api/tipos'
+import { useSesion } from '../api/useSesion'
 import { Inscripcion } from '../componentes/evento/Inscripcion'
+import { RelojRonda } from '../componentes/evento/RelojRonda'
 import { PremiosEvento } from '../componentes/evento/PremiosEvento'
 import { VistaEvento } from '../componentes/evento/VistaEvento'
 import { useIdParam, useTitulo } from '../layout/useTitulo'
-import { comoSeJuega, TIPOS_EVENTO } from '../torneo/evento'
-import { BOTON_CHICO, BOTON_PRINCIPAL } from '../ui/clases'
+import { comoSeJuega, tipoDe } from '../torneo/evento'
+import { BOTON_CHICO } from '../ui/clases'
 import { Cargando, MensajeError } from '../ui/Estados'
 import { EstadoEvento } from '../ui/EstadoEvento'
 import { diaCorto, momentoArgentina } from '../ui/formato'
@@ -32,7 +34,7 @@ export function DetalleEvento() {
   if (detalle.isPending) return <Cargando texto="Cargando el evento…" />
   if (detalle.isError || !detalle.data) {
     return (
-      <section className="contenedor py-space-xl">
+      <section className="contenedor pt-5 pb-8 md:py-space-xl">
         <MensajeError error={detalle.error} reintentar={() => void detalle.refetch()} />
       </section>
     )
@@ -43,7 +45,7 @@ export function DetalleEvento() {
   // (menos los sorteos del juez que todavía no se dieron, B12)
   const aparte = <PremiosEvento premios={standing.length === 0 ? premios : premios.filter((p) => p.desde === null && p.jugador === null)} />
   return (
-    <div className="contenedor py-space-xl flex flex-col gap-space-xl">
+    <div className="contenedor pt-5 pb-8 md:py-space-xl flex flex-col gap-space-xl">
       <Cabecera detalle={detalle.data} />
       {evento.estado === 'PROXIMA' && evento.cupo !== null
         ? <Inscripcion evento={evento}>{aparte}</Inscripcion>
@@ -58,15 +60,16 @@ function Cabecera({ detalle: { evento: e, standing } }: { detalle: EventoDetalle
 
   return (
     <header className="flex flex-col gap-space-lg">
-      <Volver to="/eventos">Todos los eventos</Volver>
+      <Volver to="/eventos" />
       <div className="flex flex-wrap items-center gap-4 md:gap-5.5">
         <LogoTienda regla={tienda?.regla} subido={tienda && urlLogo(tienda)} className="h-16 w-16 md:h-22 md:w-22" />
         <div className="flex-1 min-w-0">
-          <EstadoEvento estado={e.estado} />
+          {e.estado !== 'PROXIMA' && <EstadoEvento estado={e.estado} />}
           <h1 className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-balance text-on-surface">{e.nombre}</h1>
           <p className="font-body-lg text-body-lg text-on-surface-variant">
-            <Link to={`/tiendas/${e.tiendaId}`} className="text-primary underline hover:text-primary-fixed">{e.tienda}</Link>
+            <Link to={`/tiendas/${e.tiendaId}`} className="hover:underline">{e.tienda}</Link>
             {tienda?.provincia && `, ${tienda.provincia}`}
+            {tienda && !tienda.convencion && <SeguirTienda id={e.tiendaId} />}
             {e.estado !== 'PROXIMA' && <span className="text-outline"> · Resultados {e.provisoria ? 'provisorios' : 'definitivos'}</span>}
           </p>
         </div>
@@ -79,11 +82,29 @@ function Cabecera({ detalle: { evento: e, standing } }: { detalle: EventoDetalle
             </span>
           </Link>
         )}
-        {e.estado === 'EN_CURSO' && <Link to="/en-vivo" className={BOTON_PRINCIPAL}>Ver en vivo</Link>}
+        {e.estado === 'EN_CURSO' && <Reloj id={e.id} />}
       </div>
       <Datos evento={e} tienda={tienda} />
     </header>
   )
+}
+
+/** Solo con cuenta de jugador: las tiendas que sigo van primero en las listas. */
+function SeguirTienda({ id }: { id: number }) {
+  const esJugador = useSesion()?.rol === 'JUGADOR'
+  const { sigo } = useTiendasSeguidas()
+  const seguir = useSeguirTienda(id)
+  if (!esJugador) return null
+  return (
+    <button type="button" aria-pressed={sigo(id)} disabled={seguir.isPending} onClick={() => seguir.mutate(!sigo(id))}
+      className="ml-4 min-h-11 text-primary underline hover:text-primary-fixed">
+      {sigo(id) ? 'Dejar de seguir' : 'Seguir tienda'}
+    </button>
+  )
+}
+
+function Reloj({ id }: { id: number }) {
+  return <RelojRonda reloj={useVivo(id).data?.reloj ?? null} derecha />
 }
 
 function Datos({ evento: e, tienda }: { evento: Evento; tienda: TiendaDetalle | undefined }) {
@@ -99,8 +120,8 @@ function Datos({ evento: e, tienda }: { evento: Evento; tienda: TiendaDetalle | 
         sello={<Icono nombre="location_on" className="text-[26px]" />}>
         {proximo && tienda?.direccion && <a href={linkGoogleMaps(tienda.direccion)} target="_blank" rel="noopener noreferrer" className={BOTON_CHICO}>Ver en Google Maps</a>}
       </Dato>
-      <Dato etiqueta="Formato" titulo={e.formato ?? TIPOS_EVENTO[e.tipo]} sello={<Icono nombre="playing_cards" className="text-[26px]" />}
-        texto={[e.formato && TIPOS_EVENTO[e.tipo], comoSeJuega({ ...e, formato: null }), e.topCut ? `Top ${e.topCut}` : 'Sin top'].filter(Boolean).join(' · ')} />
+      <Dato etiqueta="Formato" titulo={e.formato ?? tipoDe(e)} sello={<Icono nombre="playing_cards" className="text-[26px]" />}
+        texto={comoSeJuega(e)} />
     </div>
   )
 }

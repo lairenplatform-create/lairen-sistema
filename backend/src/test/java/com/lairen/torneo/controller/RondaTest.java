@@ -223,7 +223,7 @@ class RondaTest extends PruebaDeIntegracion {
         pedir(dealers, post(base + "/cerrar")).andExpect(status().isForbidden());
         pedir(admin, get("/api/admin/ligas/para-cerrar")).andExpect(jsonPath("$[0].id").value(liga));
         pedir(admin, post(base + "/cerrar")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.liga.cerrada").value(true)).andExpect(jsonPath("$.filas", hasSize(0)))
+                .andExpect(jsonPath("$.liga.cerrada").value(true)).andExpect(jsonPath("$.filas", hasSize(4)))
                 .andExpect(jsonPath("$.finales", hasSize(4)))
                 .andExpect(jsonPath("$.finales[0].jugadorId").value(ids.get(0)))
                 .andExpect(jsonPath("$.finales[*].clasificado", contains(true, true, false, false)));

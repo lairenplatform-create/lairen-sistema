@@ -6,12 +6,13 @@ import { useMiCuenta } from '../api/consultas'
 import { useSesion } from '../api/useSesion'
 import { FotoPerfil } from '../ui/FotoPerfil'
 import { Icono } from '../ui/Icono'
-import { SECCIONES } from './navegacion'
+import { esDeLigas, SECCIONES } from './navegacion'
 import { INICIO_PANEL } from './panel'
 
 const MODO = { JUGADOR: 'Modo jugador', TIENDA: 'Modo tienda', JUEZ: 'Modo juez', ADMIN: 'Modo admin' }
 
 export function Header() {
+  const { pathname } = useLocation()
   return (
     <header className="fixed top-0 left-0 w-full z-50 pt-safe bg-surface-container-lowest">
       <div className="contenedor h-16 md:h-20 flex items-center justify-between gap-3 md:gap-7">
@@ -24,7 +25,7 @@ export function Header() {
         <nav aria-label="Principal" className="hidden lg:flex items-center gap-6">
           {SECCIONES.map((s) => (
             <NavLink key={s.ruta} to={s.ruta} end={s.ruta === '/'}
-              className={({ isActive }) => `font-label-md text-label-md leading-[44px] uppercase transition-colors ${isActive ? 'text-primary' : 'text-on-surface-variant hover:text-on-surface'}`}>
+              className={({ isActive }) => `font-label-md text-label-md leading-[44px] uppercase transition-colors ${isActive || (s.ruta === '/ligas' && esDeLigas(pathname)) ? 'text-primary' : 'text-on-surface-variant hover:text-on-surface'}`}>
               {s.etiqueta}
             </NavLink>
           ))}

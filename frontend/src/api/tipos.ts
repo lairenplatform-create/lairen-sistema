@@ -44,7 +44,11 @@ export interface FilaTabla {
   total: number
   /** Desempate; null si no tiene ningún dato. */
   promedioOponente: number | null
+  semanas: { numero: number; eventos: PuntosDeFecha[] }[]
 }
+
+/** Lo que sumó un jugador en una fecha; puntos y posicion son null si faltó. */
+export interface PuntosDeFecha { eventoId: number; puntos: number | null; posicion: number | null; valor: number; descartada: boolean }
 
 /** B19: un Torneo Entretienda, la suma de las ligas que eligió el admin. */
 export interface Entretienda {
@@ -93,6 +97,10 @@ export interface Evento {
   provisoria: boolean
   /** Cuántos tienen lugar: solo en el listado y mientras no empezó. */
   anotados?: number | null
+  /** Cuántos hay en la lista de espera, igual que anotados. */
+  espera?: number | null
+  /** La liga de la que es fecha. */
+  ligaId?: number | null
   /** Lugares para anotarse (null en los viejos). */
   cupo: number | null
   /** Top cut que eligió la tienda (4, 8, 16 o 32); null = sin top. */
@@ -176,6 +184,8 @@ export interface JugadorBusqueda {
   nombre: string
   posicionGeneral: number | null
   totalGeneral: number
+  /** "CABA, juega en Antigua"; null si no lo cargó o no lo muestra. */
+  lugar: string | null
 }
 
 interface PorTienda {
@@ -393,6 +403,8 @@ export interface DatosTiendaNueva {
   /** Lo ve solo el admin. */
   whatsapp: string
   instagram: string
+  /** Imagen en base64; null si no cargó. */
+  logo: string | null
 }
 
 /** El pedido de una tienda nueva, como lo ven quien lo hizo y el admin. */
@@ -906,7 +918,7 @@ export interface FilaLiga {
   eventosJugados: number
   /** Con los ajustes ya sumados. */
   total: number
-  eventos: { eventoId: number; puntos: number | null; posicion: number | null; valor: number; descartada: boolean }[]
+  eventos: PuntosDeFecha[]
 }
 
 export interface AjusteLiga {
@@ -921,7 +933,7 @@ export interface TablaLiga {
   liga: Liga
   filas: FilaLiga[]
   ajustes: AjusteLiga[]
-  /** Cerrada: la tabla final (las filas vienen vacías). */
+  /** Cerrada: la tabla final, que manda sobre las filas. */
   finales: FinalLiga[]
 }
 

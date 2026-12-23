@@ -4,14 +4,13 @@ import { describe, expect, it } from 'vitest'
 import { renderizarEn } from '../test/renderizar'
 
 describe('Buscador', () => {
-  it('sin texto muestra el top de la general', async () => {
+  it('sin texto no muestra nada; un jugador dice dónde juega', async () => {
     renderizarEn('/buscar')
-    const resultados = screen.getByRole('region', { name: 'Resultados' })
-    expect(await within(resultados).findByText('Top de la general')).toBeInTheDocument()
-    const links = within(resultados).getAllByRole('link')
-    expect(links[0]).toHaveTextContent('Rodrigo Alarcón')
-    expect(links[0]).toHaveTextContent(/1\.º en el Entretienda, \d+ puntos/)
-    expect(links[0]).toHaveAttribute('href', '/jugadores/1')
+    expect(screen.getByRole('status')).toHaveTextContent('Escribí un nombre o un lugar.')
+    await userEvent.type(screen.getByPlaceholderText('Jugador, tienda o evento…'), 'rodrigo')
+    const jugador = await screen.findByRole('link', { name: /Rodrigo Alarcón/ })
+    expect(jugador).toHaveTextContent('CABA, juega en Antigua')
+    expect(jugador).toHaveAttribute('href', '/jugadores/1')
   })
 
   it('busca mientras se escribe, sin importar acentos, y guarda el texto en la URL', async () => {

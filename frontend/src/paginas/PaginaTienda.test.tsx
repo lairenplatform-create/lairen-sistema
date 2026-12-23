@@ -17,12 +17,12 @@ describe('Página de una tienda', () => {
   it('una tienda nueva muestra horarios, presentación y contacto, sin eventos todavía', async () => {
     renderizarEn('/tiendas/4')
     expect(await screen.findByRole('heading', { level: 1, name: 'Dragon Shop' })).toBeInTheDocument()
-    expect(screen.getByText('Almagro, CABA')).toBeInTheDocument()
+    expect(screen.getAllByText('Av. Corrientes 1234, CABA')[0]).toBeInTheDocument()
     const horarios = screen.getByRole('region', { name: 'Horarios' })
     expect(horarios).toHaveTextContent('Martes19:00 a 23:00')
     expect(horarios).toHaveTextContent('Viernesdesde las 18:30')
     expect(screen.getByRole('region', { name: 'La tienda' })).toHaveTextContent('Commander los martes')
-    expect(within(screen.getByRole('region', { name: 'Contacto' })).getByRole('link', { name: /@dragonshop/ }))
+    expect(within(screen.getByRole('region', { name: 'La tienda' })).getByRole('link', { name: 'Instagram' }))
       .toHaveAttribute('href', 'https://instagram.com/dragonshop')
     expect(await screen.findByText('No tiene eventos cargados por ahora.')).toBeInTheDocument()
   })
@@ -49,10 +49,10 @@ describe('Página de una tienda', () => {
 })
 
 describe('Seguir una tienda', () => {
-  it('con la estrella, lo de esa tienda pasa a estar primero', async () => {
+  it('con el botón, lo de esa tienda pasa a estar primero', async () => {
     entrarComo('JUGADOR')
     const { router } = renderizarEn('/tiendas/3')
-    const estrella = await screen.findByRole('button', { name: /^Seguir a/ })
+    const estrella = await screen.findByRole('button', { name: 'Seguir tienda' })
     expect(estrella).toHaveAttribute('aria-pressed', 'false')
     await userEvent.click(estrella)
     await waitFor(() => expect(estrella).toHaveAttribute('aria-pressed', 'true'))
@@ -61,15 +61,15 @@ describe('Seguir una tienda', () => {
     const lista = await screen.findByRole('list', { name: 'Tiendas' })
     expect(within(lista).getAllByRole('link')[0]).toHaveAttribute('href', '/tiendas/3')
 
-    await act(() => router.navigate('/eventos?ver=terminados'))
+    await act(() => router.navigate('/eventos'))
     const suyos = await screen.findByRole('region', { name: 'De las tiendas que seguís' })
     const nombre = TIENDAS.find((t) => t.id === 3)!.nombre
     for (const e of within(suyos).getAllByRole('link')) expect(e).toHaveTextContent(nombre)
   })
 
-  it('sin sesión la estrella manda a entrar', async () => {
+  it('sin sesión el botón manda a entrar', async () => {
     renderizarEn('/tiendas/3')
-    expect(await screen.findByRole('link', { name: /^Seguir a/ })).toHaveAttribute('href', '/entrar')
+    expect(await screen.findByRole('link', { name: 'Seguir tienda' })).toHaveAttribute('href', '/entrar')
   })
 })
 

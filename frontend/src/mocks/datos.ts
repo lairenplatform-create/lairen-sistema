@@ -27,7 +27,8 @@ function filas(datos: [number, number, number | null][]): FilaTabla[] {
       // misma posición que el anterior
       posicion = datos.findIndex(([t, , o]) => t === total && o === omw) + 1
     }
-    return { posicion, jugador: { id: i + 1, nombre: NOMBRES[i] }, eventosJugados: eventos, total, promedioOponente: omw }
+    return { posicion, jugador: { id: i + 1, nombre: NOMBRES[i] }, eventosJugados: eventos, total, promedioOponente: omw,
+      semanas: [{ numero: 1, eventos: [{ eventoId: 7, puntos: i ? 7 : 14, posicion: i + 1, valor: i ? 7 : 14, descartada: false }] }] }
   })
 }
 

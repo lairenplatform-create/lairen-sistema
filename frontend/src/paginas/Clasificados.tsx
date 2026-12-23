@@ -5,25 +5,29 @@
 
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useClasificados, useMiCuenta, usePerfil, useTemporadas } from '../api/consultas'
-import type { DestinoPase, OrigenPase } from '../api/tipos'
+import { useClasificados, useEventos, useLigasAbiertas, useMiCuenta, usePerfil, useTemporadas } from '../api/consultas'
+import type { DestinoPase, Evento, OrigenPase, TablaLiga } from '../api/tipos'
 import { useSesion } from '../api/useSesion'
 import { useTitulo } from '../layout/useTitulo'
+import { porJugar } from '../torneo/evento'
 import { BOTON_CHICO } from '../ui/clases'
 import { enlaceCsv } from '../ui/csv'
 import { Cargando, MensajeError, Vacio } from '../ui/Estados'
 import { Pestanas } from '../ui/filtros'
+import { momentoArgentina } from '../ui/formato'
 
 const ORIGEN: Record<OrigenPase, string> = { LIGA: 'Liga', REPECHAJE: 'Repechaje', EVENTO: 'Torneo', EXTRA: 'Pase extra', NACIONAL: 'Nacional' }
 
 const COMO_SE_CLASIFICA = [
-  ['Ligas', 'El campeón de cada liga con pase va al Nacional.'],
-  ['Repechaje', 'Al terminar la liga, los 4 mejores sin pase (8 si jugaron 16 o más) juegan por un lugar más.'],
-  ['Regionales', 'Según cuántos jueguen: hasta 8, un pase; hasta 16, 2; hasta 50, 4; hasta 100, 8; más de 100, 16.'],
-  ['Winter Cup y Summer Cup', 'Dan 4 pases cada una.'],
+  ['Ligas oficiales', 'El campeón va directo. Al terminar, los 4 u 8 mejores sin pase juegan un repechaje por un lugar más.'],
+  ['Regionales', 'Según cuántos jueguen: hasta 8, 1 pase; de 9 a 16, 2; de 17 a 50, 4; de 51 a 100, 8; 101 o más, 16.'],
+  ['Winter Cup y Summer Cup', '4 pases cada una.'],
   ['Nacional anterior', 'El campeón y el subcampeón ya tienen su lugar.'],
-  ['Cónclave de Campeones', 'Va el campeón de cada Clasificatorio.'],
   ['Si ya tenías pase', 'Tu lugar baja al siguiente que no lo tenga.'],
+]
+const COMO_AL_CONCLAVE = [
+  ['Clasificatorios', 'Solo el campeón va al Cónclave, sin importar cuántos jueguen.'],
+  ['Copas', 'Dan pase gratis a un Clasificatorio.'],
 ]
 
 export function Clasificados() {
@@ -36,17 +40,14 @@ export function Clasificados() {
   const anio = elegida ?? abierta
   const nacional = destino === 'NACIONAL'
   return (
-    <section className="contenedor py-space-xl">
-      <div className="max-w-[760px] mx-auto flex flex-col gap-6">
+    <section className="contenedor pt-5 pb-8 md:py-10">
+      <div className="max-w-[760px] mx-auto flex flex-col gap-4 md:gap-6">
         <h1 className="font-headline-lg-mobile text-headline-lg-mobile md:font-display-hero md:text-display-hero text-on-surface">Clasificados</h1>
         <Pestanas etiqueta="Clasificados a" valor={destino} elegir={setDestino} opciones={[
           { valor: 'NACIONAL', texto: anio ? `Nacional ${anio}` : 'Nacional' }, { valor: 'CONCLAVE', texto: 'Cónclave' }]} />
         {sesion?.rol === 'JUGADOR' && anio === abierta && <MiPase nacional={nacional} />}
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="font-headline-md text-[28px] leading-8 font-semibold text-on-surface">
-            {nacional ? 'Al Nacional' : 'Al Cónclave de Campeones'}{anio ? ` ${anio}` : ''}
-          </h2>
-          <div className="flex items-end gap-3">
+        {(temporadas.length > 1 || sesion?.rol === 'ADMIN') && (
+          <div className="flex flex-wrap items-end justify-between gap-3">
             {temporadas.length > 1 && (
               <label className="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant">
                 Temporada
@@ -57,13 +58,13 @@ export function Clasificados() {
             )}
             {sesion?.rol === 'ADMIN' && <BajarExcel temporada={elegida} anio={anio} />}
           </div>
-        </div>
-        {nacional ? <Lista key="n" destino="NACIONAL" temporada={elegida} nombre="Clasificados" vacio="Los pases salen de las ligas, repechajes, regionales y Cups." />
-          : <Lista key="c" destino="CONCLAVE" temporada={elegida} nombre="Clasificados al Cónclave" vacio="Va el campeón de cada Clasificatorio." />}
+        )}
+        {nacional ? <Lista key="n" destino="NACIONAL" temporada={elegida} nombre="Clasificados" titulo={`Al Nacional ${anio ?? ''}`} vacio="Los pases salen de las ligas, repechajes, regionales y Cups." />
+          : <Lista key="c" destino="CONCLAVE" temporada={elegida} nombre="Clasificados al Cónclave" titulo="Al Cónclave de Campeones" vacio="Va el campeón de cada Clasificatorio." />}
         <details className="px-4 bg-surface-container-low">
           <summary className="min-h-12 flex items-center cursor-pointer text-[15px] font-semibold text-primary">Cómo se clasifica</summary>
           <dl className="pb-4 flex flex-col gap-3 text-sm">
-            {COMO_SE_CLASIFICA.map(([t, p]) => <div key={t}><dt className="font-semibold">{t}</dt><dd className="text-on-surface-variant">{p}</dd></div>)}
+            {(nacional ? COMO_SE_CLASIFICA : COMO_AL_CONCLAVE).map(([t, p]) => <div key={t}><dt className="font-semibold">{t}</dt><dd className="text-on-surface-variant">{p}</dd></div>)}
           </dl>
         </details>
       </div>
@@ -74,13 +75,32 @@ export function Clasificados() {
 /** Si ya clasifiqué en la temporada en curso, y cómo. */
 function MiPase({ nacional }: { nacional: boolean }) {
   const perfil = usePerfil(useMiCuenta().data?.jugadorId ?? undefined).data
+  const ligas = useLigasAbiertas().data ?? []
+  const eventos = useEventos().data ?? []
   if (!perfil) return null
   const motivos = nacional ? perfil.pasesNacional : perfil.pasesConclave
+  const falta = nacional ? comoVengo(ligas, perfil.id) : proximoClasificatorio(eventos)
   return (
     <p className="px-4 py-3.5 bg-gradient-to-r from-secondary-container to-surface-container-low to-60% text-[15px]">
-      <strong>{motivos.length ? 'Ya clasificaste.' : 'Todavía no clasificaste.'}</strong> {motivos.join(' · ')}
+      <strong>{motivos.length ? 'Ya clasificaste.' : 'Todavía no clasificaste.'}</strong> {motivos.length ? `${motivos.join('. ')}.` : falta}
     </p>
   )
+}
+
+/** "Vas 3.º en la Liga de los viernes: si termina así, jugás el repechaje.", por la liga con pase en la que mejor vengo. */
+function comoVengo(ligas: TablaLiga[], yo: number) {
+  const [mejor] = ligas.filter((t) => t.liga.paseNacional)
+    .flatMap(({ liga, filas }) => filas.filter((f) => f.jugadorId === yo).map((f) => ({ nombre: liga.nombre, posicion: f.posicion, jugadores: filas.length })))
+    .sort((a, b) => a.posicion - b.posicion)
+  if (!mejor) return ''
+  const alRepechaje = (mejor.jugadores >= 16 ? 8 : 4) + 1 // los que siguen al campeón
+  const asi = mejor.posicion === 1 ? ': si termina así, vas directo' : mejor.posicion <= alRepechaje ? ': si termina así, jugás el repechaje' : ''
+  return `Vas ${mejor.posicion}.º en ${mejor.nombre}${asi}.`
+}
+
+function proximoClasificatorio(eventos: Evento[]) {
+  const e = porJugar(eventos).find((x) => x.tipo === 'CLASIFICATORIO' && x.inicio)
+  return e ? `El próximo es ${e.nombre}, el ${momentoArgentina(e.inicio!).largo.toLowerCase()}.` : ''
 }
 
 function BajarExcel({ temporada, anio }: { temporada: number | undefined; anio: number | undefined }) {
@@ -97,10 +117,19 @@ function BajarExcel({ temporada, anio }: { temporada: number | undefined; anio: 
   )
 }
 
-function Lista({ destino, temporada, nombre, vacio }: { destino: DestinoPase; temporada: number | undefined; nombre: string; vacio: string }) {
+function Lista({ destino, temporada, nombre, titulo, vacio }: { destino: DestinoPase; temporada: number | undefined; nombre: string; titulo: string; vacio: string }) {
+  const miId = useMiCuenta({ enabled: useSesion()?.rol === 'JUGADOR' }).data?.jugadorId
   const lista = useClasificados(destino, temporada)
   return (
     <>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-headline-md text-[22px] md:text-[28px] leading-8 font-semibold text-on-surface">{titulo.trim()}</h2>
+        {!!lista.data?.length && (
+          <span className="text-[15px] text-on-surface-variant">
+            <span className="font-headline-md text-[26px] md:text-[28px] text-primary lining-nums">{lista.data.length}</span> {lista.data.length === 1 ? 'clasificado' : 'clasificados'}
+          </span>
+        )}
+      </div>
       {lista.isPending ? <Cargando /> : lista.isError ? <MensajeError error={lista.error} reintentar={() => void lista.refetch()} />
         : lista.data.length === 0 ? <Vacio titulo="Todavía no hay clasificados">{vacio}</Vacio>
         : (
@@ -109,7 +138,7 @@ function Lista({ destino, temporada, nombre, vacio }: { destino: DestinoPase; te
             <tbody>
               {lista.data.map((c, i) => (
                 <tr key={`${c.jugadorId}-${i}`} className="border-t border-surface-container-highest">
-                  <td className="h-12 py-2 pr-3 font-semibold"><Link to={`/jugadores/${c.jugadorId}`} className="hover:underline">{c.jugador}</Link></td>
+                  <td className="h-12 py-2 pr-3 font-semibold"><Link to={`/jugadores/${c.jugadorId}`} className={`hover:underline ${c.jugadorId === miId ? 'text-primary' : ''}`}>{c.jugadorId === miId ? 'Vos' : c.jugador}</Link></td>
                   <td className="py-2 text-right text-on-surface-variant">{c.motivo}</td>
                 </tr>
               ))}

@@ -15,7 +15,7 @@ let estado: Estado
 /** Una tienda sin nada cargado en su página. */
 const sinPagina = { presentacion: null, horarios: [], whatsapp: null, web: null, logo: null, convencion: false }
 
-const base = { ciudad: null, instagram: null, tiendaId: null, motivo: null, creadoEn: '2026-12-12T10:00:00Z', cambiadoEn: '2026-12-12T10:00:00Z' }
+const base = { ciudad: null, instagram: null, tiendaId: null, motivo: null, creadoEn: '2026-12-12T10:00:00Z', cambiadoEn: '2026-12-12T10:00:00Z', logo: null }
 
 export function reiniciarPedidos() {
   estado = {
@@ -77,7 +77,7 @@ export function handlersPedidos(espera: number) {
       if (datos instanceof Response) return datos
       const ahora = new Date().toISOString()
       estado.mio = { ...datos, id: estado.siguiente++, estado: 'PENDIENTE', motivo: null, tiendaId: null,
-        usuario: 'juanp', quien: 'Juan Pérez', email: 'juan@mail.com', creadoEn: ahora, cambiadoEn: ahora }
+        usuario: 'juanp', quien: 'Juan Pérez', email: 'juan@mail.com', creadoEn: ahora, cambiadoEn: ahora, logo: null }
       return HttpResponse.json(estado.mio, { status: 201 })
     }),
     http.put(url('/api/cuenta/tienda'), async ({ request }) => {
