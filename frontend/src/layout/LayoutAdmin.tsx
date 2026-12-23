@@ -1,13 +1,13 @@
 // Marco de los paneles (tienda, juez y admin): el mismo header y la misma barra de abajo que la parte pública,
 // con las secciones de cada modo.
 
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Link, NavLink, Navigate, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import type { Tarea } from '../api/permisos'
 import { useEventosDeMiTienda } from '../api/consultas'
 import type { EventoDeTienda, Rol } from '../api/tipos'
 import { INICIO_PANEL } from './panel'
-import { useModosAlDia, usePuede, useSalir, useSesion } from '../api/useSesion'
+import { useCambiarModo, useModos, useModosAlDia, usePuede, useSalir, useSesion } from '../api/useSesion'
 import { Footer } from './Footer'
 import { EN_MI_CUENTA } from '../paginas/cuenta/hojas'
 import { Icono } from '../ui/Icono'
@@ -48,14 +48,26 @@ export function RutaProtegida() {
   const sesion = useSesion()
   const { pathname } = useLocation()
   if (!sesion) return <Navigate to="/admin/login" replace state={{ volverA: pathname }} />
-  if (sesion.rol === 'JUGADOR') return <Navigate to={INICIO_PANEL.JUGADOR} replace />
+  if (sesion.rol === 'JUGADOR') return <PasarDeModo roles={pathname.startsWith('/admin/tienda') ? ['TIENDA', 'JUEZ'] : ['ADMIN']} />
   return <LayoutAdmin />
 }
 
-/** Las secciones de unos roles: con otro rol, manda a su propio panel. */
+/**
+ * Entró al panel en otro modo (el link de un mail): pasa solo al que hace falta, y si no lo tiene va a su inicio.
+ * shortcut: con varias tiendas elige la primera, hasta que los links digan de cuál son.
+ */
+function PasarDeModo({ roles }: { roles: Rol[] }) {
+  const sesion = useSesion()
+  const modo = useModos().find((m) => roles.includes(m.rol))
+  const cambiar = useCambiarModo()
+  useEffect(() => { if (modo) cambiar(modo) }, [modo, cambiar])
+  return modo ? null : <Navigate to={INICIO_PANEL[sesion?.rol ?? 'JUGADOR']} replace />
+}
+
+/** Las secciones de unos roles: con otro rol, pasa de modo o manda a su propio panel. */
 export function SoloRol({ roles }: { roles: Rol[] }) {
   const sesion = useSesion()
-  if (sesion && !roles.includes(sesion.rol)) return <Navigate to={INICIO_PANEL[sesion.rol]} replace />
+  if (sesion && !roles.includes(sesion.rol)) return <PasarDeModo roles={roles} />
   return <Outlet />
 }
 

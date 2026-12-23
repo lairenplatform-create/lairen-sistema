@@ -3,6 +3,7 @@
 import { Link } from 'react-router'
 import { useMisArbitrajes, useResponderArbitraje } from '../../api/consultas'
 import type { JuezEvento } from '../../api/tipos'
+import { useCambiarModo, useModos } from '../../api/useSesion'
 import { momentoArgentina } from '../../ui/formato'
 import { BOTON_CHICO, BOTON_CHICO_DORADO } from '../../ui/clases'
 import { Icono } from '../../ui/Icono'
@@ -13,6 +14,8 @@ const nombre = (j: JuezEvento) => j.evento ?? `el evento de ${j.tienda}`
 export function MisArbitrajes() {
   const asignaciones = useMisArbitrajes()
   const responder = useResponderArbitraje()
+  const juez = useModos().find((m) => m.rol === 'JUEZ')
+  const cambiar = useCambiarModo()
 
   if (!asignaciones.data?.length) return null
   return (
@@ -30,7 +33,7 @@ export function MisArbitrajes() {
                   <span className="text-outline"> · {cuando.dia} {cuando.evento} {cuando.hora}</span></span>
               </span>
               {j.aceptado ? (
-                <Link to={`/admin/tienda/eventos/${j.eventoId}`} aria-label={`Llevar ${nombre(j)}`}
+                <Link to={`/admin/tienda/eventos/${j.eventoId}`} aria-label={`Llevar ${nombre(j)}`} onClick={() => juez && cambiar(juez)}
                   className={`${BOTON_CHICO_DORADO} self-start`}>
                   Llevar el evento
                 </Link>

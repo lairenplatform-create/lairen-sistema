@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
@@ -45,6 +45,23 @@ describe('una cuenta con varios modos', () => {
     renderizarEn('/admin/tienda/eventos')
     await waitFor(() => expect(tiendas).toContain('3'))
     expect(screen.getAllByText('Modo juez').length).toBeGreaterThan(0)
+  })
+
+  it('un link del panel abierto en modo jugador pasa al modo que hace falta', async () => {
+    entrarConTodos()
+    const { router } = renderizarEn('/admin/tienda/eventos')
+    await waitFor(() => expect(leerSesion()?.rol).toBe('TIENDA'))
+    expect(router.state.location.pathname).toBe('/admin/tienda/eventos')
+    cleanup()
+
+    renderizarEn('/admin/tiendas')
+    expect(await screen.findByRole('heading', { name: 'Tiendas' })).toBeInTheDocument()
+    expect(leerSesion()?.rol).toBe('ADMIN')
+    cleanup()
+
+    entrarConTodos({ ...TODOS, admin: false, tiendas: [] })
+    const otra = renderizarEn('/admin/tiendas')
+    await waitFor(() => expect(otra.router.state.location.pathname).toBe('/cuenta'))
   })
 
   it('al volver a entrar, arranca en el último modo que eligió', () => {

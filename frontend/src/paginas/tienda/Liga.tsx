@@ -311,6 +311,7 @@ function Repechaje({ liga, jugaron }: { liga: DatosDeLiga; jugaron: number }) {
   const juegan = useQuienesRepechaje(liga.id).data
   const armar = useArmarRepechaje()
   const [dia, setDia] = useState('')
+  const [ahora] = useState(Date.now)
   const ultima = liga.fechas.at(-1)?.inicio
   const m = liga.repechajeInicio ? momentoArgentina(liga.repechajeInicio) : null
   const cuantos = jugaron < 16 ? 4 : 8
@@ -337,7 +338,8 @@ function Repechaje({ liga, jugaron }: { liga: DatosDeLiga; jugaron: number }) {
         </div>
       )}
       <Falla error={armar.error} />
-      {m && <p role="status" className="px-4 py-3.5 bg-surface-container-low text-[15px] leading-[22px]">Repechaje creado para el {m.largo.toLowerCase()}. Ya está en Eventos y les avisamos a los {juegan?.length}.</p>}
+      {m && <p role="status" className="px-4 py-3.5 bg-surface-container-low text-[15px] leading-[22px]">{Date.parse(liga.repechajeInicio!) < ahora ? `El repechaje fue el ${m.largo.toLowerCase()}.`
+        : `Repechaje creado para el ${m.largo.toLowerCase()}. Ya está en Eventos y les avisamos a los ${juegan?.length}.`}</p>}
       {!liga.repechajePendiente && !m && <p role="status" className="px-4 py-3.5 bg-surface-container-low text-[15px] leading-[22px]">{armar.data?.mensaje ?? 'No hizo falta jugar el repechaje.'}</p>}
     </div>
   )

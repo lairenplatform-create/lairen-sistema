@@ -154,6 +154,7 @@ public class InscripcionService {
     /** No se juega: se borra y les avisa a los anotados. */
     void cancelar(Evento evento) {
         avisarATodos(evento, cuenta -> correos.eventoCancelado(cuenta, evento));
+        inscripciones.listarDeEvento(evento.getId()).forEach(inscripciones::borrar); // cargadas en la sesión: Hibernate no deja que apunten a un evento borrado
         eventos.borrar(evento);
     }
 

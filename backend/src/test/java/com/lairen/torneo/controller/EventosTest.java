@@ -73,6 +73,7 @@ class EventosTest extends PruebaDeIntegracion {
         pedir(admin, get("/api/admin/eventos")).andExpect(jsonPath("$[0].cupos").value(2)); // un torneo no da: son todos de más
         pedir(null, get("/api/eventos")).andExpect(jsonPath("$[0].direccion").value("Costa Salguero"));
         pedir(admin, put("/api/admin/eventos/" + evento).content(cuerpo.formatted(citadel, "REPECHAJE", MANANA, true, "NACIONAL"))).andExpect(status().isBadRequest());
+        jdbc.update("insert into inscripcion (evento_id, jugador_id) values (?, ?)", evento, carga.jugador("Ana"));
         pedir(admin, delete("/api/admin/eventos/" + evento)).andExpect(status().isNoContent());
         pedir(admin, get("/api/admin/eventos")).andExpect(jsonPath("$.length()").value(0));
         pedir(null, get("/api/admin/eventos")).andExpect(status().isUnauthorized());

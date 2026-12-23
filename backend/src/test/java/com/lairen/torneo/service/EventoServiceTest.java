@@ -11,6 +11,7 @@ import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.ReglaEnum;
 import com.lairen.torneo.repository.EventoRepository;
+import com.lairen.torneo.repository.InscripcionRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.MiembroTiendaRepository;
 import com.lairen.torneo.repository.PartidoRepository;
@@ -32,7 +33,7 @@ import org.springframework.context.annotation.Import;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({
         TestcontainersConfiguration.class, CargaDePrueba.class, EventoService.class,
-        TiendaRepository.class, LigaRepository.class, EntretiendaRepository.class, EventoRepository.class, JugadorRepository.class,
+        TiendaRepository.class, LigaRepository.class, EntretiendaRepository.class, EventoRepository.class, InscripcionRepository.class, JugadorRepository.class,
         ResultadoEventoRepository.class, PartidoRepository.class, UsuarioRepository.class, MiembroTiendaRepository.class
 })
 class EventoServiceTest {

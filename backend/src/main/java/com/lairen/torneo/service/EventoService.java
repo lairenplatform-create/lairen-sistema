@@ -5,6 +5,7 @@ import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.Tienda;
 import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.repository.EventoRepository;
+import com.lairen.torneo.repository.InscripcionRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.LigaRepository;
 import com.lairen.torneo.repository.TiendaRepository;
@@ -25,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class EventoService {
 
     private final EventoRepository eventos;
+    private final InscripcionRepository inscripciones;
     private final TiendaRepository tiendas;
     private final JugadorRepository jugadores;
     private final UsuarioRepository usuarios;
@@ -58,6 +60,7 @@ public class EventoService {
             l.setRepechaje(null);
             l.setRepechajeArmado(false);
         });
+        inscripciones.listarDeEvento(eventoId).forEach(inscripciones::borrar); // cargadas en la sesión: Hibernate no deja que apunten a un evento borrado
         eventos.borrar(evento);
         eventos.flush(); // el borrado en cascada ocurre en la base: hay que enviarlo antes de mirar huérfanos
         int jugadoresBorrados = jugadores.borrarSinResultados();

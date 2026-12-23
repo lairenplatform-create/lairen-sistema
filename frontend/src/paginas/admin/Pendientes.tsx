@@ -159,7 +159,7 @@ export function PedidoDeLiga() {
         ['Lugares por fecha', `${l.cupo}`], ['Puntos', comoSuma(l.reglas)],
         [`Pase al Nacional ${anio ?? ''}`.trim(), l.paseNacional ? 'Sí: el campeón y el que gane el repechaje' : 'No'],
         ['La pidió', [l.usuario, l.email].filter(Boolean).join(', ')]]} />
-      <Decidir si="Aprobar liga" quien={quien} listo={`${l.nombre} ya está publicada y sus fechas están en Eventos. Le avisamos a ${quien} por mail.`}
+      <Decidir si="Aprobar liga" quien={quien} listo={`${l.nombre} ya está publicada en Ligas. La tienda abre la inscripción de cada fecha. Le avisamos a ${quien} por mail.`}
         resolver={{ ...revisar, mutate: (motivo, o) => revisar.mutate({ id: l.id, motivo }, o) }} />
     </div>
   )

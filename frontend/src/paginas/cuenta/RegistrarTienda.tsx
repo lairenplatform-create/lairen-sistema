@@ -148,7 +148,7 @@ function Formulario({ pedido, listo }: { pedido: PedidoTienda | null; listo: () 
       {pedido?.estado === 'RECHAZADO' && (
         <p role="alert" className="flex items-start gap-2 border-l-[3px] border-error bg-surface-container-lowest px-space-sm py-2 font-body-md text-body-md text-on-surface">
           <Icono nombre="info" className="text-error text-[20px]" />
-          <span>Un admin revisó tu pedido y pidió cambios: <strong>{pedido.motivo}</strong>. Corregilo y mandalo de nuevo.</span>
+          <span>Un admin revisó tu pedido y pidió cambios: <strong>{pedido.motivo}</strong> Corregilo y mandalo de nuevo.</span>
         </p>
       )}
       <Grupo titulo="Tu tienda">

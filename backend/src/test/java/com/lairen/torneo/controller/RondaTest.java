@@ -16,6 +16,7 @@ import com.lairen.torneo.entity.ReglaEnum;
 import com.lairen.torneo.entity.RolTienda;
 import com.lairen.torneo.mail.Mail;
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -225,6 +226,10 @@ class RondaTest extends PruebaDeIntegracion {
         pedir(dealers, get("/api/tienda/ligas")).andExpect(jsonPath("$", hasSize(1)));
 
         // la cierra la tienda: se guarda la tabla final y el campeón va al Nacional
+        // con una fecha sin jugar que ya tiene anotados: se cancela
+        pedir(dealers, post(base + "/fechas").content("{\"inicio\":\"" + LocalDateTime.parse(MANANA).plusDays(7) + "\"}")).andExpect(status().isOk());
+        long falta = jdbc.queryForObject("select max(id) from evento where liga_id = ?", Long.class, liga);
+        jdbc.update("insert into inscripcion (evento_id, jugador_id) values (?, ?)", falta, ids.get(0).longValue());
         pedir(antigua, post(base + "/cerrar")).andExpect(status().isForbidden());
         pedir(dealers, post(base + "/cerrar")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.liga.cerrada").value(true)).andExpect(jsonPath("$.filas", hasSize(4)))
