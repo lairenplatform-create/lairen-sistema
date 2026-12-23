@@ -2,8 +2,9 @@
 
 import { useState, type FormEvent } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
+import { useMiCuenta } from '../api/consultas'
 import { useSesion } from '../api/useSesion'
-import { inicial } from '../ui/formato'
+import { FotoPerfil } from '../ui/FotoPerfil'
 import { Icono } from '../ui/Icono'
 import { SECCIONES } from './navegacion'
 import { INICIO_PANEL } from './panel'
@@ -42,6 +43,7 @@ export function Header() {
 /** "Entrar" sin sesión; con sesión, mi nombre y el modo en el que estoy (jugador: mi cuenta; los demás: su panel). */
 function MiUsuario() {
   const sesion = useSesion()
+  const foto = useMiCuenta({ enabled: sesion?.rol === 'JUGADOR' }).data?.foto
   if (!sesion) {
     return (
       <Link to="/entrar" className="inline-flex items-center min-h-11 px-3 md:px-5 md:bg-surface-container-high text-primary md:text-on-surface hover:bg-surface-container-highest font-label-md text-label-md uppercase">
@@ -53,7 +55,7 @@ function MiUsuario() {
   return (
     <Link to={INICIO_PANEL[sesion.rol]} aria-label={sesion.rol === 'JUGADOR' ? 'Mi cuenta' : 'Ir al panel'}
       className="flex items-center gap-2.5 min-h-11 md:pl-1.5 md:pr-3.5 md:bg-surface-container-low hover:bg-surface-container-high transition-colors">
-      <span aria-hidden="true" className="w-8 h-8 grid place-items-center bg-surface-container-high text-primary font-headline-sm text-[19px] border-b-2 border-primary md:border-0">{inicial(nombre)}</span>
+      <FotoPerfil foto={foto} nombre={nombre} className="w-8 h-8 bg-surface-container-high text-primary font-headline-sm text-[19px] border-b-2 border-primary md:border-0" />
       <span className="hidden md:block font-body-sm text-body-sm leading-4 text-on-surface">
         <span className="block max-w-32 truncate">{nombre}</span>
         <span className="text-label-sm text-outline">{MODO[sesion.rol]}</span>

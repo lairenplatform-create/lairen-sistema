@@ -1,11 +1,11 @@
-// Usuario (/cuenta): mi perfil, con los avisos arriba y la pestaña Mi cuenta (datos, contraseña, tiendas que sigo, mi tienda y salir).
+// Usuario (/cuenta): mi perfil, con los avisos arriba y la pestaña Mi cuenta. Mis datos, la contraseña y
+// Privacidad se abren como una hoja (/cuenta/datos...).
 
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import {
-  useCambiarMiClave, useMiCuenta, useMiMesa, useMiPedidoTienda, useMisInscripciones, usePerfil, useTiendasActivas, useTiendasSeguidas,
+  useMiCuenta, useMiMesa, useMiPedidoTienda, useMisInscripciones, usePerfil, useTiendasActivas, useTiendasSeguidas,
 } from '../../api/consultas'
-import type { Cuenta } from '../../api/tipos'
 import { useSalir, useSesion } from '../../api/useSesion'
 import { INICIO_PANEL } from '../../layout/panel'
 import { SelectorModo } from '../../layout/SelectorModo'
@@ -17,28 +17,32 @@ import { Icono } from '../../ui/Icono'
 import { ContenidoPerfil } from '../Perfil'
 import { MisArbitrajes } from './MisArbitrajes'
 import { MisInvitaciones } from './MisInvitaciones'
-import { AvisoOk, BotonCuenta, CampoClave, ErrorFormulario, PantallaCuenta } from './piezas'
-import { problemaClave } from './validar'
+import { CambiarClave, MisDatos, Privacidad, type Hoja } from './hojas'
+import { AvisoOk, PantallaCuenta } from './piezas'
 
+const HOJAS = {
+  datos: { titulo: 'Mis datos', Contenido: MisDatos },
+  clave: { titulo: 'Cambiar contraseña', Contenido: CambiarClave },
+  privacidad: { titulo: 'Privacidad', Contenido: Privacidad },
+}
 
-
-export function MiCuenta() {
-  useTitulo('Mi cuenta')
+export function MiCuenta({ hoja }: { hoja?: Hoja }) {
+  useTitulo(hoja ? HOJAS[hoja].titulo : 'Mi cuenta')
   const sesion = useSesion()
   const estado = useLocation().state as { bienvenida?: boolean; claveCambiada?: boolean } | null
   if (!sesion) return <Navigate to="/entrar" replace state={{ volverA: '/cuenta' }} />
   if (sesion.rol !== 'JUGADOR') return <Navigate to={INICIO_PANEL[sesion.rol]} replace />
-  return <Datos bienvenida={!!estado?.bienvenida} claveCambiada={!!estado?.claveCambiada} />
+  return <Datos bienvenida={!!estado?.bienvenida} claveCambiada={!!estado?.claveCambiada} hoja={hoja} />
 }
 
-function Datos({ bienvenida, claveCambiada }: { bienvenida: boolean; claveCambiada: boolean }) {
+function Datos({ bienvenida, claveCambiada, hoja }: { bienvenida: boolean; claveCambiada: boolean; hoja?: Hoja }) {
   const cuenta = useMiCuenta()
   const jugadorId = cuenta.data?.jugadorId ?? undefined
   const perfil = usePerfil(jugadorId)
 
   const avisos = (
     <>
-      {bienvenida && <AvisoOk>¡Listo! Tu cuenta quedó confirmada.</AvisoOk>}
+      {bienvenida && <AvisoOk>¡Listo! Tu email quedó confirmado.</AvisoOk>}
       {claveCambiada && <AvisoOk>Contraseña cambiada. Las otras sesiones se cerraron.</AvisoOk>}
       <MisInvitaciones />
       <MisArbitrajes />
@@ -47,9 +51,12 @@ function Datos({ bienvenida, claveCambiada }: { bienvenida: boolean; claveCambia
   )
   // Hasta saber cuál de las dos pantallas va, solo Cargando: si los avisos cambian de lugar, se pierde lo que tocó
   if (cuenta.isPending || (jugadorId !== undefined && perfil.isPending)) return <Cargando />
+  const Contenido = hoja && HOJAS[hoja].Contenido
+  const abierta = Contenido && cuenta.data && <Contenido cuenta={cuenta.data} />
   if (cuenta.data && perfil.data) {
-    return <ContenidoPerfil perfil={perfil.data} mio={{ avisos, eventos: <MisEventos />, cuenta: <Opciones cuenta={cuenta.data} /> }} />
+    return <ContenidoPerfil perfil={perfil.data} mio={{ avisos, eventos: <MisEventos />, cuenta: <Opciones />, hoja: abierta }} />
   }
+  if (abierta) return <div className="contenedor py-space-xl">{abierta}</div>
   // Sin perfil (falló, o la cuenta no tiene jugador) los avisos y la cuenta se pueden usar igual
   return (
     <PantallaCuenta titulo="Mi cuenta">
@@ -58,14 +65,14 @@ function Datos({ bienvenida, claveCambiada }: { bienvenida: boolean; claveCambia
         : <>
           {perfil.isError && <MensajeError error={perfil.error} reintentar={() => void perfil.refetch()} />}
           <MisEventos />
-          <Opciones cuenta={cuenta.data} />
+          <Opciones />
         </>}
     </PantallaCuenta>
   )
 }
 
-/** La pestaña Mi cuenta: el modo, mis datos, las tiendas que sigo, mi tienda y salir. */
-function Opciones({ cuenta }: { cuenta: Cuenta }) {
+/** La pestaña Mi cuenta: el modo, mis datos, las tiendas que sigo, privacidad, mi tienda y salir. */
+function Opciones() {
   const salir = useSalir()
   const { sigo } = useTiendasSeguidas()
   const { data: tiendas = [] } = useTiendasActivas()
@@ -74,26 +81,14 @@ function Opciones({ cuenta }: { cuenta: Cuenta }) {
     <div className="flex flex-col gap-5">
       <SelectorModo />
       <div className="flex flex-col gap-1">
-        <Fila titulo="Mis datos" detalle="Nombre, email y contraseña">
-          <dl className="border-t border-surface-container-highest text-[15px]">
-            <Dato nombre="Nombre">{cuenta.nombre}</Dato>
-            <Dato nombre="Usuario">{cuenta.username}</Dato>
-            <Dato nombre="Email">{cuenta.email}</Dato>
-            <Dato nombre="Entrás con">{[cuenta.tieneClave && 'contraseña', cuenta.conGoogle && 'Google'].filter(Boolean).join(' o ')}</Dato>
-          </dl>
-          {cuenta.tieneClave ? <CambiarClave /> : (
-            <p className="text-[15px] text-on-surface-variant">
-              Tu cuenta todavía no tiene contraseña. Si querés entrar también con contraseña, pedila
-              con <Link to="/cuenta/olvide" className="text-primary underline hover:text-primary-fixed">Me olvidé la contraseña</Link>.
-            </p>
-          )}
-        </Fila>
+        <Link to="/cuenta/datos" className={FILA}><TextoFila titulo="Mis datos" detalle="Foto, nombre, email y contraseña" icono="chevron_right" /></Link>
         <Fila titulo="Tiendas que sigo" detalle={seguidas.map((t) => t.nombre).join(', ') || 'Todavía no seguís ninguna'}>
           <ul className="flex flex-col text-[15px]">
             {seguidas.map((t) => <li key={t.id}><Link to={`/tiendas/${t.id}`} className="flex items-center min-h-11 text-primary underline hover:text-primary-fixed">{t.nombre}</Link></li>)}
           </ul>
           <Link to="/tiendas" className="self-start text-[15px] text-primary underline hover:text-primary-fixed">Ver todas las tiendas</Link>
         </Fila>
+        <Link to="/cuenta/privacidad" className={FILA}><TextoFila titulo="Privacidad" detalle="Qué ven los demás en tu perfil" icono="chevron_right" /></Link>
         <MiTienda />
       </div>
       <button type="button" onClick={salir} className={`${BOTON_SECUNDARIO} w-full md:w-auto md:self-start`}>Cerrar sesión</button>
@@ -125,60 +120,6 @@ function Fila({ titulo, detalle, children }: { titulo: string; detalle: string; 
       </button>
       {abierta && <div className="flex flex-col gap-4 px-4 pb-4 bg-surface-container-low">{children}</div>}
     </section>
-  )
-}
-
-function Dato({ nombre, children }: { nombre: string; children: ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-4 min-h-12 border-b border-surface-container-highest">
-      <dt className="text-on-surface-variant">{nombre}</dt><dd className="font-semibold text-right break-all">{children}</dd>
-    </div>
-  )
-}
-
-function CambiarClave() {
-  const cambiar = useCambiarMiClave()
-  const [abierto, setAbierto] = useState(false)
-  const [actual, setActual] = useState('')
-  const [nueva, setNueva] = useState('')
-  const [intento, setIntento] = useState(false)
-
-  if (!abierto) {
-    return (
-      <div className="flex flex-col gap-space-sm">
-        {cambiar.isSuccess && <AvisoOk>Contraseña cambiada. Las otras sesiones se cerraron.</AvisoOk>}
-        <button type="button" onClick={() => { cambiar.reset(); setAbierto(true) }}
-          className="self-start text-[15px] text-primary underline hover:text-primary-fixed">
-          Cambiar la contraseña
-        </button>
-      </div>
-    )
-  }
-  const enviar = (e: FormEvent) => {
-    e.preventDefault()
-    setIntento(true)
-    if (problemaClave(nueva) || !actual) return
-    cambiar.mutate({ actual, nueva }, {
-      onSuccess: () => {
-        setAbierto(false)
-        setActual('')
-        setNueva('')
-        setIntento(false)
-      },
-    })
-  }
-  return (
-    <form onSubmit={enviar} noValidate aria-label="Cambiar la contraseña" className="flex flex-col gap-space-md border-t border-surface-container pt-space-md">
-      <CampoClave etiqueta="Contraseña actual" valor={actual} cambiar={setActual} autoComplete="current-password" />
-      <CampoClave etiqueta="Contraseña nueva" valor={nueva} cambiar={setNueva} autoComplete="new-password"
-        ayuda="Mínimo 8 caracteres, con letras y números." error={intento ? problemaClave(nueva) ?? undefined : undefined} />
-      <ErrorFormulario error={cambiar.error} />
-      <div className="flex gap-space-sm">
-        <BotonCuenta ocupado={cambiar.isPending}>Guardar</BotonCuenta>
-        <button type="button" onClick={() => setAbierto(false)}
-          className={BOTON_SECUNDARIO}>Cancelar</button>
-      </div>
-    </form>
   )
 }
 

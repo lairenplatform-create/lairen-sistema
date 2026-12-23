@@ -42,13 +42,20 @@ public class UsuarioRepository extends RepositorioBase<Usuario> {
                 .setParameter("sub", googleSub));
     }
 
-    /** Un jugador con su jugador de las tablas. */
+    /** Las cuentas de esos jugadores de las tablas (más de una, si se unieron). */
+    public List<Usuario> listarPorJugadores(Collection<Long> jugadores) {
+        return em.createQuery("from Usuario u where u.jugador.id in :jugadores order by u.id", Usuario.class)
+                .setParameter("jugadores", jugadores)
+                .getResultList();
+    }
+
     /** La cuenta de un jugador de las tablas, si tiene. */
     public Optional<Usuario> buscarPorJugador(Long jugadorId) {
         return primero(em.createQuery("from Usuario u where u.jugador.id = :jugador", Usuario.class)
                 .setParameter("jugador", jugadorId));
     }
 
+    /** Un jugador con su jugador de las tablas. */
     public Optional<Usuario> buscarConJugador(Long id) {
         return primero(em.createQuery("from Usuario u left join fetch u.jugador where u.id = :id", Usuario.class)
                 .setParameter("id", id));

@@ -138,7 +138,7 @@ public class PaginaTiendaService {
                 && new String(d, 8, 4, java.nio.charset.StandardCharsets.US_ASCII).equals("WEBP")) {
             return "image/webp";
         }
-        throw new DatoInvalidoException("El logo tiene que ser PNG, JPG o WebP.");
+        throw new DatoInvalidoException("La imagen tiene que ser PNG, JPG o WebP.");
     }
 
     private static String instagram(String usuario) {

@@ -1,10 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { leerSesion } from '../../api/sesion'
 import { CODIGO_VALIDO, CUENTA_DE_EJEMPLO } from '../../mocks/handlers'
 import { renderizarEn } from '../../test/renderizar'
 import { entrarComo } from '../../test/sesiones'
+
+vi.mock('../../ui/achicarFoto', () => ({ achicarFoto: async (f: File) => f })) // jsdom no tiene canvas
 
 const expira = () => new Date(Date.now() + 3_600_000).toISOString()
 const comoJugador = () => entrarComo('JUGADOR', { token: 'token-de-jugador', expiraEn: expira(), usuario: 'juanp', nombre: 'Juan Pérez' })
@@ -63,8 +65,8 @@ describe('Entrar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/cuenta'))
     await userEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }))
-    await userEvent.click(screen.getByRole('button', { name: /^Mis datos/ }))
-    expect(await screen.findByText(CUENTA_DE_EJEMPLO.email)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: /^Mis datos/ }))
+    expect(await screen.findByDisplayValue(CUENTA_DE_EJEMPLO.email)).toBeInTheDocument()
     expect(leerSesion()?.rol).toBe('JUGADOR')
   })
 
@@ -99,7 +101,7 @@ describe('Links de los mails', () => {
   it('confirmar la cuenta la deja logueada en su cuenta', async () => {
     const { router } = renderizarEn(`/cuenta/confirmar?codigo=${CODIGO_VALIDO}`)
     await waitFor(() => expect(router.state.location.pathname).toBe('/cuenta'))
-    expect(await screen.findByText(/Tu cuenta quedó confirmada/)).toBeInTheDocument()
+    expect(await screen.findByText(/Tu email quedó confirmado/)).toBeInTheDocument()
     expect(screen.getByRole('complementary', { name: 'Ficha' })).toBeInTheDocument() // Usuario es mi perfil
   })
 
@@ -137,25 +139,66 @@ describe('Mi cuenta', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/entrar'))
   })
 
-  it('cambia la contraseña y sale', async () => {
+  it('guarda mis datos y avisa que falta confirmar el email nuevo', async () => {
     comoJugador()
     const { router } = renderizarEn('/cuenta')
     await userEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }))
-    await userEvent.click(screen.getByRole('button', { name: /^Mis datos/ }))
-    expect(await screen.findByText(CUENTA_DE_EJEMPLO.username)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Cambiar la contraseña' }))
-    const form = screen.getByRole('form', { name: 'Cambiar la contraseña' })
+    await userEvent.click(screen.getByRole('link', { name: /^Mis datos/ }))
+    const form = await screen.findByRole('form', { name: 'Mis datos' })
+    expect(within(form).getByLabelText('Usuario')).toHaveValue(CUENTA_DE_EJEMPLO.username)
+    await userEvent.clear(within(form).getByLabelText('Email'))
+    await userEvent.type(within(form).getByLabelText('Email'), 'nuevo@mail.com')
+    await userEvent.selectOptions(within(form).getByLabelText('Dónde jugás'), 'Córdoba')
+    await userEvent.click(within(form).getByRole('button', { name: 'Guardar cambios' }))
+    expect(await within(form).findByRole('status')).toHaveTextContent('Cambios guardados. Te mandamos un link a nuevo@mail.com')
+    expect(within(form).getByLabelText('Email')).toHaveValue(CUENTA_DE_EJEMPLO.email) // sigue el de siempre hasta confirmar
+    expect(within(form).getByLabelText('Dónde jugás')).toHaveValue('Córdoba')
+
+    await userEvent.click(screen.getByRole('link', { name: /Volver/ })) // vuelve a la pestaña de la que salió
+    expect(await screen.findByRole('button', { name: 'Mi cuenta' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/entrar'))
+    expect(leerSesion()).toBeNull()
+  })
+
+  it('elige y saca su foto', async () => {
+    comoJugador()
+    renderizarEn('/cuenta/datos')
+    await userEvent.upload(await screen.findByLabelText('Elegir foto'), new File(['x'], 'yo.jpg', { type: 'image/jpeg' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Sacarla' }))
+    expect(await screen.findByLabelText('Elegir foto')).toBeInTheDocument()
+  })
+
+  it('cambia la contraseña', async () => {
+    comoJugador()
+    renderizarEn('/cuenta/clave')
+    const form = await screen.findByRole('form', { name: 'Cambiar contraseña' })
     await userEvent.type(within(form).getByLabelText('Contraseña actual'), 'mala')
     await userEvent.type(within(form).getByLabelText('Contraseña nueva'), 'nueva-clave-2')
-    await userEvent.click(within(form).getByRole('button', { name: 'Guardar' }))
+    await userEvent.click(within(form).getByRole('button', { name: 'Cambiar contraseña' }))
     expect(await within(form).findByRole('alert')).toHaveTextContent('La contraseña actual no es correcta')
 
     await userEvent.clear(within(form).getByLabelText('Contraseña actual'))
     await userEvent.type(within(form).getByLabelText('Contraseña actual'), 'clave-segura-1')
-    await userEvent.click(within(form).getByRole('button', { name: 'Guardar' }))
+    await userEvent.click(within(form).getByRole('button', { name: 'Cambiar contraseña' }))
     expect(await screen.findByRole('status')).toHaveTextContent('Contraseña cambiada')
+  })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+  it('en Privacidad elige qué se ve y puede borrar su cuenta, confirmando', async () => {
+    comoJugador()
+    const { router } = renderizarEn('/cuenta/privacidad')
+    const rivales = await screen.findByRole('switch', { name: 'Mostrar mis rivales' })
+    expect(rivales).toBeChecked()
+    await userEvent.click(rivales)
+    await waitFor(() => expect(rivales).toBeEnabled())
+    expect(rivales).not.toBeChecked()
+    expect(screen.getByRole('switch', { name: 'Mostrar mis resultados' })).toBeChecked()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar mi cuenta' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Me quedo' }))
+    expect(leerSesion()).not.toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar mi cuenta' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, borrarla' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/entrar'))
     expect(leerSesion()).toBeNull()
   })

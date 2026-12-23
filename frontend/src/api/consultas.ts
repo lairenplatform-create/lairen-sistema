@@ -4,10 +4,11 @@ import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } 
 import { ApiError } from './cliente'
 import { api } from './endpoints'
 import { useSesion } from './useSesion'
-import { actualizarModos, guardarSesion } from './sesion'
+import { achicarFoto } from '../ui/achicarFoto'
+import { actualizarModos, cerrarSesion, guardarSesion } from './sesion'
 import type {
   PasesExtra,
-  AgregarJugador, DatosEvento, DatosLiga, DatosTiendaNueva, DestinoPase, FiltrosEventos, FiltrosPartidos, NuevaCuenta, NuevaInvitacion, PremioJuez, PremioTienda, RolTienda, TipoSancion,
+  AgregarJugador, Cuenta, DatosEvento, DatosLiga, DatosTiendaNueva, DestinoPase, FiltrosEventos, FiltrosPartidos, NuevaCuenta, NuevaInvitacion, PremioJuez, PremioTienda, RolTienda, TipoSancion,
 } from './tipos'
 
 /** Cada cuánto se refresca lo que está en vivo. */
@@ -378,6 +379,35 @@ export function useNuevaClave() {
 
 export function useMiCuenta({ enabled = true } = {}) {
   return useQuery({ queryKey: claves.miCuenta, queryFn: ({ signal }) => api.miCuenta({ signal }), enabled })
+}
+
+/** Un cambio de mi cuenta: queda lo que devuelve el back, y se actualiza donde sale mi nombre o mi foto. */
+function useCambiarCuenta<T>(cambiar: (datos: T) => Promise<Cuenta>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: cambiar,
+    onSuccess: (cuenta) => {
+      qc.setQueryData(claves.miCuenta, cuenta)
+      for (const queryKey of [['sesion'], claves.jugadores, claves.tablas, claves.eventos]) void qc.invalidateQueries({ queryKey })
+    },
+  })
+}
+
+export const useGuardarMisDatos = () => useCambiarCuenta(api.guardarMisDatos)
+export const useSubirMiFoto = () => useCambiarCuenta(async (foto: File) => api.subirMiFoto(await achicarFoto(foto)))
+export const useSacarMiFoto = () => useCambiarCuenta<void>(api.sacarMiFoto)
+export const useGuardarPrivacidad = () => useCambiarCuenta(api.guardarPrivacidad)
+
+/** Borra la cuenta y cierra la sesión. */
+export function useBorrarMiCuenta() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: api.borrarMiCuenta,
+    onSuccess: () => {
+      cerrarSesion()
+      qc.clear()
+    },
+  })
 }
 
 /** Cambia la contraseña: las otras sesiones se cierran y esta sigue con el token nuevo. */

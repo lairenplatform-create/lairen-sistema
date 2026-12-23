@@ -18,13 +18,19 @@ import java.util.List;
  * @param pasesConclave    B24: lo mismo con el Cónclave de Campeones
  * @param clasificatorioGratis B24: ganó una Copa y todavía no usó la inscripción gratis a un Clasificatorio
  * @param nacional         B23: su puesto en el último Nacional terminado, solo si quedó entre los 32 primeros; si no, null
+ * @param foto             la dirección de su foto en el back, o null
+ * @param provincia        dónde juega, si lo dijo y lo muestra
+ * @param tiendaId         su tienda de siempre, si la eligió y la muestra
+ * @param verResultados    false si eligió no mostrarlos (y no es el que mira): vienen vacíos
+ * @param verRivales       lo mismo con sus rivales
  * @param porTienda        cómo repartió sus puntos entre las tiendas del último Entretienda
  */
 public record PerfilResponse(long id, String nombre, Integer posicionGeneral, int totalGeneral,
                              BigDecimal promedioOponente, int eventosJugados, int eventosDisputados,
                              Balance record, Double porcentajeVictorias, List<PorTienda> porTienda,
                              List<EventoJugado> historial, List<String> pasesNacional,
-                             List<String> pasesConclave, boolean clasificatorioGratis, Nacional nacional) {
+                             List<String> pasesConclave, boolean clasificatorioGratis, Nacional nacional,
+                             String foto, String provincia, Long tiendaId, boolean verResultados, boolean verRivales) {
 
     public record Nacional(long eventoId, String evento, int posicion) {
     }

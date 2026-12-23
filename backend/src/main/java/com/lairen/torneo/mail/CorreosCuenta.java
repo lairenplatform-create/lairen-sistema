@@ -38,6 +38,16 @@ public class CorreosCuenta {
                 "Confirmar mi cuenta", link, "El link vence en 24 horas. Si no creaste esta cuenta, ignorá este mail.");
     }
 
+    /** Va al email nuevo: el que puede abrir ese link es el que lo usa. */
+    public Mail cambioDeEmail(Usuario usuario, String codigo) {
+        String link = front + "/cuenta/confirmar?codigo=" + URLEncoder.encode(codigo, StandardCharsets.UTF_8);
+        Mail mail = armar(usuario, "Confirmá tu email nuevo de Lairen La Historia",
+                "Pediste usar este email en tu cuenta (usuario %s). Confirmalo con este link:".formatted(usuario.getUsername()),
+                "Confirmar mi email", link,
+                "El link vence en 24 horas. Hasta que lo confirmes, tu cuenta sigue con el email de antes. Si no lo pediste, ignorá este mail.");
+        return new Mail(usuario.getEmailNuevo(), mail.asunto(), mail.html(), mail.texto());
+    }
+
     public Mail nuevaClave(Usuario usuario, String codigo) {
         String link = front + "/cuenta/nueva-clave?codigo=" + URLEncoder.encode(codigo, StandardCharsets.UTF_8);
         return armar(usuario, "Cambiá tu contraseña de Lairen La Historia",

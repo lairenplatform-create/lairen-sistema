@@ -87,9 +87,15 @@ public class CuentaService {
         return mail;
     }
 
-    /** Confirma el email con el código del link: crea su jugador de las tablas y lo deja logueado. */
+    /**
+     * Confirma el email con el código del link y lo deja logueado. Si es una cuenta nueva, crea su jugador de
+     * las tablas; si pidió cambiar el email, desde ahora vale el nuevo.
+     */
     @Transactional
     public Token confirmar(String codigo) {
+        if (codigos.buscarPorHash(hash(codigo.trim()), TipoCodigo.CAMBIAR_EMAIL).isPresent()) {
+            return estrenarEmail(usar(codigo, TipoCodigo.CAMBIAR_EMAIL));
+        }
         Usuario usuario = usar(codigo, TipoCodigo.CONFIRMAR_EMAIL);
         confirmarEmail(usuario);
         return entrar(usuario);
@@ -164,18 +170,55 @@ public class CuentaService {
 
     /** Valida y limpia nombre y usuario de una cuenta nueva (registro o primera vez con Google). */
     String[] validarNombreYUsuario(String nombre, String username) {
-        String nombreLimpio = nombre == null ? "" : nombre.trim().replaceAll("\\s+", " ");
+        String nombreLimpio = validarNombre(nombre);
         String usuarioLimpio = username == null ? "" : username.trim();
-        if (nombreLimpio.length() < 3) {
+        controlarUsernameLibre(usuarioLimpio);
+        return new String[] {nombreLimpio, usuarioLimpio};
+    }
+
+    static String validarNombre(String nombre) {
+        String limpio = nombre == null ? "" : nombre.trim().replaceAll("\\s+", " ");
+        if (limpio.length() < 3) {
             throw new DatoInvalidoException("Poné tu nombre y apellido");
         }
-        if (nombreLimpio.length() > 120) {
+        if (limpio.length() > 120) {
             throw new DatoInvalidoException("El nombre puede tener hasta 120 caracteres");
         }
-        if (usuarios.buscarPorUsername(usuarioLimpio).isPresent()) {
-            throw new DatoInvalidoException("El usuario " + usuarioLimpio + " ya está en uso. Probá con otro.");
+        return limpio;
+    }
+
+    void controlarUsernameLibre(String username) {
+        if (usuarios.buscarPorUsername(username).isPresent()) {
+            throw new DatoInvalidoException("El usuario " + username + " ya está en uso. Probá con otro.");
         }
-        return new String[] {nombreLimpio, usuarioLimpio};
+    }
+
+    /** Si el email cambió, manda el link al nuevo; si volvió a poner el de siempre, anula el cambio pedido. */
+    void pedirCambioDeEmail(Usuario usuario, String email, String ip) {
+        String nuevo = normalizarEmail(email);
+        if (nuevo.equalsIgnoreCase(usuario.getEmail())) {
+            usuario.setEmailNuevo(null);
+            codigos.borrarDe(usuario.getId(), TipoCodigo.CAMBIAR_EMAIL);
+            return;
+        }
+        controlarEmailLibre(nuevo);
+        limitarMails(ip, nuevo);
+        usuario.setEmailNuevo(nuevo);
+        mandarCodigo(usuario, TipoCodigo.CAMBIAR_EMAIL);
+    }
+
+    private void controlarEmailLibre(String email) {
+        if (usuarios.buscarPorEmail(email).isPresent()) {
+            throw new DatoInvalidoException("Ya hay una cuenta con ese email.");
+        }
+    }
+
+    private Token estrenarEmail(Usuario usuario) {
+        controlarEmailLibre(usuario.getEmailNuevo()); // otro se pudo registrar con ese email mientras tanto
+        usuario.setEmail(usuario.getEmailNuevo());
+        usuario.setEmailNuevo(null);
+        codigos.borrarDe(usuario.getId(), TipoCodigo.NUEVA_CLAVE); // los que fueron al email anterior
+        return entrar(usuario);
     }
 
     /** Deja el email confirmado y crea su jugador de las tablas si no lo tiene. Devuelve la sesión. */
@@ -230,9 +273,11 @@ public class CuentaService {
         azar.nextBytes(bytes);
         String codigo = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         codigos.guardar(new CodigoCuenta(usuario, tipo, hash(codigo), ahora));
-        publicador.publishEvent(new MailPendiente(tipo == TipoCodigo.CONFIRMAR_EMAIL
-                ? correos.confirmacion(usuario, codigo)
-                : correos.nuevaClave(usuario, codigo)));
+        publicador.publishEvent(new MailPendiente(switch (tipo) {
+            case CONFIRMAR_EMAIL -> correos.confirmacion(usuario, codigo);
+            case NUEVA_CLAVE -> correos.nuevaClave(usuario, codigo);
+            case CAMBIAR_EMAIL -> correos.cambioDeEmail(usuario, codigo);
+        }));
     }
 
     private void limitarMails(String ip, String email) {

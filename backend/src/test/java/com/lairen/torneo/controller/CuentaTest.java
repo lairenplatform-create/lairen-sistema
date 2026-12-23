@@ -2,14 +2,21 @@ package com.lairen.torneo.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
 import com.lairen.torneo.CargaDePrueba;
 import com.lairen.torneo.TestcontainersConfiguration;
+import com.lairen.torneo.entity.EstadoEvento;
+import com.lairen.torneo.entity.ReglaEnum;
+import com.lairen.torneo.entity.RolTienda;
 import com.lairen.torneo.mail.BuzonDePrueba;
 import com.lairen.torneo.mail.Mail;
 import com.lairen.torneo.repository.JugadorRepository;
@@ -23,6 +30,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -249,5 +257,125 @@ class CuentaTest {
         transaccion.executeWithoutResult(s -> jugadores.borrarSinResultados());
 
         assertThat(jdbc.queryForList("select nombre from jugador", String.class)).containsExactly("Juan Pérez");
+    }
+
+    // ------------------------------------------------------------------ mis datos, privacidad y borrar la cuenta
+
+    static final String DATOS = """
+            {"nombre":"%s","username":"%s","email":"%s","provincia":"Córdoba","tiendaId":%d}""";
+
+    long jugadorDe(String username) {
+        return jdbc.queryForObject("select jugador_id from usuario where username = ?", Long.class, username);
+    }
+
+    /** Juan (con cuenta) le ganó a Ana en un evento terminado. */
+    long juanLeGanoAAna() {
+        long ana = carga.jugador("Ana");
+        long juan = jugadorDe("juanp");
+        carga.evento(carga.tienda(ReglaEnum.ANTIGUA), 1, EstadoEvento.TERMINADA)
+                .resultado(juan, 1, 3).resultado(ana, 2, 0).ganada(1, 1, juan, ana, 1, 0).guardar();
+        return ana;
+    }
+
+    @Test
+    void guardaSusDatosYElEmailNuevoValeAlConfirmarlo() throws Exception {
+        String token = cuentaConfirmada("juanp", "juan@mail.com");
+        cuentaConfirmada("ana", "ana@mail.com");
+        long tienda = carga.tienda(ReglaEnum.ANTIGUA);
+
+        pedir(token, put("/api/cuenta").content(DATOS.formatted("Juan Gómez", "ANA", "juan@mail.com", tienda)))
+                .andExpect(status().isBadRequest());
+        pedir(token, put("/api/cuenta").content(DATOS.formatted("Juan Gómez", "juango", "ana@mail.com", tienda)))
+                .andExpect(status().isBadRequest());
+        pedir(token, put("/api/cuenta").content(DATOS.formatted("Juan Gómez", "juango", "Nuevo@mail.com", tienda)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("juango"))
+                .andExpect(jsonPath("$.email").value("juan@mail.com"))
+                .andExpect(jsonPath("$.emailNuevo").value("nuevo@mail.com"));
+        mvc.perform(get("/api/jugadores/" + jugadorDe("juango")))
+                .andExpect(jsonPath("$.nombre").value("Juan Gómez"))
+                .andExpect(jsonPath("$.provincia").value("Córdoba"))
+                .andExpect(jsonPath("$.tiendaId").value(tienda));
+
+        Mail mail = buzon.esperar();
+        assertThat(mail.para()).isEqualTo("nuevo@mail.com");
+        login("nuevo@mail.com", CLAVE).andExpect(status().isUnauthorized());
+        enviar("/api/cuenta/confirmar", "{\"codigo\":\"" + BuzonDePrueba.codigoDe(mail) + "\"}").andExpect(status().isOk());
+        login("nuevo@mail.com", CLAVE).andExpect(status().isOk());
+        login("juan@mail.com", CLAVE).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void unAdminNoPuedeSoltarSuUsuario() throws Exception {
+        String token = cuentaConfirmada("juanp", "juan@mail.com");
+        carga.hacerAdmin("juanp");
+        pedir(token, put("/api/cuenta").content(DATOS.formatted("Juan Pérez", "otro", "juan@mail.com", carga.tienda(ReglaEnum.ANTIGUA))))
+                .andExpect(status().isBadRequest());
+        pedir(token, delete("/api/cuenta")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void subeSuFotoYLaSaca() throws Exception {
+        String token = cuentaConfirmada("juanp", "juan@mail.com");
+        String foto = "/api/jugadores/" + jugadorDe("juanp") + "/foto";
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0, 0};
+        mvc.perform(multipart("/api/cuenta/foto").file(new MockMultipartFile("foto", "<html>".getBytes()))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)).andExpect(status().isBadRequest());
+        mvc.perform(multipart("/api/cuenta/foto").file(new MockMultipartFile("foto", png))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.foto").value(foto + "?v=1"));
+        mvc.perform(get(foto)).andExpect(status().isOk()).andExpect(content().contentType("image/png")).andExpect(content().bytes(png));
+        pedir(token, delete("/api/cuenta/foto")).andExpect(jsonPath("$.foto").doesNotExist());
+        mvc.perform(get(foto)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void loQueEligeNoMostrarLoVeSoloEl() throws Exception {
+        String token = cuentaConfirmada("juanp", "juan@mail.com");
+        long ana = juanLeGanoAAna();
+        String perfil = "/api/jugadores/" + jugadorDe("juanp");
+        pedir(token, put("/api/cuenta").content(DATOS.formatted("Juan Pérez", "juanp", "juan@mail.com", carga.tienda(ReglaEnum.ANTIGUA))))
+                .andExpect(status().isOk());
+        mvc.perform(get(perfil)).andExpect(jsonPath("$.historial.length()").value(1));
+        mvc.perform(get(perfil + "/partidos")).andExpect(jsonPath("$.length()").value(1));
+
+        pedir(token, put("/api/cuenta/privacidad").content("{\"resultados\":false,\"rivales\":false,\"lugar\":false}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.privacidad.rivales").value(false));
+
+        mvc.perform(get(perfil)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombre").value("Juan Pérez"))
+                .andExpect(jsonPath("$.verResultados").value(false))
+                .andExpect(jsonPath("$.historial.length()").value(0))
+                .andExpect(jsonPath("$.record.victorias").value(0))
+                .andExpect(jsonPath("$.provincia").doesNotExist())
+                .andExpect(jsonPath("$.tiendaId").doesNotExist());
+        mvc.perform(get(perfil + "/partidos")).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/jugadores/" + ana + "/vs/" + jugadorDe("juanp"))).andExpect(status().isForbidden());
+
+        String otra = cuentaConfirmada("otra", "otra@mail.com"); // otra persona con cuenta tampoco
+        pedir(otra, get(perfil + "/partidos")).andExpect(jsonPath("$.length()").value(0));
+        pedir(token, get(perfil)).andExpect(jsonPath("$.historial.length()").value(1)).andExpect(jsonPath("$.provincia").value("Córdoba"));
+        pedir(token, get(perfil + "/partidos")).andExpect(jsonPath("$.length()").value(1));
+        pedir(token, get(perfil + "/vs/" + ana)).andExpect(status().isOk());
+    }
+
+    @Test
+    void borraSuCuentaYSusResultadosQuedanSinSuNombre() throws Exception {
+        String token = cuentaConfirmada("juanp", "juan@mail.com");
+        juanLeGanoAAna();
+        long jugador = jugadorDe("juanp");
+
+        long equipo = carga.usuarioId("juanp");
+        carga.sumarAlEquipo(equipo, carga.tienda(ReglaEnum.ANTIGUA), RolTienda.JUEZ);
+        pedir(token, delete("/api/cuenta")).andExpect(status().isBadRequest()); // primero sale del equipo
+        carga.sacarDeLosEquipos(equipo);
+
+        pedir(token, delete("/api/cuenta")).andExpect(status().isNoContent());
+        pedir(token, get("/api/cuenta")).andExpect(status().isUnauthorized());
+        login("juan@mail.com", CLAVE).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/jugadores/" + jugador)).andExpect(jsonPath("$.nombre").value("Jugador borrado"))
+                .andExpect(jsonPath("$.historial.length()").value(1));
+        assertThat(jdbc.queryForObject("select count(*) from usuario where email = 'juan@mail.com' or nombre = 'Juan Pérez'", Long.class)).isZero();
+        cuentaConfirmada("juanp", "juan@mail.com"); // puede volver a registrarse
     }
 }

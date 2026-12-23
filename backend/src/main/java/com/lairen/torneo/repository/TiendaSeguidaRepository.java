@@ -18,6 +18,12 @@ public class TiendaSeguidaRepository extends RepositorioBase<TiendaSeguida> {
                 .getResultList();
     }
 
+    public int borrarDe(Long usuarioId) {
+        return em.createQuery("delete from TiendaSeguida s where s.usuario.id = :usuarioId")
+                .setParameter("usuarioId", usuarioId)
+                .executeUpdate();
+    }
+
     public Optional<TiendaSeguida> buscar(Long usuarioId, Long tiendaId) {
         return primero(em.createQuery("from TiendaSeguida s where s.usuario.id = :usuarioId and s.tienda.id = :tiendaId", TiendaSeguida.class)
                 .setParameter("usuarioId", usuarioId)

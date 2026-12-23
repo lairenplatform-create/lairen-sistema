@@ -51,7 +51,7 @@ export async function nuevoJugador(browser: Browser, nombre: string): Promise<Ju
   await expect(page.getByRole('region', { name: 'Revisá tu email' })).toBeVisible()
 
   await page.goto(await linkDeConfirmacion(email))
-  await expect(page.getByText('¡Listo! Tu cuenta quedó confirmada.')).toBeVisible()
+  await expect(page.getByText('¡Listo! Tu email quedó confirmado.')).toBeVisible()
   return { nombre, page }
 }
 

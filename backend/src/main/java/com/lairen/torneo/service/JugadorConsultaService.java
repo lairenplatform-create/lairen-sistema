@@ -17,11 +17,13 @@ import com.lairen.torneo.entity.Liga;
 import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.Partido;
 import com.lairen.torneo.entity.Tienda;
+import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.JugadorRepository;
 import com.lairen.torneo.repository.PartidoRepository;
 import com.lairen.torneo.repository.ResultadoEventoRepository;
 import com.lairen.torneo.repository.EntretiendaRepository;
+import com.lairen.torneo.repository.UsuarioRepository;
 import com.lairen.torneo.service.tabla.FilaTabla;
 import com.lairen.torneo.service.tabla.FilaTabla.EventoDeJugador;
 import com.lairen.torneo.service.tabla.FilaTablaGeneral;
@@ -40,6 +42,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -64,6 +67,7 @@ public class JugadorConsultaService {
     private final PartidoRepository partidos;
     private final ResultadoEventoRepository resultados;
     private final PaseService pases;
+    private final UsuarioRepository usuarios;
 
     // ---------------------------------------------------------------- buscador
 
@@ -102,8 +106,25 @@ public class JugadorConsultaService {
 
     // ------------------------------------------------------------------ perfil
 
-    /** Perfil del jugador; si la cuenta está unida a otra, el del principal. La tabla es la del último Entretienda. */
-    public PerfilResponse perfil(long jugadorId) {
+    /** Lo que quien mira puede ver de un jugador: todo si es él o un admin; si no, lo que eligió mostrar. */
+    private record Visible(boolean resultados, boolean rivales, boolean lugar) {
+    }
+
+    private Visible visible(List<Usuario> suyas, Long quienMira) {
+        if (quienMira != null && (suyas.stream().anyMatch(u -> u.getId().equals(quienMira))
+                || usuarios.buscarPorId(quienMira).filter(Usuario::esAdmin).isPresent())) {
+            return new Visible(true, true, true);
+        }
+        return new Visible(suyas.stream().allMatch(Usuario::isVerResultados), suyas.stream().allMatch(Usuario::isVerRivales),
+                suyas.stream().allMatch(Usuario::isVerLugar));
+    }
+
+    /**
+     * Perfil del jugador; si la cuenta está unida a otra, el del principal. La tabla es la del último Entretienda.
+     *
+     * @param quienMira el usuario logueado, o null
+     */
+    public PerfilResponse perfil(long jugadorId, Long quienMira) {
         Unidos unidos = Unidos.de(jugadores.listarTodos());
         Jugador jugador = unidos.principalDe(jugadorId);
         Set<Long> cuentas = unidos.cuentasDe(jugador);
@@ -120,15 +141,26 @@ public class JugadorConsultaService {
         List<EventoJugado> historial = historial(cuentas, balancesPorEvento(suyos, cuentas), descartadas(general));
         historial.sort(Comparator.comparing(EventoJugado::dia, Comparator.nullsFirst(Comparator.<LocalDate>naturalOrder())).reversed());
 
+        List<Usuario> suyas = usuarios.listarPorJugadores(cuentas);
+        Visible ve = visible(suyas, quienMira);
+        // si se unieron dos cuentas, los datos de la persona son los del principal
+        Usuario cuenta = suyas.stream().filter(u -> u.getJugador().equals(jugador)).findFirst()
+                .orElse(suyas.isEmpty() ? null : suyas.getFirst());
         return new PerfilResponse(jugador.getId(), jugador.getNombre(),
                 general == null ? null : general.posicion(),
                 general == null ? 0 : general.total(),
                 general == null ? null : general.promedioOponente(),
                 general == null ? 0 : general.eventosJugados(), disputadas(fechas),
-                total, total.porcentajeVictorias(), porTienda(fechas, historial), historial,
+                ve.resultados() ? total : Balance.VACIO, ve.resultados() ? total.porcentajeVictorias() : null,
+                ve.resultados() && ve.lugar() ? porTienda(fechas, historial) : List.of(),
+                ve.resultados() ? historial : List.of(),
                 pases.motivosDe(cuentas, DestinoPase.NACIONAL), pases.motivosDe(cuentas, DestinoPase.CONCLAVE),
                 pases.conClasificatorioGratis(Instant.MAX).contains(jugador.getId()),
-                pases.puestoEnNacional(cuentas));
+                pases.puestoEnNacional(cuentas),
+                cuenta == null ? null : cuenta.rutaFoto(),
+                cuenta == null || !ve.lugar() ? null : cuenta.getProvincia(),
+                cuenta == null || !ve.lugar() || cuenta.getTiendaSiempre() == null ? null : cuenta.getTiendaSiempre().getId(),
+                ve.resultados(), ve.rivales());
     }
 
     /** Fechas del Entretienda que se jugaron: terminadas o en curso. */
@@ -176,10 +208,13 @@ public class JugadorConsultaService {
 
     // ---------------------------------------------------- partidos y cara a cara
 
-    /** Enfrentamientos del jugador (de todas sus cuentas), filtrables por tienda y/o por evento. */
-    public List<PartidoJugadorResponse> partidos(long jugadorId, Long tiendaId, Long eventoId) {
+    /** Enfrentamientos del jugador (de todas sus cuentas), filtrables por tienda y/o por evento. Vacío si no los muestra. */
+    public List<PartidoJugadorResponse> partidos(long jugadorId, Long tiendaId, Long eventoId, Long quienMira) {
         Unidos unidos = Unidos.de(jugadores.listarTodos());
         Set<Long> cuentas = unidos.cuentasDe(unidos.principalDe(jugadorId));
+        if (!visible(usuarios.listarPorJugadores(cuentas), quienMira).rivales()) {
+            return List.of();
+        }
         return partidos.listarDeJugadores(cuentas).stream()
                 .filter(p -> tiendaId == null || p.getEvento().getTienda().getId().equals(tiendaId))
                 .filter(p -> eventoId == null || p.getEvento().getId().equals(eventoId))
@@ -187,8 +222,8 @@ public class JugadorConsultaService {
                 .toList();
     }
 
-    /** Historial entre dos jugadores. */
-    public CaraACaraResponse caraACara(long jugadorId, long rivalId) {
+    /** Historial entre dos jugadores. Si alguno no muestra sus rivales, lo ven solo ellos dos y los admins. */
+    public CaraACaraResponse caraACara(long jugadorId, long rivalId, Long quienMira) {
         Unidos unidos = Unidos.de(jugadores.listarTodos());
         Jugador jugador = unidos.principalDe(jugadorId);
         Jugador rival = unidos.principalDe(rivalId);
@@ -197,6 +232,10 @@ public class JugadorConsultaService {
         }
         Set<Long> cuentasJugador = unidos.cuentasDe(jugador);
         Set<Long> cuentasRival = unidos.cuentasDe(rival);
+        List<Usuario> losDos = usuarios.listarPorJugadores(Stream.concat(cuentasJugador.stream(), cuentasRival.stream()).toList());
+        if (!visible(losDos, quienMira).rivales()) {
+            throw new SinPermisoException("Uno de los dos eligió no mostrar cómo le fue contra cada rival.");
+        }
 
         List<Partido> entreEllos = partidos.listarDeJugadores(cuentasJugador).stream()
                 .filter(p -> p.getJugadorB() != null)

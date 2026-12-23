@@ -116,6 +116,7 @@ export function perfilDe(id: number): Perfil | undefined {
     pasesConclave: id === 1 ? ['Puesto 1 en Clasificatorio Sur'] : [],
     clasificatorioGratis: id === 1,
     nacional: id === 1 ? { eventoId: 4, evento: 'Nacional 2026', posicion: 5 } : null,
+    foto: null, provincia: null, tiendaId: null, verResultados: true, verRivales: true,
   }
 }
 

@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import java.time.Instant;
@@ -59,6 +60,35 @@ public class Usuario extends EntidadBase {
     @Column(name = "email_confirmado", nullable = false)
     private boolean emailConfirmado;
 
+    /** El email al que quiere cambiar, hasta que lo confirme con el link; mientras tanto vale el de siempre. */
+    @Column(name = "email_nuevo", length = 254)
+    private String emailNuevo;
+
+    /** Dónde juega (la elige en Mis datos). */
+    @Column(length = 40)
+    private String provincia;
+
+    /** Su tienda de siempre (la elige en Mis datos). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tienda_siempre_id")
+    private Tienda tiendaSiempre;
+
+    /** Sube con cada foto nueva (cambia la dirección de la imagen); null si no tiene. */
+    @Column(name = "foto_version")
+    private Integer fotoVersion;
+
+    /** Si los demás ven sus resultados en su perfil. */
+    @Column(name = "ver_resultados", nullable = false)
+    private boolean verResultados = true;
+
+    /** Si los demás ven cómo le fue contra cada rival. */
+    @Column(name = "ver_rivales", nullable = false)
+    private boolean verRivales = true;
+
+    /** Si los demás ven dónde juega. */
+    @Column(name = "ver_lugar", nullable = false)
+    private boolean verLugar = true;
+
     /** El jugador de las tablas de esta cuenta: se crea al confirmar el email. */
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "jugador_id")
@@ -105,6 +135,15 @@ public class Usuario extends EntidadBase {
     /** Cómo se lo nombra en las pantallas y los mails: su nombre o, si no tiene, su usuario. */
     public String nombreParaMostrar() {
         return nombre != null ? nombre : username;
+    }
+
+    public void fotoNueva() {
+        fotoVersion = fotoVersion == null ? 1 : fotoVersion + 1;
+    }
+
+    /** La dirección de su foto en el back, o null si no tiene. */
+    public String rutaFoto() {
+        return fotoVersion == null || jugador == null ? null : "/api/jugadores/" + jugador.getId() + "/foto?v=" + fotoVersion;
     }
 
     public boolean tieneClave() {

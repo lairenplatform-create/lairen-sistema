@@ -6,27 +6,36 @@ import com.lairen.torneo.dto.CodigoRequest;
 import com.lairen.torneo.dto.CuentaResponse;
 import com.lairen.torneo.dto.EmailRequest;
 import com.lairen.torneo.dto.LoginResponse;
+import com.lairen.torneo.dto.MisDatosRequest;
 import com.lairen.torneo.dto.NuevaClaveRequest;
+import com.lairen.torneo.dto.PrivacidadDto;
 import com.lairen.torneo.dto.RegistroRequest;
 import com.lairen.torneo.dto.RegistroResponse;
 import com.lairen.torneo.security.IpCliente;
 import com.lairen.torneo.security.TokenService;
 import com.lairen.torneo.service.CuentaService;
+import com.lairen.torneo.service.MisDatosService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.io.IOException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 /** Cuentas de jugador (S3). El login es el mismo de todos: POST /api/auth/login. */
 @Tag(name = "Cuenta de jugador")
@@ -36,6 +45,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class CuentaController {
 
     private final CuentaService cuentas;
+    private final MisDatosService misDatos;
     private final IpCliente ip;
 
     @Operation(summary = "Crear una cuenta",
@@ -96,5 +106,43 @@ public class CuentaController {
     private static Long usuarioId(Jwt token) {
         Object uid = token == null ? null : token.getClaim(TokenService.CLAIM_USUARIO_ID);
         return uid instanceof Number n ? n.longValue() : null;
+    }
+
+    @Operation(summary = "Guardar mis datos",
+            description = "Si cambia el email, manda un link al nuevo: hasta confirmarlo sigue valiendo el anterior.")
+    @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
+    @PutMapping
+    public CuentaResponse guardar(@AuthenticationPrincipal Jwt usuario, @Valid @RequestBody MisDatosRequest pedido,
+                                  HttpServletRequest request) {
+        return misDatos.guardar(TokenService.usuarioId(usuario), pedido, ip.de(request));
+    }
+
+    @Operation(summary = "Subir mi foto", description = "PNG, JPG o WebP, hasta 300 KB. Reemplaza a la anterior.")
+    @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
+    @PostMapping(value = "/foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public CuentaResponse subirFoto(@AuthenticationPrincipal Jwt usuario, @RequestParam("foto") MultipartFile foto) throws IOException {
+        return misDatos.subirFoto(TokenService.usuarioId(usuario), foto.getBytes());
+    }
+
+    @Operation(summary = "Sacar mi foto")
+    @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
+    @DeleteMapping("/foto")
+    public CuentaResponse sacarFoto(@AuthenticationPrincipal Jwt usuario) {
+        return misDatos.sacarFoto(TokenService.usuarioId(usuario));
+    }
+
+    @Operation(summary = "Elegir qué ven los demás en mi perfil")
+    @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
+    @PutMapping("/privacidad")
+    public CuentaResponse privacidad(@AuthenticationPrincipal Jwt usuario, @Valid @RequestBody PrivacidadDto pedido) {
+        return misDatos.privacidad(TokenService.usuarioId(usuario), pedido);
+    }
+
+    @Operation(summary = "Borrar mi cuenta", description = "No se puede deshacer. Sus resultados quedan en las tablas, sin su nombre.")
+    @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
+    @DeleteMapping
+    public ResponseEntity<Void> borrar(@AuthenticationPrincipal Jwt usuario) {
+        misDatos.borrar(TokenService.usuarioId(usuario));
+        return ResponseEntity.noContent().build();
     }
 }

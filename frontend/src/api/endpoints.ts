@@ -4,7 +4,7 @@ import { consulta, pedir } from './cliente'
 import type {
   CaraACara, Clasificado, DestinoPase, Temporada, PasesEvento, PasesExtra, Repechaje, JugadorUnido, Evento, EventoAdmin, EventoDetalle, FiltrosEventos, FiltrosPartidos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Tabla, Tienda, Entretienda,
-  Cuenta, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosEspecial, DatosEvento, Inscriptos, InscripcionesTienda,
+  Cuenta, MisDatos, Privacidad, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosEspecial, DatosEvento, Inscriptos, InscripcionesTienda,
   MiInscripcion, MiMesa, Rondas, Vivo, NuevaCuenta, NuevaInvitacion, Premio, PremioJuez, PremioTienda, SesionRespuesta, TipoSancion, UsuarioPanel,
   EquipoTienda, InvitacionEquipo, JuezEvento, Liga, TablaLiga, DatosLiga, MiembroEquipo, RolTienda, DatosTiendaNueva, PedidoTienda, TiendaDetalle, DatosPagina,
 } from './tipos'
@@ -23,11 +23,12 @@ export const api = {
   inscriptos: (id: number, { signal }: Senal = {}) => pedir<Inscriptos>(`/api/eventos/${id}/inscriptos`, { signal }),
   buscarJugadores: (texto: string, { signal }: Senal = {}) =>
     pedir<JugadorBusqueda[]>(`/api/jugadores${consulta({ buscar: texto.trim() })}`, { signal }),
-  perfil: (id: number, { signal }: Senal = {}) => pedir<Perfil>(`/api/jugadores/${id}`, { signal }),
+  // Estos tres van con la sesión, si hay: el dueño y el admin ven también lo que eligió no mostrar
+  perfil: (id: number, { signal }: Senal = {}) => pedir<Perfil>(`/api/jugadores/${id}`, { admin: true, signal }),
   partidos: (id: number, filtros: FiltrosPartidos = {}, { signal }: Senal = {}) =>
-    pedir<PartidoJugador[]>(`/api/jugadores/${id}/partidos${consulta(filtros)}`, { signal }),
+    pedir<PartidoJugador[]>(`/api/jugadores/${id}/partidos${consulta(filtros)}`, { admin: true, signal }),
   caraACara: (id: number, rivalId: number, { signal }: Senal = {}) =>
-    pedir<CaraACara>(`/api/jugadores/${id}/vs/${rivalId}`, { signal }),
+    pedir<CaraACara>(`/api/jugadores/${id}/vs/${rivalId}`, { admin: true, signal }),
 
   // --------------------------------------------------------------- admin
   login: (username: string, password: string) =>
@@ -58,6 +59,16 @@ export const api = {
   nuevaClave: (codigo: string, password: string) =>
     pedir<LoginRespuesta>('/api/cuenta/nueva-clave', { metodo: 'POST', cuerpo: { codigo, password } }),
   miCuenta: ({ signal }: Senal = {}) => pedir<Cuenta>('/api/cuenta', { admin: true, signal }),
+  guardarMisDatos: (datos: MisDatos) => pedir<Cuenta>('/api/cuenta', { metodo: 'PUT', cuerpo: datos, admin: true }),
+  subirMiFoto: (foto: Blob) => {
+    const cuerpo = new FormData()
+    cuerpo.append('foto', foto, 'foto.jpg')
+    return pedir<Cuenta>('/api/cuenta/foto', { metodo: 'POST', cuerpo, admin: true })
+  },
+  sacarMiFoto: () => pedir<Cuenta>('/api/cuenta/foto', { metodo: 'DELETE', admin: true }),
+  guardarPrivacidad: (privacidad: Privacidad) =>
+    pedir<Cuenta>('/api/cuenta/privacidad', { metodo: 'PUT', cuerpo: privacidad, admin: true }),
+  borrarMiCuenta: () => pedir<void>('/api/cuenta', { metodo: 'DELETE', admin: true }),
   /** Cierra las otras sesiones y devuelve una nueva. */
   cambiarMiClave: (actual: string, nueva: string) =>
     pedir<LoginRespuesta>('/api/cuenta/clave', { metodo: 'POST', cuerpo: { actual, nueva }, admin: true }),

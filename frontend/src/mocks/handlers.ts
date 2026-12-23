@@ -3,7 +3,7 @@
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
 import type {
-  Cuenta, EstadisticasTienda, EstadoEvento, Evento, EventoAdmin, JugadorUnido, LoginRespuesta, Modos, NuevaCuenta,
+  Cuenta, MisDatos, Privacidad, EstadisticasTienda, EstadoEvento, Evento, EventoAdmin, JugadorUnido, LoginRespuesta, Modos, NuevaCuenta,
   Premio, PremioJuez, PremioTienda, SesionRespuesta, UsuarioPanel,
 } from '../api/tipos'
 import { detalleDeEvento, ENTRETIENDA, EVENTOS, NOMBRES, TABLA_GENERAL } from './datos'
@@ -117,7 +117,8 @@ const USUARIOS_DE_EJEMPLO: UsuarioPanel[] = [
 
 /** La cuenta del jugador del mock ("juanp"). */
 export const CUENTA_DE_EJEMPLO: Cuenta = { id: 30, username: 'juanp', nombre: 'Juan Pérez', email: 'juan@mail.com', jugadorId: 1,
-  conGoogle: false, tieneClave: true }
+  conGoogle: false, tieneClave: true, emailNuevo: null, provincia: null, tiendaId: null, foto: null,
+  privacidad: { resultados: true, rivales: true, lugar: true } }
 
 /** Los links de los mails del mock: este código sirve; cualquier otro, no. */
 export const CODIGO_VALIDO = 'codigo-bueno'
@@ -385,6 +386,15 @@ function handlersCuenta(esperar: () => Promise<void> | undefined) {
       await esperar()
       return sinToken(request) ?? HttpResponse.json(CUENTA_DE_EJEMPLO)
     }),
+    http.put(url('/api/cuenta'), async ({ request }) => {
+      const { email, ...datos } = (await request.json()) as MisDatos
+      return HttpResponse.json({ ...CUENTA_DE_EJEMPLO, ...datos, emailNuevo: email === CUENTA_DE_EJEMPLO.email ? null : email })
+    }),
+    http.post(url('/api/cuenta/foto'), () => HttpResponse.json({ ...CUENTA_DE_EJEMPLO, foto: '/api/jugadores/1/foto?v=1' })),
+    http.delete(url('/api/cuenta/foto'), () => HttpResponse.json(CUENTA_DE_EJEMPLO)),
+    http.put(url('/api/cuenta/privacidad'), async ({ request }) =>
+      HttpResponse.json({ ...CUENTA_DE_EJEMPLO, privacidad: (await request.json()) as Privacidad })),
+    http.delete(url('/api/cuenta'), () => new HttpResponse(null, { status: 204 })),
     http.post(url('/api/cuenta/clave'), async ({ request }) => {
       await esperar()
       const falta = sinToken(request)

@@ -221,6 +221,14 @@ export interface Perfil {
   clasificatorioGratis: boolean
   /** B23: su puesto en el último Nacional, solo si quedó entre los 32 primeros. */
   nacional: { eventoId: number; evento: string; posicion: number } | null
+  /** La dirección de su foto en el back. */
+  foto: string | null
+  /** Dónde juega y su tienda de siempre, si los eligió y los muestra. */
+  provincia: string | null
+  tiendaId: number | null
+  /** false si eligió no mostrarlos y el que mira es otro: vienen vacíos. */
+  verResultados: boolean
+  verRivales: boolean
 }
 
 export interface PartidoJugador {
@@ -526,6 +534,29 @@ export interface Cuenta {
   conGoogle: boolean
   /** Puede entrar con contraseña (una cuenta creada con Google no tiene hasta que elige una). */
   tieneClave: boolean
+  /** El email al que pidió cambiar y todavía no confirmó. */
+  emailNuevo: string | null
+  provincia: string | null
+  /** Su tienda de siempre. */
+  tiendaId: number | null
+  /** La dirección de su foto en el back. */
+  foto: string | null
+  privacidad: Privacidad
+}
+
+/** Qué ven los demás en su perfil. */
+export interface Privacidad {
+  resultados: boolean
+  rivales: boolean
+  lugar: boolean
+}
+
+export interface MisDatos {
+  nombre: string
+  username: string
+  email: string
+  provincia: string
+  tiendaId: number | null
 }
 
 /** La primera vez con Google: falta elegir nombre y usuario. */
