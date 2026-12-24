@@ -64,7 +64,7 @@ public class EquipoService {
     @Transactional(readOnly = true)
     public UsuarioDelEmailResponse usuarioDe(Long usuarioId, Long tiendaId, String email) {
         panel.tiendaDe(usuarioId, tiendaId, Tarea.EQUIPO);
-        return new UsuarioDelEmailResponse(usuarios.buscarPorEmail(CuentaService.normalizarEmail(email)).map(Usuario::getUsername).orElse(null));
+        return cuentas.usuarioDelEmail(usuarioId, email);
     }
 
     public InvitacionResponse invitar(Long usuarioId, Long tiendaId, InvitarRequest pedido) {

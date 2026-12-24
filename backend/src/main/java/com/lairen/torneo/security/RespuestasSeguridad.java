@@ -1,5 +1,8 @@
 package com.lairen.torneo.security;
 
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import lombok.extern.slf4j.Slf4j;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -13,7 +16,8 @@ import org.springframework.security.web.access.AccessDeniedHandler;
  * Respuestas 401 y 403 de Spring Security con el mismo formato ProblemDetail que el resto de la API.
  * (Pasan antes de llegar a los controllers, así que no las ve el ManejadorErrores.)
  */
-final class RespuestasSeguridad {
+@Slf4j
+public final class RespuestasSeguridad {
 
     private RespuestasSeguridad() {
     }
@@ -29,8 +33,17 @@ final class RespuestasSeguridad {
 
     /** 403: el token es válido pero no alcanza para esta acción. */
     static AccessDeniedHandler sinPermiso() {
-        return (request, response, e) -> escribir(request, response, HttpStatus.FORBIDDEN, "Sin permiso",
-                "No tenés permiso para hacer esto.");
+        return (request, response, e) -> {
+            anotarSinPermiso(request);
+            escribir(request, response, HttpStatus.FORBIDDEN, "Sin permiso", "No tenés permiso para hacer esto.");
+        };
+    }
+
+    /** Deja en el log quién quiso hacer algo que no puede. */
+    public static void anotarSinPermiso(HttpServletRequest request) {
+        Object cuenta = SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken jwt
+                ? TokenService.usuarioId(jwt.getToken()) : "sin sesión";
+        log.warn("Sin permiso: cuenta {}, {} {}", cuenta, request.getMethod(), ruta(request));
     }
 
     /** 429: la IP se pasó del límite de pedidos (FiltroLimiteApi). */
@@ -51,10 +64,14 @@ final class RespuestasSeguridad {
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
-        // título y detalle son textos fijos; de la URI se dejan solo caracteres seguros para el JSON
-        String instancia = request.getRequestURI().replaceAll("[^A-Za-z0-9/_.~%-]", "");
+        // título y detalle son textos fijos
         response.getWriter().write("""
                 {"type":"about:blank","title":"%s","status":%d,"detail":"%s","instance":"%s"}"""
-                .formatted(titulo, status.value(), detalle, instancia));
+                .formatted(titulo, status.value(), detalle, ruta(request)));
+    }
+
+    /** Solo caracteres seguros para el JSON y el log. */
+    private static String ruta(HttpServletRequest request) {
+        return request.getRequestURI().replaceAll("[^A-Za-z0-9/_.~%-]", "");
     }
 }

@@ -30,8 +30,9 @@ import org.springframework.test.web.servlet.ResultActions;
         "seguridad.limites.login-por-ip.ventana=1h",
         "seguridad.limites.fallos-por-usuario.cantidad=3",
         "seguridad.limites.fallos-por-usuario.ventana=1h",
-        "seguridad.limites.fallos-por-usuario-en-total.cantidad=6",
+        "seguridad.limites.fallos-por-usuario-en-total.cantidad=8",
         "seguridad.limites.login-global.cantidad=1000",
+        "seguridad.limites.perfiles.cantidad=2",
         "seguridad.limites.api-por-ip.cantidad=5",
         "seguridad.limites.api-por-ip.ventana=1h",
         "seguridad.limites.api-por-usuario.cantidad=5",
@@ -40,6 +41,7 @@ import org.springframework.test.web.servlet.ResultActions;
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, CargaDePrueba.class})
 @DirtiesContext
+@org.junit.jupiter.api.extension.ExtendWith(org.springframework.boot.test.system.OutputCaptureExtension.class)
 class LimiteLoginTest {
 
     @Autowired MockMvc mvc;
@@ -79,10 +81,10 @@ class LimiteLoginTest {
 
     @Test
     void muchosFallosContraUnUsuarioLoBloqueanAunqueCambieLaIp() throws Exception {
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 8; i++) {
             intento("10.1.0." + i, "victima", "adivinando").andExpect(status().isUnauthorized());
         }
-        intento("10.1.0.9", "victima", "adivinando").andExpect(status().isTooManyRequests());
+        intento("10.1.0.20", "victima", "adivinando").andExpect(status().isTooManyRequests());
         // otro usuario no se ve afectado
         intento("10.1.0.10", "admin", "clave-del-admin-123").andExpect(status().isOk());
     }
@@ -112,6 +114,27 @@ class LimiteLoginTest {
             mvc.perform(get(java.net.URI.create("/%61pi/tiendas/todas")).header("X-Forwarded-For", "10.3.1.1")).andExpect(status().isOk());
         }
         mvc.perform(get(java.net.URI.create("/%61pi/tiendas/todas")).header("X-Forwarded-For", "10.3.1.1")).andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void losPerfilesTienenUnLimiteMasBajoPeroLasFotosNo() throws Exception {
+        for (String ruta : new String[] {"/api/jugadores?buscar=ana", "/%61pi/jugadores/999999"}) {
+            mvc.perform(get(java.net.URI.create(ruta)).header("X-Forwarded-For", "10.9.0.1")).andExpect(status().is(org.hamcrest.Matchers.not(429)));
+        }
+        mvc.perform(get("/api/jugadores/999999").header("X-Forwarded-For", "10.9.0.1")).andExpect(status().isTooManyRequests());
+        mvc.perform(get("/api/jugadores/999999/foto").header("X-Forwarded-For", "10.9.0.1")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void quedaAnotadoQuienFallaElLoginYQuienNoTienePermiso(org.springframework.boot.test.system.CapturedOutput log) throws Exception {
+        carga.cuentaDeEquipo("tendero", "clave-segura-123", carga.tienda(com.lairen.torneo.entity.ReglaEnum.DEALERS), com.lairen.torneo.entity.RolTienda.DUENO);
+        intento("10.9.1.1", "tendero", "clave-mal-escrita").andExpect(status().isUnauthorized());
+        intento("10.9.1.1", "mi-clave-secreta", "x").andExpect(status().isUnauthorized());
+        String token = JsonPath.read(intento("10.9.1.1", "tendero", "clave-segura-123").andReturn().getResponse().getContentAsString(), "$.token");
+        mvc.perform(get("/api/admin/tiendas").header(HttpHeaders.AUTHORIZATION, "Bearer " + token)).andExpect(status().isForbidden());
+
+        org.assertj.core.api.Assertions.assertThat(log.getOut()).contains("Login fallido desde 10.9.1.1 contra tendero",
+                "contra un usuario que no existe", "Sin permiso: cuenta ", "GET /api/admin/tiendas").doesNotContain("clave-mal-escrita", "mi-clave-secreta");
     }
 
     @Test

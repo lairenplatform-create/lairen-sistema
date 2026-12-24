@@ -92,6 +92,9 @@ seguridad:
     api-por-usuario:       # pedidos a /api/** de una misma cuenta, con sesión (no importa desde qué IP)
       cantidad: 300
       ventana: 1m
+    perfiles:              # perfiles y buscador de jugadores, por cuenta o por IP: que nadie copie la lista de todos
+      cantidad: 200
+      ventana: 1m
     mails-por-ip:          # registros, reenvíos y "olvidé mi contraseña" desde una misma IP (holgado: el wifi de la tienda)
       cantidad: 30
       ventana: 15m

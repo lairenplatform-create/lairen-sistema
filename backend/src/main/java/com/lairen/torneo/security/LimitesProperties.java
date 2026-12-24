@@ -12,6 +12,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param loginGlobal      fusible: intentos de login en total, entre todos
  * @param apiPorIp         pedidos a /api/** sin sesión desde una misma IP
  * @param apiPorUsuario    pedidos a /api/** de una misma cuenta (con sesión)
+ * @param perfiles         perfiles y buscador de jugadores, por cuenta o por IP: que nadie copie la lista de todos
  * @param mailsPorIp       mails de cuenta (registro, reenviar, olvidé la contraseña) pedidos desde una misma IP
  * @param mailsPorTienda   invitaciones y links para terminar la cuenta que hace mandar una tienda
  * @param mailsPorEmail    mails de cuenta mandados a un mismo email
@@ -21,7 +22,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "seguridad.limites")
 public record LimitesProperties(Limite loginPorIp, Limite fallosPorUsuario, Limite fallosPorUsuarioEnTotal, Limite loginGlobal, Limite apiPorIp,
                                 Limite mailsPorIp, Limite mailsPorEmail, Limite mailsPorTienda, Limite vivoPorIp,
-                                Limite apiPorUsuario) {
+                                Limite apiPorUsuario, Limite perfiles) {
 
     /** A lo sumo {@code cantidad} cada {@code ventana}. */
     public record Limite(int cantidad, Duration ventana) {

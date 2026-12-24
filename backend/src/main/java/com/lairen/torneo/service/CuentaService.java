@@ -1,5 +1,7 @@
 package com.lairen.torneo.service;
 
+import com.lairen.torneo.dto.UsuarioDelEmailResponse;
+import java.time.Duration;
 import com.lairen.torneo.dto.CuentaPorTerminarResponse;
 import com.lairen.torneo.entity.CodigoCuenta;
 import com.lairen.torneo.entity.InvitacionTienda;
@@ -61,6 +63,7 @@ public class CuentaService {
     private final LimitadorPorClave mailsPorEmail;
     private final LimitadorPorClave mailsPorTienda;
     private final LimitadorPorClave clavesMal;
+    private final LimitadorPorClave emailsMirados = new LimitadorPorClave(200, Duration.ofHours(1));
     private final SecureRandom azar = new SecureRandom();
 
     public CuentaService(UsuarioRepository usuarios, CodigoCuentaRepository codigos, JugadorRepository jugadores,
@@ -84,7 +87,8 @@ public class CuentaService {
     }
 
     /**
-     * Crea la cuenta (sin confirmar) y manda el mail con el link para confirmarla.
+     * Crea la cuenta (sin confirmar) y manda el mail con el link para confirmarla. Si ese email ya tiene cuenta
+     * responde igual, y se lo dice solo al dueño, por mail: así nadie averigua quién tiene cuenta.
      *
      * @return el email, normalizado
      */
@@ -95,11 +99,14 @@ public class CuentaService {
         String[] limpios = validarNombreYUsuario(nombre, username);
         String nombreLimpio = limpios[0];
         String usuarioLimpio = limpios[1];
-        if (usuarios.buscarPorEmail(mail).isPresent()) {
-            throw new DatoInvalidoException("Ya hay una cuenta con ese email. Entrá con él o recuperá la contraseña.");
-        }
         limitarMails(ip, mail); // recién acá: un error de tipeo no gasta los mails permitidos
-        Usuario usuario = usuarios.guardar(Usuario.jugador(usuarioLimpio, encoder.encode(password), nombreLimpio, mail));
+        String hash = encoder.encode(password); // antes de mirar el email: si no, lo delata el tiempo de respuesta
+        Optional<Usuario> existente = usuarios.buscarPorEmail(mail);
+        if (existente.isPresent()) {
+            publicador.publishEvent(new MailPendiente(correos.yaTenesCuenta(existente.get())));
+            return mail;
+        }
+        Usuario usuario = usuarios.guardar(Usuario.jugador(usuarioLimpio, hash, nombreLimpio, mail));
         usuario.setProvincia(PedidoTiendaService.vacioANull(provincia));
         mandarCodigo(usuario, TipoCodigo.CONFIRMAR_EMAIL);
         return mail;
@@ -117,6 +124,15 @@ public class CuentaService {
         Usuario usuario = usar(codigo, TipoCodigo.CONFIRMAR_EMAIL);
         confirmarEmail(usuario);
         return entrar(usuario);
+    }
+
+    /** El usuario de la cuenta con ese email, para completarlo al sumar a alguien; null si no tiene. */
+    @Transactional(readOnly = true)
+    public UsuarioDelEmailResponse usuarioDelEmail(Long quien, String email) {
+        if (!emailsMirados.consumir(quien.toString())) {
+            throw new DemasiadosIntentosException("Buscaste demasiados emails. Probá más tarde.", Duration.ofHours(1));
+        }
+        return new UsuarioDelEmailResponse(usuarios.buscarPorEmail(normalizarEmail(email)).map(Usuario::getUsername).orElse(null));
     }
 
     /** La cuenta de quien suma una tienda, con su jugador: la que tiene ese email o una nueva, que queda por terminar. */
@@ -306,8 +322,8 @@ public class CuentaService {
             throw new DatoInvalidoException("Sos admin: tu email no se puede cambiar desde acá.");
         }
         controlarClave(usuario, clave);
+        limitarMails(ip, nuevo); // antes de decir si está libre: así no se prueban emails sin límite
         controlarEmailLibre(nuevo);
-        limitarMails(ip, nuevo);
         usuario.setEmailNuevo(nuevo);
         mandarCodigo(usuario, TipoCodigo.CAMBIAR_EMAIL);
         publicador.publishEvent(new MailPendiente(correos.avisoCambioDeEmail(usuario)));

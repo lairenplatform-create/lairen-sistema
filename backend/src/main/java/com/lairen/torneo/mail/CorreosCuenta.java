@@ -50,6 +50,14 @@ public class CorreosCuenta {
         return new Mail(usuario.getEmailNuevo(), mail.asunto(), mail.html(), mail.texto());
     }
 
+    /** Alguien quiso crear una cuenta con un email que ya tiene una. */
+    public Mail yaTenesCuenta(Usuario usuario) {
+        return armar(usuario, "Ya tenés una cuenta en Lairen La Historia",
+                "Quisieron crear una cuenta con este email, pero ya tenés una (usuario %s). Entrá con ella o, si no te acordás la contraseña, elegí otra con este link:"
+                        .formatted(usuario.getUsername()),
+                "Elegir otra contraseña", front + "/cuenta/olvide", "Si no fuiste vos, ignorá este mail: tu cuenta sigue igual.");
+    }
+
     /** Va al email de siempre: si no fue el dueño, cambiar la contraseña anula el pedido. */
     public Mail avisoCambioDeEmail(Usuario usuario) {
         return armar(usuario, "Pidieron cambiar el email de tu cuenta de Lairen La Historia",

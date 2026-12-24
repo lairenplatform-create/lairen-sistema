@@ -1,5 +1,7 @@
 package com.lairen.torneo.security;
 
+import org.springframework.web.util.UriUtils;
+import java.nio.charset.StandardCharsets;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,7 +21,8 @@ import org.springframework.web.util.ContentCachingRequestWrapper;
  * Con sesión (jugador, juez, tienda, admin) se cuenta por cuenta (api-por-usuario): en una tienda todos
  * comparten la IP del wifi, y así el juez y los jugadores no quedan cortados porque otros navegan mucho
  * cuando se publica una ronda. Sin sesión se cuenta por IP: api-por-ip, salvo las vidas en vivo, que
- * cada celular pide cada 10 a 30 segundos y tienen su propio límite (vivo-por-ip).
+ * cada celular pide cada 10 a 30 segundos y tienen su propio límite (vivo-por-ip). Los perfiles y el
+ * buscador de jugadores tienen uno más bajo, con o sin sesión (perfiles).
  *
  * Va después de leer el token (para saber de quién es) y después de CORS: así el 429 llega al front con
  * los headers de CORS y el front puede mostrar el mensaje (si no, lo vería como "sin conexión").
@@ -29,6 +32,9 @@ class FiltroLimiteApi extends OncePerRequestFilter {
     /** Las vidas en vivo de un evento (pública, cada 10 a 30 segundos). */
     private static final java.util.regex.Pattern VIVO = java.util.regex.Pattern.compile("^/api/eventos/[0-9]+/vivo$");
 
+    /** Perfiles y buscador. Las fotos no: una tabla muestra muchas. */
+    private static final java.util.regex.Pattern PERFILES = java.util.regex.Pattern.compile("^/api/jugadores(?!/[0-9]+/foto$)(/.*)?$");
+
     /** Lo más grande que manda la app es una imagen de 300 KB. */
     private static final int MAXIMO = 1024 * 1024;
 
@@ -36,6 +42,7 @@ class FiltroLimiteApi extends OncePerRequestFilter {
     private final Limitador porUsuario;
     private final Limitador porIp;
     private final Limitador vivoPorIp;
+    private final Limitador perfiles;
 
     private record Limitador(LimitadorPorClave contador, long segundos) {
         Limitador(LimitesProperties.Limite limite) {
@@ -48,6 +55,7 @@ class FiltroLimiteApi extends OncePerRequestFilter {
         this.porUsuario = new Limitador(limites.apiPorUsuario());
         this.porIp = new Limitador(limites.apiPorIp());
         this.vivoPorIp = new Limitador(limites.vivoPorIp());
+        this.perfiles = new Limitador(limites.perfiles());
     }
 
     @Override
@@ -68,6 +76,10 @@ class FiltroLimiteApi extends OncePerRequestFilter {
         } else {
             limite = VIVO.matcher(request.getRequestURI()).matches() ? vivoPorIp : porIp;
             clave = ip.de(request);
+        }
+        // decodificada: con una letra codificada caería en el límite general, que es más alto
+        if (PERFILES.matcher(UriUtils.decode(request.getRequestURI(), StandardCharsets.UTF_8)).matches()) {
+            limite = perfiles;
         }
         if (limite.contador().consumir(clave)) {
             if (request.getContentLengthLong() > MAXIMO) {

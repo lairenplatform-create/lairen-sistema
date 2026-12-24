@@ -135,13 +135,25 @@ class CuentaTest {
     }
 
     @Test
+    void siElEmailYaTieneCuentaSeLoDiceSoloAlDuenio() throws Exception {
+        cuentaConfirmada("juanp", "juan@mail.com");
+        buzon.vaciar();
+
+        registrar("Otro Juan", "otro", "JUAN@mail.com", CLAVE).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.email").value("juan@mail.com"));
+
+        Mail mail = buzon.esperar();
+        assertThat(mail.para()).isEqualTo("juan@mail.com");
+        assertThat(mail.asunto()).startsWith("Ya tenés una cuenta");
+        assertThat(jdbc.queryForObject("select count(*) from usuario where username = 'otro'", Integer.class)).isZero();
+    }
+
+    @Test
     void validaLosDatosDelRegistro() throws Exception {
         cuentaConfirmada("juanp", "juan@mail.com");
 
         registrar("Otro Juan", "JUANP", "otro@mail.com", CLAVE).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("El usuario JUANP ya está en uso. Probá con otro."));
-        registrar("Otro Juan", "otro", "JUAN@mail.com", CLAVE).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value(containsString("Ya hay una cuenta con ese email")));
         registrar("Otro Juan", "otro", "otro@mail.com", "soloLetras").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errores.password").value("tiene que tener letras y números"));
         registrar("Otro Juan", "otro", "otro@mail.com", "corta1").andExpect(status().isBadRequest())

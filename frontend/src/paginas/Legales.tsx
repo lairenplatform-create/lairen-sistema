@@ -38,7 +38,7 @@ export function Privacidad() {
         <li><strong>Lo que jugás:</strong> inscripciones, listas de mazo, partidas, resultados, posiciones, premios, pases y sanciones con su motivo.</li>
         <li><strong>Si entrás con Google:</strong> tu nombre, tu email y un número que identifica esa cuenta. No recibimos tu contraseña de Google.</li>
         <li><strong>Si registrás una tienda:</strong> nombre, dirección, WhatsApp, Instagram, web y logo.</li>
-        <li><strong>Datos técnicos:</strong> usamos tu dirección IP para frenar abusos. Los servicios que alojan el sitio también pueden registrarla.</li>
+        <li><strong>Datos técnicos:</strong> usamos tu dirección IP para frenar abusos, y la anotamos si alguien falla al entrar. Los servicios que alojan el sitio también pueden registrarla.</li>
       </ul>
       <p>No pedimos documento, teléfono de jugadores, ubicación exacta ni datos de pago. Los datos marcados como obligatorios al crear la cuenta hacen falta para usarla; si no los das, podés mirar el sitio sin registrarte.</p>
       <p>Si una tienda o un juez te suma a un evento con tu email, se crea una cuenta sin terminar y te llega un mail para completarla. Si no querés tenerla, escribinos y la borramos.</p>

@@ -297,7 +297,7 @@ public class InscripcionService {
     @Transactional(readOnly = true)
     public UsuarioDelEmailResponse usuarioDe(Long usuarioId, long eventoId, String email) {
         panel.propio(usuarioId, eventoId, Tarea.EL_DIA);
-        return new UsuarioDelEmailResponse(usuarios.buscarPorEmail(CuentaService.normalizarEmail(email)).map(Usuario::getUsername).orElse(null));
+        return cuentas.usuarioDelEmail(usuarioId, email);
     }
 
     /** La tienda o el juez suma a alguien por su email; si no tiene cuenta, queda anotado y le llega un mail para terminarla. */

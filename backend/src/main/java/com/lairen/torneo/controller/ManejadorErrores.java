@@ -1,5 +1,7 @@
 package com.lairen.torneo.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
+import com.lairen.torneo.security.RespuestasSeguridad;
 import com.lairen.torneo.service.CredencialesInvalidasException;
 import com.lairen.torneo.service.DatoInvalidoException;
 import com.lairen.torneo.service.DemasiadosIntentosException;
@@ -47,7 +49,8 @@ public class ManejadorErrores extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler(SinPermisoException.class)
-    ProblemDetail sinPermiso(SinPermisoException e) {
+    ProblemDetail sinPermiso(SinPermisoException e, HttpServletRequest request) {
+        RespuestasSeguridad.anotarSinPermiso(request);
         return problema(HttpStatus.FORBIDDEN, "Sin permiso", e.getMessage());
     }
 

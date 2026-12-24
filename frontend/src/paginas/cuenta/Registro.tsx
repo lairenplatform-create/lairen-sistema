@@ -31,7 +31,7 @@ export function Registro() {
     const mail = registrar.data.email
     return (
       <PantallaCuenta portada titulo="Revisá tu email" bajada={<>Te mandamos un mail a <strong className="text-on-surface">{mail}</strong> con un link para confirmar tu cuenta. Vence en 24 horas.</>}>
-        <p className="font-body-md text-body-md text-on-surface-variant">Si no llega en unos minutos, fijate en spam o pedí que te lo mandemos de nuevo.</p>
+        <p className="font-body-md text-body-md text-on-surface-variant">Si ya tenías una cuenta con ese email, en el mail te decimos cómo entrar. Si no llega en unos minutos, fijate en spam o pedí que te lo mandemos de nuevo.</p>
         {reenviar.isSuccess ? <AvisoOk>Listo, te lo mandamos de nuevo.</AvisoOk> : <ErrorFormulario error={reenviar.error} />}
         <BotonCuenta type="button" ocupado={reenviar.isPending} disabled={reenviar.isSuccess}
           onClick={() => reenviar.mutate(mail)}>

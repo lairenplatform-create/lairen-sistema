@@ -45,6 +45,7 @@ const back = spawn('java', ['-jar', join(backend, 'target', jar)], {
     // todos los navegadores de la prueba salen de la misma IP y navegan mucho más rápido que una
     // persona: sin esto se corta con 429 (el límite real se prueba en LimiteLoginTest)
     SEGURIDAD_LIMITES_APIPORIP_CANTIDAD: '100000',
+    SEGURIDAD_LIMITES_PERFILES_CANTIDAD: '100000',
     SEGURIDAD_LIMITES_VIVOPORIP_CANTIDAD: '100000',
     SEGURIDAD_LIMITES_APIPORUSUARIO_CANTIDAD: '100000',
   },

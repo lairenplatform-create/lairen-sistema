@@ -363,9 +363,6 @@ function handlersCuenta(esperar: () => Promise<void> | undefined) {
       if (nueva.username.toLowerCase() === CUENTA_DE_EJEMPLO.username) {
         return invalido(`El usuario ${nueva.username} ya está en uso. Probá con otro.`)
       }
-      if (nueva.email.toLowerCase() === CUENTA_DE_EJEMPLO.email) {
-        return invalido('Ya hay una cuenta con ese email. Entrá con él o recuperá la contraseña.')
-      }
       return HttpResponse.json({ email: nueva.email.toLowerCase() }, { status: 201 })
     }),
     http.post(url('/api/cuenta/confirmar'), async ({ request }) => {

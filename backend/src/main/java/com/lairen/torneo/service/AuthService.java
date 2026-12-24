@@ -11,6 +11,7 @@ import com.lairen.torneo.security.LimitesProperties;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
  * - global: un fusible alto, por si llegan intentos desde muchas IPs a muchos usuarios.
  * Un atacante que los agota solo se bloquea a sí mismo; para dejar afuera a otro necesita muchas IPs.
  */
+@Slf4j
 @Service
 public class AuthService {
 
@@ -76,6 +78,8 @@ public class AuthService {
         if (usuario.isEmpty() || !coincide) {
             fallosPorUsuario.registrar(clave + " " + ip);
             fallosEnTotal.registrar(clave);
+            // lo que escribió no se anota si no existe: a veces es la contraseña puesta en el lugar del usuario
+            log.warn("Login fallido desde {} contra {}", ip, usuario.map(Usuario::getUsername).orElse("un usuario que no existe"));
             throw new CredencialesInvalidasException();
         }
         fallosPorUsuario.olvidar(clave + " " + ip); // el total no: si no, cada vez que entra el dueño el atacante arranca de cero
@@ -86,15 +90,18 @@ public class AuthService {
     /** Los límites de intentos: entre todos, por IP y por usuario. */
     private void controlarLimites(String clave, String ip) {
         if (!global.consumir("login")) {
+            log.warn("Login frenado: se llegó al tope entre todos");
             throw new DemasiadosIntentosException("Hay demasiados intentos de login en este momento. "
                     + "Probá de nuevo en un minuto.", limites.loginGlobal().ventana());
         }
         if (!porIp.consumir(ip)) {
+            log.warn("Login frenado: demasiados intentos desde {}", ip);
             throw new DemasiadosIntentosException("Demasiados intentos de login. Probá de nuevo en un minuto.",
                     limites.loginPorIp().ventana());
         }
         // se mira antes de comparar la clave: con el usuario bloqueado ni la correcta entra hasta que pase la espera
         if (fallosPorUsuario.agotado(clave + " " + ip) || fallosEnTotal.agotado(clave)) {
+            log.warn("Login frenado desde {}: demasiadas contraseñas mal contra un usuario", ip);
             throw new DemasiadosIntentosException("Demasiados intentos fallidos con ese usuario. "
                     + "Probá de nuevo en unos minutos.", limites.fallosPorUsuario().ventana());
         }
