@@ -2,7 +2,7 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
-import type { EventoDetalle, Partido } from '../../api/tipos'
+import type { EventoDetalle, Partido, Vivo } from '../../api/tipos'
 import { DETALLE_EN_CURSO } from '../../mocks/datos'
 import { cambiarMesa, relojDeHace, sinMesa } from '../../mocks/mesa'
 import { renderizarEn } from '../../test/renderizar'
@@ -140,6 +140,31 @@ describe('Vidas en vivo en la página del evento', () => {
     const mesa = DETALLE_EN_CURSO.rondas.at(-1)!.partidos.find((p) => p.resultado === 'EN_JUEGO')!
     expect(await screen.findByLabelText(`${mesa.jugadorA.nombre}: 7 vidas`)).toBeInTheDocument()
     expect(screen.getByLabelText(`${mesa.jugadorB!.nombre}: 12 vidas`)).toBeInTheDocument()
+  })
+
+  it('el ganador se ve apenas termina la mesa, y si sale otra ronda pide el evento de nuevo', async () => {
+    const ultima = DETALLE_EN_CURSO.rondas.at(-1)!
+    const p = ultima.partidos.find((x) => x.resultado === 'EN_JUEGO')!
+    const lado = (j: { id: number; nombre: string }) => ({ jugadorId: j.id, nombre: j.nombre, vidas: 5, games: 0 })
+    const enVivo = (ronda: number) => {
+      let pedidos = 0
+      servidor.use(
+        http.get(url('/api/eventos/:id'), () => { pedidos++; return HttpResponse.json(DETALLE_EN_CURSO) }),
+        http.get(url('/api/eventos/:id/vivo'), () => HttpResponse.json({ eventoId: EVENTO_EN_CURSO.id, ronda, etiqueta: String(ronda), reloj: null, mesas: [
+          { mesa: p.mesa, a: lado(p.jugadorA), b: lado(p.jugadorB!), enJuego: false, ganadorId: p.jugadorB!.id, gamesGanador: 1, gamesPerdedor: 0, turnoAdicional: null },
+        ] } satisfies Vivo)))
+      renderizarEn(`/eventos/${EVENTO_EN_CURSO.id}`)
+      return () => pedidos
+    }
+    const mesa = () => screen.findByRole('article', { name: `Mesa ${p.mesa}` })
+
+    enVivo(ultima.ronda)
+    expect(await within(await mesa()).findByText('Ganó')).toBeInTheDocument()
+
+    cleanup()
+    const pedidos = enVivo(ultima.ronda + 1)
+    await waitFor(() => expect(pedidos()).toBe(2))
+    expect(within(await mesa()).queryByText('Ganó')).not.toBeInTheDocument() // es de otra ronda
   })
 })
 

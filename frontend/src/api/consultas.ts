@@ -8,7 +8,7 @@ import { useSesion } from './useSesion'
 import { achicarFoto } from '../ui/achicarFoto'
 import { actualizarModos, cerrarSesion, guardarSesion } from './sesion'
 import type {
-  AgregarJugador, Cuenta, DatosDelAdmin, DatosEvento, DatosLiga, DatosTiendaNueva, DestinoPase, FiltrosEventos, FiltrosPartidos, LadoMesa, MiMesa, NuevaCuenta, NuevaInvitacion, PremioJuez, PremioTienda, RolTienda, TipoSancion,
+  AgregarJugador, Cuenta, DatosDelAdmin, DatosEvento, DatosLiga, DatosTiendaNueva, DestinoPase, EventoDetalle, FiltrosEventos, FiltrosPartidos, LadoMesa, MiMesa, NuevaCuenta, NuevaInvitacion, PremioJuez, PremioTienda, RolTienda, TipoSancion, Vivo,
 } from './tipos'
 
 /** Cada cuánto se refresca lo que está en vivo. */
@@ -834,6 +834,15 @@ export function useVivo(id: number | undefined, { enabled = true } = {}) {
     refetchInterval: REFRESCO_VIDAS_MS,
     staleTime: 0,
   })
+}
+
+/** Salió una ronda que el detalle todavía no tiene: lo pide ya, sin esperar el minuto. */
+export function useEventoAlSalirRonda({ evento, rondas }: EventoDetalle, vivo: Vivo | undefined) {
+  const qc = useQueryClient()
+  const falta = !!vivo?.ronda && !rondas.some((r) => r.ronda === vivo.ronda)
+  useEffect(() => {
+    if (falta) void qc.invalidateQueries({ queryKey: claves.evento(evento.id) })
+  }, [qc, falta, evento.id])
 }
 
 // ------------------------------------------------- tiendas que se registran solas (B3)

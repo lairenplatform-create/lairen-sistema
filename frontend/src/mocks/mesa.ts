@@ -119,10 +119,11 @@ export function handlersMesa(espera = 0) {
       await esperar()
       const id = Number(params.id)
       if (id !== EN_CURSO.id || !mesa) return HttpResponse.json({ eventoId: id, ronda: null, etiqueta: null, reloj: null, mesas: [] } satisfies Vivo)
-      const otra = DETALLE_EN_CURSO.rondas.at(-1)!.partidos.find((p) => p.resultado === 'EN_JUEGO')!
+      const ultima = DETALLE_EN_CURSO.rondas.at(-1)!
+      const otra = ultima.partidos.find((p) => p.resultado === 'EN_JUEGO')!
       const lado = (j: JugadorRef, vidas: number): LadoMesa => ({ jugadorId: j.id, nombre: j.nombre, vidas, games: 0 })
       const vivo: Vivo = {
-        eventoId: id, ronda: mesa.ronda, etiqueta: mesa.etiqueta, reloj: mesa.reloj,
+        eventoId: id, ronda: ultima.ronda, etiqueta: ultima.etiqueta, reloj: mesa.reloj,
         mesas: [
           { mesa: otra.mesa, a: lado(otra.jugadorA, 7), b: lado(otra.jugadorB!, 12),
             enJuego: true, ganadorId: null, gamesGanador: null, gamesPerdedor: null, turnoAdicional: null },

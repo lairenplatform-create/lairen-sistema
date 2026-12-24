@@ -3,10 +3,10 @@
 // izquierda de la compu.
 
 import { useState, type ReactNode } from 'react'
-import { useMiCuenta, useVivo } from '../../api/consultas'
+import { useEventoAlSalirRonda, useMiCuenta, useVivo } from '../../api/consultas'
 import type { EventoDetalle } from '../../api/tipos'
 import { useSesion } from '../../api/useSesion'
-import { esDelTop } from '../../torneo/evento'
+import { conVivo, esDelTop } from '../../torneo/evento'
 import { Vacio } from '../../ui/Estados'
 import { Pestanas } from '../../ui/filtros'
 import { Llaves } from './Llaves'
@@ -27,8 +27,12 @@ export function VistaEvento({ detalle, partida }: { detalle: EventoDetalle; part
   const viendoMazos = useReloj(vivo?.reloj ?? null)?.fase === 'mazo'
   const yo = useMiCuenta({ enabled: useSesion()?.rol === 'JUGADOR' }).data?.jugadorId
 
-  const actual = detalle.rondas.at(-1)
-  const ronda = detalle.rondas.find((r) => r.ronda === rondaElegida) ?? actual
+  useEventoAlSalirRonda(detalle, vivo)
+
+  const rondas = conVivo(detalle.rondas, vivo)
+  const actual = rondas.at(-1)
+  const vivas = actual?.ronda === vivo?.ronda ? vivo?.mesas : undefined
+  const ronda = rondas.find((r) => r.ronda === rondaElegida) ?? actual
 
   if (detalle.standing.length === 0 && detalle.rondas.length === 0) {
     return partida ?? <Vacio titulo="Todavía no hay emparejamientos">Cuando empiece la primera ronda, las posiciones y las mesas aparecen acá.</Vacio>
@@ -46,14 +50,14 @@ export function VistaEvento({ detalle, partida }: { detalle: EventoDetalle; part
       {hayTop && (
         <section aria-label="Top" className={`min-w-0 ${clase('llaves')} ${partida ? '' : 'lg:col-span-2'}`}>
           <h2 className={titulo}>Top</h2>
-          <Llaves rondas={detalle.rondas} yo={yo} />
+          <Llaves rondas={rondas} yo={yo} />
         </section>
       )}
       {!(hayTop && partida) && (
         <section aria-label="Mesas" className={`min-w-0 ${clase('mesas')}`}>
           <h2 className={titulo}>Mesas</h2>
-          {ronda ? <MesasEvento rondas={detalle.rondas} elegida={ronda} elegir={setRondaElegida} yo={yo}
-            vivas={ronda === actual ? vivo?.mesas : undefined} viendoMazos={ronda === actual && viendoMazos} />
+          {ronda ? <MesasEvento rondas={rondas} elegida={ronda} elegir={setRondaElegida} yo={yo}
+            vivas={ronda === actual ? vivas : undefined} viendoMazos={ronda === actual && viendoMazos} />
             : <Vacio titulo="Sin mesas todavía" />}
         </section>
       )}

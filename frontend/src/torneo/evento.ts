@@ -1,6 +1,6 @@
 // Ayudas para mostrar un evento (standing y mesas).
 
-import type { Balance, Evento, MejorDe, MiInscripcion, Premio, TipoEvento } from '../api/tipos'
+import type { Balance, Evento, MejorDe, MiInscripcion, Premio, Ronda, TipoEvento, Vivo } from '../api/tipos'
 
 /** "3-1-0" (victorias-derrotas-empates). Los byes van aparte. */
 export function textoRecord(r: Omit<Balance, 'byes'>) {
@@ -75,6 +75,18 @@ export function miEstado(m: MiInscripcion | undefined) {
 
 /** Las rondas del top tienen nombre ("Cuartos", "Final"); las suizas, número. */
 export const esDelTop = (r: { etiqueta: string }) => !/^\d+$/.test(r.etiqueta)
+
+/** Las rondas con los resultados que ya llegaron en vivo (cada 3 segundos; el detalle, cada minuto). */
+export const conVivo = (rondas: Ronda[], vivo: Vivo | undefined): Ronda[] => rondas.map((r) => (r.ronda !== vivo?.ronda ? r : {
+  ...r,
+  partidos: r.partidos.map((p) => {
+    const m = vivo.mesas.find((x) => x.a.jugadorId === p.jugadorA.id)
+    if (!m?.b) return p
+    const { ganadorId, gamesGanador, gamesPerdedor } = m
+    const resultado = m.enJuego ? 'EN_JUEGO' : ganadorId === null ? 'EMPATE' : ganadorId === p.jugadorA.id ? 'VICTORIA' : 'DERROTA'
+    return { ...p, resultado, ganadorId, gamesGanador, gamesPerdedor }
+  }),
+}))
 
 /** "40 cartas": suma la cantidad de cada renglón ("4 Carta" o "Carta x4"); los que no tienen (títulos) no cuentan. */
 export function cuantasCartas(mazo: string) {
