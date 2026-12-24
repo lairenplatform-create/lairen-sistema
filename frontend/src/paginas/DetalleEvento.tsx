@@ -63,7 +63,8 @@ function Cabecera({ detalle: { evento: e, standing } }: { detalle: EventoDetalle
       <Volver to="/eventos" />
       <div className="flex flex-wrap items-center gap-4 md:gap-5.5">
         <LogoTienda regla={tienda?.regla} subido={tienda && urlLogo(tienda)} className="h-16 w-16 md:h-22 md:w-22" />
-        <div className="flex-1 min-w-0">
+        {/* en el celular ocupa el resto del renglón: el ganador o el reloj van abajo */}
+        <div className="flex-1 min-w-0 max-md:basis-[calc(100%-5rem)]">
           {e.estado !== 'PROXIMA' && <EstadoEvento estado={e.estado} />}
           <h1 className="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg text-balance text-on-surface">{e.nombre}</h1>
           <p className="font-body-lg text-body-lg text-on-surface-variant">
@@ -74,7 +75,7 @@ function Cabecera({ detalle: { evento: e, standing } }: { detalle: EventoDetalle
           </p>
         </div>
         {ganador && (
-          <Link to={`/jugadores/${ganador.jugador.id}`} className="flex items-center gap-3 px-5 py-3 bg-gradient-to-br from-dorado-oscuro to-surface-container-low hover:brightness-125">
+          <Link to={`/jugadores/${ganador.jugador.id}`} className="max-md:w-full flex items-center gap-3 px-5 py-3 bg-gradient-to-br from-dorado-oscuro to-surface-container-low hover:brightness-125">
             <Icono nombre="emoji_events" relleno className="text-primary text-[26px]" />
             <span className="flex flex-col">
               <span className="font-body-sm text-body-sm text-on-surface-variant">Ganador</span>
@@ -104,7 +105,7 @@ function SeguirTienda({ id }: { id: number }) {
 }
 
 function Reloj({ id }: { id: number }) {
-  return <RelojRonda reloj={useVivo(id).data?.reloj ?? null} derecha />
+  return <div className="max-md:w-full"><RelojRonda reloj={useVivo(id).data?.reloj ?? null} derecha="md" /></div>
 }
 
 function Datos({ evento: e, tienda }: { evento: Evento; tienda: TiendaDetalle | undefined }) {

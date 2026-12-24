@@ -137,7 +137,7 @@ function Formulario({ v, otras }: { v?: Liga; otras: Liga[] }) {
           {!empezo && (
             <>
               <div className="flex flex-col gap-2">
-                <div className="grid grid-cols-[minmax(0,1fr)_132px] gap-3">
+                <div className="grid grid-cols-[minmax(0,1fr)_144px] gap-3">
                   <Calendario etiqueta="Primera fecha" texto={textoDia} dia={dia} hoy={hoy} ocupados={ocupados} mal={intento && !!errores.dia} cambiar={setTextoDia} />
                   <Campo etiqueta="Hora">{(id) => <input id={id} type="time" value={hora} onChange={(e) => setHora(e.target.value)} className={clase(false)} />}</Campo>
                 </div>

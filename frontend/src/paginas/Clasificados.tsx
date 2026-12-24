@@ -62,8 +62,8 @@ export function ListasDeClasificados({ children }: { children?: ReactNode }) {
       )}
       {nacional ? <Lista excel={excel} key="n" destino="NACIONAL" temporada={elegida} nombre="Clasificados" titulo={`Al Nacional ${anio ?? ''}`} vacio="Los pases salen de las ligas, repechajes, regionales y Cups." />
         : <Lista excel={excel} key="c" destino="CONCLAVE" temporada={elegida} nombre="Clasificados al Cónclave" titulo="Al Cónclave de Campeones" vacio="Va el campeón de cada Clasificatorio." />}
-      <details className="px-4 bg-surface-container-low">
-        <summary className="min-h-12 flex items-center cursor-pointer text-[15px] font-semibold text-primary">Cómo se clasifica</summary>
+      <details className="group px-4 bg-surface-container-low">
+        <summary className="min-h-12 flex items-center justify-between cursor-pointer text-[15px] font-semibold text-primary">Cómo se clasifica<Icono nombre="expand_more" className="group-open:rotate-180" /></summary>
         <dl className="pb-4 flex flex-col gap-3 text-sm">
           {(nacional ? COMO_SE_CLASIFICA : COMO_AL_CONCLAVE).map(([t, p]) => <div key={t}><dt className="font-semibold">{t}</dt><dd className="text-on-surface-variant">{p}</dd></div>)}
         </dl>

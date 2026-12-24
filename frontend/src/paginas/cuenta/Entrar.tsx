@@ -64,6 +64,9 @@ export function Entrar() {
       <p className="font-body-md text-body-md text-on-surface-variant">
         ¿No tenés cuenta? <Link to="/registro" className="text-primary underline hover:text-primary-fixed">Creá una</Link>
       </p>
+      <p className="text-sm text-outline">
+        <Link to="/terminos" className="inline-flex items-center min-h-11 underline hover:text-on-surface">Términos y condiciones</Link> · <Link to="/privacidad" className="inline-flex items-center min-h-11 underline hover:text-on-surface">Política de privacidad</Link>
+      </p>
     </PantallaCuenta>
   )
 }

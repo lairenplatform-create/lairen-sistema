@@ -223,7 +223,7 @@ function Cambiar({ i, liga, listo }: { i: number; liga: DatosDeLiga; listo: Avis
   const m = f.inicio ? momentoArgentina(f.inicio) : null
   return (
     <div className="flex flex-col gap-3 px-3 md:px-4.5 pt-1 pb-3.5">
-      <div className="max-w-[420px] grid grid-cols-[minmax(0,1fr)_124px] gap-3">
+      <div className="max-w-[420px] grid grid-cols-[minmax(0,1fr)_144px] gap-3">
         <Campo etiqueta="Fecha">{(id) => <input id={id} type="date" value={dia} onChange={(e) => setDia(e.target.value)} className={clase(false)} />}</Campo>
         <Campo etiqueta="Hora">{(id) => <input id={id} type="time" value={hora} onChange={(e) => setHora(e.target.value)} className={clase(false)} />}</Campo>
       </div>

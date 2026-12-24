@@ -16,7 +16,7 @@ function EnLinea({ fase, quedan }: NonNullable<ReturnType<typeof useReloj>>) {
 }
 
 /** El número y abajo en qué parte va: `ronda` ("Ronda 3 de 4", "Semifinales") mientras se juega. */
-export function RelojRonda({ reloj, ronda = 'Tiempo de partida', derecha = false, enLinea = false }: { reloj: Reloj | null; ronda?: string; derecha?: boolean; enLinea?: boolean }) {
+export function RelojRonda({ reloj, ronda = 'Tiempo de partida', derecha = false, enLinea = false }: { reloj: Reloj | null; ronda?: string; derecha?: boolean | 'md'; enLinea?: boolean }) {
   const estado = useReloj(reloj)
   if (enLinea) return estado && <EnLinea {...estado} />
   const texto = !estado ? `${ronda}, sin empezar`
@@ -24,7 +24,7 @@ export function RelojRonda({ reloj, ronda = 'Tiempo de partida', derecha = false
   const numero = !estado || estado.fase === 'cumplido' ? '00:00' : mmss(estado.quedan)
   const cuenta = !estado || estado.fase === 'cumplido' ? '' : estado.fase === 'libre' ? `: van ${numero}` : `: quedan ${numero}`
   return (
-    <div role="timer" aria-label={`${texto}${cuenta}`} className={`flex flex-col ${derecha ? 'items-end text-right' : ''}`}>
+    <div role="timer" aria-label={`${texto}${cuenta}`} className={`flex flex-col ${derecha === 'md' ? 'md:items-end md:text-right' : derecha ? 'items-end text-right' : ''}`}>
       <span className="font-headline-lg text-[34px] md:text-[52px] leading-none font-medium lining-nums datos text-primary">{numero}</span>
       <span className="text-[13px] md:text-[15px] leading-5 whitespace-nowrap text-on-surface-variant">{texto}</span>
     </div>

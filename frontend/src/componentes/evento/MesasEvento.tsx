@@ -66,15 +66,17 @@ function Mesa({ partido: p, viva, viendoMazos, yo }: { partido: Partido; viva?: 
   const vidas = (l: LadoMesa) => <span aria-label={`${l.nombre}: ${l.vidas} vidas`}>{l.vidas}</span>
   return (
     <article aria-label={p.mesa ? `Mesa ${p.mesa}` : 'Pase gratis'}
-      className={`grid grid-cols-[56px_1fr_auto_1fr] items-center gap-x-3 min-h-14 px-3 md:px-4 text-[15px] ${mia ? 'bg-secondary-container' : 'bg-surface-container-low'}`}>
-      <span className={`font-body-sm text-body-sm ${mia ? 'font-semibold text-primary' : 'text-outline'}`}>{p.mesa ? `Mesa ${p.mesa}` : ''}</span>
+      className={`grid grid-cols-[64px_minmax(0,1fr)_auto] md:grid-cols-[64px_1fr_auto_1fr] items-center gap-x-3 min-h-14 px-3 max-md:py-2 md:px-4 text-[15px] ${mia ? 'bg-secondary-container' : 'bg-surface-container-low'}`}>
+      <span className={`font-body-sm text-body-sm ${p.jugadorB ? 'max-md:row-span-2' : ''} ${mia ? 'font-semibold text-primary' : 'text-outline'}`}>
+        {p.mesa ? `Mesa ${p.mesa}` : ''}
+        {viva?.b && viva.enJuego && !!viva.turnoAdicional && <span className="block whitespace-nowrap text-primary">Turno {viva.turnoAdicional}/6</span>}
+      </span>
       <Jugador jugador={p.jugadorA} partido={p} yo={yo} derecha />
-      {p.jugadorB === null ? <span className="col-span-2 text-on-surface-variant">Pase gratis</span> : (
+      {p.jugadorB === null ? <span className="md:col-span-2 text-on-surface-variant">Pase gratis</span> : (
         <>
-          <span className="min-w-12 text-center font-headline-sm text-2xl lining-nums datos whitespace-nowrap">
-            {viva?.b && viva.enJuego ? <>{vidas(viva.a)} – {vidas(viva.b)}</>
+          <span className="max-md:col-start-3 max-md:row-start-1 max-md:row-span-2 max-md:flex max-md:flex-col max-md:items-end md:min-w-12 text-center font-headline-sm text-2xl leading-7 lining-nums datos whitespace-nowrap">
+            {viva?.b && viva.enJuego ? <>{vidas(viva.a)}<span className="max-md:hidden"> – </span>{vidas(viva.b)}</>
               : <span className="font-body-sm text-body-sm text-outline">{enJuego ? (viva && !viva.enJuego ? 'Terminada' : viendoMazos ? 'vs' : 'En juego') : p.resultado === 'EMPATE' ? 'Empate' : 'vs'}</span>}
-            {viva?.enJuego && !!viva.turnoAdicional && <span className="block font-body-sm text-body-sm text-primary">Turno {viva.turnoAdicional}/6</span>}
           </span>
           <Jugador jugador={p.jugadorB} partido={p} yo={yo} />
         </>
@@ -87,7 +89,7 @@ function Jugador({ jugador, partido, yo, derecha = false }: { jugador: JugadorRe
   const gano = partido.ganadorId === jugador.id && partido.jugadorB !== null
   const perdio = partido.ganadorId !== null && partido.ganadorId !== jugador.id
   return (
-    <span className={`min-w-0 flex items-center gap-1.5 ${derecha ? 'justify-end' : 'flex-row-reverse justify-end'}`}>
+    <span className={`min-w-0 flex items-center gap-1.5 max-md:col-start-2 max-md:min-h-7 flex-row-reverse justify-end ${derecha ? 'md:flex-row' : ''}`}>
       {gano && <><Icono nombre="crown" relleno className="text-primary text-[18px]" /><span className="sr-only">Ganó</span></>}
       <Link to={`/jugadores/${jugador.id}`} className={`truncate hover:underline ${gano ? 'font-bold text-primary' : perdio ? 'text-outline line-through' : 'font-semibold text-on-surface'}`}>
         {jugador.id === yo ? 'Vos' : jugador.nombre}

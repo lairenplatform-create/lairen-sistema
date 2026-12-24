@@ -165,7 +165,7 @@ describe('B15 · jueces asignados por el admin', () => {
     entrarComo('JUGADOR', { token: 'token-de-jugador', usuario: 'juanp', nombre: 'Juan Pérez' })
     renderizarEn('/cuenta')
     const region = await screen.findByRole('region', { name: 'Eventos para arbitrar' })
-    expect(region).toHaveTextContent('el evento de Antigua en Antigua')
+    expect(region).toHaveTextContent('Evento de Antigua ·')
     await userEvent.click(within(region).getByRole('button', { name: 'Aceptar arbitrar el evento de Antigua' }))
     expect(await within(region).findByRole('link', { name: 'Llevar el evento de Antigua' })).toHaveAttribute('href', '/admin/tienda/eventos/1')
   })

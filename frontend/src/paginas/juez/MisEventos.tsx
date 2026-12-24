@@ -18,7 +18,12 @@ const RUTA = '/admin/tienda/eventos'
 
 export function EnCurso() {
   useTitulo('En curso')
-  return <Vacio titulo="No hay ningún evento en juego" />
+  return (
+    <div className="flex flex-col">
+      <h1 className={TITULO}>En curso</h1>
+      <Vacio titulo="No hay ningún evento en juego"><Link to={RUTA} className={`${BOTON_SECUNDARIO} mt-4`}>Ver mis eventos</Link></Vacio>
+    </div>
+  )
 }
 
 export function MisEventos() {

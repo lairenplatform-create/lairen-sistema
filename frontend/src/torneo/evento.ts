@@ -50,7 +50,8 @@ export function paraGanar(e: { rondasSuizas: number | null; mejorDeSuizo: MejorD
 export function comoSeJuega(e: Evento) {
   const partidas = (n: MejorDe) => (n === 1 ? 'a 1' : 'al mejor de 3')
   const top = e.topCut === null ? '' : `. Top ${e.topCut}${e.mejorDeTop !== e.mejorDeSuizo ? `, ${partidas(e.mejorDeTop)}` : ''}`
-  return `${tipoDe(e)}, partidos ${partidas(e.mejorDeSuizo)}${top}`
+  // sin formato, el tipo ya va de título
+  return `${e.formato ? `${tipoDe(e)}, partidos` : 'Partidos'} ${partidas(e.mejorDeSuizo)}${top}`
 }
 
 /** "12 de 24 anotados". */

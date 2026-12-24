@@ -27,7 +27,7 @@ export function Calendario({ etiqueta = 'Fecha', texto, dia, hoy, ocupados, mal,
         <span className="relative block">
           <input id={id} inputMode="numeric" autoComplete="off" placeholder="dd/mm/aaaa" value={texto} onChange={(e) => { cambiar(e.target.value); setMes('') }}
             className={claseCampo(`pr-13 ${mal ? '!border-error' : '!border-outline'}`)} />
-          <button type="button" aria-label="Elegir en el calendario" aria-expanded={abierto} onClick={() => { setAbierto(!abierto); setMes('') }}
+          <button type="button" aria-label={`Elegir en el calendario: ${etiqueta}`} aria-expanded={abierto} onClick={() => { setAbierto(!abierto); setMes('') }}
             className="absolute right-0 top-0 w-12 h-12 grid place-items-center text-primary hover:text-primary-fixed"><Icono nombre="calendar_today" className="text-[20px]" /></button>
         </span>
       </div>

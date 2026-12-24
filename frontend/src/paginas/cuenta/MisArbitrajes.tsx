@@ -29,7 +29,7 @@ export function MisArbitrajes() {
             <li key={j.id} className="flex flex-col gap-2 bg-dorado-oscuro p-4">
               <span className="flex items-center gap-2 font-body-md text-body-md text-on-surface">
                 <Icono nombre="gavel" className="text-[20px] text-secondary" />
-                <span><strong>{nombre(j)}</strong> en {j.tienda}
+                <span><strong>{j.evento ?? `Evento de ${j.tienda}`}</strong>{j.evento && ` en ${j.tienda}`}
                   <span className="text-outline"> · {cuando.dia} {cuando.evento} {cuando.hora}</span></span>
               </span>
               {j.aceptado ? (

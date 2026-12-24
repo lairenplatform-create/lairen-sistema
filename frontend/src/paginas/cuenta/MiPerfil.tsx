@@ -67,14 +67,14 @@ function Ficha({ perfil, tiendas }: { perfil: Perfil; tiendas: Tienda[] }) {
         <p className="flex items-center gap-3.5 border-t border-surface-container-highest pt-3.5 text-[15px] leading-5 font-semibold">
           <span className="font-headline-md text-[38px] leading-none lining-nums">{perfil.historial.length}</span>
           <span>{perfil.historial.length === 1 ? 'Torneo jugado' : 'Torneos jugados'}
-            <span className="block text-[13px] leading-[18px] font-normal text-on-surface-variant">
+            {fechas > 0 && <span className="block text-[13px] leading-[18px] font-normal text-on-surface-variant">
               {unir([cuantas(fechas, 'fecha de liga', 'fechas de liga'), cuantas(perfil.historial.length - fechas, 'torneo', 'torneos')])}
-            </span>
+            </span>}
           </span>
         </p>
         <div className="flex flex-col gap-4.5 border-t border-surface-container-highest pt-4">
-          <Ganados titulo="Torneos ganados" titulos={torneos} />
-          <Ganados titulo="Ligas ganadas" titulos={ligas} />
+          <Ganados titulo="Torneos ganados" vacio="Todavía ninguno." titulos={torneos} />
+          <Ganados titulo="Ligas ganadas" vacio="Todavía ninguna." titulos={ligas} />
         </div>
       </div>
     </aside>
@@ -102,7 +102,7 @@ function Foto({ perfil }: { perfil: Perfil }) {
 
 const TROFEOS_A_LA_VISTA = 4
 
-function Ganados({ titulo, titulos }: { titulo: string; titulos: Titulo[] }) {
+function Ganados({ titulo, vacio, titulos }: { titulo: string; vacio: string; titulos: Titulo[] }) {
   return (
     <section aria-label={titulo} className="flex flex-col gap-2.5">
       <div className="flex items-center justify-between gap-3">
@@ -111,7 +111,7 @@ function Ganados({ titulo, titulos }: { titulo: string; titulos: Titulo[] }) {
           <Link to="/cuenta/vitrina" aria-label={`Ver más, ${titulo.toLowerCase()}`} className="inline-flex items-center min-h-11 -my-3 text-sm font-semibold text-primary underline hover:text-primary-fixed">Ver más</Link>
         )}
       </div>
-      {titulos.length === 0 ? <p className="text-sm text-on-surface-variant">Todavía ninguno.</p> : (
+      {titulos.length === 0 ? <p className="text-sm text-on-surface-variant">{vacio}</p> : (
         <ul className="grid grid-cols-4 gap-1">
           {titulos.slice(0, TROFEOS_A_LA_VISTA).map((t) => (
             <li key={t.eventoId} className="min-w-0 flex flex-col items-center text-center text-xs leading-4">

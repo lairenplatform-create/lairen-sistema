@@ -3,7 +3,8 @@ import type { Perfil } from '../api/tipos'
 
 /** Sus pases: Nacional, Cónclave, el puesto en el último Nacional y el Clasificatorio gratis. */
 export function Pases({ perfil, soyYo = false }: { perfil: Perfil; soyYo?: boolean }) {
-  const texto = (motivos: string[]) => (motivos.length ? `Clasificado. ${motivos.join(' · ')}.` : `Todavía no ${soyYo ? 'clasificaste' : 'clasificó'}.`)
+  // el de una liga ya dice "Clasificado en…"
+  const texto = (motivos: string[]) => (motivos.length ? `${motivos[0].startsWith('Clasificado') ? '' : 'Clasificado. '}${motivos.join(' · ')}.` : `Todavía no ${soyYo ? 'clasificaste' : 'clasificó'}.`)
   const n = perfil.nacional
   return (
     <ul aria-label="Clasificaciones" className="flex flex-col gap-0.5">

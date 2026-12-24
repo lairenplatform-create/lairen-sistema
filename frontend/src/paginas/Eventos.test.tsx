@@ -72,7 +72,7 @@ describe('Detalle de evento', () => {
     renderizarEn('/eventos/11')
     expect(await screen.findByRole('region', { name: 'Cuándo' })).toHaveTextContent('Viernes 4 de diciembre')
     expect((await within(screen.getByRole('region', { name: 'Dónde' })).findByRole('link', { name: 'Ver en Google Maps' })).getAttribute('href')).toContain('google.com/maps')
-    expect(screen.getByRole('region', { name: 'Formato' })).toHaveTextContent('Torneo, partidos al mejor de 3. Top 8')
+    expect(screen.getByRole('region', { name: 'Formato' })).toHaveTextContent('TorneoPartidos al mejor de 3. Top 8')
     expect(screen.getByRole('link', { name: 'Agregar al calendario' }).getAttribute('href')).toContain('dates=20261204T220000Z%2F20261205T020000Z')
   })
 

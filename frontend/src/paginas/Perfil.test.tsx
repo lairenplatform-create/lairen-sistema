@@ -16,7 +16,7 @@ describe('Usuario: mi perfil', () => {
   it('la ficha muestra mis clasificaciones, mis ganadas y perdidas y lo que gané', async () => {
     renderizarEn('/cuenta')
     const ficha = await screen.findByRole('complementary', { name: 'Mi perfil' })
-    expect(within(ficha).getByRole('list', { name: 'Clasificaciones' })).toHaveTextContent('Nacional 2027: Clasificado. Clasificado en Liga de verano')
+    expect(within(ficha).getByRole('list', { name: 'Clasificaciones' })).toHaveTextContent('Nacional 2027: Clasificado en Liga de verano')
     const r = perfil.record
     const total = r.victorias + r.derrotas + r.empates
     expect(ficha).toHaveTextContent(`Ganadas${r.victorias}${Math.round((r.victorias * 100) / total)}%`)

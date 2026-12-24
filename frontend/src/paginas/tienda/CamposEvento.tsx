@@ -28,7 +28,9 @@ export function useCamposEvento({ v, premios, anotados, tipo, alCrear }: {
   const [cuantos, setCuantos] = useState(corte === 'otro' ? topViejo : '')
   const [mazo, setMazo] = useState(v?.pideLista ?? true)
   const [verMazo, setVerMazo] = useState(v ? v.verMazo : true)
-  const [hasta, setHasta] = useState(v?.listaHasta ? entradaArgentina(v.listaHasta) : '')
+  const [diaListaViejo, horaListaVieja] = (v?.listaHasta ? entradaArgentina(v.listaHasta) : 'T').split('T')
+  const [textoLista, setTextoLista] = useState(diaListaViejo.split('-').reverse().join('/'))
+  const [horaLista, setHoraLista] = useState(horaListaVieja) // vacía, la del evento
   const [renglones, setRenglones] = useState<RenglonPremio[]>(() => premios.filter((p) => !p.delJuez && p.desde !== null)
     .map((p) => renglonDe({ desde: p.desde!, hasta: p.hasta ?? p.desde!, descripcion: p.descripcion })))
   const [intento, setIntento] = useState(false)
@@ -43,7 +45,9 @@ export function useCamposEvento({ v, premios, anotados, tipo, alCrear }: {
   const errorTop = corte === 'otro' && (!Number.isInteger(topCut) || topCut < 2) ? 'Escribí cuántos pasan, 2 o más.'
     : !errorCupo && topCut > Number(cupo) ? 'El corte no puede ser mayor que los lugares.' : ''
   const errorPr = errorPremios(renglones)
-  const conError = !!(errorDia || errorCupo || errorTop || errorPr)
+  const diaLista = leerDia(textoLista, hoy)
+  const errorLista = pideLista && textoLista.trim() && !diaLista ? 'Escribila así: 19/12/2026.' : ''
+  const conError = !!(errorLista || errorDia || errorCupo || errorTop || errorPr)
 
   const datos = (nombre: string, publicado: boolean): DatosEvento => {
     const mejorDeSuizo = Number(partidas) as 1 | 3
@@ -51,13 +55,13 @@ export function useCamposEvento({ v, premios, anotados, tipo, alCrear }: {
       nombre, inicio: `${dia}T${hora || alCrear.hora}`, cupo: Number(cupo), topCut: topCut || null, mejorDeSuizo,
       // si no se tocó, queda como estaba: hay eventos viejos con el top distinto del suizo
       mejorDeTop: v && v.mejorDeSuizo === mejorDeSuizo ? v.mejorDeTop : mejorDeSuizo,
-      formato: abierto ? tipo : 'Construido', pideLista, verMazo: pideLista && verMazo, listaHasta: (pideLista && hasta) || null, publicado,
+      formato: abierto ? tipo : 'Construido', pideLista, verMazo: pideLista && verMazo, listaHasta: pideLista && diaLista ? `${diaLista}T${horaLista || hora || alCrear.hora}` : null, publicado,
     }
   }
   return {
     hoy, dia, abierto, pideLista, topCut, conError, intento, setIntento, datos, premios: premiosDe(renglones), errorDia, errorCupo, errorTop, errorPr,
     textoDia, setTextoDia, hora, setHora, cupo, setCupo, partidas, setPartidas, corte, setCorte, cuantos, setCuantos,
-    mazo, setMazo, verMazo, setVerMazo, hasta, setHasta, renglones, setRenglones,
+    mazo, setMazo, verMazo, setVerMazo, textoLista, setTextoLista, diaLista, horaLista, setHoraLista, errorLista, renglones, setRenglones,
   }
 }
 
@@ -65,11 +69,11 @@ type Campos = ReturnType<typeof useCamposEvento>
 
 export function CuandoYComo({ campos, ocupados, textoOcupado }: { campos: Campos; ocupados: string[]; textoOcupado: string }) {
   const { hoy, dia, abierto, intento, errorDia, errorCupo, errorTop, textoDia, setTextoDia, hora, setHora, cupo, setCupo, partidas, setPartidas,
-    corte, setCorte, cuantos, setCuantos, mazo, setMazo, verMazo, setVerMazo, hasta, setHasta } = campos
+    corte, setCorte, cuantos, setCuantos, mazo, setMazo, verMazo, setVerMazo, textoLista, setTextoLista, diaLista, horaLista, setHoraLista, errorLista } = campos
   return (
     <>
       <div className="flex flex-col gap-2">
-        <div className="grid grid-cols-[minmax(0,1fr)_132px] gap-3">
+        <div className="grid grid-cols-[minmax(0,1fr)_144px] gap-3">
           <Calendario texto={textoDia} dia={dia} hoy={hoy} ocupados={ocupados} mal={intento && !!errorDia} cambiar={setTextoDia} />
           <Campo etiqueta="Hora">{(id) => <input id={id} type="time" value={hora} onChange={(e) => setHora(e.target.value)} className={clase(false)} />}</Campo>
         </div>
@@ -102,7 +106,13 @@ export function CuandoYComo({ campos, ocupados, textoOcupado }: { campos: Campos
           {mazo && (
             <>
               <Tilde marcado={verMazo} cambiar={() => setVerMazo(!verMazo)} titulo="Dar esos 5 minutos" />
-              <Campo etiqueta="Lista hasta (opcional)">{(id) => <input id={id} type="datetime-local" value={hasta} onChange={(e) => setHasta(e.target.value)} className={clase(false)} />}</Campo>
+              <div className="flex flex-col gap-2">
+                <div className="grid grid-cols-[minmax(0,1fr)_144px] gap-3">
+                  <Calendario etiqueta="Lista hasta (opcional)" texto={textoLista} dia={diaLista} hoy={hoy} ocupados={[]} mal={intento && !!errorLista} cambiar={setTextoLista} />
+                  <Campo etiqueta="Hasta qué hora">{(id) => <input id={id} type="time" value={horaLista || hora} onChange={(e) => setHoraLista(e.target.value)} className={clase(false)} />}</Campo>
+                </div>
+                {intento && errorLista && <span role="alert" className={ALERTA}>{errorLista}</span>}
+              </div>
             </>
           )}
         </div>
