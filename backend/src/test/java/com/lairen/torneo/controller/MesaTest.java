@@ -114,11 +114,38 @@ class MesaTest extends PruebaDeIntegracion {
                 .andExpect(jsonPath("$.detail", containsString("hablá con el juez")));
         cambio(ana, "vidas", yo, -1).andExpect(status().isBadRequest());
 
-        // el standing ya lo cuenta
+        // el standing no lo cuenta hasta que termine la otra mesa
         pedir(dealers, get("/api/tienda/eventos/" + evento + "/rondas"))
-                .andExpect(jsonPath("$.jugadores[0].jugadorId").value(yo.longValue()))
-                .andExpect(jsonPath("$.jugadores[0].puntos").value(3))
+                .andExpect(jsonPath("$.jugadores[0].puntos").value(0))
                 .andExpect(jsonPath("$.rondas[0].mesas[?(@.reportadoPor == 'jugana Pérez')].gamesA", hasSize(1)));
+    }
+
+    @Test
+    void elStandingCambiaConElUltimoResultadoAunqueDosMesasTerminenALaVez() throws Exception {
+        String otra = List.of(beto, caro).stream().filter(j -> {
+            try {
+                return !leer(mesa(j), "$.partidoId").equals(leer(mesa(ana), "$.partidoId"));
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        }).findFirst().orElseThrow();
+        String sql = "select sum(puntos) from resultado_evento where evento_id = ?";
+        try (var hilos = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            for (int vez = 0; vez < 10; vez++) {
+                java.util.concurrent.Callable<Integer> una = () -> reportar(ana, 2, 0).andReturn().getResponse().getStatus();
+                java.util.concurrent.Callable<Integer> dos = () -> reportar(otra, 2, 0).andReturn().getResponse().getStatus();
+                for (var f : hilos.invokeAll(List.of(una, dos))) {
+                    assertThat(f.get()).isEqualTo(200);
+                }
+                assertThat(jdbc.queryForObject(sql, Integer.class, evento)).isEqualTo(6);
+                // de nuevo, como si las dos mesas siguieran jugando
+                jdbc.update("update partido set en_juego = true, ganador_id = null, games_ganador = null, games_perdedor = null where evento_id = ?", evento);
+                jdbc.update("update resultado_evento set puntos = 0 where evento_id = ?", evento);
+            }
+        }
+        reportar(ana, 2, 0).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject(sql, Integer.class, evento)).isZero(); // falta la otra mesa
+        pedir(null, get("/api/eventos/" + evento)).andExpect(jsonPath("$.standing[?(@.balance.victorias > 0)]", hasSize(0)));
     }
 
     @Test
@@ -146,6 +173,11 @@ class MesaTest extends PruebaDeIntegracion {
     @Test
     void elJuezCorrigeOBorraUnResultado() throws Exception {
         reportar(ana, 2, 1).andExpect(status().isOk());
+        for (String j : List.of(beto, caro)) { // la otra mesa: cierra la ronda
+            if (Boolean.TRUE.equals(leer(mesa(j), "$.enJuego"))) {
+                reportar(j, 2, 0).andExpect(status().isOk());
+            }
+        }
         Number partido = leer(mesa(ana), "$.partidoId");
         Number yo = leer(mesa(ana), "$.yo.jugadorId");
         String resultado = "/api/tienda/eventos/" + evento + "/partidos/" + partido + "/resultado";
@@ -160,6 +192,8 @@ class MesaTest extends PruebaDeIntegracion {
 
         pedir(dealers, delete(resultado)).andExpect(status().isOk());
         mesa(ana).andExpect(jsonPath("$.enJuego").value(true)).andExpect(jsonPath("$.reportadoPor").doesNotExist());
+        assertThat(jdbc.queryForObject("select sum(puntos) from resultado_evento where evento_id = ?", Integer.class, evento))
+                .isZero(); // la ronda se reabrió
 
         // otra tienda no puede
         carga.cuentaDeEquipo("antigua", "clave-segura-123", carga.tienda(ReglaEnum.ANTIGUA), RolTienda.DUENO);

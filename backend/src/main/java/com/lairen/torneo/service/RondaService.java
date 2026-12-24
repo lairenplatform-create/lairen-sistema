@@ -348,10 +348,11 @@ public class RondaService {
         return respuesta(situacion(evento));
     }
 
-    /** Recalcula el standing guardado del evento (lo llama también S7 al cargar un resultado). */
-    public void recalcular(long eventoId) {
-        Evento evento = eventos.buscarPorId(eventoId).orElseThrow();
-        recalcular(situacion(evento));
+    /** El standing guardado cambia recién con el último resultado de la ronda (lo llama S7, con el evento bloqueado). */
+    public void recalcularSiCerro(Evento evento) {
+        if (!partidos.hayEnJuego(evento.getId())) {
+            recalcular(situacion(evento));
+        }
     }
 
     // ------------------------------------------------------------------ interno

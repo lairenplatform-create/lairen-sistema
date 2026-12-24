@@ -56,8 +56,14 @@ final class SituacionEvento {
         this.swissJugadas = (int) porRonda.keySet().stream().filter(r -> r <= suizas).count();
         this.rondasPublicadas = porRonda.size();
         this.standing = Standing.calcular(inscriptos.stream().map(i -> i.getJugador().getId()).toList(),
-                partidos.stream().filter(p -> p.getRonda() <= suizas).map(SituacionEvento::suizo).toList());
+                cerradas(partidos).stream().filter(p -> p.getRonda() <= suizas).map(SituacionEvento::suizo).toList());
         decidir();
+    }
+
+    /** Los partidos de las rondas con todos los resultados: el standing no cambia a mitad de una ronda. */
+    static List<Partido> cerradas(List<Partido> partidos) {
+        Set<Integer> abiertas = partidos.stream().filter(Partido::isEnJuego).map(Partido::getRonda).collect(Collectors.toSet());
+        return partidos.stream().filter(p -> !abiertas.contains(p.getRonda())).toList();
     }
 
     boolean activo(long jugadorId) {
@@ -170,18 +176,16 @@ final class SituacionEvento {
             return standing;
         }
         Map<Long, Integer> llego = new HashMap<>();
-        for (List<Partido> ronda : top) {
-            for (Partido p : ronda) {
-                llego.merge(p.getJugadorA().getId(), 1, Integer::sum);
+        for (int i = 0; i < top.size(); i++) {
+            for (Partido p : top.get(i)) {
+                llego.put(p.getJugadorA().getId(), i + 1);
                 if (p.getJugadorB() != null) {
-                    llego.merge(p.getJugadorB().getId(), 1, Integer::sum);
+                    llego.put(p.getJugadorB().getId(), i + 1);
                 }
             }
         }
-        Partido final_ = top.size() == Corte.rondas(evento.getCorte()) ? top.getLast().getFirst() : null;
-        if (final_ != null && final_.getGanador() != null) {
-            llego.merge(final_.getGanador().getId(), 1, Integer::sum);
-        }
+        cerradas(top.getLast()).stream().filter(p -> p.getGanador() != null) // cerró la ronda: los que ganaron, arriba
+                .forEach(p -> llego.put(p.getGanador().getId(), top.size() + 1));
         List<FilaSuizo> orden = new ArrayList<>(standing);
         Map<Long, Integer> suizo = new HashMap<>();
         for (int i = 0; i < standing.size(); i++) {

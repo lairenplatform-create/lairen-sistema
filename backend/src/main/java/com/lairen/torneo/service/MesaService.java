@@ -96,13 +96,15 @@ public class MesaService {
 
     /** Reporta el resultado del match (vale el primero que reporta). */
     public MesaResponse reportar(Long usuarioId, int gamesMios, int gamesRival) {
+        // primero el evento y después la mesa, como el juez: las dos últimas mesas a la vez se esperan y una cierra la ronda
+        partidos.ultimoEnCurso(jugadorDe(usuarioId).getId()).ifPresent(p -> eventos.bloquear(p.getEvento().getId()));
         Mesa m = mesaEnJuego(usuarioId);
         Partido p = m.partido;
         boolean soyA = p.getJugadorA().getId().equals(m.yo.getId());
         Resultados.registrar(p, soyA ? gamesMios : gamesRival, soyA ? gamesRival : gamesMios,
                 usuarios.referencia(usuarioId));
         partidos.flush();
-        rondas.recalcular(p.getEvento().getId());
+        rondas.recalcularSiCerro(p.getEvento());
         log.info("Evento {} mesa {}: {} reportó {}-{}", p.getEvento().getId(), p.getMesa(), m.yo.getNombre(), gamesMios, gamesRival);
         return respuesta(p, m.yo);
     }

@@ -628,9 +628,10 @@ class RondaTest extends PruebaDeIntegracion {
                 .andExpect(jsonPath("$.borrador.mesas[1].mesa").doesNotExist());
         accion(evento, "/rondas/publicar").andExpect(jsonPath("$.rondas[0].mesas[1].enJuego").value(false));
         String bye = JsonPath.read(rondas(evento).andReturn().getResponse().getContentAsString(), "$.rondas[0].mesas[1].a.nombre");
-        rondas(evento).andExpect(jsonPath("$.jugadores[0].nombre").value(bye)).andExpect(jsonPath("$.jugadores[0].puntos").value(3));
+        rondas(evento).andExpect(jsonPath("$.jugadores[0].puntos").value(0)); // cuenta cuando cierra la ronda
         // tres jugadores: 3 rondas sin repetir y cada uno con un bye
         resolver(evento);
+        rondas(evento).andExpect(jsonPath("$.jugadores[?(@.nombre == '" + bye + "')].puntos").value(3));
         for (int r = 2; r <= 3; r++) {
             accion(evento, "/rondas/generar").andExpect(jsonPath("$.borrador.repetidas", hasSize(0)));
             accion(evento, "/rondas/publicar");

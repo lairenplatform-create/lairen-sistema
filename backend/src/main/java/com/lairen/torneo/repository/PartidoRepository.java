@@ -35,6 +35,13 @@ public class PartidoRepository extends RepositorioBase<Partido> {
                 .setMaxResults(1));
     }
 
+    /** true si queda alguna mesa sin resultado. */
+    public boolean hayEnJuego(Long eventoId) {
+        return em.createQuery("select count(p) from Partido p where p.evento.id = :eventoId and p.enJuego", Long.class)
+                .setParameter("eventoId", eventoId)
+                .getSingleResult() > 0;
+    }
+
     /** Partidos de un evento por ronda, con los jugadores ya cargados. */
     public List<Partido> listarPorEvento(Long eventoId) {
         return em.createQuery("""

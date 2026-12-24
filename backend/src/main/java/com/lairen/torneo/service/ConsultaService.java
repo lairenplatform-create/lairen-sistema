@@ -87,7 +87,7 @@ public class ConsultaService {
         Set<Long> descalificados = sanciones.listarPorEvento(evento.getId()).stream()
                 .filter(x -> x.getTipo() == TipoSancion.DESCALIFICACION).map(x -> x.getInscripcion().getJugador().getId())
                 .collect(Collectors.toSet());
-        Map<Long, Balance> balances = balancesPorCuenta(delEvento);
+        Map<Long, Balance> balances = balancesPorCuenta(SituacionEvento.cerradas(delEvento)); // como los puntos: sin la ronda abierta
         Map<Long, String> subtipos = subtiposPublicos(evento);
         return resultados.listarPorEvento(evento.getId()).stream()
                 .map(r -> new FilaStanding(r.getPosicion(), unidos.ref(r.getJugador()), r.getPuntos(),
