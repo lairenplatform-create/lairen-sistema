@@ -9,7 +9,7 @@ import { useSesion } from './useSesion'
 import { achicarFoto } from '../ui/achicarFoto'
 import { actualizarModos, cerrarSesion, guardarSesion } from './sesion'
 import type {
-  AgregarJugador, Cuenta, DatosDelAdmin, DatosEvento, DatosLiga, DatosTiendaNueva, DestinoPase, EventoDetalle, FiltrosEventos, FiltrosPartidos, LadoMesa, MiMesa, NuevaCuenta, NuevaInvitacion, PremioJuez, PremioTienda, RolTienda, TipoSancion, Vivo,
+  AgregarJugador, Cuenta, DatosDelAdmin, DatosEvento, DatosLiga, DatosTiendaNueva, DestinoPase, Evento, EventoDetalle, FiltrosEventos, FiltrosPartidos, LadoMesa, MiMesa, NuevaCuenta, NuevaInvitacion, PremioJuez, PremioTienda, RolTienda, TipoSancion, Vivo,
 } from './tipos'
 
 /** Cada cuánto se refresca lo que está en vivo. */
@@ -121,10 +121,11 @@ export function useLigasAprobadas() {
   return useQuery({ queryKey: ['ligas', 'aprobadas'], queryFn: ({ signal }) => api.ligasAprobadas({ signal }) })
 }
 
-export function useEventos(filtros: FiltrosEventos = {}, { enVivo = false } = {}) {
+export function useEventos(filtros: FiltrosEventos, { enVivo = false, enabled = true } = {}) {
   return useQuery({
     queryKey: claves.listaEventos(filtros),
     queryFn: ({ signal }) => api.eventos(filtros, { signal }),
+    enabled,
     refetchInterval: enVivo ? REFRESCO_EN_VIVO_MS : false,
     placeholderData: keepPreviousData,
   })
@@ -135,6 +136,18 @@ export function useEventosEnCurso() {
   return useEventos({ estado: 'EN_CURSO' }, { enVivo: true })
 }
 
+/** Los que faltan jugar, del más lejano al que ya empezó: son las dos listas que ya pide el inicio. */
+export function useEventosPorJugar({ enabled = true } = {}) {
+  const enCurso = useEventos({ estado: 'EN_CURSO' }, { enabled }), proximos = useEventos({ estado: 'PROXIMA' }, { enabled })
+  const cuando = (e: Evento) => e.inicio ?? '9999'
+  return {
+    data: proximos.data && enCurso.data && [...proximos.data, ...enCurso.data].sort((a, b) => cuando(b).localeCompare(cuando(a))),
+    isPending: enCurso.isPending || proximos.isPending,
+    error: enCurso.error ?? proximos.error,
+    refetch: () => Promise.all([enCurso.refetch(), proximos.refetch()]),
+  }
+}
+
 /** Detalle de un evento. Si está en curso se refresca sola (o siempre, con enVivo). */
 export function useEvento(id: number | undefined, { enVivo = false } = {}) {
   return useQuery({
@@ -142,6 +155,25 @@ export function useEvento(id: number | undefined, { enVivo = false } = {}) {
     queryFn: ({ signal }) => api.evento(id!, { signal }),
     enabled: id !== undefined,
     refetchInterval: (q) => (enVivo || q.state.data?.evento.estado === 'EN_CURSO' ? REFRESCO_EN_VIVO_MS : false),
+  })
+}
+
+/** Los partidos de una ronda que el detalle trajo vacía. */
+export function useRonda(id: number, ronda: number | undefined) {
+  return useQuery({
+    queryKey: [...claves.evento(id), 'ronda', ronda],
+    queryFn: async ({ signal }) => (await api.rondasDeEvento(id, { ronda: ronda! }, { signal }))[0]?.partidos ?? [],
+    enabled: ronda !== undefined,
+  })
+}
+
+/** Mis partidos en las rondas que ya pasaron; se vuelven a pedir cuando sale otra. */
+export function useMisRondas(id: number, jugador: number, rondas: number) {
+  return useQuery({
+    queryKey: [...claves.evento(id), 'jugador', jugador, rondas],
+    queryFn: ({ signal }) => api.rondasDeEvento(id, { jugador }, { signal }),
+    enabled: rondas > 1,
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -629,8 +661,8 @@ export const useSancion = (id: number) =>
 // -------------------------------------------------------------- ligas (B16)
 
 /** Las ligas en juego, cada una con su tabla. */
-export function useLigasAbiertas() {
-  return useQuery({ queryKey: claves.ligasAbiertas, queryFn: ({ signal }) => api.ligasAbiertas({ signal }) })
+export function useLigasAbiertas({ enabled = true } = {}) {
+  return useQuery({ queryKey: claves.ligasAbiertas, queryFn: ({ signal }) => api.ligasAbiertas({ signal }), enabled })
 }
 
 export function useTablaLiga(id: number | undefined) {
@@ -894,7 +926,7 @@ export function usePausarTienda() {
 
 /** Las tiendas que se ven (las del torneo y las nuevas, menos las pausadas), para el menú. */
 export function useTiendasActivas() {
-  return useQuery({ queryKey: claves.tiendasActivas, queryFn: ({ signal }) => api.tiendasActivas({ signal }) })
+  return useQuery({ queryKey: claves.tiendasActivas, queryFn: ({ signal }) => api.tiendasActivas({ signal }), staleTime: 10 * 60_000 })
 }
 
 /** La página pública de una tienda. */

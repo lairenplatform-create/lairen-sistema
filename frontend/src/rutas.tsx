@@ -1,36 +1,66 @@
+import { lazy, type ComponentType } from 'react'
 import { type RouteObject } from 'react-router'
 import { InicioPanel, RutaProtegida, SoloRol, SoloSiPuede } from './layout/LayoutAdmin'
 import { LayoutPublico } from './layout/LayoutPublico'
-import {
-  AdminEventos, AdminJugadores, AdminEntretienda, EditarEntretienda, AdminClasificados, AdminJugador, AdminTienda, AdminTiendas, PedidoDeHistorial, PedidoDeLiga, PedidoDeTienda, Pendientes, TiendaEquipo, Invitar, TiendaEstadisticas, TiendaPagina, LigasDeTienda, LigaDeTienda, EditarLiga,
-  EditarEvento, EnCurso, JugadorDelEvento, EventosDeTienda, EventoDeTienda, EventoDelAdmin, Sumar, TiendaResumen,
-} from './paginas/admin/secciones'
-import { Login } from './paginas/admin/Login'
-import { CompletarGoogle } from './paginas/cuenta/CompletarGoogle'
-import { Confirmar } from './paginas/cuenta/Confirmar'
-import { Entrar } from './paginas/cuenta/Entrar'
-import { Invitacion } from './paginas/cuenta/Invitacion'
-import { MiCuenta } from './paginas/cuenta/MiCuenta'
-import { RegistrarTienda } from './paginas/cuenta/RegistrarTienda'
-import { MiMesa } from './paginas/cuenta/MiMesa'
-import { NuevaClave } from './paginas/cuenta/NuevaClave'
-import { OlvideClave } from './paginas/cuenta/OlvideClave'
-import { TerminarCuenta } from './paginas/cuenta/TerminarCuenta'
-import { Registro } from './paginas/cuenta/Registro'
+import { Pantalla } from './layout/Pantalla'
 import { ErrorDeRuta, NoEncontrada } from './paginas/Errores'
-import { Entretienda } from './paginas/Entretienda'
-import { Inicio } from './paginas/Inicio'
-import { DetalleEvento } from './paginas/DetalleEvento'
-import { EnviarMazo } from './paginas/EnviarMazo'
-import { Eventos } from './paginas/Eventos'
-import { Perfil } from './paginas/Perfil'
-import { Buscar } from './paginas/Buscar'
-import { PaginaTienda } from './paginas/PaginaTienda'
-import { Clasificados } from './paginas/Clasificados'
-import { Privacidad, Terminos } from './paginas/Legales'
-import { Liga } from './paginas/Liga'
-import { Ligas } from './paginas/Ligas'
-import { Tiendas } from './paginas/Tiendas'
+
+/** El código de cada pantalla baja recién cuando se entra. */
+const pagina = <P,>(cargar: () => Promise<ComponentType<P>>) => lazy(async () => ({ default: await cargar() }))
+
+const Login = pagina(() => import('./paginas/admin/Login').then((m) => m.Login))
+const CompletarGoogle = pagina(() => import('./paginas/cuenta/CompletarGoogle').then((m) => m.CompletarGoogle))
+const Confirmar = pagina(() => import('./paginas/cuenta/Confirmar').then((m) => m.Confirmar))
+const Entrar = pagina(() => import('./paginas/cuenta/Entrar').then((m) => m.Entrar))
+const Invitacion = pagina(() => import('./paginas/cuenta/Invitacion').then((m) => m.Invitacion))
+const MiCuenta = pagina(() => import('./paginas/cuenta/MiCuenta').then((m) => m.MiCuenta))
+const RegistrarTienda = pagina(() => import('./paginas/cuenta/RegistrarTienda').then((m) => m.RegistrarTienda))
+const MiMesa = pagina(() => import('./paginas/cuenta/MiMesa').then((m) => m.MiMesa))
+const NuevaClave = pagina(() => import('./paginas/cuenta/NuevaClave').then((m) => m.NuevaClave))
+const OlvideClave = pagina(() => import('./paginas/cuenta/OlvideClave').then((m) => m.OlvideClave))
+const TerminarCuenta = pagina(() => import('./paginas/cuenta/TerminarCuenta').then((m) => m.TerminarCuenta))
+const Registro = pagina(() => import('./paginas/cuenta/Registro').then((m) => m.Registro))
+const Entretienda = pagina(() => import('./paginas/Entretienda').then((m) => m.Entretienda))
+const Inicio = pagina(() => import('./paginas/Inicio').then((m) => m.Inicio))
+const DetalleEvento = pagina(() => import('./paginas/DetalleEvento').then((m) => m.DetalleEvento))
+const EnviarMazo = pagina(() => import('./paginas/EnviarMazo').then((m) => m.EnviarMazo))
+const Eventos = pagina(() => import('./paginas/Eventos').then((m) => m.Eventos))
+const Perfil = pagina(() => import('./paginas/Perfil').then((m) => m.Perfil))
+const Buscar = pagina(() => import('./paginas/Buscar').then((m) => m.Buscar))
+const PaginaTienda = pagina(() => import('./paginas/PaginaTienda').then((m) => m.PaginaTienda))
+const Clasificados = pagina(() => import('./paginas/Clasificados').then((m) => m.Clasificados))
+const Privacidad = pagina(() => import('./paginas/Legales').then((m) => m.Privacidad))
+const Terminos = pagina(() => import('./paginas/Legales').then((m) => m.Terminos))
+const Liga = pagina(() => import('./paginas/Liga').then((m) => m.Liga))
+const Ligas = pagina(() => import('./paginas/Ligas').then((m) => m.Ligas))
+const Tiendas = pagina(() => import('./paginas/Tiendas').then((m) => m.Tiendas))
+const AdminEventos = pagina(() => import('./paginas/admin/AdminEventos').then((m) => m.AdminEventos))
+const AdminJugador = pagina(() => import('./paginas/admin/AdminJugadores').then((m) => m.AdminJugador))
+const AdminJugadores = pagina(() => import('./paginas/admin/AdminJugadores').then((m) => m.AdminJugadores))
+const AdminEntretienda = pagina(() => import('./paginas/admin/AdminEntretienda').then((m) => m.AdminEntretienda))
+const EditarEntretienda = pagina(() => import('./paginas/admin/AdminEntretienda').then((m) => m.EditarEntretienda))
+const AdminTienda = pagina(() => import('./paginas/admin/AdminTiendas').then((m) => m.AdminTienda))
+const AdminTiendas = pagina(() => import('./paginas/admin/AdminTiendas').then((m) => m.AdminTiendas))
+const AdminClasificados = pagina(() => import('./paginas/admin/AdminClasificados').then((m) => m.AdminClasificados))
+const PedidoDeHistorial = pagina(() => import('./paginas/admin/Pendientes').then((m) => m.PedidoDeHistorial))
+const PedidoDeLiga = pagina(() => import('./paginas/admin/Pendientes').then((m) => m.PedidoDeLiga))
+const PedidoDeTienda = pagina(() => import('./paginas/admin/Pendientes').then((m) => m.PedidoDeTienda))
+const Pendientes = pagina(() => import('./paginas/admin/Pendientes').then((m) => m.Pendientes))
+const EventoDelAdmin = pagina(() => import('./paginas/admin/EventoDelAdmin').then((m) => m.EventoDelAdmin))
+const TiendaResumen = pagina(() => import('./paginas/tienda/Resumen').then((m) => m.Resumen))
+const EventosDeTienda = pagina(() => import('./paginas/tienda/Eventos').then((m) => m.Eventos))
+const EventoDeTienda = pagina(() => import('./paginas/tienda/Evento').then((m) => m.Evento))
+const EnCurso = pagina(() => import('./paginas/juez/MisEventos').then((m) => m.EnCurso))
+const JugadorDelEvento = pagina(() => import('./paginas/juez/Jugador').then((m) => m.Jugador))
+const EditarEvento = pagina(() => import('./paginas/tienda/EditarEvento').then((m) => m.EditarEvento))
+const Sumar = pagina(() => import('./paginas/tienda/Sumar').then((m) => m.Sumar))
+const TiendaEquipo = pagina(() => import('./paginas/tienda/Equipo').then((m) => m.Equipo))
+const Invitar = pagina(() => import('./paginas/tienda/Invitar').then((m) => m.Invitar))
+const TiendaPagina = pagina(() => import('./paginas/tienda/MiPagina').then((m) => m.MiPagina))
+const LigasDeTienda = pagina(() => import('./paginas/tienda/Ligas').then((m) => m.Ligas))
+const LigaDeTienda = pagina(() => import('./paginas/tienda/Liga').then((m) => m.Liga))
+const EditarLiga = pagina(() => import('./paginas/tienda/EditarLiga').then((m) => m.EditarLiga))
+const TiendaEstadisticas = pagina(() => import('./paginas/admin/TiendaEstadisticas').then((m) => m.TiendaEstadisticas))
 
 /**
  * Mapa de pantallas → rutas:
@@ -44,10 +74,17 @@ import { Tiendas } from './paginas/Tiendas'
  */
 export const rutas: RouteObject[] = [
   // sin menú: solo "Volver al inicio"
-  { path: 'entrar', element: <Entrar />, errorElement: <ErrorDeRuta /> },
-  { path: 'registro', element: <Registro />, errorElement: <ErrorDeRuta /> },
-  { path: 'cuenta/terminar', element: <TerminarCuenta />, errorElement: <ErrorDeRuta /> },
-  { path: 'cuenta/invitacion/:invitacionId', element: <Invitacion />, errorElement: <ErrorDeRuta /> },
+  {
+    element: <Pantalla />,
+    errorElement: <ErrorDeRuta />,
+    children: [
+      { path: 'entrar', element: <Entrar /> },
+      { path: 'registro', element: <Registro /> },
+      { path: 'cuenta/terminar', element: <TerminarCuenta /> },
+      { path: 'cuenta/invitacion/:invitacionId', element: <Invitacion /> },
+      { path: 'admin/login', element: <Login /> },
+    ],
+  },
   {
     element: <LayoutPublico />,
     errorElement: <ErrorDeRuta />,
@@ -83,7 +120,6 @@ export const rutas: RouteObject[] = [
       { path: '*', element: <NoEncontrada /> },
     ],
   },
-  { path: 'admin/login', element: <Login />, errorElement: <ErrorDeRuta /> },
   {
     path: 'admin',
     element: <RutaProtegida />,

@@ -124,7 +124,7 @@ public class TablaService {
 
     private Datos cargar(List<Evento> incluidas) {
         List<Long> eventoIds = incluidas.stream().map(Evento::getId).toList();
-        List<Jugador> todos = jugadores.listarTodos();
+        List<Jugador> todos = jugadores.listarParaTabla(eventoIds);
         Map<Long, Long> destino = destinos(todos);
 
         Map<Long, String> nombres = new HashMap<>();

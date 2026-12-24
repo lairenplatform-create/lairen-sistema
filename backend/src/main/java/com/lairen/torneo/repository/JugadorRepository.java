@@ -21,6 +21,25 @@ public class JugadorRepository extends RepositorioBase<Jugador> {
                 .getResultList();
     }
 
+    /** Los que tienen eso (ya sin tildes) en el nombre, sin los unidos a otro. */
+    public List<Jugador> buscarPorNombre(String buscado) {
+        return em.createQuery("from Jugador j where j.unidoA is null and locate(:buscado, " + sinTildes("j.nombre") + ") > 0", Jugador.class)
+                .setParameter("buscado", buscado)
+                .getResultList();
+    }
+
+    /** Los que hacen falta para armar una tabla con esos eventos: los que jugaron, los que tienen un ajuste y todas las uniones. */
+    public List<Jugador> listarParaTabla(Collection<Long> eventoIds) {
+        return em.createQuery("""
+                        from Jugador j where j.unidoA is not null
+                          or exists (select 1 from Jugador u where u.unidoA = j)
+                          or exists (select 1 from AjusteLiga a where a.jugador = j)
+                          or exists (select 1 from ResultadoEvento r where r.jugador = j and r.evento.id in :eventoIds)
+                          or exists (select 1 from Partido p where (p.jugadorA = j or p.jugadorB = j) and p.evento.id in :eventoIds)""", Jugador.class)
+                .setParameter("eventoIds", eventoIds)
+                .getResultList();
+    }
+
     /**
      * Un evento que jugaron (o en la que están anotados) jugadores de los dos grupos, con su tienda.
      * Si hay una, no pueden ser la misma persona (B5).

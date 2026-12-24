@@ -3,6 +3,7 @@
 
 import { useEffect, type ReactNode } from 'react'
 import { Link, NavLink, Navigate, Outlet, ScrollRestoration, useLocation } from 'react-router'
+import { Pantalla } from './Pantalla'
 import type { Tarea } from '../api/permisos'
 import { useEventosDeMiTienda } from '../api/consultas'
 import type { EventoDeTienda, Rol } from '../api/tipos'
@@ -140,7 +141,7 @@ function LayoutAdmin() {
         </div>
       </header>
       <main className="flex-1 w-full pt-27 lg:pt-20 bg-[radial-gradient(60%_420px_at_30%_80px,#241c0d,#131318)]">
-        <div className="contenedor pt-5 pb-8 md:pt-10 md:pb-16"><Outlet /></div>
+        <div className="contenedor pt-5 pb-8 md:pt-10 md:pb-16"><Pantalla /></div>
       </main>
       <div className="pb-16 lg:pb-0"><Footer /></div>
       <nav aria-label={nombreNav} className="lg:hidden fixed bottom-0 left-0 w-full z-50 pb-safe bg-surface-container-lowest border-t border-surface-container-highest">

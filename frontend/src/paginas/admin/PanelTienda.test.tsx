@@ -18,7 +18,7 @@ describe('Panel de una tienda', () => {
     expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(
       expect.arrayContaining([expect.stringContaining('Eventos'), expect.stringContaining('Estadísticas')]))
     expect(within(nav).queryByRole('link', { name: /Equipos|Jugadores/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(TIENDA_DEL_MOCK.nombre)
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(TIENDA_DEL_MOCK.nombre)
   })
 
   it('el resumen muestra el evento en juego y lleva a sus rondas', async () => {

@@ -6,7 +6,7 @@ import { renderizarEn } from '../test/renderizar'
 describe('Buscador', () => {
   it('sin texto no muestra nada; un jugador dice dónde juega', async () => {
     renderizarEn('/buscar')
-    expect(screen.getByRole('status')).toHaveTextContent('Escribí un nombre o un lugar.')
+    expect(await screen.findByText('Escribí un nombre o un lugar.')).toBeInTheDocument()
     await userEvent.type(screen.getByPlaceholderText('Jugador, tienda o evento…'), 'rodrigo')
     const jugador = await screen.findByRole('link', { name: /Rodrigo Alarcón/ })
     expect(jugador).toHaveTextContent('CABA, juega en Antigua')
@@ -15,7 +15,7 @@ describe('Buscador', () => {
 
   it('busca mientras se escribe, sin importar acentos, y guarda el texto en la URL', async () => {
     const { router } = renderizarEn('/buscar')
-    await userEvent.type(screen.getByPlaceholderText('Jugador, tienda o evento…'), 'SOFIA')
+    await userEvent.type(await screen.findByPlaceholderText('Jugador, tienda o evento…'), 'SOFIA')
     const resultados = screen.getByRole('region', { name: 'Resultados' })
     await waitFor(() => expect(within(resultados).getAllByRole('link')).toHaveLength(1))
     expect(within(resultados).getByRole('link')).toHaveTextContent('Sofía Bravo')
@@ -25,7 +25,7 @@ describe('Buscador', () => {
 
   it('entrando con ?q= ya busca, y Escape borra', async () => {
     renderizarEn('/buscar?q=so')
-    const entrada = screen.getByPlaceholderText('Jugador, tienda o evento…')
+    const entrada = await screen.findByPlaceholderText('Jugador, tienda o evento…')
     expect(entrada).toHaveValue('so')
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('4 jugadores para “so”'))
     await userEvent.type(entrada, '{Escape}')

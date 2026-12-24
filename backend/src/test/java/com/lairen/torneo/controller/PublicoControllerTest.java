@@ -1,5 +1,7 @@
 package com.lairen.torneo.controller;
 
+import java.nio.charset.StandardCharsets;
+import com.jayway.jsonpath.JsonPath;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
@@ -109,6 +111,9 @@ class PublicoControllerTest {
                 .andExpect(jsonPath("$[0].provisoria").value(true));
         mvc.perform(get("/api/eventos").param("tienda", String.valueOf(dealers)))
                 .andExpect(jsonPath("$[*].id", contains((int) eventoDealers)));
+        mvc.perform(get("/api/eventos").param("buscar", " TORNÉO déalers "))
+                .andExpect(jsonPath("$[*].id", contains((int) eventoDealers)));
+        mvc.perform(get("/api/eventos").param("buscar", "dealers%")).andExpect(jsonPath("$", hasSize(0)));
     }
 
     @Test
@@ -122,10 +127,19 @@ class PublicoControllerTest {
                 .andExpect(jsonPath("$.standing[2].record.byes").value(1))
                 .andExpect(jsonPath("$.standing[2].record.empates").value(1))
                 .andExpect(jsonPath("$.rondas[*].etiqueta", contains("1", "2", "Finals")))
-                .andExpect(jsonPath("$.rondas[0].partidos[0].mesa").value(1))
-                .andExpect(jsonPath("$.rondas[0].partidos[0].gamesGanador").value(2))
-                .andExpect(jsonPath("$.rondas[0].partidos[1].resultado").value("BYE"))
-                .andExpect(jsonPath("$.rondas[1].partidos[0].resultado").value("EMPATE"));
+                .andExpect(jsonPath("$.rondas[0].partidos", hasSize(0))) // las suizas que pasaron se piden aparte
+                .andExpect(jsonPath("$.rondas[2].partidos", hasSize(1)));
+        mvc.perform(get("/api/eventos/" + eventoDealers + "/rondas").param("ronda", "1"))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].partidos[0].mesa").value(1))
+                .andExpect(jsonPath("$[0].partidos[0].gamesGanador").value(2))
+                .andExpect(jsonPath("$[0].partidos[1].resultado").value("BYE"));
+        mvc.perform(get("/api/eventos/" + eventoDealers + "/rondas"))
+                .andExpect(jsonPath("$[1].partidos[0].resultado").value("EMPATE"));
+        Integer lucia = JsonPath.read(mvc.perform(get("/api/eventos/" + eventoDealers)).andReturn().getResponse()
+                .getContentAsString(StandardCharsets.UTF_8), "$.standing[2].jugador.id");
+        mvc.perform(get("/api/eventos/" + eventoDealers + "/rondas").param("jugador", lucia.toString()))
+                .andExpect(jsonPath("$[0].partidos[*].resultado", contains("BYE")));
     }
 
     @Test

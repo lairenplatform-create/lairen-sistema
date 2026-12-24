@@ -25,19 +25,28 @@ public class EventoController {
     private final EventosGuardados guardados;
 
     @Operation(summary = "Listado de eventos",
-            description = "De la más reciente a la más vieja. Filtros opcionales: tienda (id) "
-                    + "y estado (con estado=EN_CURSO, los eventos en vivo).")
+            description = "De la más reciente a la más vieja. Filtros opcionales: tienda (id) y estado "
+                    + "(con estado=EN_CURSO, los eventos en vivo). Con buscar, los 50 más recientes que coinciden.")
     @GetMapping
     public List<EventoPublicaResponse> listar(@RequestParam(required = false) Long tienda,
-                                             @RequestParam(required = false) EstadoEvento estado) {
-        return consultas.eventos(tienda, estado);
+                                             @RequestParam(required = false) EstadoEvento estado,
+                                             @RequestParam(required = false) String buscar) {
+        return buscar == null || buscar.isBlank() ? consultas.eventos(tienda, estado) : consultas.buscarEventos(buscar);
     }
 
     @Operation(summary = "Standing y rondas de un evento",
             description = "El standing del evento, con el récord de cada jugador, y los partidos de "
-                    + "cada ronda. Si el evento está en curso es la vista en vivo (provisoria).")
+                    + "la última ronda y del top; las otras rondas vienen sin partidos y se piden en /rondas. "
+                    + "Si el evento está en curso es la vista en vivo (provisoria).")
     @GetMapping("/{id}")
     public EventoDetalleResponse detalle(@PathVariable long id) {
-        return guardados.detalle(id);
+        return guardados.detalle(id).sinRondasViejas();
+    }
+
+    @Operation(summary = "Los partidos de una ronda, o los de un jugador en cada ronda")
+    @GetMapping("/{id}/rondas")
+    public List<EventoDetalleResponse.Ronda> rondas(@PathVariable long id, @RequestParam(required = false) Integer ronda,
+                                                    @RequestParam(required = false) Long jugador) {
+        return guardados.detalle(id).rondasCon(ronda, jugador);
     }
 }

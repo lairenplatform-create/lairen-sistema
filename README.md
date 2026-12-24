@@ -314,9 +314,10 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 | GET | `/api/temporadas` | Las temporadas, la más nueva primero, con cuál está abierta (B23) |
 | GET | `/api/entretiendas` | Los Entretienda, el último primero, con sus ligas (B19) |
 | GET | `/api/entretiendas/{id}/tabla` | La tabla general de uno |
-| GET | `/api/eventos?tienda=&estado=` | Listado de eventos, la más reciente primero (`estado=EN_CURSO` para los eventos en vivo). En los próximos, `anotados` dice cuántos tienen lugar |
+| GET | `/api/eventos?tienda=&estado=&buscar=` | Listado de eventos, la más reciente primero (`estado=EN_CURSO` para los eventos en vivo). En los próximos, `anotados` dice cuántos tienen lugar |
 | GET | `/api/eventos/{id}/inscriptos` | Quién va y la lista de espera en orden, el cupo y si la inscripción está abierta |
-| GET | `/api/eventos/{id}` | Standing con el récord de cada jugador, las rondas con sus mesas (en vivo si está en curso), los premios y, al terminar, el premio de cada uno |
+| GET | `/api/eventos/{id}` | Standing con el récord de cada jugador, las rondas (con las mesas de la última y del top; en vivo si está en curso), los premios y, al terminar, el premio de cada uno |
+| GET | `/api/eventos/{id}/rondas?ronda=&jugador=` | Las mesas de una ronda, o las de un jugador en cada una |
 | GET | `/api/eventos/{id}/vivo` | La ronda en juego: vidas y games de cada mesa y el reloj (para preguntar cada 10 segundos) |
 | GET | `/api/jugadores?buscar=` | Buscador por nombre, sin importar mayúsculas ni acentos (máximo 20) |
 | GET | `/api/jugadores/{id}` | Perfil: posición y total general, promedio de oponente, récord y % de victorias, puntos por tienda (brutos, en las fechas del Entretienda) e historial con los eventos descartados |

@@ -1,6 +1,6 @@
 // Buscador de jugadores, tiendas y eventos (B28).
-// Busca mientras se escribe (el texto queda en la URL: /buscar?q=...). Los jugadores los busca el back;
-// las tiendas y los eventos se filtran acá, con las listas que ya usan el menú y la página Eventos.
+// Busca mientras se escribe (el texto queda en la URL: /buscar?q=...). Los jugadores y los eventos los busca el back;
+// las tiendas se filtran acá, con la lista que ya usan las otras páginas.
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -34,8 +34,8 @@ export function Buscar() {
   const buscado = useDemorado(texto).trim()
   const busqueda = useBuscarJugadores(buscado, { enabled: !!buscado })
   const todasLasTiendas = useTiendasActivas()
-  const todosLosEventos = useEventos()
-  const consultas = [busqueda, todasLasTiendas, todosLosEventos]
+  const susEventos = useEventos({ buscar: buscado }, { enabled: !!buscado })
+  const consultas = [busqueda, todasLasTiendas, susEventos]
   const fallo = consultas.find((c) => c.isError)
   const entrada = useRef<HTMLInputElement>(null)
 
@@ -48,7 +48,7 @@ export function Buscar() {
 
   const jugadores = buscado ? busqueda.data ?? [] : []
   const tiendas = buscado ? (todasLasTiendas.data ?? []).filter((t) => coincide(buscado, t.nombre, t.ciudad, t.provincia)) : []
-  const eventos = buscado ? (todosLosEventos.data ?? []).filter((e) => coincide(buscado, e.nombre, e.tienda, TIPOS_EVENTO[e.tipo])) : []
+  const eventos = buscado ? (susEventos.data ?? []).filter((e) => coincide(buscado, e.nombre, e.tienda, TIPOS_EVENTO[e.tipo])) : [] // se filtran también acá: mientras se escribe quedan los de la búsqueda anterior
   const resumen = [
     jugadores.length > 0 && cuantos(jugadores.length, 'jugador', 'jugadores'),
     tiendas.length > 0 && cuantos(tiendas.length, 'tienda', 'tiendas'),

@@ -1,7 +1,8 @@
-import { Outlet, ScrollRestoration } from 'react-router'
+import { ScrollRestoration } from 'react-router'
 import { BarraInferior } from './BarraInferior'
 import { Footer } from './Footer'
 import { Header } from './Header'
+import { Pantalla } from './Pantalla'
 import { useModosAlDia } from '../api/useSesion'
 
 /** Marco de todas las pantallas públicas: header fijo, contenido, footer y barra inferior en mobile. */
@@ -15,7 +16,7 @@ export function LayoutPublico() {
       <Header />
       {/* pt: alto del header (h-16 mobile, h-20 desktop). El pb del footer deja lugar a la barra inferior. */}
       <main id="contenido" className="flex-1 w-full pt-16 md:pt-20 bg-[radial-gradient(60%_420px_at_30%_80px,#241c0d,#131318)]">
-        <Outlet />
+        <Pantalla />
       </main>
       <div className="pb-16 lg:pb-0">
         <Footer />

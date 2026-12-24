@@ -114,6 +114,7 @@ export interface Evento {
 export interface FiltrosEventos {
   tienda?: number
   estado?: EstadoEvento
+  buscar?: string
 }
 
 export interface FilaStanding {
@@ -147,6 +148,7 @@ export interface Ronda {
   ronda: number
   /** Cómo se muestra: "1", "2"... o "Top 8", "Final". */
   etiqueta: string
+  /** Vacío en las rondas suizas que ya pasaron: se piden al elegirlas (useRonda). */
   partidos: Partido[]
 }
 

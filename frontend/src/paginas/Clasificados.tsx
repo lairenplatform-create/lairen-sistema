@@ -5,7 +5,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { useClasificados, useEventos, useLigasAbiertas, useMiCuenta, usePerfil, useTemporadas } from '../api/consultas'
+import { useClasificados, useEventosPorJugar, useLigasAbiertas, useMiCuenta, usePerfil, useTemporadas } from '../api/consultas'
 import type { DestinoPase, Evento, OrigenPase, TablaLiga } from '../api/tipos'
 import { useSesion } from '../api/useSesion'
 import { useTitulo } from '../layout/useTitulo'
@@ -76,8 +76,8 @@ export function ListasDeClasificados({ children }: { children?: ReactNode }) {
 /** Si ya clasifiqué en la temporada en curso, y cómo. */
 function MiPase({ nacional }: { nacional: boolean }) {
   const perfil = usePerfil(useMiCuenta().data?.jugadorId ?? undefined).data
-  const ligas = useLigasAbiertas().data ?? []
-  const eventos = useEventos().data ?? []
+  const ligas = useLigasAbiertas({ enabled: nacional }).data ?? []
+  const eventos = useEventosPorJugar({ enabled: !nacional }).data ?? []
   if (!perfil) return null
   const motivos = nacional ? perfil.pasesNacional : perfil.pasesConclave
   const falta = nacional ? comoVengo(ligas, perfil.id) : proximoClasificatorio(eventos)

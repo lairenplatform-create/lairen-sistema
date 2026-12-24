@@ -1,7 +1,7 @@
 // Listado de eventos (/eventos), agrupados por día: los próximos (con los que se juegan ahora) y los míos. Los filtros quedan en la URL.
 
 import { Link, useSearchParams } from 'react-router'
-import { useEventos, useMisInscripciones, useTiendasActivas, useTiendasSeguidas } from '../api/consultas'
+import { useEventosPorJugar, useMisInscripciones, useTiendasActivas, useTiendasSeguidas } from '../api/consultas'
 import type { Evento, MiInscripcion, TiendaDetalle } from '../api/tipos'
 import { useSesion } from '../api/useSesion'
 import { useTitulo } from '../layout/useTitulo'
@@ -25,7 +25,7 @@ export function Eventos() {
   useTitulo('Eventos')
   const [params, setParams] = useSearchParams()
   const esJugador = useSesion()?.rol === 'JUGADOR'
-  const eventos = useEventos()
+  const eventos = useEventosPorJugar()
   const { data: tiendas = [] } = useTiendasActivas()
   const { sigo } = useTiendasSeguidas()
   const { data: mias = [] } = useMisInscripciones({ enabled: esJugador })
@@ -41,7 +41,7 @@ export function Eventos() {
   const tiendaDe = (e: Evento) => tiendas.find((t) => t.id === e.tiendaId)
   const miaDe = (e: Evento) => mias.find((m) => m.evento.id === e.id)
   const hayLugar = (e: Evento) => e.estado === 'PROXIMA' && !estaLleno(e)
-  const enVista = (e: Evento) => e.estado !== 'TERMINADA' && (vista === 'proximos' || !!miaDe(e))
+  const enVista = (e: Evento) => vista === 'proximos' || !!miaDe(e)
 
   const todos = (eventos.data ?? []).filter(enVista)
   todos.reverse() // el back los manda del más nuevo al más viejo
@@ -83,7 +83,7 @@ export function Eventos() {
       </div>}
 
       {eventos.isPending ? <Cargando texto="Cargando los eventos…" />
-        : eventos.isError ? <MensajeError error={eventos.error} reintentar={() => void eventos.refetch()} />
+        : eventos.error ? <MensajeError error={eventos.error} reintentar={() => void eventos.refetch()} />
           : lista.length > 0 ? (
             <>
               {seguidos.length > 0 && (
@@ -99,7 +99,7 @@ export function Eventos() {
             : vista === 'mios' ? <Vacio titulo="No estás en ningún evento">Buscá una fecha cerca tuyo y anotate.</Vacio>
               : todos.length > 0 ? <Vacio titulo="No hay eventos con esos filtros">Probá con otra zona, otro tipo u otro formato.</Vacio>
                 : <Vacio titulo="Todavía no hay eventos cargados" />}
-      {!eventos.isPending && !eventos.isError && lista.length === 0 && (vista === 'mios' || todos.length > 0) && (
+      {!eventos.isPending && !eventos.error && lista.length === 0 && (vista === 'mios' || todos.length > 0) && (
         <button type="button" onClick={() => setParams({}, { replace: true })} className={`${BOTON_PRINCIPAL} self-center`}>{vista === 'mios' ? 'Ver próximos' : 'Sacar filtros'}</button>
       )}
     </div>

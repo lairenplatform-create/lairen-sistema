@@ -1,6 +1,6 @@
 // Las mesas de una ronda: una fila por mesa, con las vidas de cada uno si se está jugando y la corona del que ganó.
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { JugadorRef, LadoMesa, MesaVivo, Partido, Ronda } from '../../api/tipos'
 import { esLaMesa, nombreRonda } from '../../torneo/evento'
@@ -8,7 +8,7 @@ import { CampoBusqueda } from '../../ui/filtros'
 import { coincide } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
 
-export function MesasEvento({ rondas, elegida, elegir, vivas = [], viendoMazos = false, yo }: {
+export function MesasEvento({ rondas, elegida, elegir, vivas = [], viendoMazos = false, yo, espera }: {
   rondas: Ronda[]
   elegida: Ronda
   elegir: (ronda: number) => void
@@ -17,6 +17,8 @@ export function MesasEvento({ rondas, elegida, elegir, vivas = [], viendoMazos =
   /** Los 5 minutos de ver el mazo rival (B9). */
   viendoMazos?: boolean
   yo?: number | null
+  /** Lo que se ve mientras llegan los partidos de la ronda elegida. */
+  espera?: ReactNode
 }) {
   const [buscar, setBuscar] = useState('')
   const orden = (p: Partido) => (esMia(p, yo) ? 0 : p.mesa ?? Infinity) // la mía, primera
@@ -39,6 +41,7 @@ export function MesasEvento({ rondas, elegida, elegir, vivas = [], viendoMazos =
           ))}
         </div>
       )}
+      {espera ?? <>
       <p className="font-body-md text-body-md text-on-surface-variant">
         {rondas.length === 1 && `${nombreRonda(elegida.etiqueta)}. `}
         {viendoMazos ? 'Están viendo los mazos. La partida empieza cuando termina el tiempo.' : enJuego > 0 ? `${enJuego} de ${conMesa} mesas en juego.${vivas.length ? ' El número es la vida de cada uno.' : ''}` : `${conMesa} ${conMesa === 1 ? 'mesa' : 'mesas'}.`}
@@ -50,6 +53,7 @@ export function MesasEvento({ rondas, elegida, elegir, vivas = [], viendoMazos =
           <li key={p.mesa ?? `bye-${i}`}><Mesa partido={p} viendoMazos={viendoMazos} viva={viendoMazos ? undefined : vivas.find((m) => m.a.jugadorId === p.jugadorA.id)} yo={yo} /></li>
         ))}
       </ul>
+      </>}
     </div>
   )
 }

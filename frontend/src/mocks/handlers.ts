@@ -3,7 +3,7 @@
 import { delay, http, HttpResponse } from 'msw'
 import { API_URL } from '../api/cliente'
 import type {
-  Cuenta, MisDatos, Privacidad, EstadisticasTienda, EstadoEvento, Evento, EventoAdmin, EventoDelAdmin, DatosDelAdmin, DatosEvento, EventoDeTienda, CuentaJugadorDetalle, LoginRespuesta, Modos, NuevaCuenta,
+  Cuenta, MisDatos, Privacidad, EstadisticasTienda, Evento, EventoAdmin, EventoDelAdmin, DatosDelAdmin, DatosEvento, EventoDeTienda, CuentaJugadorDetalle, LoginRespuesta, Modos, NuevaCuenta,
   Premio, PremioJuez, PremioTienda, SesionRespuesta,
 } from '../api/tipos'
 import { detalleDeEvento, ENTRETIENDA, EVENTOS, NOMBRES, TABLA_GENERAL } from './datos'
@@ -14,6 +14,8 @@ import { handlersPedidos } from './pedidos'
 import { handlersInscripcion, SIN_CUENTA } from './inscripcion'
 import { handlersMesa } from './mesa'
 import { handlersRondas } from './rondas'
+import { esDelTop, TIPOS_EVENTO } from '../torneo/evento'
+import { normalizar } from '../ui/formato'
 
 export const url = (ruta: string) => API_URL + ruta
 
@@ -39,13 +41,21 @@ export function crearHandlers(espera = 0) {
     http.get(url('/api/eventos'), async ({ request }) => {
       await esperar()
       const q = new URL(request.url).searchParams
-      const tienda = q.get('tienda'), estado = q.get('estado') as EstadoEvento | null
-      return HttpResponse.json(EVENTOS.filter((f) => (!tienda || f.tiendaId === Number(tienda)) && (!estado || f.estado === estado)))
+      const tienda = q.get('tienda'), estado = q.get('estado'), buscar = normalizar(q.get('buscar') ?? '')
+      return HttpResponse.json(EVENTOS.filter((f) => (!tienda || f.tiendaId === Number(tienda)) && (!estado || f.estado === estado)
+        && buscar.split(/\s+/).every((p: string) => normalizar(`${f.nombre} ${f.tienda} ${TIPOS_EVENTO[f.tipo]}`).includes(p))))
     }),
     http.get(url('/api/eventos/:id'), async ({ params }) => {
       await esperar()
       const detalle = detalleDeEvento(Number(params.id))
-      return detalle ? HttpResponse.json(detalle) : noEncontrado(`No existe el evento ${params.id}`)
+      if (!detalle) return noEncontrado(`No existe el evento ${params.id}`)
+      return HttpResponse.json({ ...detalle, rondas: detalle.rondas.map((r) => (r.ronda === detalle.rondaActual || esDelTop(r) ? r : { ...r, partidos: [] })) })
+    }),
+    http.get(url('/api/eventos/:id/rondas'), async ({ params, request }) => {
+      await esperar()
+      const q = new URL(request.url).searchParams, ronda = Number(q.get('ronda')), jugador = Number(q.get('jugador'))
+      return HttpResponse.json(detalleDeEvento(Number(params.id))!.rondas.filter((r) => !ronda || r.ronda === ronda)
+        .map((r) => ({ ...r, partidos: r.partidos.filter((p) => !jugador || p.jugadorA.id === jugador || p.jugadorB?.id === jugador) })))
     }),
     http.get(url('/api/jugadores'), async ({ request }) => {
       await esperar()

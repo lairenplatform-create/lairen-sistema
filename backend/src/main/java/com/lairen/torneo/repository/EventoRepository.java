@@ -1,5 +1,10 @@
 package com.lairen.torneo.repository;
 
+import jakarta.persistence.TypedQuery;
+import java.util.stream.IntStream;
+import java.util.stream.Collectors;
+import java.util.Collection;
+import java.util.Arrays;
 import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.entity.Evento;
 import com.lairen.torneo.entity.TipoEvento;
@@ -56,13 +61,32 @@ public class EventoRepository extends RepositorioBase<Evento> {
                 .getResultList();
     }
 
-    /** Todos los eventos, del más reciente al más viejo, con su tienda. */
-    public List<Evento> listarRecientes() {
+    /** Los publicados, del más reciente al más viejo, con su tienda. Los filtros son opcionales. */
+    public List<Evento> listarPublicados(Long tiendaId, Collection<EstadoEvento> estados) {
         return em.createQuery("""
                         from Evento f
                         join fetch f.tienda
+                        where f.publicado = true and (:cualquiera = true or f.tienda.id = :tiendaId) and f.estado in :estados
                         order by f.inicio desc, f.id desc""", Evento.class)
+                .setParameter("cualquiera", tiendaId == null)
+                .setParameter("tiendaId", tiendaId == null ? 0L : tiendaId)
+                .setParameter("estados", estados)
                 .getResultList();
+    }
+
+    /** Los publicados que tienen todas esas palabras (ya sin tildes) en su nombre, su tienda o su tipo. */
+    public List<Evento> buscarPublicados(List<String> palabras, int maximo) {
+        String tipo = Arrays.stream(TipoEvento.values()).map(t -> "when " + t.name() + " then '" + t.texto() + "'")
+                .collect(Collectors.joining(" ", "case f.tipo ", " end"));
+        String texto = sinTildes("concat(f.nombre, ' ', f.tienda.nombre, ' ', " + tipo + ")");
+        String todas = IntStream.range(0, palabras.size()).mapToObj(i -> " and locate(:p" + i + ", " + texto + ") > 0")
+                .collect(Collectors.joining());
+        TypedQuery<Evento> consulta = em.createQuery("from Evento f join fetch f.tienda where f.publicado = true" + todas
+                + " order by f.inicio desc, f.id desc", Evento.class);
+        for (int i = 0; i < palabras.size(); i++) {
+            consulta.setParameter("p" + i, palabras.get(i));
+        }
+        return consulta.setMaxResults(maximo).getResultList();
     }
 
     /** Los que no terminaron, de todas las tiendas y también sin publicar, por fecha (para el admin). */

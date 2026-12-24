@@ -21,7 +21,8 @@ describe('Listado de eventos', () => {
     const { url } = await import('../mocks/handlers')
     const { EVENTOS } = await import('../mocks/datos')
     const proxima = EVENTOS.find((e) => e.estado === 'PROXIMA')!
-    servidor.use(http.get(url('/api/eventos'), () => HttpResponse.json([{ ...proxima, id: 90, anotados: 16, espera: 3 }, ...EVENTOS])))
+    servidor.use(http.get(url('/api/eventos'), ({ request }) => HttpResponse.json(
+      [{ ...proxima, id: 90, anotados: 16, espera: 3 }, ...EVENTOS].filter((e) => request.url.endsWith(e.estado)))))
     renderizarEn('/eventos')
     expect(await eventosA()).toHaveLength(3)
     expect(screen.getByText('Lleno, 3 en espera')).toBeInTheDocument()
@@ -56,6 +57,9 @@ describe('Detalle de evento', () => {
     const standing = screen.getByRole('region', { name: 'Posiciones' })
     expect(within(within(standing).getByRole('table')).getAllByRole('row')).toHaveLength(detalle.standing.length + 1)
     expect(screen.getByRole('list', { name: `Mesas de Ronda ${detalle.rondas.length}` })).toBeInTheDocument()
+    // las otras rondas se piden recién al tocarlas
+    await userEvent.click(screen.getByRole('tab', { name: 'Ronda 1' }))
+    expect(within(await screen.findByRole('list', { name: 'Mesas de Ronda 1' })).getAllByRole('listitem')).toHaveLength(detalle.rondas[0].partidos.length)
     expect(screen.getByRole('link', { name: /Volver/ })).toHaveAttribute('href', '/eventos')
   })
 
@@ -120,9 +124,9 @@ describe('Torneos y especiales (B6)', () => {
     const { http, HttpResponse } = await import('msw')
     const { url } = await import('../mocks/handlers')
     const { EVENTOS } = await import('../mocks/datos')
-    servidor.use(http.get(url('/api/eventos'), () => HttpResponse.json([
+    servidor.use(http.get(url('/api/eventos'), ({ request }) => HttpResponse.json([
       { ...EVENTOS[0], id: 90, tipo: 'REGIONAL', nombre: 'Regional Buenos Aires' }, ...EVENTOS,
-    ])))
+    ].filter((e) => request.url.endsWith(e.estado)))))
     renderizarEn('/eventos')
     const especial = await screen.findByRole('link', { name: /Regional Buenos Aires/ })
     expect(especial).toHaveTextContent('Regional')

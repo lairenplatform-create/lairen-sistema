@@ -61,6 +61,11 @@ public abstract class RepositorioBase<T extends EntidadBase> {
         em.flush();
     }
 
+    /** Ese texto en minúscula y sin tildes, como lo deja JugadorConsultaService.normalizar. */
+    protected static String sinTildes(String texto) {
+        return "lower(function('translate', " + texto + ", 'ÁÉÍÓÚÜÑáéíóúüñ', 'AEIOUUNaeiouun'))";
+    }
+
     /**
      * Primer resultado de una consulta, o vacío.
      * Usa getResultList y no getResultStream: fuera de una transacción el EntityManager se cierra

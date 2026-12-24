@@ -3,7 +3,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { Link, Navigate } from 'react-router'
-import { useDejarTorneo, useEventoDeMiMesa, useMiMesa, useMisInscripciones, useReportar, useTiendasActivas } from '../../api/consultas'
+import { useDejarTorneo, useEventoDeMiMesa, useMiMesa, useMisInscripciones, useMisRondas, useReportar, useTiendasActivas } from '../../api/consultas'
 import type { EventoDetalle, JugadorRef, LadoMesa, MiMesa as Mesa } from '../../api/tipos'
 import { useSesion } from '../../api/useSesion'
 import { useReloj } from '../../componentes/evento/reloj'
@@ -214,8 +214,9 @@ function ComoSalio({ mesa, cancelar }: { mesa: Mesa; cancelar: () => void }) {
 function MiFecha({ detalle: { evento, rondas, standing }, yo }: { detalle: EventoDetalle; yo: number }) {
   const mazo = useMisInscripciones().data?.find((m) => m.evento.id === evento.id)?.deckList
   const puesto = standing.find((f) => f.jugador.id === yo)?.posicion
+  const pasadas = useMisRondas(evento.id, yo, rondas.length).data
   const pasos = rondas.flatMap((r): PasoRonda[] => {
-    const p = r.partidos.find((x) => x.jugadorA.id === yo || x.jugadorB?.id === yo)
+    const p = (r.partidos.length ? r : pasadas?.find((x) => x.ronda === r.ronda))?.partidos.find((x) => x.jugadorA.id === yo || x.jugadorB?.id === yo)
     if (!p) return []
     const estado = p.resultado === 'EN_JUEGO' ? 'juega' : p.ganadorId === yo ? 'gano' : p.ganadorId === null ? 'empato' : 'perdio'
     return [{ ronda: nombreRonda(r.etiqueta), rival: p.jugadorA.id === yo ? p.jugadorB : p.jugadorA, estado }]

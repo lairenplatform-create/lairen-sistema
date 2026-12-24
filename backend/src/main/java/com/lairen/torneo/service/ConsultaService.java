@@ -1,5 +1,7 @@
 package com.lairen.torneo.service;
 
+import java.util.EnumSet;
+import java.util.Arrays;
 import com.lairen.torneo.dto.publico.Balance;
 import com.lairen.torneo.dto.publico.EventoDetalleResponse;
 import com.lairen.torneo.dto.publico.EventoDetalleResponse.FilaStanding;
@@ -43,6 +45,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class ConsultaService {
 
+    private static final int MAXIMO_PALABRAS = 8;
+    private static final int MAXIMO_BUSQUEDA = 50;
+
     private final EventoRepository eventos;
     private final JugadorRepository jugadores;
     private final ResultadoEventoRepository resultados;
@@ -55,12 +60,20 @@ public class ConsultaService {
 
     /** Eventos, del más reciente al más viejo. Los filtros son opcionales. */
     public List<EventoPublicaResponse> eventos(Long tiendaId, EstadoEvento estado) {
+        return listado(eventos.listarPublicados(tiendaId, estado == null ? EnumSet.allOf(EstadoEvento.class) : EnumSet.of(estado)));
+    }
+
+    /** Los que tienen todas esas palabras, sin importar tildes ni mayúsculas; los más recientes. */
+    public List<EventoPublicaResponse> buscarEventos(String texto) {
+        List<String> palabras = Arrays.stream(JugadorConsultaService.normalizar(texto).split("\\s+")).distinct()
+                .limit(MAXIMO_PALABRAS).toList();
+        return listado(eventos.buscarPublicados(palabras, MAXIMO_BUSQUEDA));
+    }
+
+    private List<EventoPublicaResponse> listado(List<Evento> lista) {
         Map<Long, Long> anotados = inscripciones.contarDeProximos(false);
         Map<Long, Long> espera = inscripciones.contarDeProximos(true);
-        return eventos.listarRecientes().stream()
-                .filter(Evento::isPublicado)
-                .filter(f -> tiendaId == null || f.getTienda().getId().equals(tiendaId))
-                .filter(f -> estado == null || f.getEstado() == estado)
+        return lista.stream()
                 .map(f -> f.getEstado() != EstadoEvento.PROXIMA ? EventoPublicaResponse.de(f)
                         : EventoPublicaResponse.de(f, anotados.getOrDefault(f.getId(), 0L), espera.getOrDefault(f.getId(), 0L)))
                 .toList();

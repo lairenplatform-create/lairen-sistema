@@ -3,11 +3,11 @@
 // izquierda de la compu.
 
 import { useState, type ReactNode } from 'react'
-import { useEventoAlSalirRonda, useMiCuenta, useVivo } from '../../api/consultas'
+import { useEventoAlSalirRonda, useMiCuenta, useRonda, useVivo } from '../../api/consultas'
 import type { EventoDetalle } from '../../api/tipos'
 import { useSesion } from '../../api/useSesion'
 import { conVivo, esDelTop } from '../../torneo/evento'
-import { Vacio } from '../../ui/Estados'
+import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
 import { Pestanas } from '../../ui/filtros'
 import { Llaves } from './Llaves'
 import { MesasEvento } from './MesasEvento'
@@ -32,7 +32,10 @@ export function VistaEvento({ detalle, partida }: { detalle: EventoDetalle; part
   const rondas = conVivo(detalle.rondas, vivo)
   const actual = rondas.at(-1)
   const vivas = actual?.ronda === vivo?.ronda ? vivo?.mesas : undefined
-  const ronda = rondas.find((r) => r.ronda === rondaElegida) ?? actual
+  const elegida = rondas.find((r) => r.ronda === rondaElegida) ?? actual
+  // las rondas que ya pasaron vienen sin partidos: se piden recién cuando se eligen
+  const pasada = useRonda(detalle.evento.id, elegida?.partidos.length === 0 ? elegida.ronda : undefined)
+  const ronda = elegida && { ...elegida, partidos: elegida.partidos.length ? elegida.partidos : pasada.data ?? [] }
 
   if (detalle.standing.length === 0 && detalle.rondas.length === 0) {
     return partida ?? <Vacio titulo="Todavía no hay emparejamientos">Cuando empiece la primera ronda, las posiciones y las mesas aparecen acá.</Vacio>
@@ -57,7 +60,8 @@ export function VistaEvento({ detalle, partida }: { detalle: EventoDetalle; part
         <section aria-label="Mesas" className={`min-w-0 ${clase('mesas')}`}>
           <h2 className={titulo}>Mesas</h2>
           {ronda ? <MesasEvento rondas={rondas} elegida={ronda} elegir={setRondaElegida} yo={yo}
-            vivas={ronda === actual ? vivas : undefined} viendoMazos={ronda === actual && viendoMazos} />
+            vivas={elegida === actual ? vivas : undefined} viendoMazos={elegida === actual && viendoMazos}
+            espera={ronda.partidos.length ? undefined : pasada.isError ? <MensajeError error={pasada.error} reintentar={() => void pasada.refetch()} /> : <Cargando texto="Cargando la ronda…" />} />
             : <Vacio titulo="Sin mesas todavía" />}
         </section>
       )}

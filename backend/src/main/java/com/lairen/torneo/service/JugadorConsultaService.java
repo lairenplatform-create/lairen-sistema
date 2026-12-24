@@ -1,5 +1,6 @@
 package com.lairen.torneo.service;
 
+import java.util.LinkedHashSet;
 import com.lairen.torneo.dto.publico.Balance;
 import com.lairen.torneo.dto.publico.CaraACaraResponse;
 import com.lairen.torneo.dto.publico.JugadorBusquedaResponse;
@@ -86,9 +87,7 @@ public class JugadorConsultaService {
         }
         Map<Long, FilaTablaGeneral> porJugador = porJugador(general);
         String buscado = normalizar(texto);
-        List<JugadorBusquedaResponse> encontrados = jugadores.listarTodos().stream()
-                .filter(j -> j.getUnidoA() == null)
-                .filter(j -> normalizar(j.getNombre()).contains(buscado))
+        List<JugadorBusquedaResponse> encontrados = jugadores.buscarPorNombre(buscado).stream()
                 .map(j -> {
                     FilaTablaGeneral fila = porJugador.get(j.getId());
                     return new JugadorBusquedaResponse(j.getId(), j.getNombre(),
@@ -142,7 +141,7 @@ public class JugadorConsultaService {
      * @param quienMira el usuario logueado, o null
      */
     public PerfilResponse perfil(long jugadorId, Long quienMira) {
-        Unidos unidos = Unidos.de(jugadores.listarTodos());
+        Unidos unidos = unidos(jugadorId);
         Jugador jugador = unidos.principalDe(jugadorId);
         Set<Long> cuentas = unidos.cuentasDe(jugador);
         Entretienda entretienda = entretiendas.ultimo().orElse(null);
@@ -252,7 +251,7 @@ public class JugadorConsultaService {
 
     /** Enfrentamientos del jugador (de todas sus cuentas), filtrables por tienda y/o por evento. Vacío si no los muestra. */
     public List<PartidoJugadorResponse> partidos(long jugadorId, Long tiendaId, Long eventoId, Long quienMira) {
-        Unidos unidos = Unidos.de(jugadores.listarTodos());
+        Unidos unidos = unidos(jugadorId);
         Set<Long> cuentas = unidos.cuentasDe(unidos.principalDe(jugadorId));
         if (!visible(usuarios.listarPorJugadores(cuentas), quienMira).rivales()) {
             return List.of();
@@ -266,7 +265,7 @@ public class JugadorConsultaService {
 
     /** Historial entre dos jugadores. Si alguno no muestra sus rivales, lo ven solo ellos dos y los admins. */
     public CaraACaraResponse caraACara(long jugadorId, long rivalId, Long quienMira) {
-        Unidos unidos = Unidos.de(jugadores.listarTodos());
+        Unidos unidos = unidos(jugadorId, rivalId);
         Jugador jugador = unidos.principalDe(jugadorId);
         Jugador rival = unidos.principalDe(rivalId);
         if (jugador.equals(rival)) {
@@ -298,6 +297,14 @@ public class JugadorConsultaService {
     private static CaraACaraResponse.Lado lado(Jugador j, long victorias, FilaTablaGeneral fila) {
         return new CaraACaraResponse.Lado(new JugadorRef(j.getId(), j.getNombre()), (int) victorias,
                 fila == null ? null : fila.posicion(), fila == null ? 0 : fila.total());
+    }
+
+    /** Las uniones, y esos jugadores con su principal: sin leer a todos los del país. */
+    private Unidos unidos(Long... ids) {
+        Set<Jugador> suyos = new LinkedHashSet<>(jugadores.listarUnidos());
+        Stream.of(ids).flatMap(id -> jugadores.buscarPorId(id).stream()).forEach(suyos::add);
+        List.copyOf(suyos).stream().map(Jugador::getUnidoA).filter(Objects::nonNull).forEach(suyos::add);
+        return Unidos.de(List.copyOf(suyos));
     }
 
     private static Map<Long, FilaTablaGeneral> porJugador(List<FilaTablaGeneral> filas) {

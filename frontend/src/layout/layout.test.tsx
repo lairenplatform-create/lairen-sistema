@@ -42,10 +42,10 @@ describe('layout público', () => {
 })
 
 describe('panel admin', () => {
-  it('sin sesión manda al login', () => {
+  it('sin sesión manda al login', async () => {
     const { router } = renderizarEn('/admin/eventos')
     expect(router.state.location.pathname).toBe('/admin/login')
-    expect(screen.getByRole('heading', { name: 'Panel Admin' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Panel Admin' })).toBeInTheDocument()
   })
 
   it('el login guarda la sesión y vuelve a donde se quería entrar', async () => {
@@ -55,7 +55,7 @@ describe('panel admin', () => {
         modos: { jugador: false, admin: true, tiendas: [] },
       })))
     const { router } = renderizarEn('/admin/entretienda')
-    await userEvent.type(screen.getByLabelText('Usuario'), 'admin')
+    await userEvent.type(await screen.findByLabelText('Usuario'), 'admin')
     await userEvent.type(screen.getByLabelText('Contraseña'), 'clave')
     await userEvent.click(screen.getByRole('button', { name: /ingresar/i }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/entretienda'))
@@ -66,7 +66,7 @@ describe('panel admin', () => {
     servidor.use(http.post(url('/api/auth/login'), () =>
       HttpResponse.json({ title: 'No autorizado', status: 401, detail: 'Usuario o contraseña incorrectos' }, { status: 401 })))
     renderizarEn('/admin/login')
-    await userEvent.type(screen.getByLabelText('Usuario'), 'admin')
+    await userEvent.type(await screen.findByLabelText('Usuario'), 'admin')
     await userEvent.type(screen.getByLabelText('Contraseña'), 'mala')
     await userEvent.click(screen.getByRole('button', { name: /ingresar/i }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Usuario o contraseña incorrectos.')

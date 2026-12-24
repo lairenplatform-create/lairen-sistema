@@ -2,7 +2,7 @@
 
 import { consulta, pedir } from './cliente'
 import type {
-  CaraACara, Clasificado, DestinoPase, Temporada, PasesEvento, Repechaje, LigaPedida, MiembroDeTienda, CuentaJugador, CuentaJugadorDetalle, HistorialPedido, Evento, EventoAdmin, EventoDetalle, EventoDeTienda, FiltrosEventos, FiltrosPartidos, JugadorAdmin,
+  CaraACara, Ronda, Clasificado, DestinoPase, Temporada, PasesEvento, Repechaje, LigaPedida, MiembroDeTienda, CuentaJugador, CuentaJugadorDetalle, HistorialPedido, Evento, EventoAdmin, EventoDetalle, EventoDeTienda, FiltrosEventos, FiltrosPartidos, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Tabla, Tienda, Entretienda,
   Cuenta, HistorialSinCuenta, MisDatos, Privacidad, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosDelAdmin, EventoDelAdmin, DatosEvento, Inscriptos, InscripcionesTienda,
   MiInscripcion, MiMesa, Rondas, Vivo, NuevaCuenta, NuevaInvitacion, Premio, PremioJuez, PremioTienda, SesionRespuesta, TipoSancion,
@@ -20,6 +20,8 @@ export const api = {
   eventos: (filtros: FiltrosEventos = {}, { signal }: Senal = {}) =>
     pedir<Evento[]>(`/api/eventos${consulta(filtros)}`, { signal }),
   evento: (id: number, { signal }: Senal = {}) => pedir<EventoDetalle>(`/api/eventos/${id}`, { signal }),
+  rondasDeEvento: (id: number, filtro: { ronda: number } | { jugador: number }, { signal }: Senal = {}) =>
+    pedir<Ronda[]>(`/api/eventos/${id}/rondas${consulta(filtro)}`, { signal }),
   inscriptos: (id: number, { signal }: Senal = {}) => pedir<Inscriptos>(`/api/eventos/${id}/inscriptos`, { signal }),
   buscarJugadores: (texto: string, { signal }: Senal = {}) =>
     pedir<JugadorBusqueda[]>(`/api/jugadores${consulta({ buscar: texto.trim() })}`, { signal }),
