@@ -43,7 +43,7 @@ export function MisDatos({ cuenta }: { cuenta: Cuenta }) {
   const guardar = useGuardarMisDatos()
   const { data: tiendas = [] } = useTiendasActivas()
   const [datos, setDatos] = useState({
-    nombre: cuenta.nombre, username: cuenta.username, email: cuenta.email, provincia: cuenta.provincia ?? '', tiendaId: cuenta.tiendaId,
+    nombre: cuenta.nombre, username: cuenta.username, email: cuenta.email, clave: '', provincia: cuenta.provincia ?? '', tiendaId: cuenta.tiendaId,
   })
   const errores = erroresDe(guardar.error)
   const poner = (cambio: Partial<typeof datos>) => {
@@ -53,7 +53,7 @@ export function MisDatos({ cuenta }: { cuenta: Cuenta }) {
   const enviar = (e: FormEvent) => {
     e.preventDefault()
     // con el email sin confirmar vuelve a quedar el de siempre
-    guardar.mutate({ ...datos, email: datos.email.trim() }, { onSuccess: (c) => setDatos((d) => ({ ...d, nombre: c.nombre, email: c.email })) })
+    guardar.mutate({ ...datos, email: datos.email.trim() }, { onSuccess: (c) => setDatos((d) => ({ ...d, nombre: c.nombre, email: c.email, clave: '' })) })
   }
   return (
     <Marco titulo="Mis datos">
@@ -63,6 +63,7 @@ export function MisDatos({ cuenta }: { cuenta: Cuenta }) {
         <CampoTexto etiqueta="Usuario" valor={datos.username} cambiar={(username) => poner({ username })} autoComplete="username" required maxLength={50} error={errores.username} />
         <CampoTexto etiqueta="Email" tipo="email" valor={datos.email} cambiar={(email) => poner({ email })} autoComplete="email" required maxLength={254}
           error={errores.email} ayuda={cuenta.emailNuevo ? `Falta confirmar ${cuenta.emailNuevo}: abrí el link que te mandamos.` : 'Si lo cambiás, te mandamos un link para confirmarlo.'} />
+        {datos.email.trim().toLowerCase() !== cuenta.email.toLowerCase() && <ConClave cuenta={cuenta} valor={datos.clave} cambiar={(clave) => poner({ clave })} />}
         <DondeJugas valor={datos.provincia} cambiar={(provincia) => poner({ provincia })} />
         <CampoLista etiqueta="Tu tienda de siempre" valor={String(datos.tiendaId ?? '')} cambiar={(id) => poner({ tiendaId: id ? Number(id) : null })}>
           <option value="">Ninguna</option>
@@ -80,6 +81,12 @@ export function MisDatos({ cuenta }: { cuenta: Cuenta }) {
       </form>
     </Marco>
   )
+}
+
+/** Para lo delicado se pide la contraseña de ahora; quien entra con Google primero crea una. */
+function ConClave({ cuenta, valor, cambiar }: { cuenta: Cuenta; valor: string; cambiar: (clave: string) => void }) {
+  return cuenta.tieneClave ? <CampoClave etiqueta="Tu contraseña de ahora" valor={valor} cambiar={cambiar} autoComplete="current-password" />
+    : <p className="text-[15px]">Para esto necesitás una contraseña. <Link to="/cuenta/olvide" className={LINK}>Crear una contraseña</Link></p>
 }
 
 function Foto({ cuenta }: { cuenta: Cuenta }) {
@@ -169,21 +176,23 @@ export function Privacidad({ cuenta }: { cuenta: Cuenta }) {
         ))}
       </div>
       <ErrorFormulario error={guardar.error} />
-      <BorrarCuenta />
+      <BorrarCuenta cuenta={cuenta} />
     </Marco>
   )
 }
 
-function BorrarCuenta() {
+function BorrarCuenta({ cuenta }: { cuenta: Cuenta }) {
   const borrar = useBorrarMiCuenta() // al borrarla se cierra la sesión y la pantalla manda a entrar
   const [seguro, setSeguro] = useState(false)
+  const [clave, setClave] = useState('')
   if (!seguro) return <button type="button" onClick={() => setSeguro(true)} className={`${BOTON_PELIGRO} w-full mt-3`}>Borrar mi cuenta</button>
   return (
     <section aria-label="Borrar mi cuenta" className="mt-3 flex flex-col gap-3.5 p-4 border border-[#a12a2a]">
       <p className="text-[15px]"><strong>¿Borrás tu cuenta?</strong> Se borran tus datos. Tus resultados quedan en las tablas, sin tu nombre. No se puede deshacer.</p>
+      <ConClave cuenta={cuenta} valor={clave} cambiar={setClave} />
       <ErrorFormulario error={borrar.error} />
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => borrar.mutate()} disabled={borrar.isPending} className={`${BOTON_PELIGRO} flex-1 basis-32`}>Sí, borrarla</button>
+        <button type="button" onClick={() => borrar.mutate(clave)} disabled={!clave || borrar.isPending} className={`${BOTON_PELIGRO} flex-1 basis-32`}>Sí, borrarla</button>
         <button type="button" onClick={() => setSeguro(false)} className={`${BOTON_SECUNDARIO} flex-1 basis-32`}>Me quedo</button>
       </div>
     </section>

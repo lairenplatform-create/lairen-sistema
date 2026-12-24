@@ -1,6 +1,5 @@
 // Antes de la prueba: crea la cuenta del admin en la base, ya migrada por el back (Playwright levanta los
-// servidores antes de esto). El admin es una cuenta como cualquier otra con el modo admin (B1); en
-// producción se registra como jugador y va en ADMINS. Acá se inserta directo, con la clave hasheada en
+// servidores antes de esto). En producción la crea el back con el email de ADMINS. Acá se inserta directo, con la clave hasheada en
 // BCrypt por Postgres (pgcrypto), para no depender de los mails.
 
 import { execSync } from 'node:child_process'

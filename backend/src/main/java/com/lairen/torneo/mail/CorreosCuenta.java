@@ -50,6 +50,14 @@ public class CorreosCuenta {
         return new Mail(usuario.getEmailNuevo(), mail.asunto(), mail.html(), mail.texto());
     }
 
+    /** Va al email de siempre: si no fue el dueño, cambiar la contraseña anula el pedido. */
+    public Mail avisoCambioDeEmail(Usuario usuario) {
+        return armar(usuario, "Pidieron cambiar el email de tu cuenta de Lairen La Historia",
+                "Pidieron pasar tu cuenta (usuario %s) a %s. Si no fuiste vos, cambiá ya tu contraseña con este link: eso anula el pedido."
+                        .formatted(usuario.getUsername(), usuario.getEmailNuevo()),
+                "Cambiar mi contraseña", front + "/cuenta/olvide", "Si fuiste vos, no hagas nada con este mail.");
+    }
+
     public Mail nuevaClave(Usuario usuario, String codigo) {
         String link = front + "/cuenta/nueva-clave?codigo=" + URLEncoder.encode(codigo, StandardCharsets.UTF_8);
         return armar(usuario, "Cambiá tu contraseña de Lairen La Historia",

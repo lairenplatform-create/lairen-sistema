@@ -7,7 +7,7 @@ import { execSync, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, rmSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ADMIN, PUERTOS } from './datos.mjs'
+import { PUERTOS } from './datos.mjs'
 
 const aca = dirname(fileURLToPath(import.meta.url))
 const backend = join(aca, '..', 'backend')
@@ -37,8 +37,7 @@ const back = spawn('java', ['-jar', join(backend, 'target', jar)], {
     SPRING_DATASOURCE_PASSWORD: 'torneo',
     SPRING_DOCKER_COMPOSE_ENABLED: 'false',
     JWT_SECRET: 'secreto-de-la-prueba-e2e-no-sirve-para-nada-mas-0123456789',
-    // la cuenta la crea global-setup.ts (todavía no existe al arrancar: el back avisa y sigue)
-    ADMINS: ADMIN.usuario,
+    ADMINS: '', // la cuenta la crea global-setup.ts
     FRONT_URL: `http://localhost:${PUERTOS.front}`,
     RESEND_API_KEY: '',
     GOOGLE_CLIENT_ID: '',

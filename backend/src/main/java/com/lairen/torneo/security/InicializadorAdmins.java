@@ -2,9 +2,9 @@ package com.lairen.torneo.security;
 
 import com.lairen.torneo.entity.Usuario;
 import com.lairen.torneo.repository.UsuarioRepository;
-import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,9 +14,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Al arrancar, da el modo admin a las cuentas de la variable ADMINS y se lo saca a las demás (RNF-05).
- * El admin es una cuenta como cualquier otra (B1): se registra como jugador y además tiene este modo.
- * Si ADMINS está vacía no se toca nada: mejor no dejar el panel sin admins por un error de configuración.
+ * Al arrancar, crea las cuentas admin de la variable ADMINS (sus emails) y le saca el modo a las demás (RNF-05).
+ * Es la única forma de ser admin: registrarse nunca alcanza. La cuenta nace sin contraseña y solo entra quien
+ * abre ese email: la elige con "Me olvidé la contraseña". Si ya había una cuenta con ese email, se usa esa.
+ * Si ADMINS no tiene ningún email no se toca nada: mejor no dejar el panel sin admins por un error de configuración.
  * Sacarle el modo no corta su sesión: desde su próximo pedido ya no entra al panel (SesionDelToken).
  */
 @Slf4j
@@ -30,31 +31,38 @@ public class InicializadorAdmins implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (props.admins().isEmpty()) {
-            log.warn("La variable ADMINS está vacía: no se cambia quién es admin");
+        Set<String> emails = props.admins().stream().filter(a -> a.contains("@"))
+                .map(a -> a.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
+        if (emails.size() < props.admins().size()) {
+            log.warn("ADMINS tiene valores que no son emails: se ignoran");
+        }
+        if (emails.isEmpty()) {
+            log.warn("La variable ADMINS no tiene ningún email: no se cambia quién es admin");
             return;
         }
-        Set<String> configurados = props.admins().stream()
-                .map(a -> a.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
-        darModo(configurados);
-        sacarModo(configurados);
+        emails.forEach(this::darModo);
+        sacarModo(emails);
     }
 
-    private void darModo(Set<String> configurados) {
-        List<Usuario> cuentas = usuarios.listarPorUsernames(configurados);
-        Set<String> encontradas = cuentas.stream()
-                .map(u -> u.getUsername().toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
-        configurados.stream().filter(a -> !encontradas.contains(a))
-                .forEach(a -> log.warn("ADMINS: no existe la cuenta {}; primero hay que registrarla", a));
-        cuentas.stream().filter(u -> !u.esAdmin()).forEach(u -> {
-            u.setAdmin(true);
-            log.info("{} ahora tiene el modo admin", u.getUsername());
-        });
+    private void darModo(String email) {
+        Usuario usuario = usuarios.buscarPorEmail(email)
+                .orElseGet(() -> usuarios.guardar(Usuario.jugador(usernameLibre(), null, "Admin", email)));
+        if (!usuario.isEmailConfirmado()) {
+            usuario.setPasswordHash(null); // la pudo haber puesto cualquiera que escribió ese email al registrarse
+        }
+        if (!usuario.esAdmin()) {
+            usuario.setAdmin(true);
+            log.info("{} ahora tiene el modo admin", usuario.getUsername());
+        }
     }
 
-    private void sacarModo(Set<String> configurados) {
+    private String usernameLibre() {
+        return usuarios.buscarPorUsername("admin").isEmpty() ? "admin" : "admin-" + UUID.randomUUID().toString().substring(0, 8);
+    }
+
+    private void sacarModo(Set<String> emails) {
         usuarios.listarAdmins().stream()
-                .filter(u -> !configurados.contains(u.getUsername().toLowerCase(Locale.ROOT)))
+                .filter(u -> u.getEmail() == null || !emails.contains(u.getEmail().toLowerCase(Locale.ROOT)))
                 .forEach(u -> {
                     u.setAdmin(false);
                     log.info("{} ya no tiene el modo admin: no está en ADMINS", u.getUsername());

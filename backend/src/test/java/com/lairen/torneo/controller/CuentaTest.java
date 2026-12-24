@@ -44,6 +44,7 @@ import org.springframework.transaction.support.TransactionTemplate;
         "seguridad.admins=",
         "seguridad.limites.mails-por-ip.cantidad=1000",   // los límites se prueban en LimiteMailsTest
         "seguridad.limites.mails-por-email.cantidad=1000",
+        "seguridad.limites.fallos-por-usuario.cantidad=10",
         "torneo.front-url=https://torneo.ejemplo.com/,http://localhost:5173"
 })
 @AutoConfigureMockMvc
@@ -262,7 +263,8 @@ class CuentaTest {
     // ------------------------------------------------------------------ mis datos, privacidad y borrar la cuenta
 
     static final String DATOS = """
-            {"nombre":"%s","username":"%s","email":"%s","provincia":"Córdoba","tiendaId":%d}""";
+            {"nombre":"%s","username":"%s","email":"%s","clave":"clave-segura-1","provincia":"Córdoba","tiendaId":%d}""";
+    static final String BORRAR = "{\"clave\":\"clave-segura-1\"}";
 
     long jugadorDe(String username) {
         return jdbc.queryForObject("select jugador_id from usuario where username = ?", Long.class, username);
@@ -287,6 +289,8 @@ class CuentaTest {
                 .andExpect(status().isBadRequest());
         pedir(token, put("/api/cuenta").content(DATOS.formatted("Juan Gómez", "juango", "ana@mail.com", tienda)))
                 .andExpect(status().isBadRequest());
+        pedir(token, put("/api/cuenta").content(DATOS.formatted("Juan Gómez", "juango", "Nuevo@mail.com", tienda).replace(CLAVE, "otra-clave-1")))
+                .andExpect(status().isBadRequest());
         pedir(token, put("/api/cuenta").content(DATOS.formatted("Juan Gómez", "juango", "Nuevo@mail.com", tienda)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("juango"))
@@ -297,8 +301,10 @@ class CuentaTest {
                 .andExpect(jsonPath("$.provincia").value("Córdoba"))
                 .andExpect(jsonPath("$.tiendaId").value(tienda));
 
-        Mail mail = buzon.esperar();
-        assertThat(mail.para()).isEqualTo("nuevo@mail.com");
+        Mail uno = buzon.esperar();
+        Mail otro = buzon.esperar(); // el aviso al email de siempre: salen en otro hilo, en cualquier orden
+        Mail mail = uno.para().equals("nuevo@mail.com") ? uno : otro;
+        assertThat(java.util.List.of(uno.para(), otro.para())).containsExactlyInAnyOrder("nuevo@mail.com", "juan@mail.com");
         login("nuevo@mail.com", CLAVE).andExpect(status().isUnauthorized());
         enviar("/api/cuenta/confirmar", "{\"codigo\":\"" + BuzonDePrueba.codigoDe(mail) + "\"}").andExpect(status().isOk());
         login("nuevo@mail.com", CLAVE).andExpect(status().isOk());
@@ -306,12 +312,33 @@ class CuentaTest {
     }
 
     @Test
-    void unAdminNoPuedeSoltarSuUsuario() throws Exception {
+    void unAdminNoPuedeCambiarSuEmailNiBorrarse() throws Exception {
         String token = cuentaConfirmada("juanp", "juan@mail.com");
         carga.hacerAdmin("juanp");
-        pedir(token, put("/api/cuenta").content(DATOS.formatted("Juan Pérez", "otro", "juan@mail.com", carga.tienda(ReglaEnum.ANTIGUA))))
+        pedir(token, put("/api/cuenta").content(DATOS.formatted("Juan Pérez", "juanp", "otro@mail.com", carga.tienda(ReglaEnum.ANTIGUA))))
                 .andExpect(status().isBadRequest());
-        pedir(token, delete("/api/cuenta")).andExpect(status().isBadRequest());
+        pedir(token, delete("/api/cuenta").content(BORRAR)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void cambiarLaClaveAnulaElCambioDeEmailPedido() throws Exception {
+        String token = cuentaConfirmada("juanp", "juan@mail.com");
+        pedir(token, put("/api/cuenta").content(DATOS.formatted("Juan Pérez", "juanp", "ladron@mail.com", carga.tienda(ReglaEnum.ANTIGUA))))
+                .andExpect(status().isOk());
+        Mail uno = buzon.esperar();
+        Mail otro = buzon.esperar();
+        pedir(token, post("/api/cuenta/clave").content("{\"actual\":\"" + CLAVE + "\",\"nueva\":\"clave-nueva-2\"}")).andExpect(status().isOk());
+        enviar("/api/cuenta/confirmar", "{\"codigo\":\"" + BuzonDePrueba.codigoDe(uno.para().equals("ladron@mail.com") ? uno : otro) + "\"}")
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void conMuchasClavesMalHayQueEsperar() throws Exception {
+        String token = cuentaConfirmada("juanp", "juan@mail.com");
+        for (int i = 0; i < 10; i++) {
+            pedir(token, delete("/api/cuenta").content("{\"clave\":\"adivinando-1\"}")).andExpect(status().isBadRequest());
+        }
+        pedir(token, delete("/api/cuenta").content(BORRAR)).andExpect(status().isTooManyRequests());
     }
 
     @Test
@@ -370,10 +397,10 @@ class CuentaTest {
 
         long equipo = carga.usuarioId("juanp");
         carga.sumarAlEquipo(equipo, carga.tienda(ReglaEnum.ANTIGUA), RolTienda.JUEZ);
-        pedir(token, delete("/api/cuenta")).andExpect(status().isBadRequest()); // primero sale del equipo
+        pedir(token, delete("/api/cuenta").content(BORRAR)).andExpect(status().isBadRequest()); // primero sale del equipo
         carga.sacarDeLosEquipos(equipo);
 
-        pedir(token, delete("/api/cuenta")).andExpect(status().isNoContent());
+        pedir(token, delete("/api/cuenta").content(BORRAR)).andExpect(status().isNoContent());
         pedir(token, get("/api/cuenta")).andExpect(status().isUnauthorized());
         login("juan@mail.com", CLAVE).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/jugadores/" + jugador)).andExpect(jsonPath("$.nombre").value("Jugador borrado"))

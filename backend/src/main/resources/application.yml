@@ -98,7 +98,7 @@ seguridad:
     vivo-por-ip:           # las vidas en vivo sin sesión (cada celular pregunta cada 10 a 30 s: alcanza para 1000 en la misma IP)
       cantidad: 6000
       ventana: 1m
-  # Las cuentas con modo admin, por nombre de usuario y separadas por coma (por ejemplo "mateo,tomas").
-  # Las cuentas tienen que existir: primero se registran como cualquier jugador. Se aplica en cada arranque.
+  # Los emails de las cuentas con modo admin, separados por coma. El back las crea al arrancar, sin contraseña:
+  # se elige con "Me olvidé la contraseña". Registrarse nunca da el modo admin.
   admins: ${ADMINS:}
 

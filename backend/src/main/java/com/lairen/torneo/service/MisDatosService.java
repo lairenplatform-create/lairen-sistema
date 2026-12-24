@@ -63,7 +63,7 @@ public class MisDatosService {
         usuario.setProvincia(pedido.provincia() == null || pedido.provincia().isBlank() ? null : pedido.provincia().strip());
         usuario.setTiendaSiempre(pedido.tiendaId() == null ? null : tiendas.buscarPorId(pedido.tiendaId())
                 .orElseThrow(() -> new NoEncontradoException("No existe la tienda " + pedido.tiendaId())));
-        cuentas.pedirCambioDeEmail(usuario, pedido.email(), ip);
+        cuentas.pedirCambioDeEmail(usuario, pedido.email(), pedido.clave(), ip);
         return CuentaResponse.de(usuario);
     }
 
@@ -103,8 +103,9 @@ public class MisDatosService {
      * Borra los datos de la persona. La fila de la cuenta queda vacía y desactivada, porque los partidos y las
      * sanciones que cargó la nombran; sus resultados quedan en las tablas como "Jugador borrado".
      */
-    public void borrar(Long usuarioId) {
+    public void borrar(Long usuarioId, String clave) {
         Usuario usuario = cuentas.cuenta(usuarioId);
+        cuentas.controlarClave(usuario, clave);
         controlarQueSePuedaBorrar(usuario);
         if (usuario.getJugador() != null) {
             dejarEventos(usuario);
@@ -137,9 +138,6 @@ public class MisDatosService {
     private void cambiarUsername(Usuario usuario, String username) {
         if (usuario.getUsername().equals(username)) {
             return;
-        }
-        if (usuario.esAdmin()) { // ADMINS nombra a los admins por su usuario: si lo suelta, otro podría tomarlo y ser admin
-            throw new DatoInvalidoException("Sos admin: tu usuario no se puede cambiar desde acá.");
         }
         if (!usuario.getUsername().equalsIgnoreCase(username)) {
             cuentas.controlarUsernameLibre(username);

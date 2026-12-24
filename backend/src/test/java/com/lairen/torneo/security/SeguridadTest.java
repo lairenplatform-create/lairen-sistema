@@ -38,7 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Login, JWT y reglas de acceso, con la app completa y Postgres real. */
 @SpringBootTest(properties = {
-        "seguridad.admins=admin"
+        "seguridad.admins="
 })
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, CargaDePrueba.class, SeguridadTest.EndpointDeAdmin.class})

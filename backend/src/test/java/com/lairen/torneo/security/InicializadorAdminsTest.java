@@ -37,48 +37,60 @@ class InicializadorAdminsTest {
     }
 
     @Test
-    void lesDaElModoAdminALasCuentasDeLaVariable() {
-        cuenta("ana");
-        cuenta("beto");
-        cuenta("carla");
+    void creaLaCuentaSinContraseniaYSoloEntraQuienAbreEseEmail() {
+        cuenta("admin"); // alguien se registró con ese usuario: no gana nada
 
-        arrancarCon("ana", " Beto ");
+        arrancarCon(" Jefe@Mail.com ");
+
+        Usuario jefe = usuarios.buscarPorEmail("jefe@mail.com").orElseThrow();
+        assertThat(jefe.esAdmin()).isTrue();
+        assertThat(jefe.tieneClave()).isFalse();
+        assertThat(jefe.puedeEntrar()).isFalse();
+        assertThat(esAdmin("admin")).isFalse();
+    }
+
+    @Test
+    void siOtroSeRegistroConEseEmailSinConfirmarloPierdeSuContrasenia() {
+        cuenta("intruso");
+
+        arrancarCon("intruso@mail.com");
+
+        assertThat(usuarios.buscarPorUsername("intruso").orElseThrow().tieneClave()).isFalse();
+    }
+
+    @Test
+    void unaCuentaConfirmadaSigueConSuContrasenia() {
+        cuenta("ana");
+        usuarios.buscarPorUsername("ana").orElseThrow().setEmailConfirmado(true);
+
+        arrancarCon("ana@mail.com");
 
         assertThat(esAdmin("ana")).isTrue();
-        assertThat(esAdmin("beto")).isTrue();
-        assertThat(esAdmin("carla")).isFalse();
+        assertThat(usuarios.buscarPorUsername("ana").orElseThrow().tieneClave()).isTrue();
     }
 
     @Test
     void siUnaCuentaSaleDeLaVariablePierdeElModoPeroNoSeBorra() {
         cuenta("ana");
         cuenta("beto");
-        arrancarCon("ana", "beto");
+        arrancarCon("ana@mail.com", "beto@mail.com");
 
-        arrancarCon("ana");
+        arrancarCon("ana@mail.com");
 
+        assertThat(esAdmin("ana")).isTrue();
         assertThat(esAdmin("beto")).isFalse();
-        assertThat(usuarios.buscarPorUsername("beto")).isPresent();
     }
 
     @Test
-    void unaCuentaQueNoExisteSeSalteaYNoSeCrea() {
+    void sinNingunEmailNoSeCambiaNada() {
         cuenta("ana");
+        cuenta("beto");
+        arrancarCon("ana@mail.com");
 
-        arrancarCon("ana", "fantasma");
+        arrancarCon("", "beto");
 
         assertThat(esAdmin("ana")).isTrue();
-        assertThat(usuarios.buscarPorUsername("fantasma")).isEmpty();
-    }
-
-    @Test
-    void conLaVariableVaciaNoSeCambiaNada() {
-        cuenta("ana");
-        arrancarCon("ana");
-
-        arrancarCon("", " ");
-
-        assertThat(esAdmin("ana")).isTrue();
+        assertThat(esAdmin("beto")).isFalse();
     }
 
     @Test

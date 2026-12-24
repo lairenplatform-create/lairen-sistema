@@ -41,6 +41,11 @@ final class RespuestasSeguridad {
                 "Hiciste demasiados pedidos seguidos. Esperá un momento y probá de nuevo.");
     }
 
+    /** 413: el cuerpo pasa el tope (FiltroLimiteApi). */
+    static void demasiadoGrande(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        escribir(request, response, HttpStatus.CONTENT_TOO_LARGE, "Demasiado grande", "Lo que mandaste es demasiado grande: el máximo es 1 MB.");
+    }
+
     private static void escribir(HttpServletRequest request, HttpServletResponse response, HttpStatus status,
                                  String titulo, String detalle) throws IOException {
         response.setStatus(status.value());

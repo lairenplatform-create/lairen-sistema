@@ -114,7 +114,7 @@ Estructura de `frontend/src`:
 
 ### Admin (con login)
 
-Una cuenta es admin si su usuario está en `ADMINS`; las tiendas las manejan sus equipos (ver [usuarios](#usuarios)).
+Una cuenta es admin si su email está en `ADMINS`; las tiendas las manejan sus equipos (ver [usuarios](#usuarios)).
 
 - Crear y correr los eventos de una tienda (S5 a S7).
 - Cargar premios y borrar eventos.
@@ -207,7 +207,7 @@ Acordado en diciembre de 2026, al dejar TopDeck. Se implementa en las tareas S2 
 - **Una cuenta por persona, con modos.** La misma cuenta puede ser jugador, estar en el equipo de una o varias tiendas y ser admin. Si tiene más de un modo, elige en cuál trabaja con el selector de "Modo" (en Mi cuenta y en el panel); el front recuerda el último.
   - **Jugador:** si la cuenta tiene email (se registró como jugador).
   - **Tienda:** si está en el equipo de una tienda (`miembro_tienda`) como dueño u organizador. **Juez:** si está como juez. Una persona puede estar en el equipo de varias tiendas; el front manda la elegida en el encabezado `X-Tienda`.
-  - **Admin:** si su usuario está en `ADMINS` (en el `.env`). Al arrancar, el back les da el modo admin a esas cuentas y se lo saca a las demás; con `ADMINS` vacío no toca nada.
+  - **Admin:** si su email está en `ADMINS` (en el `.env`). Al arrancar, el back crea esas cuentas sin contraseña (se elige con "Me olvidé la contraseña") y les saca el modo admin a las demás; registrarse nunca da ese modo. Con `ADMINS` vacío no toca nada.
 - **Los modos se leen de la base en cada pedido,** no del token: si a alguien lo suman o lo sacan de un equipo, lo nota al instante sin volver a entrar. Una cuenta sin ningún modo no puede entrar.
 - **Roles en el equipo de una tienda:**
   - **Dueño:** todo, y es el único que arma el equipo (invita, cambia roles, saca gente). Una tienda nunca se queda sin dueño: para cambiarle el rol o sacar al último, primero hay que sumar a otro.
@@ -529,7 +529,7 @@ En todas las pantallas públicas hay un header con buscador, una barra inferior 
 | `SPRING_DATASOURCE_USERNAME` | Usuario de la base |
 | `SPRING_DATASOURCE_PASSWORD` | Contraseña de la base |
 | `JWT_SECRET` | Clave para firmar los tokens (HS256). Obligatoria, mínimo 32 caracteres: sin ella la app no arranca |
-| `ADMINS` | Cuentas con modo admin: nombres de usuario separados por coma. Las cuentas tienen que existir (se registran como cualquier jugador). En cada arranque se les da el modo admin y se les saca a las demás; si está vacía no se cambia nada |
+| `ADMINS` | Cuentas con modo admin: emails separados por coma. El back las crea al arrancar, sin contraseña (se elige con "Me olvidé la contraseña"), y les saca el modo a las demás; si está vacía no se cambia nada |
 | `FRONT_URL` | Dominio(s) del front permitidos por CORS, separados por coma (por ejemplo `https://lairen-sistema.ejemplo.com`). Por defecto `http://localhost:5173` (Vite en desarrollo) |
 | `JWT_DURACION` | Cuánto dura una sesión (opcional, por defecto `30d`) |
 | `PROXIES_CONFIABLES` | Cuántos proxies de confianza hay delante de la app, para sacar la IP real de `X-Forwarded-For` (opcional, por defecto `1`; `0` sin proxy) |

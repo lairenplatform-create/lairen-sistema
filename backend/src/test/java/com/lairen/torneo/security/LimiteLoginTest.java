@@ -25,7 +25,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * (por X-Forwarded-For), así no se pisan los contadores entre tests.
  */
 @SpringBootTest(properties = {
-        "seguridad.admins=admin",
+        "seguridad.admins=",
         "seguridad.limites.login-por-ip.cantidad=3",
         "seguridad.limites.login-por-ip.ventana=1h",
         "seguridad.limites.fallos-por-usuario.cantidad=3",
@@ -96,6 +96,28 @@ class LimiteLoginTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().exists("Retry-After"));
         mvc.perform(get("/api/tiendas/todas").header("X-Forwarded-For", "10.3.0.2")).andExpect(status().isOk());
+    }
+
+    @Test
+    void unaDireccionConLetrasCodificadasTambienCuenta() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(get(java.net.URI.create("/%61pi/tiendas/todas")).header("X-Forwarded-For", "10.3.1.1")).andExpect(status().isOk());
+        }
+        mvc.perform(get(java.net.URI.create("/%61pi/tiendas/todas")).header("X-Forwarded-For", "10.3.1.1")).andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void unPedidoDeMasDe1MbSeRechaza() throws Exception {
+        intento("10.7.0.1", "a".repeat(1024 * 1024), "x").andExpect(status().is(413));
+        // sin decir el tamaño, se corta al leerlo
+        mvc.perform(post("/api/auth/login").header("X-Forwarded-For", "10.7.0.2").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"" + "a".repeat(1024 * 1024) + "\",\"password\":\"x\"}")
+                .with(r -> {
+                    r = org.mockito.Mockito.spy(r);
+                    org.mockito.Mockito.doReturn(-1L).when(r).getContentLengthLong();
+                    return r;
+                })).andExpect(status().isBadRequest())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.detail").value("Failed to read request"));
     }
 
     @Test

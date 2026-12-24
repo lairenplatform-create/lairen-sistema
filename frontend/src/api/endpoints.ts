@@ -73,7 +73,7 @@ export const api = {
   sacarMiFoto: () => pedir<Cuenta>('/api/cuenta/foto', { metodo: 'DELETE', admin: true }),
   guardarPrivacidad: (privacidad: Privacidad) =>
     pedir<Cuenta>('/api/cuenta/privacidad', { metodo: 'PUT', cuerpo: privacidad, admin: true }),
-  borrarMiCuenta: () => pedir<void>('/api/cuenta', { metodo: 'DELETE', admin: true }),
+  borrarMiCuenta: (clave: string) => pedir<void>('/api/cuenta', { metodo: 'DELETE', cuerpo: { clave }, admin: true }),
   /** Cierra las otras sesiones y devuelve una nueva. */
   cambiarMiClave: (actual: string, nueva: string) =>
     pedir<LoginRespuesta>('/api/cuenta/clave', { metodo: 'POST', cuerpo: { actual, nueva }, admin: true }),

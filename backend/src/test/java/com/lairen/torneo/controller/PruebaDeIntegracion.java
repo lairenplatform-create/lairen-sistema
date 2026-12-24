@@ -28,7 +28,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * una sola vez para las cuatro.
  */
 @SpringBootTest(properties = {
-        "seguridad.admins=admin",
+        "seguridad.admins=",
         "seguridad.limites.mails-por-ip.cantidad=1000",
         "seguridad.limites.mails-por-email.cantidad=1000",
         "seguridad.limites.login-por-ip.cantidad=1000"

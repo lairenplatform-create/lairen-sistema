@@ -83,7 +83,7 @@ public class CargaDePrueba {
         this.miembros = miembros;
     }
 
-    /** El admin de los tests: tiene que estar en seguridad.admins y existir en la base (B1). */
+    /** El admin de los tests: se inserta directo en la base, con seguridad.admins vacío. */
     public static final String ADMIN = "admin";
     public static final String CLAVE_ADMIN = "clave-del-admin-123";
     private static final String HASH_ADMIN = new BCryptPasswordEncoder().encode(CLAVE_ADMIN);

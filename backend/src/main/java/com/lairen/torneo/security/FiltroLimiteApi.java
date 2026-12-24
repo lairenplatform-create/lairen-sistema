@@ -9,9 +9,12 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.util.ContentCachingRequestWrapper;
 
 /**
- * Límite de pedidos a /api/** para que nadie sature el back pidiendo en loop.
+ * Límite de pedidos y de tamaño para que nadie sature el back pidiendo en loop o mandando cuerpos enormes.
+ * Va para todas las direcciones: mirar si empieza con /api/ se saltea escribiendo una letra codificada (/%61pi/).
  *
  * Con sesión (jugador, juez, tienda, admin) se cuenta por cuenta (api-por-usuario): en una tienda todos
  * comparten la IP del wifi, y así el juez y los jugadores no quedan cortados porque otros navegan mucho
@@ -25,6 +28,9 @@ class FiltroLimiteApi extends OncePerRequestFilter {
 
     /** Las vidas en vivo de un evento (pública, cada 10 a 30 segundos). */
     private static final java.util.regex.Pattern VIVO = java.util.regex.Pattern.compile("^/api/eventos/[0-9]+/vivo$");
+
+    /** Lo más grande que manda la app es una imagen de 300 KB. */
+    private static final int MAXIMO = 1024 * 1024;
 
     private final IpCliente ip;
     private final Limitador porUsuario;
@@ -46,7 +52,7 @@ class FiltroLimiteApi extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !request.getRequestURI().startsWith("/api/") || HttpMethod.OPTIONS.matches(request.getMethod());
+        return HttpMethod.OPTIONS.matches(request.getMethod());
     }
 
     @Override
@@ -64,9 +70,23 @@ class FiltroLimiteApi extends OncePerRequestFilter {
             clave = ip.de(request);
         }
         if (limite.contador().consumir(clave)) {
-            chain.doFilter(request, response);
+            if (request.getContentLengthLong() > MAXIMO) {
+                RespuestasSeguridad.demasiadoGrande(request, response);
+                return;
+            }
+            // sin tamaño declarado se corta al leerlo
+            chain.doFilter(request.getContentLengthLong() < 0 ? conTope(request) : request, response);
             return;
         }
         RespuestasSeguridad.demasiadosPedidos(request, response, limite.segundos());
+    }
+
+    private static HttpServletRequest conTope(HttpServletRequest request) {
+        return new ContentCachingRequestWrapper(request, MAXIMO) {
+            @Override
+            protected void handleContentOverflow(int tope) {
+                throw new MaxUploadSizeExceededException(tope);
+            }
+        };
     }
 }

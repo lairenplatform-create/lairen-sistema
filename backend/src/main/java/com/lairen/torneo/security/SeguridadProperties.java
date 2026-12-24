@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * Configuración de seguridad (prefijo "seguridad" en application.yml).
  *
  * @param jwt    firma y duración de los tokens
- * @param admins nombres de usuario de las cuentas con modo admin (variable ADMINS, separados por coma)
+ * @param admins emails de las cuentas con modo admin (variable ADMINS, separados por coma)
  */
 @ConfigurationProperties(prefix = "seguridad")
 public record SeguridadProperties(Jwt jwt, List<String> admins) {

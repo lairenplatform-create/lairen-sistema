@@ -59,6 +59,7 @@ public class CuentaService {
     private final LimitesProperties limites;
     private final LimitadorPorClave mailsPorIp;
     private final LimitadorPorClave mailsPorEmail;
+    private final LimitadorPorClave clavesMal;
     private final SecureRandom azar = new SecureRandom();
 
     public CuentaService(UsuarioRepository usuarios, CodigoCuentaRepository codigos, JugadorRepository jugadores,
@@ -77,6 +78,7 @@ public class CuentaService {
         this.limites = limites;
         this.mailsPorIp = limites.mailsPorIp().limitador();
         this.mailsPorEmail = limites.mailsPorEmail().limitador();
+        this.clavesMal = limites.fallosPorUsuario().limitador();
     }
 
     /**
@@ -210,6 +212,7 @@ public class CuentaService {
         Usuario usuario = usar(codigo, TipoCodigo.NUEVA_CLAVE);
         usuario.setPasswordHash(encoder.encode(password));
         usuario.invalidarTokens();
+        anularCambioDeEmail(usuario);
         confirmarEmail(usuario);
         return entrar(usuario);
     }
@@ -224,17 +227,30 @@ public class CuentaService {
     @Transactional
     public Token cambiarClave(Long usuarioId, String actual, String nueva) {
         Usuario usuario = cuenta(usuarioId);
+        controlarClave(usuario, actual);
+        validarClave(nueva);
+        usuario.setPasswordHash(encoder.encode(nueva));
+        usuario.invalidarTokens();
+        anularCambioDeEmail(usuario);
+        return entrar(usuario);
+    }
+
+    /** Para lo delicado no alcanza la sesión: tiene que saber la contraseña. Con muchos errores hay que esperar. */
+    void controlarClave(Usuario usuario, String clave) {
         if (!usuario.tieneClave()) {
             throw new DatoInvalidoException("Tu cuenta entra con Google y todavía no tiene contraseña. "
                     + "Para ponerle una, usá \"Me olvidé la contraseña\" con tu email.");
         }
-        if (!encoder.matches(actual, usuario.getPasswordHash())) {
+        String cuenta = usuario.getId().toString();
+        if (clavesMal.agotado(cuenta)) {
+            throw new DemasiadosIntentosException("Demasiadas contraseñas incorrectas. Probá de nuevo en unos minutos.",
+                    limites.fallosPorUsuario().ventana());
+        }
+        if (clave == null || !encoder.matches(clave, usuario.getPasswordHash())) {
+            clavesMal.registrar(cuenta);
             throw new DatoInvalidoException("La contraseña actual no es correcta");
         }
-        validarClave(nueva);
-        usuario.setPasswordHash(encoder.encode(nueva));
-        usuario.invalidarTokens();
-        return entrar(usuario);
+        clavesMal.olvidar(cuenta);
     }
 
     /** Mínimo 8 caracteres (hasta 72, el límite de BCrypt), con letras y números. */
@@ -273,17 +289,26 @@ public class CuentaService {
     }
 
     /** Si el email cambió, manda el link al nuevo; si volvió a poner el de siempre, anula el cambio pedido. */
-    void pedirCambioDeEmail(Usuario usuario, String email, String ip) {
+    void pedirCambioDeEmail(Usuario usuario, String email, String clave, String ip) {
         String nuevo = normalizarEmail(email);
         if (nuevo.equalsIgnoreCase(usuario.getEmail())) {
-            usuario.setEmailNuevo(null);
-            codigos.borrarDe(usuario.getId(), TipoCodigo.CAMBIAR_EMAIL);
+            anularCambioDeEmail(usuario);
             return;
         }
+        if (usuario.esAdmin()) { // ADMINS nombra a los admins por su email
+            throw new DatoInvalidoException("Sos admin: tu email no se puede cambiar desde acá.");
+        }
+        controlarClave(usuario, clave);
         controlarEmailLibre(nuevo);
         limitarMails(ip, nuevo);
         usuario.setEmailNuevo(nuevo);
         mandarCodigo(usuario, TipoCodigo.CAMBIAR_EMAIL);
+        publicador.publishEvent(new MailPendiente(correos.avisoCambioDeEmail(usuario)));
+    }
+
+    private void anularCambioDeEmail(Usuario usuario) {
+        usuario.setEmailNuevo(null);
+        codigos.borrarDe(usuario.getId(), TipoCodigo.CAMBIAR_EMAIL);
     }
 
     private void controlarEmailLibre(String email) {

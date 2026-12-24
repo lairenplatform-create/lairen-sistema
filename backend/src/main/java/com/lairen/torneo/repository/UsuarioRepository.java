@@ -86,11 +86,4 @@ public class UsuarioRepository extends RepositorioBase<Usuario> {
     public List<Usuario> listarAdmins() {
         return em.createQuery("from Usuario u where u.admin = true", Usuario.class).getResultList();
     }
-
-    /** Las cuentas con esos nombres de usuario, sin importar mayúsculas. */
-    public List<Usuario> listarPorUsernames(Collection<String> usernames) {
-        return em.createQuery("from Usuario u where lower(u.username) in :usernames", Usuario.class)
-                .setParameter("usernames", usernames.stream().map(String::toLowerCase).toList())
-                .getResultList();
-    }
 }

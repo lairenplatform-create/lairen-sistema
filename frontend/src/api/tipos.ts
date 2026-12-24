@@ -657,6 +657,8 @@ export interface MisDatos {
   nombre: string
   username: string
   email: string
+  /** Hace falta solo si cambia el email. */
+  clave: string
   provincia: string
   tiendaId: number | null
 }

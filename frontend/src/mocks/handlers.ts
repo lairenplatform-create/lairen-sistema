@@ -393,7 +393,8 @@ function handlersCuenta(esperar: () => Promise<void> | undefined) {
       return sinToken(request) ?? HttpResponse.json(CUENTA_DE_EJEMPLO)
     }),
     http.put(url('/api/cuenta'), async ({ request }) => {
-      const { email, ...datos } = (await request.json()) as MisDatos
+      const { email, clave, ...datos } = (await request.json()) as MisDatos
+      if (email !== CUENTA_DE_EJEMPLO.email && !clave) return HttpResponse.json({ title: 'Dato inválido', status: 400, detail: 'La contraseña actual no es correcta' }, { status: 400 })
       return HttpResponse.json({ ...CUENTA_DE_EJEMPLO, ...datos, emailNuevo: email === CUENTA_DE_EJEMPLO.email ? null : email })
     }),
     http.post(url('/api/cuenta/foto'), () => HttpResponse.json({ ...CUENTA_DE_EJEMPLO, foto: '/api/jugadores/1/foto?v=1' })),

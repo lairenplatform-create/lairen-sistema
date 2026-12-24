@@ -1,6 +1,7 @@
 package com.lairen.torneo.controller;
 
 import com.lairen.torneo.config.OpenApiConfig;
+import com.lairen.torneo.dto.BorrarCuentaRequest;
 import com.lairen.torneo.dto.CambioClaveRequest;
 import com.lairen.torneo.dto.CodigoRequest;
 import com.lairen.torneo.dto.CuentaResponse;
@@ -123,7 +124,7 @@ public class CuentaController {
     }
 
     @Operation(summary = "Guardar mis datos",
-            description = "Si cambia el email, manda un link al nuevo: hasta confirmarlo sigue valiendo el anterior.")
+            description = "Si cambia el email, pide la contraseña y manda un link al nuevo: hasta confirmarlo sigue valiendo el anterior.")
     @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
     @PutMapping
     public CuentaResponse guardar(@AuthenticationPrincipal Jwt usuario, @Valid @RequestBody MisDatosRequest pedido,
@@ -152,11 +153,11 @@ public class CuentaController {
         return misDatos.privacidad(TokenService.usuarioId(usuario), pedido);
     }
 
-    @Operation(summary = "Borrar mi cuenta", description = "No se puede deshacer. Sus resultados quedan en las tablas, sin su nombre.")
+    @Operation(summary = "Borrar mi cuenta", description = "Pide la contraseña. No se puede deshacer. Sus resultados quedan en las tablas, sin su nombre.")
     @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
     @DeleteMapping
-    public ResponseEntity<Void> borrar(@AuthenticationPrincipal Jwt usuario) {
-        misDatos.borrar(TokenService.usuarioId(usuario));
+    public ResponseEntity<Void> borrar(@AuthenticationPrincipal Jwt usuario, @Valid @RequestBody BorrarCuentaRequest pedido) {
+        misDatos.borrar(TokenService.usuarioId(usuario), pedido.clave());
         return ResponseEntity.noContent().build();
     }
 }

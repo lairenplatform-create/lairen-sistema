@@ -32,7 +32,7 @@ import org.springframework.test.web.servlet.ResultActions;
  * App completa y Postgres real.
  */
 @SpringBootTest(properties = {
-        "seguridad.admins=admin"
+        "seguridad.admins="
 })
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, CargaDePrueba.class})
