@@ -306,7 +306,7 @@ Los requerimientos de alta, inscripción, rondas y resultados se escriben en S5 
 | GET | `/api/tiendas/todas` | Todas las tiendas, menos las pausadas |
 | GET | `/api/tiendas/{id}` | La página de una tienda (horarios, presentación, contacto, `logo`); 404 si está pausada |
 | GET | `/api/tiendas/{id}/ligas` | Las ligas de la tienda (B16) |
-| GET | `/api/ligas` | Las ligas en juego (aprobadas y sin cerrar), cada una con su tabla |
+| GET | `/api/ligas` | Las ligas en juego (aprobadas y sin cerrar), cada una con su tabla; `?primeros=8&jugador=` manda solo esos puestos y el de ese jugador (también en `/api/ligas/{id}` y `/api/tablas/general`) |
 | GET | `/api/ligas/{id}` | La tabla de una liga: reglas, fechas, filas (con descartes) y ajustes |
 | GET | `/api/tiendas/{id}/logo` | El logo (la dirección lleva `?v=` con la versión, así se guarda en caché) |
 | GET | `/api/tablas/general` | Tabla general del último Entretienda, con descartes y desempates (incluye la fecha en curso, provisoria); `entretienda` null si no hay ninguno |
@@ -422,7 +422,7 @@ Lo mismo que el admin con los eventos, pero solo las de su tienda, y según su r
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/api/tienda` | Su tienda |
-| GET | `/api/tienda/eventos` | Sus eventos, el más reciente primero |
+| GET | `/api/tienda/eventos` | Sus eventos, el más reciente primero; `?terminados=false` solo los que faltan jugar |
 | POST | `/api/tienda/torneos` | Crea un torneo propio (`{nombre, inicio, cupo, topCut, mejorDeSuizo, mejorDeTop, formato}`; sin nombre queda "Torneo de la tienda"). Cualquier tienda, también las nuevas. No suma a las tablas: va al perfil de cada jugador |
 | PATCH | `/api/tienda/eventos/{id}` | Cambia día, hora, cupo o top antes de empezar (`{inicio, cupo, topCut}`); el cupo no puede quedar menor que los anotados |
 | GET | `/api/tienda/eventos/{id}/inscripciones` | Anotados (con presente) y espera |
