@@ -134,7 +134,7 @@ public class MesaService {
 
     // ------------------------------------------------------------------ público
 
-    /** La ronda en juego con vidas y reloj (cada 3 segundos desde la página en vivo). */
+    /** La ronda en juego con vidas y reloj (la página en vivo la pide por EventosGuardados). */
     @Transactional(readOnly = true)
     public VivoResponse vivo(long eventoId) {
         Evento evento = eventos.buscarPorId(eventoId)

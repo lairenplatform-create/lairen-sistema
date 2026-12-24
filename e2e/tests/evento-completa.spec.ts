@@ -165,18 +165,19 @@ test('un evento completo: inscripción, suizo con vidas y reportes, top 4 y resu
     for (let i = 0; i < 5; i++) await restar.click()
     await expect(ana.getByRole('status', { name: `Vidas de ${rival}` })).toHaveText('15')
 
+    const DE_AFUERA = 45_000 // el que mira de afuera pregunta cada 30 s, y lo guardado dura hasta 10
     const publico = await (await browser.newContext()).newPage()
     await publico.goto(`/eventos/${eventoId}`)
     const vivo = publico.getByRole('region', { name: 'Mesas' })
     await expect(vivo).toContainText('Ronda 1')
-    await expect(vivo.getByLabel(`${rival}: 15 vidas`)).toBeVisible()
+    await expect(vivo.getByLabel(`${rival}: 15 vidas`)).toBeVisible({ timeout: DE_AFUERA })
 
     // dos games: el rival llega a 0 dos veces
     for (let i = 0; i < 35; i++) await restar.click()
     await expect(ana.getByText(`${rival} se quedó sin vidas. Quedó 2 a 0.`)).toBeVisible()
     await ana.getByRole('button', { name: 'Cargar resultado' }).click()
     await expect(ana.getByRole('region', { name: 'Resultado' })).toContainText('Ganaste 2 a 0')
-    await expect(vivo).toContainText(/Terminada|Ganó/) // el público ve la mesa terminada en unos segundos
+    await expect(vivo).toContainText(/Terminada|Ganó/, { timeout: DE_AFUERA })
     await publico.context().close()
   })
 

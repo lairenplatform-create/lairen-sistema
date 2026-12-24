@@ -19,12 +19,14 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * S7: la mesa del jugador (vidas, games, reportar, drop), el reloj de la ronda, el juez que corrige y
  * las vidas en vivo.
  */
+@TestPropertySource(properties = "torneo.eventos-guardados=1h") // cada cambio tiene que borrar lo guardado
 class MesaTest extends PruebaDeIntegracion {
 
     String dealers, ana, beto, caro;
@@ -104,6 +106,9 @@ class MesaTest extends PruebaDeIntegracion {
         cambio(ana, "vidas", 999999, -1).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Ese jugador no está en tu mesa."));
         reportar(ana, 2, 2).andExpect(status().isBadRequest());
+        String mia = "$.mesas[?(@.a.jugadorId == %s || @.b.jugadorId == %s)].enJuego".formatted(yo, yo);
+        String ganador = "$.rondas[0].partidos[?(@.ganadorId == %s)]".formatted(yo);
+        pedir(null, get("/api/eventos/" + evento)).andExpect(jsonPath(ganador, hasSize(0)));
         reportar(ana, 2, 0).andExpect(status().isOk())
                 .andExpect(jsonPath("$.enJuego").value(false))
                 .andExpect(jsonPath("$.ganadorId").value(yo.longValue()))
@@ -113,6 +118,10 @@ class MesaTest extends PruebaDeIntegracion {
         reportar(ana, 0, 2).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail", containsString("hablá con el juez")));
         cambio(ana, "vidas", yo, -1).andExpect(status().isBadRequest());
+
+        // lo guardado se borró: el público ya lo ve terminado
+        pedir(null, get("/api/eventos/" + evento + "/vivo")).andExpect(jsonPath(mia).value(false));
+        pedir(null, get("/api/eventos/" + evento)).andExpect(jsonPath(ganador, hasSize(1)));
 
         // el standing no lo cuenta hasta que termine la otra mesa
         pedir(dealers, get("/api/tienda/eventos/" + evento + "/rondas"))

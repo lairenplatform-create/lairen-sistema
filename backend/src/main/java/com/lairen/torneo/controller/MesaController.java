@@ -6,6 +6,7 @@ import com.lairen.torneo.dto.MesaResponse;
 import com.lairen.torneo.dto.ReporteRequest;
 import com.lairen.torneo.dto.publico.VivoResponse;
 import com.lairen.torneo.security.TokenService;
+import com.lairen.torneo.service.EventosGuardados;
 import com.lairen.torneo.service.MesaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -28,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class MesaController {
 
     private final MesaService mesas;
+    private final EventosGuardados guardados;
 
     @Operation(summary = "Mi mesa", description = "La mesa actual del jugador (o la última que jugó) en el evento en curso. 204 si no juega ninguna.")
     @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
@@ -63,20 +65,26 @@ public class MesaController {
     @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
     @PostMapping("/api/cuenta/mesa/reporte")
     public MesaResponse reportar(@Valid @RequestBody ReporteRequest pedido, @AuthenticationPrincipal Jwt usuario) {
-        return mesas.reportar(TokenService.usuarioId(usuario), pedido.gamesMios(), pedido.gamesRival());
+        return cambio(mesas.reportar(TokenService.usuarioId(usuario), pedido.gamesMios(), pedido.gamesRival()));
     }
 
     @Operation(summary = "Dejar el torneo (drop)", description = "Con la mesa ya reportada. Sigue en el standing con lo que jugó.")
     @SecurityRequirement(name = OpenApiConfig.ESQUEMA_JWT)
     @PostMapping("/api/cuenta/mesa/drop")
     public MesaResponse drop(@AuthenticationPrincipal Jwt usuario) {
-        return mesas.drop(TokenService.usuarioId(usuario));
+        return cambio(mesas.drop(TokenService.usuarioId(usuario)));
     }
 
     @Tag(name = "Eventos")
-    @Operation(summary = "Vidas en vivo", description = "La ronda en juego: vidas y games de cada mesa y el reloj. Pensado para preguntar cada 3 segundos.")
+    @Operation(summary = "Vidas en vivo", description = "La ronda en juego: vidas y games de cada mesa y el reloj. Pensado para preguntar cada 10 segundos.")
     @GetMapping("/api/eventos/{id}/vivo")
     public VivoResponse vivo(@PathVariable long id) {
-        return mesas.vivo(id);
+        return guardados.vivo(id);
+    }
+
+    /** Cambió el evento: los demás lo ven en su próximo pedido. */
+    private MesaResponse cambio(MesaResponse mesa) {
+        guardados.borrar(mesa.eventoId());
+        return mesa;
     }
 }

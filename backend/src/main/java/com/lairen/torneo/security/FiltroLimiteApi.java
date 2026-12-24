@@ -16,14 +16,14 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * Con sesión (jugador, juez, tienda, admin) se cuenta por cuenta (api-por-usuario): en una tienda todos
  * comparten la IP del wifi, y así el juez y los jugadores no quedan cortados porque otros navegan mucho
  * cuando se publica una ronda. Sin sesión se cuenta por IP: api-por-ip, salvo las vidas en vivo, que
- * cada celular pide cada 3 segundos y tienen su propio límite (vivo-por-ip).
+ * cada celular pide cada 10 a 30 segundos y tienen su propio límite (vivo-por-ip).
  *
  * Va después de leer el token (para saber de quién es) y después de CORS: así el 429 llega al front con
  * los headers de CORS y el front puede mostrar el mensaje (si no, lo vería como "sin conexión").
  */
 class FiltroLimiteApi extends OncePerRequestFilter {
 
-    /** Las vidas en vivo de un evento (pública, cada 3 segundos). */
+    /** Las vidas en vivo de un evento (pública, cada 10 a 30 segundos). */
     private static final java.util.regex.Pattern VIVO = java.util.regex.Pattern.compile("^/api/eventos/[0-9]+/vivo$");
 
     private final IpCliente ip;

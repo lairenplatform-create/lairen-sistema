@@ -70,7 +70,7 @@ public class ConsultaService {
     public EventoDetalleResponse evento(long eventoId) {
         Evento evento = eventos.buscarConDetalle(eventoId).filter(Evento::isPublicado)
                 .orElseThrow(() -> new NoEncontradoException("No existe el evento " + eventoId));
-        Unidos unidos = Unidos.de(jugadores.listarTodos());
+        Unidos unidos = Unidos.de(jugadores.listarUnidos());
         List<Partido> delEvento = partidos.listarPorEvento(eventoId);
 
         List<Ronda> rondas = rondas(delEvento, unidos);

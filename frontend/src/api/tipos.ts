@@ -864,7 +864,7 @@ export interface MesaVivo {
   turnoAdicional: number | null
 }
 
-/** La ronda en juego con vidas y reloj (se pregunta cada 3 segundos). */
+/** La ronda en juego con vidas y reloj (se pregunta cada 10 segundos, o 30 si se mira de afuera). */
 export interface Vivo {
   eventoId: number
   ronda: number | null

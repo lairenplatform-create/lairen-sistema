@@ -36,6 +36,11 @@ public record RelojResponse(int ronda, Instant inicio, Instant finPartida, Insta
                 evento.getRelojPausa());
     }
 
+    /** El mismo reloj con la hora de ahora: lo guardado unos segundos atrasaría el del celular. */
+    public RelojResponse alDia() {
+        return new RelojResponse(ronda, inicio, finPartida, finAdicional, Instant.now(), finMazo, pausa);
+    }
+
     /** true durante los 5 minutos de ver el mazo del rival. */
     public boolean viendoMazo() {
         return finMazo != null && (pausa == null ? ahora : pausa).isBefore(finMazo);

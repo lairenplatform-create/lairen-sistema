@@ -12,7 +12,7 @@ export function MesasEvento({ rondas, elegida, elegir, vivas = [], viendoMazos =
   rondas: Ronda[]
   elegida: Ronda
   elegir: (ronda: number) => void
-  /** Las mesas en juego, con las vidas (se actualizan cada 3 segundos). */
+  /** Las mesas en juego, con las vidas (se actualizan solas). */
   vivas?: MesaVivo[]
   /** Los 5 minutos de ver el mazo rival (B9). */
   viendoMazos?: boolean

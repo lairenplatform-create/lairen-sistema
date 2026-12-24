@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { keepPreviousData, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from './cliente'
 import { api } from './endpoints'
+import { cadaCuantoMiMesa, cadaCuantoVivo } from '../torneo/enVivo'
 import { useSesion } from './useSesion'
 import { achicarFoto } from '../ui/achicarFoto'
 import { actualizarModos, cerrarSesion, guardarSesion } from './sesion'
@@ -759,16 +760,13 @@ export function useResponderArbitraje() {
 
 // -------------------------------------------------------------- mi mesa (S7)
 
-/** Cada cuánto se sincronizan las vidas (el rival y el público las ven casi al toque). */
-const REFRESCO_VIDAS_MS = 3_000
-
 /** Mi mesa en el evento en curso; null si no estoy jugando. */
-export function useMiMesa({ enabled = true, enVivo = true } = {}) {
+export function useMiMesa({ enabled = true } = {}) {
   return useQuery({
     queryKey: claves.miMesa,
     queryFn: async ({ signal }) => (await api.miMesa({ signal })) ?? null,
     enabled,
-    refetchInterval: enVivo ? REFRESCO_VIDAS_MS : REFRESCO_EN_VIVO_MS,
+    refetchInterval: (q) => cadaCuantoMiMesa(q.state.data),
     staleTime: 0,
   })
 }
@@ -828,11 +826,12 @@ export const useDejarTorneo = () => useCambioMesa(() => api.dejarTorneo())
 
 /** Vidas y reloj de la ronda en juego de un evento (página pública). */
 export function useVivo(id: number | undefined, { enabled = true } = {}) {
+  const yo = useMiCuenta({ enabled: useSesion()?.rol === 'JUGADOR' }).data?.jugadorId
   return useQuery({
     queryKey: claves.vivo(id ?? 0),
     queryFn: ({ signal }) => api.vivo(id!, { signal }),
     enabled: enabled && id !== undefined,
-    refetchInterval: REFRESCO_VIDAS_MS,
+    refetchInterval: (q) => cadaCuantoVivo(q.state.data?.mesas ?? [], yo),
     staleTime: 0,
   })
 }

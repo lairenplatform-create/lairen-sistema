@@ -14,7 +14,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param mailsPorIp       mails de cuenta (registro, reenviar, olvidé la contraseña) pedidos desde una misma IP
  * @param mailsPorEmail    mails de cuenta mandados a un mismo email
  * @param vivoPorIp        las vidas en vivo sin sesión desde una misma IP: cada celular pregunta cada
- *                         3 segundos y el wifi de la tienda comparte la IP
+ *                         10 a 30 segundos, y el wifi del lugar o los datos móviles pueden compartir la IP
  */
 @ConfigurationProperties(prefix = "seguridad.limites")
 public record LimitesProperties(Limite loginPorIp, Limite fallosPorUsuario, Limite loginGlobal, Limite apiPorIp,

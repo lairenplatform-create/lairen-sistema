@@ -76,7 +76,7 @@ export function miEstado(m: MiInscripcion | undefined) {
 /** Las rondas del top tienen nombre ("Cuartos", "Final"); las suizas, número. */
 export const esDelTop = (r: { etiqueta: string }) => !/^\d+$/.test(r.etiqueta)
 
-/** Las rondas con los resultados que ya llegaron en vivo (cada 3 segundos; el detalle, cada minuto). */
+/** Las rondas con los resultados que ya llegaron en vivo (cada 10 segundos, o 30 si se mira de afuera; el detalle, cada minuto). */
 export const conVivo = (rondas: Ronda[], vivo: Vivo | undefined): Ronda[] => rondas.map((r) => (r.ronda !== vivo?.ronda ? r : {
   ...r,
   partidos: r.partidos.map((p) => {

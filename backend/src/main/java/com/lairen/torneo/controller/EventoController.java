@@ -4,6 +4,7 @@ import com.lairen.torneo.dto.publico.EventoDetalleResponse;
 import com.lairen.torneo.dto.publico.EventoPublicaResponse;
 import com.lairen.torneo.entity.EstadoEvento;
 import com.lairen.torneo.service.ConsultaService;
+import com.lairen.torneo.service.EventosGuardados;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class EventoController {
 
     private final ConsultaService consultas;
+    private final EventosGuardados guardados;
 
     @Operation(summary = "Listado de eventos",
             description = "De la más reciente a la más vieja. Filtros opcionales: tienda (id) "
@@ -36,6 +38,6 @@ public class EventoController {
                     + "cada ronda. Si el evento está en curso es la vista en vivo (provisoria).")
     @GetMapping("/{id}")
     public EventoDetalleResponse detalle(@PathVariable long id) {
-        return consultas.evento(id);
+        return guardados.detalle(id);
     }
 }
