@@ -10,7 +10,7 @@ import { Rueda } from '../../componentes/evento/Rueda'
 import { nombreRonda } from '../../torneo/evento'
 import { BOTON_PRINCIPAL, CLASE_VOLVER } from '../../ui/clases'
 import { Icono } from '../../ui/Icono'
-import { ErrorFormulario } from './piezas'
+import { ErrorFormulario, SinInternet } from './piezas'
 
 const VIDAS = 20
 interface Toque { jugadorId: number; cambio: number; antes: { yo: LadoMesa; rival: LadoMesa } }
@@ -87,6 +87,7 @@ export function Partida({ mesa, rival, volver }: { mesa: MiMesa; rival: LadoMesa
             {!termino && toques.length > 0 && <button type="button" onClick={deshacer} className="min-h-11 font-body-sm text-body-sm text-primary underline">Deshacer</button>}
           </span>
         </header>
+        <SinInternet />
         <ErrorFormulario error={vidas.error ?? games.error ?? reportar.error} />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-x-56 md:px-12">
           <div className="order-2 md:order-1 md:col-span-2 justify-self-center -mx-4 md:mx-0 w-[min(100%+2rem,(100dvh-15rem)*0.7)] md:w-[min(100%,(100dvh-13rem)*2.2)]">

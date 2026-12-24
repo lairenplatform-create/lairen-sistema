@@ -1,6 +1,7 @@
 // Piezas de las pantallas de la cuenta del jugador (entrar, registrarse, confirmar, recuperar la clave).
 
-import { useId, useState, type ReactNode } from 'react'
+import { onlineManager } from '@tanstack/react-query'
+import { useId, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ApiError } from '../../api/cliente'
 import { BOTON_PRINCIPAL } from '../../ui/clases'
@@ -142,6 +143,20 @@ export function ErrorFormulario({ error }: { error: unknown }) {
     <p role="alert" className="flex items-start gap-2 border border-error-container px-4 py-3 text-[15px] text-on-surface">
       <Icono nombre="error" className="text-error text-[20px]" /> {texto}
     </p>
+  )
+}
+
+/** Lo que se toca sin internet queda en espera en la página: si la cierra, se pierde. */
+export function SinInternet() {
+  const conectado = useSyncExternalStore((f) => onlineManager.subscribe(f), () => onlineManager.isOnline())
+  return (
+    <div role="status" className="contents">
+      {!conectado && (
+        <p className="flex items-start gap-2 border border-primary/60 px-4 py-3 text-[15px] text-on-surface">
+          <Icono nombre="wifi_off" className="text-primary text-[20px]" /> Sin internet. Lo que cargues se manda solo cuando vuelva: no cierres esta página.
+        </p>
+      )}
+    </div>
   )
 }
 

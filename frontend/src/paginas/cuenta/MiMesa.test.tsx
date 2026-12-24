@@ -1,4 +1,5 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { onlineManager } from '@tanstack/react-query'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
@@ -58,6 +59,22 @@ describe('Mi mesa', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Dejar el torneo' }))
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sí, dejarlo' }))
     expect(await screen.findByText(/Dejaste el torneo/)).toBeInTheDocument()
+  })
+
+  it('sin internet avisa, y el resultado se manda solo cuando vuelve', async () => {
+    comoJugador()
+    renderizarEn('/mesa')
+    await userEvent.click(await screen.findByRole('button', { name: 'Cargar resultado' }))
+    try {
+      act(() => onlineManager.setOnline(false))
+      await userEvent.click(screen.getByRole('button', { name: 'Gané 2 a 0' }))
+      expect(screen.getByText(/Sin internet/)).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Ganaste 2 a 0' })).not.toBeInTheDocument()
+    } finally {
+      act(() => onlineManager.setOnline(true))
+    }
+    expect(await screen.findByRole('heading', { name: 'Ganaste 2 a 0' })).toBeInTheDocument()
+    expect(screen.queryByText(/Sin internet/)).not.toBeInTheDocument()
   })
 
   it('a 1 se elige Gané, Empate o Perdí; en el top no hay empate', async () => {

@@ -20,7 +20,7 @@ import { Icono } from '../../ui/Icono'
 import { LogoTienda } from '../../ui/LogoTienda'
 import { urlLogo } from '../../ui/tiendas'
 import { Partida } from './Partida'
-import { ErrorFormulario, PantallaCuenta } from './piezas'
+import { ErrorFormulario, PantallaCuenta, SinInternet } from './piezas'
 
 const TITULO = 'font-headline-md text-[27px] leading-8 font-semibold text-on-surface'
 const TARJETA = 'flex flex-col gap-3.5 px-4 py-4.5 md:p-6 bg-surface-container-low'
@@ -68,6 +68,7 @@ function Tablero({ mesa }: { mesa: Mesa }) {
   const ronda = enTop ? nombreLlave(ultima.partidos.length)[0] : nombreRonda(mesa.etiqueta, detalle?.evento.rondasSuizas)
   const partida = (
     <div className="flex flex-col gap-4">
+      <SinInternet />
       {mesa.sanciones.length > 0 && (
         <section aria-label="Mis sanciones" className="flex flex-col gap-1 p-4 border border-error-container text-[15px]">
           {mesa.sanciones.map((s) => <p key={s.id}><strong className="text-error">{s.texto}</strong> · {s.motivo}</p>)}
