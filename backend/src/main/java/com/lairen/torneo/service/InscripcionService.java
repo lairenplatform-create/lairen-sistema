@@ -68,6 +68,8 @@ public class InscripcionService {
 
     private static final Duration CADA_AVISO = Duration.ofHours(1);
 
+    /** Los avisos de una tienda a una misma persona: cambiar la fecha mil veces no le llena el mail. */
+    private final LimitadorPorClave avisosPorPersona = new LimitadorPorClave(10, Duration.ofDays(1));
     private final LimitadorPorClave avisosDeMazo = new LimitadorPorClave(1, CADA_AVISO);
     private final EventoRepository eventos;
     private final InscripcionRepository inscripciones;
@@ -173,7 +175,8 @@ public class InscripcionService {
     }
 
     private void avisar(Inscripcion inscripcion, Function<Usuario, Mail> mail) {
-        conMail(inscripcion).ifPresent(cuenta -> publicador.publishEvent(new MailPendiente(mail.apply(cuenta))));
+        Long tiendaId = inscripcion.getEvento().getTienda().getId();
+        conMail(inscripcion).filter(cuenta -> avisosPorPersona.consumir(tiendaId + " " + cuenta.getId())).ifPresent(cuenta -> publicador.publishEvent(new MailPendiente(mail.apply(cuenta))));
     }
 
     EventoResponse crearEvento(Evento evento, DatosDelEvento pedido) {
@@ -301,7 +304,9 @@ public class InscripcionService {
     public InscripcionesTiendaResponse agregar(Long usuarioId, long eventoId, AgregarJugadorRequest pedido) {
         Evento evento = sinRepechaje(abiertaDeLaTienda(usuarioId, eventoId, Tarea.EL_DIA));
         Usuario cuenta = cuentas.paraSumar(pedido.email(), pedido.username());
-        cuentas.mandarTerminar(cuenta, codigo -> correos.sumadoAUnEvento(cuenta, evento, codigo));
+        if (CuentaService.porTerminar(cuenta) && cuentas.mailDeTienda(evento.getTienda())) { // pasado el tope queda anotado igual, sin mail
+            cuentas.mandarTerminar(cuenta, codigo -> correos.sumadoAUnEvento(cuenta, evento, codigo));
+        }
         Jugador jugador = cuenta.getJugador().principal();
         if (inscripciones.buscar(eventoId, jugador.getId()).isPresent()) {
             throw new DatoInvalidoException(jugador.getNombre() + " ya está en la lista.");

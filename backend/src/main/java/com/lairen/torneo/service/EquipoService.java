@@ -17,6 +17,7 @@ import com.lairen.torneo.mail.MailPendiente;
 import com.lairen.torneo.repository.InvitacionTiendaRepository;
 import com.lairen.torneo.repository.MiembroTiendaRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
+import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -83,9 +84,6 @@ public class EquipoService {
 
     public void reenviarInvitacion(Long usuarioId, Long tiendaId, long invitacionId) {
         InvitacionTienda invitacion = deLaTienda(usuarioId, tiendaId, invitacionId);
-        if (!CuentaService.porTerminar(invitacion.getUsuario())) {
-            cuentas.limitarMails(invitacion.getUsuario().getEmail());
-        }
         if (!mandar(invitacion)) {
             throw new DatoInvalidoException("Ya le mandamos varios mails a " + invitacion.getUsuario().getUsername() + ". Probá más tarde.");
         }
@@ -161,7 +159,14 @@ public class EquipoService {
     /** Al que tiene cuenta, el link de la invitación; al que no, el de terminarla. Devuelve si salió el mail. */
     private boolean mandar(InvitacionTienda invitacion) {
         Usuario invitado = invitacion.getUsuario();
-        if (CuentaService.porTerminar(invitado)) {
+        boolean porTerminar = CuentaService.porTerminar(invitado);
+        if (!porTerminar) { // cuenta aparte de sus mails de cuenta: invitarlo no le traba "Me olvidé la contraseña"
+            cuentas.limitarMails("invitación " + invitado.getEmail());
+        }
+        if (!cuentas.mailDeTienda(invitacion.getTienda())) {
+            throw new DemasiadosIntentosException("Tu tienda ya mandó muchas invitaciones hoy. Probá mañana.", Duration.ofDays(1));
+        }
+        if (porTerminar) {
             return cuentas.mandarTerminar(invitado, codigo -> correos.invitacionEquipo(invitacion, codigo));
         }
         publicador.publishEvent(new MailPendiente(correos.invitacionEquipo(invitacion, null)));

@@ -30,6 +30,7 @@ import org.springframework.test.web.servlet.ResultActions;
         "seguridad.limites.login-por-ip.ventana=1h",
         "seguridad.limites.fallos-por-usuario.cantidad=3",
         "seguridad.limites.fallos-por-usuario.ventana=1h",
+        "seguridad.limites.fallos-por-usuario-en-total.cantidad=6",
         "seguridad.limites.login-global.cantidad=1000",
         "seguridad.limites.api-por-ip.cantidad=5",
         "seguridad.limites.api-por-ip.ventana=1h",
@@ -68,8 +69,17 @@ class LimiteLoginTest {
     }
 
     @Test
-    void muchosFallosContraUnUsuarioLoBloqueanAunqueCambieLaIp() throws Exception {
+    void fallarDesdeUnaIpNoDejaAfueraAlDuenio() throws Exception {
         for (int i = 0; i < 3; i++) {
+            intento("10.8.0.1", "admin", "adivinando").andExpect(status().isUnauthorized());
+        }
+        intento("10.8.0.1", "admin", "clave-del-admin-123").andExpect(status().isTooManyRequests());
+        intento("10.8.0.2", "admin", "clave-del-admin-123").andExpect(status().isOk());
+    }
+
+    @Test
+    void muchosFallosContraUnUsuarioLoBloqueanAunqueCambieLaIp() throws Exception {
+        for (int i = 0; i < 6; i++) {
             intento("10.1.0." + i, "victima", "adivinando").andExpect(status().isUnauthorized());
         }
         intento("10.1.0.9", "victima", "adivinando").andExpect(status().isTooManyRequests());
@@ -80,11 +90,9 @@ class LimiteLoginTest {
     @Test
     void unLoginCorrectoReiniciaLosFallosDelUsuario() throws Exception {
         intento("10.2.0.1", "admin", "mala").andExpect(status().isUnauthorized());
-        intento("10.2.0.2", "admin", "mala").andExpect(status().isUnauthorized());
-        intento("10.2.0.3", "admin", "clave-del-admin-123").andExpect(status().isOk());
-        intento("10.2.0.4", "admin", "mala").andExpect(status().isUnauthorized());
-        intento("10.2.0.5", "admin", "mala").andExpect(status().isUnauthorized());
-        intento("10.2.0.6", "admin", "clave-del-admin-123").andExpect(status().isOk());
+        intento("10.2.0.1", "admin", "clave-del-admin-123").andExpect(status().isOk());
+        intento("10.2.0.1", "admin", "mala").andExpect(status().isUnauthorized());
+        intento("10.2.0.2", "admin", "clave-del-admin-123").andExpect(status().isOk());
     }
 
     @Test

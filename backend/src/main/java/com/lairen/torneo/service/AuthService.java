@@ -18,12 +18,12 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Login y logout de todos: admins, tiendas, jueces y jugadores (estos, con usuario o email).
  *
- * Contra la fuerza bruta hay tres límites (seguridad.limites en application.yml):
+ * Contra la fuerza bruta hay cuatro límites (seguridad.limites en application.yml):
  * - por IP: cuántos intentos puede hacer una misma IP;
- * - por usuario: cuántos logins fallidos se aceptan contra un mismo usuario, desde cualquier IP
- *   (no depende de la IP, así que no se esquiva falsificando X-Forwarded-For);
+ * - por usuario e IP: cuántos logins fallidos se aceptan contra un mismo usuario desde una IP;
+ * - por usuario: lo mismo sumando todas las IPs, más alto, por si lo atacan desde muchas;
  * - global: un fusible alto, por si llegan intentos desde muchas IPs a muchos usuarios.
- * Un atacante que los agota solo bloquea su IP o el usuario que ataca, no el login de todos.
+ * Un atacante que los agota solo se bloquea a sí mismo; para dejar afuera a otro necesita muchas IPs.
  */
 @Service
 public class AuthService {
@@ -36,6 +36,7 @@ public class AuthService {
 
     private final LimitadorPorClave porIp;
     private final LimitadorPorClave fallosPorUsuario;
+    private final LimitadorPorClave fallosEnTotal;
     private final LimitadorPorClave global;
 
     /** Hash BCrypt real de una clave cualquiera, para comparar aunque el usuario no exista. */
@@ -50,6 +51,7 @@ public class AuthService {
         this.limites = limites;
         this.porIp = limites.loginPorIp().limitador();
         this.fallosPorUsuario = limites.fallosPorUsuario().limitador();
+        this.fallosEnTotal = limites.fallosPorUsuarioEnTotal().limitador();
         this.global = limites.loginGlobal().limitador();
         this.hashDeRelleno = encoder.encode("relleno-para-usuarios-inexistentes");
     }
@@ -72,10 +74,11 @@ public class AuthService {
         String hash = usuario.filter(Usuario::tieneClave).map(Usuario::getPasswordHash).orElse(hashDeRelleno);
         boolean coincide = encoder.matches(password, hash) && usuario.filter(Usuario::tieneClave).isPresent();
         if (usuario.isEmpty() || !coincide) {
-            fallosPorUsuario.registrar(clave);
+            fallosPorUsuario.registrar(clave + " " + ip);
+            fallosEnTotal.registrar(clave);
             throw new CredencialesInvalidasException();
         }
-        fallosPorUsuario.olvidar(clave);
+        fallosPorUsuario.olvidar(clave + " " + ip); // el total no: si no, cada vez que entra el dueño el atacante arranca de cero
         controlarQuePuedeEntrar(usuario.get());
         return tokens.emitir(usuario.get());
     }
@@ -91,7 +94,7 @@ public class AuthService {
                     limites.loginPorIp().ventana());
         }
         // se mira antes de comparar la clave: con el usuario bloqueado ni la correcta entra hasta que pase la espera
-        if (fallosPorUsuario.agotado(clave)) {
+        if (fallosPorUsuario.agotado(clave + " " + ip) || fallosEnTotal.agotado(clave)) {
             throw new DemasiadosIntentosException("Demasiados intentos fallidos con ese usuario. "
                     + "Probá de nuevo en unos minutos.", limites.fallosPorUsuario().ventana());
         }

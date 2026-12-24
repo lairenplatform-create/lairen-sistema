@@ -59,6 +59,7 @@ public class CuentaService {
     private final LimitesProperties limites;
     private final LimitadorPorClave mailsPorIp;
     private final LimitadorPorClave mailsPorEmail;
+    private final LimitadorPorClave mailsPorTienda;
     private final LimitadorPorClave clavesMal;
     private final SecureRandom azar = new SecureRandom();
 
@@ -78,6 +79,7 @@ public class CuentaService {
         this.limites = limites;
         this.mailsPorIp = limites.mailsPorIp().limitador();
         this.mailsPorEmail = limites.mailsPorEmail().limitador();
+        this.mailsPorTienda = limites.mailsPorTienda().limitador();
         this.clavesMal = limites.fallosPorUsuario().limitador();
     }
 
@@ -153,6 +155,11 @@ public class CuentaService {
             throw new DemasiadosIntentosException("Ya mandamos varios mails a ese email. Revisá spam o probá más tarde.",
                     limites.mailsPorEmail().ventana());
         }
+    }
+
+    /** Cuenta un mail que hace mandar una tienda. Los especiales son del admin: no tienen tope. @return false si llegó al tope del día */
+    boolean mailDeTienda(Tienda tienda) {
+        return tienda.isConvencion() || mailsPorTienda.consumir(tienda.getId().toString());
     }
 
     static boolean porTerminar(Usuario usuario) {

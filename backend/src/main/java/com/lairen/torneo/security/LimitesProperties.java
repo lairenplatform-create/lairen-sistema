@@ -7,18 +7,20 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * Límites contra la fuerza bruta y el abuso (prefijo "seguridad.limites" en application.yml).
  *
  * @param loginPorIp       intentos de login desde una misma IP
- * @param fallosPorUsuario logins fallidos contra un mismo usuario (desde cualquier IP)
+ * @param fallosPorUsuario contraseñas mal de un mismo usuario desde una misma IP
+ * @param fallosPorUsuarioEnTotal lo mismo, sumando todas las IPs
  * @param loginGlobal      fusible: intentos de login en total, entre todos
  * @param apiPorIp         pedidos a /api/** sin sesión desde una misma IP
  * @param apiPorUsuario    pedidos a /api/** de una misma cuenta (con sesión)
  * @param mailsPorIp       mails de cuenta (registro, reenviar, olvidé la contraseña) pedidos desde una misma IP
+ * @param mailsPorTienda   invitaciones y links para terminar la cuenta que hace mandar una tienda
  * @param mailsPorEmail    mails de cuenta mandados a un mismo email
  * @param vivoPorIp        las vidas en vivo sin sesión desde una misma IP: cada celular pregunta cada
  *                         10 a 30 segundos, y el wifi del lugar o los datos móviles pueden compartir la IP
  */
 @ConfigurationProperties(prefix = "seguridad.limites")
-public record LimitesProperties(Limite loginPorIp, Limite fallosPorUsuario, Limite loginGlobal, Limite apiPorIp,
-                                Limite mailsPorIp, Limite mailsPorEmail, Limite vivoPorIp,
+public record LimitesProperties(Limite loginPorIp, Limite fallosPorUsuario, Limite fallosPorUsuarioEnTotal, Limite loginGlobal, Limite apiPorIp,
+                                Limite mailsPorIp, Limite mailsPorEmail, Limite mailsPorTienda, Limite vivoPorIp,
                                 Limite apiPorUsuario) {
 
     /** A lo sumo {@code cantidad} cada {@code ventana}. */

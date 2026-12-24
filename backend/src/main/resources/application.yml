@@ -74,14 +74,17 @@ seguridad:
   proxies-confiables: ${PROXIES_CONFIABLES:1}
   # Contra la fuerza bruta y el abuso (ver AuthService y FiltroLimiteApi). Se cuentan por ventanas fijas.
   limites:
-    login-por-ip:          # intentos de login desde una misma IP
-      cantidad: 10
+    login-por-ip:          # intentos de login desde una misma IP (holgado: el wifi de un evento)
+      cantidad: 60
       ventana: 1m
-    fallos-por-usuario:    # logins fallidos contra un mismo usuario, desde cualquier IP
+    fallos-por-usuario:    # contraseñas mal de un mismo usuario desde una misma IP: así nadie deja afuera a otro
       cantidad: 10
       ventana: 15m
-    login-global:          # fusible: intentos de login entre todos
+    fallos-por-usuario-en-total: # lo mismo, sumando todas las IPs
       cantidad: 100
+      ventana: 15m
+    login-global:          # fusible: intentos de login entre todos (cada uno le cuesta CPU al servidor)
+      cantidad: 600
       ventana: 1m
     api-por-ip:            # pedidos a /api/** sin sesión desde una misma IP (holgado: el wifi del lugar o los datos móviles la comparten)
       cantidad: 3000
@@ -95,6 +98,9 @@ seguridad:
     mails-por-email:       # mails de cuenta a un mismo email
       cantidad: 5
       ventana: 1h
+    mails-por-tienda:      # invitaciones y links para terminar la cuenta que hace mandar una tienda
+      cantidad: 50
+      ventana: 24h
     vivo-por-ip:           # las vidas en vivo sin sesión (cada celular pregunta cada 10 a 30 s: alcanza para 1000 en la misma IP)
       cantidad: 6000
       ventana: 1m
