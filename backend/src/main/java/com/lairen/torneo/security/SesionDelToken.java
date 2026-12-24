@@ -2,7 +2,6 @@ package com.lairen.torneo.security;
 
 import com.lairen.torneo.entity.Modo;
 import com.lairen.torneo.entity.Usuario;
-import com.lairen.torneo.repository.TokenRevocadoRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
 import java.util.Set;
 import org.springframework.core.convert.converter.Converter;
@@ -28,12 +27,10 @@ import org.springframework.transaction.support.TransactionOperations;
 public class SesionDelToken implements Converter<Jwt, AbstractAuthenticationToken> {
 
     private final UsuarioRepository usuarios;
-    private final TokenRevocadoRepository revocados;
     private final TransactionOperations transaccion;
 
-    SesionDelToken(UsuarioRepository usuarios, TokenRevocadoRepository revocados, TransactionOperations transaccion) {
+    SesionDelToken(UsuarioRepository usuarios, TransactionOperations transaccion) {
         this.usuarios = usuarios;
-        this.revocados = revocados;
         this.transaccion = transaccion;
     }
 
@@ -56,8 +53,8 @@ public class SesionDelToken implements Converter<Jwt, AbstractAuthenticationToke
         if (uid == null || version == null || jti == null) {
             return null;
         }
-        return transaccion.execute(estado -> usuarios.buscarConEquipos(uid)
-                .filter(u -> u.puedeEntrar() && u.getVersionToken() == version && !revocados.estaRevocado(jti))
+        return transaccion.execute(estado -> usuarios.buscarConSesion(uid, version, jti)
+                .filter(Usuario::puedeEntrar)
                 .map(Usuario::modos)
                 .orElse(null));
     }

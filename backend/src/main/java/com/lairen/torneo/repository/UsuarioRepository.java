@@ -73,6 +73,16 @@ public class UsuarioRepository extends RepositorioBase<Usuario> {
                 .setParameter("id", id));
     }
 
+    /** Lo mismo, si ese token sigue valiendo: no cambió la versión de la cuenta ni se cerró con "Salir". Va en cada pedido. */
+    public Optional<Usuario> buscarConSesion(Long id, long version, String jti) {
+        return primero(em.createQuery(CON_EQUIPOS + """
+                        where u.id = :id and u.versionToken = :version
+                          and not exists (select 1 from TokenRevocado t where t.jti = :jti)""", Usuario.class)
+                .setParameter("id", id)
+                .setParameter("version", (int) version)
+                .setParameter("jti", jti));
+    }
+
     public List<Usuario> listarAdmins() {
         return em.createQuery("from Usuario u where u.admin = true", Usuario.class).getResultList();
     }

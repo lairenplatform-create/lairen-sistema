@@ -14,6 +14,7 @@ import com.lairen.torneo.repository.EmparejamientoRepository;
 import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.InscripcionRepository;
 import com.lairen.torneo.repository.PartidoRepository;
+import com.lairen.torneo.repository.PartidoRepository.MiPartido;
 import com.lairen.torneo.repository.SancionRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
 import java.util.List;
@@ -48,8 +49,10 @@ public class MesaService {
     /** Mi mesa actual (o la última que jugué en el evento en curso); vacío si no estoy jugando ninguna. */
     @Transactional(readOnly = true)
     public Optional<MesaResponse> miMesa(Long usuarioId) {
-        Jugador yo = jugadorDe(usuarioId);
-        return partidos.ultimoEnCurso(yo.getId()).map(p -> respuesta(p, yo));
+        return partidos.miPartido(usuarioId).map(this::respuesta).or(() -> {
+            jugadorDe(usuarioId); // sin jugador es un error; con jugador, no está jugando
+            return Optional.empty();
+        });
     }
 
     public MesaResponse vidas(Long usuarioId, Long jugadorId, int cambio) {
@@ -70,7 +73,7 @@ public class MesaService {
         } else {
             p.setVidasB(vidas);
         }
-        return respuesta(p, m.yo);
+        return respuesta(usuarioId);
     }
 
     /** Corregir los games a mano (+1 / -1). */
@@ -82,7 +85,7 @@ public class MesaService {
         } else {
             p.setMarcadorB(Math.clamp(p.getMarcadorB() + cambio, 0, p.gamesParaGanar()));
         }
-        return respuesta(p, m.yo);
+        return respuesta(usuarioId);
     }
 
     /** El contador de turnos del tiempo adicional (0 a 6). */
@@ -91,7 +94,7 @@ public class MesaService {
         Partido p = m.partido;
         int actual = p.getTurnoAdicional() == null ? 0 : p.getTurnoAdicional();
         p.setTurnoAdicional(Math.clamp(actual + cambio, 0, RelojResponse.TURNOS_ADICIONALES));
-        return respuesta(p, m.yo);
+        return respuesta(usuarioId);
     }
 
     /** Reporta el resultado del match (vale el primero que reporta). */
@@ -106,7 +109,7 @@ public class MesaService {
         partidos.flush();
         rondas.recalcularSiCerro(p.getEvento());
         log.info("Evento {} mesa {}: {} reportó {}-{}", p.getEvento().getId(), p.getMesa(), m.yo.getNombre(), gamesMios, gamesRival);
-        return respuesta(p, m.yo);
+        return respuesta(usuarioId);
     }
 
     /** Dejar el torneo: si está jugando, termina esa mesa. Sigue en el standing con lo que jugó. */
@@ -129,7 +132,7 @@ public class MesaService {
         int publicadas = (int) partidos.listarPorEvento(evento.getId()).stream().map(Partido::getRonda).distinct().count();
         inscripcion.setDropEnRonda(publicadas);
         log.info("Evento {}: {} dejó el torneo después de la ronda {}", evento.getId(), yo.getNombre(), publicadas);
-        return respuesta(p, yo);
+        return respuesta(usuarioId);
     }
 
     // ------------------------------------------------------------------ público
@@ -192,22 +195,27 @@ public class MesaService {
         return u.getJugador().principal();
     }
 
-    private MesaResponse respuesta(Partido p, Jugador yo) {
+    /** Después de un cambio. */
+    private MesaResponse respuesta(Long usuarioId) {
+        return partidos.miPartido(usuarioId).map(this::respuesta).orElseThrow();
+    }
+
+    private MesaResponse respuesta(MiPartido mio) {
+        Partido p = mio.partido();
+        Jugador yo = mio.yo();
         boolean soyA = p.getJugadorA().getId().equals(yo.getId());
         MesaResponse.Lado a = MesaResponse.Lado.de(p, true);
         MesaResponse.Lado b = MesaResponse.Lado.de(p, false);
         Jugador rival = soyA ? p.getJugadorB() : p.getJugadorA();
         Evento evento = p.getEvento();
-        Inscripcion mia = inscripciones.buscar(evento.getId(), yo.getId()).orElse(null);
-        boolean drop = mia != null && mia.getDropEnRonda() != null;
-        boolean rivalConCuenta = rival != null && usuarios.buscarPorJugador(rival.getId()).isPresent();
+        boolean drop = mio.mia() != null && mio.mia().getDropEnRonda() != null;
         return new MesaResponse(evento.getId(), evento.getTienda().getNombre(), p.getRonda(), p.getEtiquetaRonda(), p.getMesa(),
-                p.getId(), soyA ? a : b, soyA ? b : a, rivalConCuenta, p.isEnJuego(),
+                p.getId(), soyA ? a : b, soyA ? b : a, mio.rivalConCuenta() > 0, p.isEnJuego(),
                 p.getGanador() == null ? null : p.getGanador().getId(), p.getGamesGanador(), p.getGamesPerdedor(),
                 p.quienReporto(), p.getTurnoAdicional(),
                 RelojResponse.de(evento, p.getRonda()), p.esCorte(), !p.esCorte() && !drop && evento.getEstado() == EstadoEvento.EN_CURSO,
                 drop, p.gamesParaGanar(), listaDe(evento, p.getRonda(), rival),
-                sanciones.listarPorEvento(evento.getId()).stream()
+                mio.sanciones() == 0 ? List.of() : sanciones.listarPorEvento(evento.getId()).stream()
                         .filter(x -> x.getInscripcion().getJugador().getId().equals(yo.getId())).map(SancionResponse::de).toList());
     }
 

@@ -1,5 +1,7 @@
 package com.lairen.torneo.repository;
 
+import com.lairen.torneo.entity.Inscripcion;
+import com.lairen.torneo.entity.Jugador;
 import com.lairen.torneo.entity.Partido;
 import java.util.Collection;
 import java.util.List;
@@ -35,6 +37,35 @@ public class PartidoRepository extends RepositorioBase<Partido> {
                         order by f.id desc, p.ronda desc""", Partido.class)
                 .setParameter("jugador", jugadorId)
                 .setMaxResults(1));
+    }
+
+    /**
+     * Lo que muestra "Mi partida": el último partido de esa cuenta en un evento en curso.
+     *
+     * @param yo   su jugador, o el principal si está unido a otro
+     * @param mia  su inscripción; null si no está anotado
+     */
+    public record MiPartido(Partido partido, Jugador yo, Inscripcion mia, long rivalConCuenta, long sanciones) {
+    }
+
+    /** Todo en una sola consulta: cada jugador la pide cada 3 segundos mientras juega. */
+    public java.util.Optional<MiPartido> miPartido(Long usuarioId) {
+        return em.createQuery("""
+                        select p, yo, mia,
+                               (select count(c) from Usuario c where c.jugador.id <> yo.id
+                                  and (c.jugador.id = p.jugadorA.id or c.jugador.id = p.jugadorB.id)),
+                               (select count(s) from Sancion s where s.inscripcion.id = mia.id)
+                        from Usuario u join u.jugador j join Jugador yo on yo.id = coalesce(j.unidoA.id, j.id)
+                        join Partido p on p.jugadorA.id = yo.id or p.jugadorB.id = yo.id
+                        join fetch p.evento f join fetch f.tienda
+                        join fetch p.jugadorA left join fetch p.jugadorB left join fetch p.ganador
+                        left join fetch p.reportadoPor
+                        left join Inscripcion mia on mia.evento.id = f.id and mia.jugador.id = yo.id
+                        where u.id = :usuario and f.estado = com.lairen.torneo.entity.EstadoEvento.EN_CURSO
+                        order by f.id desc, p.ronda desc""", Object[].class)
+                .setParameter("usuario", usuarioId)
+                .setMaxResults(1).getResultList().stream().findFirst()
+                .map(f -> new MiPartido((Partido) f[0], (Jugador) f[1], (Inscripcion) f[2], (Long) f[3], (Long) f[4]));
     }
 
     /** true si queda alguna mesa sin resultado. */

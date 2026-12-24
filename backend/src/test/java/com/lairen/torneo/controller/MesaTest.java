@@ -130,6 +130,20 @@ class MesaTest extends PruebaDeIntegracion {
     }
 
     @Test
+    void unaCuentaUnidaAOtroJugadorVeLaMesaDelPrincipal() throws Exception {
+        Number suyo = leer(mesa(ana), "$.yo.jugadorId");
+        long principal = jdbc.queryForObject("insert into jugador (nombre) values ('Ana Principal') returning id", Long.class);
+        for (String columna : List.of("jugador_a_id", "jugador_b_id")) {
+            jdbc.update("update partido set " + columna + " = ? where " + columna + " = ?", principal, suyo.longValue());
+        }
+        jdbc.update("update inscripcion set jugador_id = ? where jugador_id = ?", principal, suyo.longValue());
+        jdbc.update("update jugador set unido_a_id = ? where id = ?", principal, suyo.longValue());
+        mesa(ana).andExpect(status().isOk()).andExpect(jsonPath("$.yo.nombre").value("Ana Principal"))
+                .andExpect(jsonPath("$.rivalConCuenta").value(true)).andExpect(jsonPath("$.puedeDrop").value(true));
+        reportar(ana, 2, 0).andExpect(jsonPath("$.ganadorId").value(principal));
+    }
+
+    @Test
     void elStandingCambiaConElUltimoResultadoAunqueDosMesasTerminenALaVez() throws Exception {
         String otra = List.of(beto, caro).stream().filter(j -> {
             try {
