@@ -28,6 +28,9 @@ describe('Crear cuenta', () => {
     await userEvent.clear(within(form).getByLabelText('Contraseña'))
     await userEvent.type(within(form).getByLabelText('Contraseña'), 'clave-segura-1')
     await userEvent.click(within(form).getByRole('button', { name: 'Crear cuenta' }))
+    expect(within(form).getByRole('checkbox')).toHaveAccessibleDescription('Para crear la cuenta tenés que aceptarlos.')
+    await userEvent.click(within(form).getByRole('checkbox', { name: /Leí y acepto/ }))
+    await userEvent.click(within(form).getByRole('button', { name: 'Crear cuenta' }))
 
     const listo = await screen.findByRole('region', { name: 'Revisá tu email' })
     expect(listo).toHaveTextContent('Te mandamos un mail a ana@mail.com')
@@ -52,6 +55,7 @@ describe('Crear cuenta', () => {
     await userEvent.type(within(form).getByLabelText('Usuario'), 'JuanP')
     await userEvent.type(within(form).getByLabelText('Email'), 'otro@mail.com')
     await userEvent.type(within(form).getByLabelText('Contraseña'), 'clave-segura-1')
+    await userEvent.click(within(form).getByRole('checkbox'))
     await userEvent.click(within(form).getByRole('button', { name: 'Crear cuenta' }))
     expect(await within(form).findByRole('alert')).toHaveTextContent('El usuario JuanP ya está en uso')
   })

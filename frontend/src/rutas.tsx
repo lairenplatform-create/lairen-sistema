@@ -27,6 +27,7 @@ import { Perfil } from './paginas/Perfil'
 import { Buscar } from './paginas/Buscar'
 import { PaginaTienda } from './paginas/PaginaTienda'
 import { Clasificados } from './paginas/Clasificados'
+import { Privacidad, Terminos } from './paginas/Legales'
 import { Liga } from './paginas/Liga'
 import { Ligas } from './paginas/Ligas'
 import { Tiendas } from './paginas/Tiendas'
@@ -37,6 +38,7 @@ import { Tiendas } from './paginas/Tiendas'
  *     Eventos (listado y detalle)   /eventos, /eventos/:id
  *     Ligas y tiendas (listados)   /ligas, /ligas/:id, /tiendas
  *     Entretienda (general)        /entretienda, /entretienda/:id
+ *     Legales                      /terminos, /privacidad
  *   4 Buscador                     /buscar?q=
  *     Cuenta de jugador            /entrar, /registro, /registro/google, /cuenta, /cuenta/datos, /cuenta/clave, /cuenta/privacidad, /cuenta/tiendas, /cuenta/historial, /cuenta/vitrina, /cuenta/confirmar, /cuenta/olvide, /cuenta/nueva-clave, /cuenta/terminar
  */
@@ -62,6 +64,8 @@ export const rutas: RouteObject[] = [
       { path: 'clasificados', element: <Clasificados /> },
       { path: 'entretienda', element: <Entretienda /> },
       { path: 'entretienda/:entretiendaId', element: <Entretienda /> },
+      { path: 'terminos', element: <Terminos /> },
+      { path: 'privacidad', element: <Privacidad /> },
       { path: 'buscar', element: <Buscar /> },
       { path: 'jugadores/:jugadorId', element: <Perfil /> },
       { path: 'registro/google', element: <CompletarGoogle /> },

@@ -86,6 +86,7 @@ test('un evento completo: inscripción, suizo con vidas y reportes, top 4 y resu
     await eze.goto(await linkDelMail('eze@example.com', '/cuenta/terminar'))
     await expect(eze.getByText('La Cueva ya cargó estos datos.')).toBeVisible()
     await eze.getByLabel('Contraseña', { exact: true }).fill(CLAVE_JUGADOR)
+    await eze.getByRole('checkbox').check()
     await eze.getByRole('button', { name: 'Terminar mi cuenta' }).click()
     await expect(eze.getByRole('heading', { name: 'Tu cuenta está lista' })).toBeVisible()
     await eze.context().close()

@@ -65,6 +65,7 @@ test('una tienda nueva: pedido, rechazo, corrección y aprobación', async ({ pa
     const iris = await (await browser.newContext()).newPage()
     await iris.goto(await linkDelMail('irisjuez@example.com', '/cuenta/terminar'))
     await iris.getByLabel('Contraseña', { exact: true }).fill(CLAVE_JUGADOR)
+    await iris.getByRole('checkbox').check()
     await iris.getByRole('button', { name: 'Terminar mi cuenta' }).click()
     await expect(iris.getByRole('heading', { name: 'Goblin Games te invita a su equipo' })).toBeVisible()
     await iris.getByRole('button', { name: 'Aceptar' }).click()

@@ -55,6 +55,7 @@ describe('Entrar con Google', () => {
     expect(screen.getByLabelText('Nombre y apellido')).toHaveValue('Nueva Persona')
 
     await userEvent.type(screen.getByLabelText('Usuario'), 'juanp')
+    await userEvent.click(screen.getByRole('checkbox'))
     await userEvent.click(screen.getByRole('button', { name: 'Crear mi cuenta' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('El usuario juanp ya está en uso')
 

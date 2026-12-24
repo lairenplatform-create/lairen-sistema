@@ -9,7 +9,7 @@ import { BOTON_PRINCIPAL } from '../../ui/clases'
 import { Cargando } from '../../ui/Estados'
 import { diaMes, momentoArgentina } from '../../ui/formato'
 import { EntrarConGoogle } from './EntrarConGoogle'
-import { BotonCuenta, CampoClave, DondeJugas, ErrorFormulario, PantallaCuenta } from './piezas'
+import { Acepto, BotonCuenta, CampoClave, DondeJugas, ErrorFormulario, PantallaCuenta } from './piezas'
 import { problemaClave } from './validar'
 
 export function TerminarCuenta() {
@@ -19,6 +19,7 @@ export function TerminarCuenta() {
   const terminar = useTerminarCuenta()
   const [clave, setClave] = useState('')
   const [provincia, setProvincia] = useState('')
+  const [acepta, setAcepta] = useState(false)
   const [intento, setIntento] = useState(false)
 
   const invitacion = cuenta.data?.invitacion ? `/cuenta/invitacion/${cuenta.data.invitacion}` : undefined
@@ -34,7 +35,7 @@ export function TerminarCuenta() {
   const enviar = (e: FormEvent) => {
     e.preventDefault()
     setIntento(true)
-    if (!problemaClave(clave)) terminar.mutate({ codigo, password: clave, provincia })
+    if (!problemaClave(clave) && acepta) terminar.mutate({ codigo, password: clave, provincia })
   }
   return (
     <PantallaCuenta portada titulo="Terminá tu cuenta" bajada={`${cuenta.data.tienda} ya cargó estos datos.`}>
@@ -46,10 +47,12 @@ export function TerminarCuenta() {
         ))}
       </dl>
       <EntrarConGoogle antes volverA={invitacion} />
+      <p className="font-body-sm text-body-sm text-on-surface-variant">Si seguís con Google, también aceptás los términos y la política de privacidad.</p>
       <form onSubmit={enviar} noValidate className="flex flex-col gap-4.5">
         <CampoClave valor={clave} cambiar={setClave} autoComplete="new-password" ayuda={problemaClave(clave) ? 'Mínimo 8 caracteres, con letras y números.' : 'Contraseña válida.'}
           error={intento ? problemaClave(clave) ?? undefined : undefined} />
         <DondeJugas valor={provincia} cambiar={setProvincia} ayuda="Para mostrarte los torneos cerca tuyo." />
+        <Acepto valor={acepta} cambiar={setAcepta} intento={intento} />
         <ErrorFormulario error={terminar.error} />
         <BotonCuenta ocupado={terminar.isPending}><span className="normal-case text-[15px] font-bold tracking-normal">Terminar mi cuenta</span></BotonCuenta>
       </form>

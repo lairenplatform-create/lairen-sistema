@@ -7,7 +7,7 @@ import { useRegistrar, useReenviarConfirmacion } from '../../api/consultas'
 import { useHaySesion } from '../../api/useSesion'
 import { useTitulo } from '../../layout/useTitulo'
 import { EntrarConGoogle } from './EntrarConGoogle'
-import { AvisoOk, BotonCuenta, CampoClave, CampoTexto, DondeJugas, ErrorFormulario, PantallaCuenta } from './piezas'
+import { Acepto, AvisoOk, BotonCuenta, CampoClave, CampoTexto, DondeJugas, ErrorFormulario, PantallaCuenta } from './piezas'
 import { erroresDe, problemaClave } from './validar'
 
 const USUARIO_VALIDO = /^[A-Za-z0-9._-]{3,50}$/
@@ -22,6 +22,7 @@ export function Registro() {
   const [email, setEmail] = useState('')
   const [provincia, setProvincia] = useState('')
   const [clave, setClave] = useState('')
+  const [acepta, setAcepta] = useState(false)
   const [intento, setIntento] = useState(false)
 
   if (haySesion) return <Navigate to="/cuenta" replace />
@@ -52,7 +53,7 @@ export function Registro() {
   const enviar = (e: FormEvent) => {
     e.preventDefault()
     setIntento(true)
-    if (nombre.trim().length < 3 || !USUARIO_VALIDO.test(usuario.trim()) || !/^\S+@\S+\.\S+$/.test(email.trim()) || problemaClave(clave)) return
+    if (nombre.trim().length < 3 || !USUARIO_VALIDO.test(usuario.trim()) || !/^\S+@\S+\.\S+$/.test(email.trim()) || problemaClave(clave) || !acepta) return
     registrar.mutate({ nombre: nombre.trim(), username: usuario.trim(), email: email.trim(), password: clave, provincia })
   }
 
@@ -68,6 +69,7 @@ export function Registro() {
         <DondeJugas valor={provincia} cambiar={setProvincia} ayuda="Para mostrarte los torneos cerca tuyo." />
         <CampoClave valor={clave} cambiar={setClave} autoComplete="new-password" ayuda="Mínimo 8 caracteres, con letras y números."
           error={errores.clave} />
+        <Acepto valor={acepta} cambiar={setAcepta} intento={intento} />
         <ErrorFormulario error={registrar.error} />
         <BotonCuenta ocupado={registrar.isPending}>Crear cuenta</BotonCuenta>
       </form>

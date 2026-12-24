@@ -176,6 +176,7 @@ export function Privacidad({ cuenta }: { cuenta: Cuenta }) {
         ))}
       </div>
       <ErrorFormulario error={guardar.error} />
+      <p className="text-[15px]"><Link to="/privacidad" className={LINK}>Política de privacidad</Link> · <Link to="/terminos" className={LINK}>Términos y condiciones</Link></p>
       <BorrarCuenta cuenta={cuenta} />
     </Marco>
   )

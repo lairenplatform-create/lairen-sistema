@@ -6,7 +6,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { useCompletarGoogle } from '../../api/consultas'
 import type { RegistroGoogle } from '../../api/tipos'
 import { useTitulo } from '../../layout/useTitulo'
-import { BotonCuenta, CampoTexto, ErrorFormulario, PantallaCuenta } from './piezas'
+import { Acepto, BotonCuenta, CampoTexto, ErrorFormulario, PantallaCuenta } from './piezas'
 import { erroresDe } from './validar'
 
 const USUARIO_VALIDO = /^[A-Za-z0-9._-]{3,50}$/
@@ -31,6 +31,7 @@ function Formulario({ registro, volverA }: { registro: RegistroGoogle; volverA?:
   const completar = useCompletarGoogle()
   const [nombre, setNombre] = useState(registro.nombreSugerido ?? '')
   const [usuario, setUsuario] = useState('')
+  const [acepta, setAcepta] = useState(false)
   const [intento, setIntento] = useState(false)
 
   if (completar.isSuccess) return <Navigate to={volverA ?? '/cuenta'} replace state={{ bienvenida: true }} />
@@ -43,7 +44,7 @@ function Formulario({ registro, volverA }: { registro: RegistroGoogle; volverA?:
   const enviar = (e: FormEvent) => {
     e.preventDefault()
     setIntento(true)
-    if (nombre.trim().length < 3 || !USUARIO_VALIDO.test(usuario.trim())) return
+    if (nombre.trim().length < 3 || !USUARIO_VALIDO.test(usuario.trim()) || !acepta) return
     completar.mutate({ permiso: registro.permiso, nombre: nombre.trim(), username: usuario.trim() })
   }
   const vencido = completar.error && /15 minutos|Volvé a tocar/.test((completar.error as Error).message)
@@ -54,6 +55,7 @@ function Formulario({ registro, volverA }: { registro: RegistroGoogle; volverA?:
         <CampoTexto etiqueta="Nombre y apellido" valor={nombre} cambiar={setNombre} autoComplete="name" maxLength={120} error={errores.nombre} />
         <CampoTexto etiqueta="Usuario" valor={usuario} cambiar={setUsuario} autoComplete="username" maxLength={50} autoFocus
           ayuda="Letras, números, punto o guion. Lo ven los demás." error={errores.usuario} />
+        <Acepto valor={acepta} cambiar={setAcepta} intento={intento} />
         <ErrorFormulario error={completar.error} />
         {vencido
           ? <BotonCuenta type="button" onClick={() => navegar('/entrar')}>Volver a entrar</BotonCuenta>

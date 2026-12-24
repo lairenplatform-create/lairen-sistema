@@ -47,6 +47,7 @@ export async function nuevoJugador(browser: Browser, nombre: string): Promise<Ju
   await form.getByLabel('Usuario', { exact: true }).fill(usuario)
   await form.getByLabel('Email').fill(email)
   await form.getByLabel('Contraseña', { exact: true }).fill(CLAVE_JUGADOR)
+  await form.getByRole('checkbox').check()
   await form.getByRole('button', { name: 'Crear cuenta' }).click()
   await expect(page.getByRole('region', { name: 'Revisá tu email' })).toBeVisible()
 

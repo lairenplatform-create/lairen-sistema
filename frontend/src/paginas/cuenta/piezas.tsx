@@ -34,6 +34,25 @@ export function PantallaCuenta({ titulo, bajada, portada = false, children }: { 
   )
 }
 
+/** Los términos se aceptan al crear la cuenta. Los links abren aparte para no perder lo escrito. */
+export function Acepto({ valor, cambiar, intento }: { valor: boolean; cambiar: (v: boolean) => void; intento: boolean }) {
+  const id = useId()
+  const falta = intento && !valor
+  const link = 'text-primary underline hover:text-primary-fixed'
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-start gap-3 text-[15px]">
+        <input id={id} type="checkbox" checked={valor} onChange={(e) => cambiar(e.target.checked)} aria-invalid={falta || undefined}
+          aria-describedby={falta ? `${id}-error` : undefined} className="flex-none w-5.5 h-5.5 accent-primary" />
+        <label htmlFor={id}>
+          Leí y acepto los <a href="/terminos" target="_blank" className={link}>Términos y condiciones</a> y la <a href="/privacidad" target="_blank" className={link}>Política de privacidad</a>.
+        </label>
+      </div>
+      {falta && <span id={`${id}-error`} className="font-body-sm text-body-sm text-error">Para crear la cuenta tenés que aceptarlos.</span>}
+    </div>
+  )
+}
+
 export function CampoTexto({ etiqueta, valor, cambiar, tipo = 'text', autoComplete, ayuda, error, ...resto }: {
   etiqueta: string
   valor: string
