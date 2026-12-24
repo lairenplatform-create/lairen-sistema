@@ -106,7 +106,7 @@ function eventoAdmin(f: Evento): EventoAdmin {
 
 /** Los eventos sin terminar, como los ve el admin. */
 const delAdmin: EventoDelAdmin[] = EVENTOS.filter((e) => e.estado !== 'TERMINADA')
-  .map((e) => ({ ...eventoAdmin(e), anotados: 5, ligaId: null, pasesExtra: 0, pasesMotivo: null, cupos: 0, jueces: [] }))
+  .map((e) => ({ ...eventoAdmin(e), anotados: 5, ronda: e.estado === 'EN_CURSO' ? '2' : null, ligaId: null, pasesExtra: 0, pasesMotivo: null, cupos: 0, jueces: [] }))
 
 const cambiosDelAdmin = ({ pases, jueces, ...d }: DatosEvento & DatosDelAdmin) => ({
   ...d, tienda: EVENTOS.find((e) => e.tiendaId === d.tiendaId)?.tienda ?? '', dia: d.inicio.slice(0, 10), inicio: `${d.inicio}:00-03:00`,

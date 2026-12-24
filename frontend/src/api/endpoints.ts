@@ -167,6 +167,8 @@ export const api = {
   generarRonda: (id: number) => pedir<Rondas>(`/api/tienda/eventos/${id}/rondas/generar`, { metodo: 'POST', admin: true }),
   intercambiar: (id: number, jugadorA: number, jugadorB: number) =>
     pedir<Rondas>(`/api/tienda/eventos/${id}/rondas/borrador/intercambio`, { metodo: 'POST', cuerpo: { jugadorA, jugadorB }, admin: true }),
+  cantidadRondas: (id: number, rondas: number) =>
+    pedir<Rondas>(`/api/tienda/eventos/${id}/rondas/cantidad`, { metodo: 'PUT', cuerpo: { rondas }, admin: true }),
   descartarBorrador: (id: number) => pedir<Rondas>(`/api/tienda/eventos/${id}/rondas/borrador`, { metodo: 'DELETE', admin: true }),
   publicarRonda: (id: number) => pedir<Rondas>(`/api/tienda/eventos/${id}/rondas/publicar`, { metodo: 'POST', admin: true }),
   drop: (id: number, inscripcionId: number, drop: boolean) =>

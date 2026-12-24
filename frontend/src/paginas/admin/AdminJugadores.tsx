@@ -9,10 +9,10 @@ import { enFila } from '../../torneo/liga'
 import { ALERTA, AVISO, BOTON_SECUNDARIO, ENLACE, SUBTITULO, TITULO } from '../../ui/clases'
 import { Cargando, MensajeError } from '../../ui/Estados'
 import { CampoBusqueda } from '../../ui/filtros'
-import { delDia } from '../../ui/formato'
+import { coincide, delDia } from '../../ui/formato'
 import { Campo, Selector } from '../tienda/campos'
 import { Falla } from '../tienda/piezas'
-import { Cabecera, coincide, Datos, Fila, Lista, LoJugado } from './lista'
+import { Cabecera, Datos, Fila, Lista, LoJugado } from './lista'
 
 const TEXTO = 'text-[15px] leading-[22px] text-on-surface-variant'
 const contar = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`

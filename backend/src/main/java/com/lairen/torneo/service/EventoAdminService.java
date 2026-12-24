@@ -14,6 +14,7 @@ import com.lairen.torneo.mail.Mail;
 import com.lairen.torneo.mail.MailPendiente;
 import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.InscripcionRepository;
+import com.lairen.torneo.repository.PartidoRepository;
 import com.lairen.torneo.repository.JuezEventoRepository;
 import com.lairen.torneo.repository.MiembroTiendaRepository;
 import com.lairen.torneo.repository.TiendaRepository;
@@ -38,6 +39,7 @@ public class EventoAdminService {
     private final UsuarioRepository usuarios;
     private final MiembroTiendaRepository miembros;
     private final InscripcionRepository inscripciones;
+    private final PartidoRepository partidos;
     private final JuezEventoRepository jueces;
     private final InscripcionService inscripcion;
     private final JuezEventoService juecesDelEvento;
@@ -52,9 +54,10 @@ public class EventoAdminService {
         Map<Long, Long> anotados = inscripciones.contarDeProximos(false);
         Map<Long, List<JuezEventoResponse>> asignados = jueces.listarDeEventos(todos.stream().map(Evento::getId).toList()).stream()
                 .map(JuezEventoResponse::de).collect(Collectors.groupingBy(JuezEventoResponse::eventoId));
+        Map<Long, String> rondas = partidos.rondaActual(todos.stream().map(Evento::getId).toList());
         return todos.stream().map(e -> {
             long van = anotados.getOrDefault(e.getId(), 0L);
-            return new EventoDelAdminResponse(EventoResponse.de(e), van, e.getLiga() == null ? null : e.getLiga().getId(),
+            return new EventoDelAdminResponse(EventoResponse.de(e), van, rondas.get(e.getId()), e.getLiga() == null ? null : e.getLiga().getId(),
                     e.getPasesExtra(), e.getPasesMotivo(), PaseService.cupos(e, (int) van),
                     asignados.getOrDefault(e.getId(), List.of()));
         }).toList();

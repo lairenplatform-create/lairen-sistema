@@ -5,6 +5,7 @@ import { useLargarReloj, usePausarReloj } from '../../api/consultas'
 import type { Rondas } from '../../api/tipos'
 import { mmss, useTiempo } from '../../componentes/evento/reloj'
 import { BOTON_PRINCIPAL, BOTON_SECUNDARIO } from '../../ui/clases'
+import { CuantasRondas } from './CuantasRondas'
 import { Falla } from './piezas'
 
 const MOMENTOS = {
@@ -43,6 +44,7 @@ export function Tiempo({ datos, titulo, van, total, corte = false, children }: {
         <button type="button" disabled={pausar.isPending} onClick={() => pausar.mutate(!reloj.pausa)} className={`${BOTON_SECUNDARIO} md:self-start`}>{reloj.pausa ? 'Seguir' : 'Pausar'}</button>
       )}
       <Falla error={largar.error ?? pausar.error} />
+      {!corte && <CuantasRondas datos={datos} />}
       {van === total && children && <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-5 pt-4 border-t border-[#5a4620]">{children}</div>}
     </section>
   )

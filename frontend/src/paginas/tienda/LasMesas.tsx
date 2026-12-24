@@ -5,9 +5,10 @@ import { Link } from 'react-router'
 import { useResultadoJuez } from '../../api/consultas'
 import type { MesaRonda, RondaPanel, Rondas } from '../../api/tipos'
 import { useReloj } from '../../componentes/evento/reloj'
-import { esDelTop, paraGanar } from '../../torneo/evento'
+import { esDelTop, esLaMesa, paraGanar } from '../../torneo/evento'
 import { BOTON_SECUNDARIO, ENLACE, filaClara } from '../../ui/clases'
 import { Chip } from '../../ui/filtros'
+import { coincide } from '../../ui/formato'
 import { Corona, Falla } from './piezas'
 
 const DEL_JUEZ = 'flex-1 basis-[90px] min-h-12 px-2 py-1.5 bg-surface-container-high text-on-surface text-sm leading-[18px] font-semibold hover:bg-surface-container-highest disabled:opacity-50'
@@ -19,8 +20,7 @@ export function LasMesas({ datos, delJuez = false, buscar = '' }: { datos: Ronda
   const [vista, setVista] = useState(rondas.length - 1)
   const [abierta, setAbierta] = useState<number | null>(null)
   const ronda = rondas[vista]
-  const q = buscar.trim().toLowerCase()
-  const mesas = ronda.mesas.filter((m) => !q || String(m.mesa) === q || `mesa ${m.mesa}` === q || `${m.a.nombre} ${m.b?.nombre ?? ''}`.toLowerCase().includes(q))
+  const mesas = ronda.mesas.filter((m) => esLaMesa(buscar, m.mesa) || coincide(buscar, m.a.nombre, m.b?.nombre ?? null))
   if (delJuez) mesas.sort((a, b) => Number(!!b.b && b.enJuego) - Number(!!a.b && a.enJuego))
   return (
     <>

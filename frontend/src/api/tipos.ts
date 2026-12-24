@@ -708,6 +708,8 @@ export interface DatosDelAdmin {
 /** Un evento sin terminar, de cualquier tienda, como lo ve el admin. */
 export interface EventoDelAdmin extends EventoAdmin {
   anotados: number
+  /** La que se juega: "2", o "Cuartos" en el corte. */
+  ronda: string | null
   ligaId: number | null
   pasesExtra: number
   pasesMotivo: string | null

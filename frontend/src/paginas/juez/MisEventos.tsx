@@ -7,7 +7,7 @@ import type { EventoDeTienda, JuezEvento, Rondas } from '../../api/tipos'
 import { useTiempo } from '../../componentes/evento/reloj'
 import { DiaEvento } from '../../componentes/FilaEvento'
 import { useTitulo } from '../../layout/useTitulo'
-import { esDelTop, porJugar } from '../../torneo/evento'
+import { esDelTop, porJugar, rondaDe } from '../../torneo/evento'
 import { AVISO, BOTON_PRINCIPAL, BOTON_SECUNDARIO, filaClara, SUBTITULO, TITULO } from '../../ui/clases'
 import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
 import { momentoArgentina } from '../../ui/formato'
@@ -60,13 +60,12 @@ export function MisEventos() {
 
 function EnVivo({ evento: e }: { evento: EventoDeTienda }) {
   const rondas = useRondas(e.id).data
-  const cual = !e.ronda ? '' : /^\d+$/.test(e.ronda) ? `, ronda ${e.ronda} de ${e.rondasSuizas}` : `, ${e.ronda.toLowerCase()}`
   return (
     <section aria-label={e.nombre} className="flex flex-col gap-4.5 md:gap-5.5 p-4 md:px-8 md:py-7 bg-[linear-gradient(120deg,#3d2e10,#1b1b20_70%)]">
       <div className="flex flex-col gap-1.5">
         <span className="inline-flex items-center gap-2 text-[15px] leading-5 text-primary-fixed"><Icono nombre="local_fire_department" className="text-[20px]" />En vivo</span>
         <h2 className="font-headline-md text-[28px] md:text-4xl leading-[1.15] font-semibold">{e.nombre}</h2>
-        <span className="text-[15px] leading-5 text-on-surface-variant">{e.tienda}{cual}</span>
+        <span className="text-[15px] leading-5 text-on-surface-variant">{e.tienda}{rondaDe(e)}</span>
       </div>
       {rondas && rondas.rondas.length > 0 && <Alerta datos={rondas} />}
       <Link to={`${RUTA}/${e.id}`} className={`${BOTON_PRINCIPAL} md:self-start`}>Ir al evento</Link>

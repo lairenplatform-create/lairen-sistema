@@ -5,6 +5,7 @@ import { useCancelarMesas, useIntercambiar, usePublicarRonda } from '../../api/c
 import type { JugadorRef, Rondas } from '../../api/tipos'
 import { esDelTop } from '../../torneo/evento'
 import { AVISO, BOTON_PRINCIPAL, BOTON_SECUNDARIO, SUBTITULO } from '../../ui/clases'
+import { CuantasRondas } from './CuantasRondas'
 import { Falla } from './piezas'
 
 export function Mesas({ datos }: { datos: Rondas }) {
@@ -32,6 +33,7 @@ export function Mesas({ datos }: { datos: Rondas }) {
     <section aria-label="Mesas armadas" className="max-w-[820px] flex flex-col gap-3.5">
       <h2 className={SUBTITULO}>{esDelTop(borrador) ? borrador.etiqueta : `Mesas de la ronda ${borrador.etiqueta}`}</h2>
       <p className="text-[15px] leading-[22px] text-on-surface-variant">Todavía no las ve nadie. Para cambiar a dos de lugar, tocá a uno y después al otro.</p>
+      <CuantasRondas datos={datos} />
       {borrador.repetidas.length > 0 && <p role="status" className={AVISO}>Ya jugaron entre ellos: {borrador.repetidas.join(', ')}.</p>}
       <ul aria-label="Mesas del borrador" className="flex flex-col gap-1">
         {borrador.mesas.map((m) => (

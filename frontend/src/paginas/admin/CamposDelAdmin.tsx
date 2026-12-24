@@ -6,7 +6,7 @@ import type { DestinoPase, JuezEvento, MiembroDeTienda, TipoEvento } from '../..
 import { ENLACE } from '../../ui/clases'
 import { CampoBusqueda } from '../../ui/filtros'
 import { Campo, clase, Selector } from '../tienda/campos'
-import { coincide } from './lista'
+import { coincide } from '../../ui/formato'
 
 const LEYENDA = 'pb-2 font-headline-sm text-[22px] leading-[1.2] font-semibold'
 const TEXTO = 'text-sm leading-5 text-on-surface-variant'

@@ -442,7 +442,7 @@ export function useGuardarEvento() {
 
 /** Los eventos sin terminar de todas las tiendas, para el admin. */
 export function useEventosDelAdmin() {
-  return useQuery({ queryKey: ['eventosDelAdmin'], queryFn: ({ signal }) => api.eventosDelAdmin({ signal }) })
+  return useQuery({ queryKey: ['eventosDelAdmin'], queryFn: ({ signal }) => api.eventosDelAdmin({ signal }), refetchInterval: (q) => (q.state.data?.some((e) => e.estado === 'EN_CURSO') ? 20_000 : false) })
 }
 
 export function usePremiosDelAdmin(id: number) {
@@ -567,6 +567,7 @@ export const useIntercambiar = (id: number) =>
 export const usePublicarRonda = (id: number) => useCambioRondas(id, () => api.publicarRonda(id))
 export const useDrop = (id: number) =>
   useCambioRondas(id, ({ inscripcionId, drop }: { inscripcionId: number; drop: boolean }) => api.drop(id, inscripcionId, drop))
+export const useCantidadRondas = (id: number) => useCambioRondas(id, (rondas: number) => api.cantidadRondas(id, rondas))
 export const useTerminarEvento = (id: number) => useCambioRondas(id, (sinCorte: boolean) => api.terminarEvento(id, sinCorte))
 export const useLargarReloj = (id: number) => useCambioRondas(id, () => api.largarReloj(id))
 export const usePausarReloj = (id: number) => useCambioRondas(id, (pausar: boolean) => api.pausarReloj(id, pausar))

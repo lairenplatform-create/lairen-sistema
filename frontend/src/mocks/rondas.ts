@@ -105,6 +105,11 @@ export function handlersRondas(espera = 0) {
       mesas[ib] = poner(mesas[ib], jugadorB, ja)
       return HttpResponse.json(respuesta())
     }),
+    http.put(url(`${base}/rondas/cantidad`), async ({ request }) => {
+      await esperar()
+      estado.rondasSuizas = ((await request.json()) as { rondas: number }).rondas
+      return HttpResponse.json(respuesta())
+    }),
     http.delete(url(`${base}/rondas/borrador`), async () => {
       await esperar()
       estado.borrador = null

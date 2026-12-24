@@ -43,6 +43,20 @@ describe('El juez en un evento en juego', () => {
     expect(screen.queryByRole('button', { name: /Armar/ })).not.toBeInTheDocument()
   })
 
+  it('cambia cuántas rondas suizas se juegan, nunca menos que las publicadas', async () => {
+    await conRonda()
+    comoJuez()
+    renderizarEn(RUTA)
+    const rondas = await screen.findByRole('group', { name: 'Rondas suizas' })
+    await userEvent.click(within(rondas).getByRole('button', { name: 'Una ronda más' }))
+    expect(await screen.findByText('Ronda 1 de 3')).toBeInTheDocument()
+    for (const quedan of [2, 1]) {
+      await userEvent.click(within(rondas).getByRole('button', { name: 'Una ronda menos' }))
+      expect(await screen.findByText(`Ronda 1 de ${quedan}`)).toBeInTheDocument()
+    }
+    expect(within(rondas).getByRole('button', { name: 'Una ronda menos' })).toBeDisabled()
+  })
+
   it('B12: suma un premio aparte (sorteo)', async () => {
     await conRonda()
     comoJuez()

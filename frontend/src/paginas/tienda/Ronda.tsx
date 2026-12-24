@@ -5,7 +5,8 @@ import { useDrop, useGenerarRonda, useTerminarEvento } from '../../api/consultas
 import type { Rondas } from '../../api/tipos'
 import { textoRecord } from '../../torneo/evento'
 import { BOTON_PELIGRO, BOTON_PRINCIPAL, SUBTITULO } from '../../ui/clases'
-import { Pestanas } from '../../ui/filtros'
+import { CampoBusqueda, Pestanas } from '../../ui/filtros'
+import { coincide } from '../../ui/formato'
 import { LasMesas } from './LasMesas'
 import { Falla } from './piezas'
 import { Tiempo } from './Tiempo'
@@ -15,6 +16,7 @@ export function Ronda({ datos, alCorte }: { datos: Rondas; alCorte?: () => void 
   const generar = useGenerarRonda(evento.id)
   const terminar = useTerminarEvento(evento.id)
   const [ver, setVer] = useState<'mesas' | 'posiciones'>('mesas')
+  const [buscar, setBuscar] = useState('')
   const ultima = rondas.at(-1)
   if (!ultima) { // empezó pero no se llegó a armar la primera
     return (
@@ -37,26 +39,29 @@ export function Ronda({ datos, alCorte }: { datos: Rondas; alCorte?: () => void 
       <div className="lg:hidden">
         <Pestanas etiqueta="Qué ver" valor={ver} elegir={setVer} opciones={[{ valor: 'mesas', texto: 'Mesas' }, { valor: 'posiciones', texto: 'Posiciones' }]} />
       </div>
+      <CampoBusqueda etiqueta="Buscar mesa o jugador" texto="Mesa o jugador" valor={buscar} cambiar={setBuscar} />
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,999fr)_minmax(0,445fr)] gap-9 lg:gap-14 items-start">
         <section aria-label="Mesas" className={`flex flex-col gap-3.5 ${ver === 'mesas' ? '' : 'max-lg:hidden'}`}>
           <h2 className={`${SUBTITULO} max-lg:hidden`}>Mesas</h2>
-          <LasMesas key={ultima.ronda} datos={datos} />
+          <LasMesas key={ultima.ronda} datos={datos} buscar={buscar} />
         </section>
         <section aria-label="Posiciones" className={`flex flex-col gap-3.5 ${ver === 'posiciones' ? '' : 'max-lg:hidden'}`}>
           <h2 className={`${SUBTITULO} max-lg:hidden`}>Posiciones</h2>
-          <Posiciones datos={datos} />
+          <Posiciones datos={datos} buscar={buscar} />
         </section>
       </div>
     </>
   )
 }
 
-function Posiciones({ datos }: { datos: Rondas }) {
+function Posiciones({ datos, buscar }: { datos: Rondas; buscar: string }) {
   const drop = useDrop(datos.evento.id)
   const [abierto, setAbierto] = useState<number | null>(null)
+  const jugadores = datos.jugadores.filter((j) => coincide(buscar, j.nombre))
+  if (!jugadores.length) return <p className="text-[15px] leading-[22px] text-on-surface-variant">No hay nadie con ese nombre.</p>
   return (
     <ol aria-label="Posiciones" className="border-b border-surface-container-highest">
-      {datos.jugadores.map((j) => {
+      {jugadores.map((j) => {
         const dejo = j.dropEnRonda !== null
         return (
           <li key={j.inscripcionId} className="border-t border-surface-container-highest">

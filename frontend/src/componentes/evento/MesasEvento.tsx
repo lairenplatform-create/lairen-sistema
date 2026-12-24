@@ -1,8 +1,11 @@
 // Las mesas de una ronda: una fila por mesa, con las vidas de cada uno si se está jugando y la corona del que ganó.
 
+import { useState } from 'react'
 import { Link } from 'react-router'
 import type { JugadorRef, LadoMesa, MesaVivo, Partido, Ronda } from '../../api/tipos'
-import { nombreRonda } from '../../torneo/evento'
+import { esLaMesa, nombreRonda } from '../../torneo/evento'
+import { CampoBusqueda } from '../../ui/filtros'
+import { coincide } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
 
 export function MesasEvento({ rondas, elegida, elegir, vivas = [], viendoMazos = false, yo }: {
@@ -15,8 +18,10 @@ export function MesasEvento({ rondas, elegida, elegir, vivas = [], viendoMazos =
   viendoMazos?: boolean
   yo?: number | null
 }) {
+  const [buscar, setBuscar] = useState('')
   const orden = (p: Partido) => (esMia(p, yo) ? 0 : p.mesa ?? Infinity) // la mía, primera
   const partidos = [...elegida.partidos].sort((a, b) => orden(a) - orden(b))
+  const vistos = partidos.filter((p) => esLaMesa(buscar, p.mesa) || coincide(buscar, p.jugadorA.nombre, p.jugadorB?.nombre ?? null))
   const enJuego = partidos.filter((p) => p.resultado === 'EN_JUEGO').length
   const conMesa = partidos.filter((p) => p.mesa !== null).length
 
@@ -38,8 +43,10 @@ export function MesasEvento({ rondas, elegida, elegir, vivas = [], viendoMazos =
         {rondas.length === 1 && `${nombreRonda(elegida.etiqueta)}. `}
         {viendoMazos ? 'Están viendo los mazos. La partida empieza cuando termina el tiempo.' : enJuego > 0 ? `${enJuego} de ${conMesa} mesas en juego.${vivas.length ? ' El número es la vida de cada uno.' : ''}` : `${conMesa} ${conMesa === 1 ? 'mesa' : 'mesas'}.`}
       </p>
+      <CampoBusqueda etiqueta="Buscar en las mesas" texto="Buscar jugador o mesa" valor={buscar} cambiar={setBuscar} />
+      {!vistos.length && <p className="text-[15px] leading-[22px] text-on-surface-variant">No hay ninguna mesa así.</p>}
       <ul className="flex flex-col gap-1" aria-label={`Mesas de ${nombreRonda(elegida.etiqueta)}`}>
-        {partidos.map((p, i) => (
+        {vistos.map((p, i) => (
           <li key={p.mesa ?? `bye-${i}`}><Mesa partido={p} viendoMazos={viendoMazos} viva={viendoMazos ? undefined : vivas.find((m) => m.a.jugadorId === p.jugadorA.id)} yo={yo} /></li>
         ))}
       </ul>

@@ -14,7 +14,6 @@ import com.lairen.torneo.entity.MiembroTienda;
 import com.lairen.torneo.entity.Tarea;
 import com.lairen.torneo.entity.Tienda;
 import com.lairen.torneo.entity.Usuario;
-import com.lairen.torneo.entity.Partido;
 import com.lairen.torneo.repository.EventoRepository;
 import com.lairen.torneo.repository.InscripcionRepository;
 import com.lairen.torneo.repository.PartidoRepository;
@@ -23,13 +22,9 @@ import com.lairen.torneo.repository.JuezEventoRepository;
 import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
 import com.lairen.torneo.repository.MiembroTiendaRepository;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.BinaryOperator;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -103,9 +98,7 @@ public class PanelTiendaService {
         List<Long> terminados = idsDe(suyos, EstadoEvento.TERMINADA);
         Map<Long, Integer> jugaron = resultados.contarPorEvento(terminados);
         Map<Long, String> campeones = resultados.campeones(terminados);
-        Map<Long, String> rondas = partidos.listarPorEventos(idsDe(suyos, EstadoEvento.EN_CURSO)).stream()
-                .collect(Collectors.toMap(p -> p.getEvento().getId(), Function.identity(), BinaryOperator.maxBy(Comparator.comparing(Partido::getRonda))))
-                .entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().getEtiquetaRonda()));
+        Map<Long, String> rondas = partidos.rondaActual(idsDe(suyos, EstadoEvento.EN_CURSO));
         return suyos.stream().map(e -> new EventoDeTiendaResponse(EventoResponse.paraTienda(e), anotados.getOrDefault(e.getId(), 0L),
                 rondas.get(e.getId()), jugaron.get(e.getId()), campeones.get(e.getId()))).toList();
     }

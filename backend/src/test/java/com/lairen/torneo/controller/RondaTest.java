@@ -775,6 +775,25 @@ class RondaTest extends PruebaDeIntegracion {
     }
 
     @Test
+    void elAdminVeEnQueRondaVaSuEventoYCambiaCuantasSeJuegan() throws Exception {
+        long evento = especial("REGIONAL", "Regional Sur");
+        for (String n : List.of("Ana", "Beto", "Caro", "Dani")) {
+            pedir(dealers, post("/api/tienda/eventos/" + evento + "/inscripciones").content(quien(n)));
+        }
+        pedir(admin, post("/api/tienda/eventos/" + evento + "/presentes")).andExpect(status().isOk());
+        pedir(admin, post("/api/tienda/eventos/" + evento + "/empezar")).andExpect(status().isOk());
+        pedir(admin, get("/api/admin/eventos")).andExpect(jsonPath("$[0].ronda").doesNotExist());
+        for (int r = 1; r <= 2; r++) {
+            accion(evento, "/rondas/generar");
+            accion(evento, "/rondas/publicar").andExpect(status().isOk());
+            pedir(admin, get("/api/admin/eventos")).andExpect(jsonPath("$[0].ronda").value(String.valueOf(r)));
+            resolver(evento);
+        }
+        pedir(admin, put("/api/tienda/eventos/" + evento + "/rondas/cantidad").content("{\"rondas\":5}")).andExpect(status().isOk());
+        pedir(admin, get("/api/admin/eventos")).andExpect(jsonPath("$[0].rondasSuizas").value(5));
+    }
+
+    @Test
     void lasRondasSeAjustanYElCorteSeAchicaSiQuedanPocos() throws Exception {
         long evento = eventoEmpezado("8", "Ana", "Beto", "Caro", "Dani", "Eze", "Fede");
         pedir(dealers, put("/api/tienda/eventos/" + evento + "/rondas/cantidad").content("{\"rondas\":1}"))

@@ -6,7 +6,7 @@ import { useEventosDelAdmin, useTodasLasTiendas } from '../../api/consultas'
 import type { EventoDelAdmin } from '../../api/tipos'
 import { DiaEvento } from '../../componentes/FilaEvento'
 import { useTitulo } from '../../layout/useTitulo'
-import { ESPECIALES } from '../../torneo/evento'
+import { ESPECIALES, rondaDe } from '../../torneo/evento'
 import { AVISO, BOTON_PRINCIPAL, filaClara, TITULO } from '../../ui/clases'
 import { Cargando, MensajeError } from '../../ui/Estados'
 import { Icono } from '../../ui/Icono'
@@ -53,7 +53,7 @@ function Atajo({ to, children }: { to: string; children: ReactNode }) {
 
 function comoViene(e: EventoDelAdmin) {
   return [
-    e.tienda, e.estado === 'EN_CURSO' ? 'se juega ahora' : e.publicado ? `${e.anotados} de ${e.cupo} anotados` : 'sin publicar',
+    e.tienda, e.estado === 'EN_CURSO' ? `se juega ahora${rondaDe(e)}` : e.publicado ? `${e.anotados} de ${e.cupo} anotados` : 'sin publicar',
     e.jueces.length > 0 && (e.jueces.length === 1 ? '1 juez' : `${e.jueces.length} jueces`),
     e.pasesDestino && `${cuantosPases(e.cupos)} al ${NOMBRE_DESTINO[e.pasesDestino]}${e.pasesExtra ? ` (${e.pasesExtra} de más)` : ''}`,
   ].filter(Boolean).join(', ')

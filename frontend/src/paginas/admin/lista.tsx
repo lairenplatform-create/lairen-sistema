@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Jugado } from '../../api/tipos'
 import { filaClara, SUBTITULO, TITULO } from '../../ui/clases'
-import { delDia, normalizar } from '../../ui/formato'
+import { delDia } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
 import { Volver } from '../../ui/Volver'
 
@@ -84,8 +84,3 @@ export function LoJugado({ titulo, jugados, choque = [], vacio }: { titulo: stri
     </section>
   )
 }
-
-/** Si alguno de esos textos tiene lo que se busca, sin importar tildes ni mayúsculas. */
-// oxlint-disable-next-line react/only-export-components
-export const coincide = (buscado: string, ...textos: (string | null)[]) =>
-  textos.some((t) => t && normalizar(t).includes(normalizar(buscado.trim())))

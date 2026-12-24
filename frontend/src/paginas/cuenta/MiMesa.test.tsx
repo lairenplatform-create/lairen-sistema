@@ -142,6 +142,24 @@ describe('Vidas en vivo en la página del evento', () => {
     expect(screen.getByLabelText(`${mesa.jugadorB!.nombre}: 12 vidas`)).toBeInTheDocument()
   })
 
+  it('se busca a un jugador en las mesas y en las posiciones, sin importar las tildes', async () => {
+    renderizarEn(`/eventos/${EVENTO_EN_CURSO.id}`)
+    const p = DETALLE_EN_CURSO.rondas.at(-1)!.partidos.find((x) => x.resultado === 'EN_JUEGO')!
+    const nombre = p.jugadorA.nombre.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase()
+    const mesas = await screen.findByRole('region', { name: 'Mesas' })
+    await userEvent.type(within(mesas).getByRole('searchbox'), nombre)
+    expect(within(mesas).getAllByRole('article')).toHaveLength(1)
+    await userEvent.clear(within(mesas).getByRole('searchbox'))
+    await userEvent.type(within(mesas).getByRole('searchbox'), `mesa ${p.mesa}`)
+    expect(within(mesas).getByRole('article')).toHaveTextContent(p.jugadorA.nombre)
+
+    const posiciones = screen.getByRole('region', { name: 'Posiciones' })
+    await userEvent.type(within(posiciones).getByRole('searchbox'), nombre)
+    expect(within(posiciones).getAllByRole('row')).toHaveLength(2) // el encabezado y uno
+    await userEvent.type(within(posiciones).getByRole('searchbox'), 'zzz')
+    expect(within(posiciones).getByText('No hay nadie con ese nombre.')).toBeInTheDocument()
+  })
+
   it('el ganador se ve apenas termina la mesa, y si sale otra ronda pide el evento de nuevo', async () => {
     const ultima = DETALLE_EN_CURSO.rondas.at(-1)!
     const p = ultima.partidos.find((x) => x.resultado === 'EN_JUEGO')!

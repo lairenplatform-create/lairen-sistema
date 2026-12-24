@@ -1,10 +1,13 @@
 // El evento terminado: quién ganó, los pases que da, las llaves y las posiciones finales con sus premios.
 
+import { useState } from 'react'
 import { useConfirmarPasesDeEvento, useEvento, useMisLigas, usePasesDeEvento } from '../../api/consultas'
 import type { PasesEvento, Rondas } from '../../api/tipos'
 import { usePuede, useSesion } from '../../api/useSesion'
 import { esDelTop, textoRecord, TIPOS_EVENTO } from '../../torneo/evento'
 import { AVISO, BOTON_PRINCIPAL, SUBTITULO } from '../../ui/clases'
+import { CampoBusqueda } from '../../ui/filtros'
+import { coincide } from '../../ui/formato'
 import { Cuadro } from './Cuadro'
 import { Corona, Falla } from './piezas'
 
@@ -13,6 +16,7 @@ export function Fin({ datos }: { datos: Rondas }) {
   const premios = useEvento(evento.id).data?.standing ?? []
   const maneja = usePuede('EVENTOS')
   const ganador = jugadores[0]
+  const [buscar, setBuscar] = useState('')
   return (
     <div className="max-w-[820px] flex flex-col gap-7">
       <section aria-label="Ganó" className="flex flex-col gap-1.5 px-4 py-5 md:px-8 md:py-7 bg-[linear-gradient(120deg,#3d2e10,#1b1b20_70%)]">
@@ -31,8 +35,9 @@ export function Fin({ datos }: { datos: Rondas }) {
       )}
       <section aria-label="Posiciones finales" className="flex flex-col gap-3.5">
         <h2 className={SUBTITULO}>Posiciones finales</h2>
+        <CampoBusqueda etiqueta="Buscar jugador" texto="Jugador" valor={buscar} cambiar={setBuscar} />
         <ol className="border-b border-surface-container-highest">
-          {jugadores.map((j, i) => (
+          {jugadores.map((j, i) => coincide(buscar, j.nombre) && (
             <li key={j.inscripcionId} className="flex items-center gap-2 min-h-13 py-1 border-t border-surface-container-highest">
               <span className="flex-none w-9 text-[15px] text-outline">{j.posicion}.º</span>
               <span className="flex-1 min-w-0">

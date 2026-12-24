@@ -2,14 +2,14 @@
 
 import { Link } from 'react-router'
 import type { InscripcionesTienda, Sancion } from '../../api/tipos'
+import { coincide } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
 
 export function Jugadores({ lista, sanciones, buscar }: { lista: InscripcionesTienda; sanciones: Sancion[]; buscar: string }) {
   const suyas = (id: number) => sanciones.filter((s) => s.inscripcionId === id)
-  const q = buscar.trim().toLowerCase()
-  const jugadores = lista.anotados.filter((i) => i.nombre.toLowerCase().includes(q))
+  const jugadores = lista.anotados.filter((i) => coincide(buscar, i.nombre))
     .sort((a, b) => Number(suyas(b.id).length > 0) - Number(suyas(a.id).length > 0) || a.nombre.localeCompare(b.nombre))
-  if (!jugadores.length && q) return <p className="text-[15px] leading-[22px] text-on-surface-variant">No hay nadie con ese nombre.</p>
+  if (!jugadores.length && buscar.trim()) return <p className="text-[15px] leading-[22px] text-on-surface-variant">No hay nadie con ese nombre.</p>
   return (
     <ul aria-label="Jugadores" className="border-b border-surface-container-highest">
       {jugadores.map((i) => {

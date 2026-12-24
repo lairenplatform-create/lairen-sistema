@@ -112,3 +112,7 @@ export function entradaArgentina(instante: string): string {
 export function normalizar(texto: string) {
   return texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 }
+
+/** Si alguno de esos textos tiene lo que se busca, sin importar tildes ni mayúsculas. */
+export const coincide = (buscado: string, ...textos: (string | null)[]) =>
+  textos.some((t) => t && normalizar(t).includes(normalizar(buscado.trim())))

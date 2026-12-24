@@ -8,7 +8,8 @@ import { Cargando, MensajeError, Vacio } from '../../ui/Estados'
 import { CampoBusqueda } from '../../ui/filtros'
 import { cuandoJuega, dondeQueda, heraldica, lugarDe, urlLogo } from '../../ui/tiendas'
 import { Falla } from '../tienda/piezas'
-import { Arco, Cabecera, coincide, Datos, Fila, Lista } from './lista'
+import { Arco, Cabecera, Datos, Fila, Lista } from './lista'
+import { coincide } from '../../ui/formato'
 
 const logoDe = (t: Parameters<typeof urlLogo>[0] & { regla: Parameters<typeof heraldica>[0] }) => urlLogo(t) ?? heraldica(t.regla).logo
 

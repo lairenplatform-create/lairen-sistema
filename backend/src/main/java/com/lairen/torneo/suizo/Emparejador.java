@@ -116,20 +116,8 @@ public final class Emparejador {
         return rivales.getOrDefault(a, new HashSet<>()).contains(b);
     }
 
-    /** Las rondas suizas que se proponen según cuántos juegan. */
+    /** Las rondas suizas que se proponen: las que hacen falta para que quede un solo invicto (hasta 8: 3, hasta 16: 4, hasta 256: 8). */
     public static int rondasPropuestas(int jugadores) {
-        if (jugadores <= 8) {
-            return 3;
-        }
-        if (jugadores <= 16) {
-            return 4;
-        }
-        if (jugadores <= 32) {
-            return 5;
-        }
-        if (jugadores <= 64) {
-            return 6;
-        }
-        return 7;
+        return Math.max(3, Integer.SIZE - Integer.numberOfLeadingZeros(jugadores - 1));
     }
 }

@@ -88,6 +88,13 @@ export const conVivo = (rondas: Ronda[], vivo: Vivo | undefined): Ronda[] => ron
   }),
 }))
 
+/** Si lo buscado es el número de esa mesa: "12" o "mesa 12". */
+export const esLaMesa = (buscado: string, mesa: number | null) => mesa !== null && buscado.trim().toLowerCase().replace(/^mesa\s+/, '') === String(mesa)
+
+/** ", ronda 3 de 8" o ", cuartos"; vacío si todavía no hay ninguna. */
+export const rondaDe = (e: { ronda: string | null; rondasSuizas: number | null }) =>
+  !e.ronda ? '' : esDelTop({ etiqueta: e.ronda }) ? `, ${e.ronda.toLowerCase()}` : `, ronda ${e.ronda} de ${e.rondasSuizas}`
+
 /** "40 cartas": suma la cantidad de cada renglón ("4 Carta" o "Carta x4"); los que no tienen (títulos) no cuentan. */
 export function cuantasCartas(mazo: string) {
   const total = mazo.split('\n').reduce((n, l) => n + Number(/^\s*(\d+)\s*x?\s+\S/i.exec(l)?.[1] ?? /\sx\s*(\d+)\s*$/i.exec(l)?.[1] ?? 0), 0)

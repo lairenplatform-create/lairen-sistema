@@ -3,6 +3,8 @@ package com.lairen.torneo.repository;
 import com.lairen.torneo.entity.Partido;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -84,6 +86,15 @@ public class PartidoRepository extends RepositorioBase<Partido> {
         return em.createQuery("from Partido p where p.evento.id in :eventoIds", Partido.class)
                 .setParameter("eventoIds", eventoIds)
                 .getResultList();
+    }
+
+    /** La última ronda publicada de cada evento: "3", o "Cuartos" en el corte. */
+    public Map<Long, String> rondaActual(Collection<Long> eventoIds) {
+        return em.createQuery("""
+                        select distinct p.evento.id, p.etiquetaRonda from Partido p
+                        where p.evento.id in :ids and p.ronda = (select max(q.ronda) from Partido q where q.evento = p.evento)""", Object[].class)
+                .setParameter("ids", eventoIds)
+                .getResultStream().collect(Collectors.toMap(f -> (Long) f[0], f -> (String) f[1]));
     }
 
     /** Cada sincronización reemplaza los partidos del evento, sin acumular (RF-04). */

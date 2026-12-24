@@ -1,10 +1,12 @@
 // Las posiciones de un evento, en una sola tabla para compu y celular. Los subtipos del mazo y los premios salen
 // al terminar.
 
+import { useState } from 'react'
 import { Link } from 'react-router'
 import type { FilaStanding } from '../../api/tipos'
 import { textoRecord } from '../../torneo/evento'
-import { porcentaje } from '../../ui/formato'
+import { CampoBusqueda } from '../../ui/filtros'
+import { coincide, porcentaje } from '../../ui/formato'
 import { Icono } from '../../ui/Icono'
 
 export function StandingEvento({ standing, enCurso, yo }: {
@@ -12,8 +14,12 @@ export function StandingEvento({ standing, enCurso, yo }: {
   enCurso: boolean
   yo?: number | null
 }) {
+  const [buscar, setBuscar] = useState('')
+  const filas = standing.filter((f) => coincide(buscar, f.jugador.nombre))
   return (
-    <table className="w-full text-[15px] datos">
+    <>
+    <CampoBusqueda etiqueta="Buscar en las posiciones" texto="Buscar jugador" valor={buscar} cambiar={setBuscar} className="mb-4" />
+    {!filas.length ? <p className="text-[15px] leading-[22px] text-on-surface-variant">No hay nadie con ese nombre.</p> : <table className="w-full text-[15px] datos">
       <thead className="font-body-sm text-body-sm text-outline">
         <tr>
           <th scope="col" className="w-10 md:w-14 pb-2"><span className="sr-only">Puesto</span></th>
@@ -24,7 +30,7 @@ export function StandingEvento({ standing, enCurso, yo }: {
         </tr>
       </thead>
       <tbody>
-        {standing.map((f) => {
+        {filas.map((f) => {
           const primero = f.posicion === 1
           return (
             <tr key={f.jugador.id} className={`border-t border-surface-container-highest ${f.jugador.id === yo ? 'bg-secondary-container' : ''}`}>
@@ -47,6 +53,7 @@ export function StandingEvento({ standing, enCurso, yo }: {
           )
         })}
       </tbody>
-    </table>
+    </table>}
+    </>
   )
 }

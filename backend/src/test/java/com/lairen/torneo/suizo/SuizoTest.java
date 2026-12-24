@@ -121,7 +121,12 @@ class SuizoTest {
         assertThat(Emparejador.rondasPropuestas(9)).isEqualTo(4);
         assertThat(Emparejador.rondasPropuestas(32)).isEqualTo(5);
         assertThat(Emparejador.rondasPropuestas(33)).isEqualTo(6);
-        assertThat(Emparejador.rondasPropuestas(100)).isEqualTo(7);
+        assertThat(Emparejador.rondasPropuestas(128)).isEqualTo(7);
+        assertThat(Emparejador.rondasPropuestas(129)).isEqualTo(8);
+        assertThat(Emparejador.rondasPropuestas(190)).isEqualTo(8); // el Nacional 2026
+        assertThat(Emparejador.rondasPropuestas(256)).isEqualTo(8);
+        assertThat(Emparejador.rondasPropuestas(512)).isEqualTo(9);
+        assertThat(Emparejador.rondasPropuestas(2)).isEqualTo(3);
     }
 
     @Test
