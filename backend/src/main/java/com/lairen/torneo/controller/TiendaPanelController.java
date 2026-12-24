@@ -31,6 +31,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -55,10 +56,11 @@ public class TiendaPanelController {
         return panel.miTienda(usuarioId(usuario), tienda);
     }
 
-    @Operation(summary = "Eventos de la tienda", description = "Del más reciente al más viejo.")
+    @Operation(summary = "Eventos de la tienda", description = "Del más reciente al más viejo. Con terminados, solo esos (true) o los que faltan (false).")
     @GetMapping("/eventos")
-    public List<EventoDeTiendaResponse> eventos(@AuthenticationPrincipal Jwt usuario, @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda) {
-        return panel.eventos(usuarioId(usuario), tienda);
+    public List<EventoDeTiendaResponse> eventos(@AuthenticationPrincipal Jwt usuario, @RequestHeader(value = PanelTiendaService.HEADER_TIENDA, required = false) Long tienda,
+                                                @RequestParam(required = false) Boolean terminados) {
+        return panel.eventos(usuarioId(usuario), tienda, terminados);
     }
 
     @Operation(summary = "Los premios de un evento de la tienda", description = "También si todavía no se publicó.")

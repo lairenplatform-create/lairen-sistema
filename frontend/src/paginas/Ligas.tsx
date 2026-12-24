@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useLigasAbiertas, useMiCuenta, useTablaGeneral, useTemporadas, useTiendasActivas, useTiendasSeguidas } from '../api/consultas'
+import { useMiCuenta, useResumenGeneral, useResumenLigas, useTemporadas, useTiendasActivas, useTiendasSeguidas } from '../api/consultas'
 import { useSesion } from '../api/useSesion'
 import { EnLista, TarjetaLiga } from '../componentes/TarjetaLiga'
 import { useTitulo } from '../layout/useTitulo'
@@ -18,8 +18,8 @@ export function Ligas() {
   useTitulo('Ligas')
   const esJugador = useSesion()?.rol === 'JUGADOR'
   const miId = useMiCuenta({ enabled: esJugador }).data?.jugadorId
-  const ligas = useLigasAbiertas()
-  const general = useTablaGeneral().data
+  const ligas = useResumenLigas()
+  const general = useResumenGeneral().data
   const anio = useTemporadas().data?.find((t) => t.abierta)?.anio
   const { data: tiendas = [] } = useTiendasActivas()
   const { primero } = useTiendasSeguidas()

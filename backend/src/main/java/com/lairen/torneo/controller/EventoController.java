@@ -27,11 +27,19 @@ public class EventoController {
     @Operation(summary = "Listado de eventos",
             description = "De la más reciente a la más vieja. Filtros opcionales: tienda (id) y estado "
                     + "(con estado=EN_CURSO, los eventos en vivo). Con buscar, los 50 más recientes que coinciden.")
-    @GetMapping
+    @GetMapping(params = "!primeros")
     public List<EventoPublicaResponse> listar(@RequestParam(required = false) Long tienda,
                                              @RequestParam(required = false) EstadoEvento estado,
                                              @RequestParam(required = false) String buscar) {
         return buscar == null || buscar.isBlank() ? consultas.eventos(tienda, estado) : consultas.buscarEventos(buscar);
+    }
+
+    @Operation(summary = "Los próximos eventos para el inicio",
+            description = "Los que faltan jugar, del más cercano al más lejano y primero los de las tiendas seguidas. Hasta 50.")
+    @GetMapping(params = "primeros")
+    public List<EventoPublicaResponse> proximos(@RequestParam int primeros, @RequestParam(required = false) String provincia,
+                                                @RequestParam(defaultValue = "") List<Long> seguidas) {
+        return consultas.proximos(primeros, provincia, seguidas);
     }
 
     @Operation(summary = "Standing y rondas de un evento",

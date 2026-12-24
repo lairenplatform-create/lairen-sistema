@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ApiError } from '../api/cliente'
-import { useEvento, useEventos, useLigasDeTienda, useMiCuenta, useMisInscripciones, useSeguirTienda, useTablaGeneral, useTablaLiga, useTienda, useTiendasSeguidas } from '../api/consultas'
+import { useEntretiendas, useEvento, useEventos, useLigasDeTienda, useMiCuenta, useMisInscripciones, useResumenGeneral, useResumenLiga, useSeguirTienda, useTablaLiga, useTienda, useTiendasSeguidas } from '../api/consultas'
 import type { Evento, Liga, TiendaDetalle } from '../api/tipos'
 import { useSesion } from '../api/useSesion'
 import { FilaEvento } from '../componentes/FilaEvento'
@@ -110,7 +110,8 @@ function Proximos({ eventos }: { eventos: Evento[] }) {
 
 /** Las que se están jugando; si sus fechas suman para el Entretienda, también va. */
 function Ligas({ tiendaId, ligas }: { tiendaId: number; ligas: Liga[] }) {
-  const general = useTablaGeneral().data
+  const participa = !!useEntretiendas().data?.[0]?.ligas.some((l) => l.tiendaId === tiendaId) // la general es la del último
+  const general = useResumenGeneral({ enabled: participa }).data
   const suma = general?.entretienda?.ligas.some((l) => l.tiendaId === tiendaId) ? general : undefined
   if (!ligas.length && !suma) return null
   const otras = [...new Set(suma?.entretienda?.ligas.filter((l) => l.tiendaId !== tiendaId).map((l) => l.tienda))]
@@ -132,7 +133,7 @@ function Ligas({ tiendaId, ligas }: { tiendaId: number; ligas: Liga[] }) {
 }
 
 function EnJuego({ liga }: { liga: Liga }) {
-  const filas = useTablaLiga(liga.id).data?.filas ?? []
+  const filas = useResumenLiga(liga.id).data?.filas ?? []
   return (
     <FilaLiga to={`/ligas/${liga.id}`} nombre={liga.nombre} filas={filas.map((f) => ({ id: f.jugadorId, nombre: f.nombre, posicion: f.posicion }))}>
       <Arcos liga={liga} />

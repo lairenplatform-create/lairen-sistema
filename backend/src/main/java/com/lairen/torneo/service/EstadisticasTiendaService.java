@@ -39,9 +39,7 @@ public class EstadisticasTiendaService {
 
     public EstadisticasTiendaResponse de(long tiendaId) {
         // del más viejo al más nuevo, para saber quién vino por primera vez
-        List<Evento> jugadas = eventos.listarDeTienda(tiendaId).reversed().stream()
-                .filter(f -> f.getEstado() == EstadoEvento.TERMINADA || f.getEstado() == EstadoEvento.EN_CURSO)
-                .toList();
+        List<Evento> jugadas = eventos.listarDeTienda(tiendaId, List.of(EstadoEvento.TERMINADA, EstadoEvento.EN_CURSO)).reversed();
 
         Unidos unidos = Unidos.de(jugadores.listarTodos());
         Map<Long, Set<Long>> personasPorEvento = personasPorEvento(jugadas, unidos);

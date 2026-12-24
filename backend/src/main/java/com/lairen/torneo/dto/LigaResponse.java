@@ -61,6 +61,14 @@ public record LigaResponse(long id, long tiendaId, String tienda, String nombre,
      * tabla final guardada y las filas quedan para ver cada fecha.
      */
     public record Tabla(LigaResponse liga, List<FilaTabla> filas, List<Ajuste> ajustes, List<Final> finales) {
+
+        /** Para mostrarla en una lista: los primeros puestos (con los empatados) y el de ese jugador, sin sus fechas. Sin `primeros`, entera. */
+        public Tabla resumida(Integer primeros, Long jugador) {
+            return primeros == null ? this : new Tabla(liga, filas.stream()
+                    .filter(f -> f.posicion() <= primeros || jugador != null && f.jugadorId() == jugador)
+                    .map(f -> new FilaTabla(f.posicion(), f.jugadorId(), f.nombre(), f.eventosJugados(), f.total(), f.promedioOponente(), List.of()))
+                    .toList(), ajustes, finales);
+        }
     }
 
     public static LigaResponse de(Liga liga, List<Evento> fechas, Map<Long, Long> anotados) {

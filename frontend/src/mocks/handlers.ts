@@ -212,7 +212,8 @@ function handlersTienda(esperar: () => Promise<void> | undefined) {
   return [
     http.get(url('/api/tienda/eventos'), async ({ request }) => {
       await esperar()
-      return sinToken(request) ?? HttpResponse.json(propias().map((f): EventoDeTienda => ({
+      const terminados = new URL(request.url).searchParams.get('terminados')
+      return sinToken(request) ?? HttpResponse.json(propias().filter((f) => !terminados || (f.estado === 'TERMINADA') === (terminados === 'true')).map((f): EventoDeTienda => ({
         ...eventoAdmin(f), anotados: 5, ronda: f.estado === 'EN_CURSO' ? '1' : null, jugaron: 5, campeon: f.estado === 'TERMINADA' ? NOMBRES[0] : null })))
     }),
     http.get(url('/api/tienda/eventos/:id/premios'), () => HttpResponse.json([])),

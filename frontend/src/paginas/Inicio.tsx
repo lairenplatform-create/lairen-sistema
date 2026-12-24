@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { useEventos, useEventosEnCurso, useLigasAbiertas, useMiCuenta, useMiMesa, useMisInscripciones, useTablaGeneral, useTemporadas, useTiendasActivas, useTiendasSeguidas, useVivo } from '../api/consultas'
+import { useEventosEnCurso, useMiCuenta, useMiMesa, useMisInscripciones, useProximos, useResumenGeneral, useResumenLigas, useTemporadas, useTiendasActivas, useTiendasSeguidas, useVivo } from '../api/consultas'
 import type { Evento, LadoMesa, MiInscripcion, MiMesa } from '../api/tipos'
 import { useSesion } from '../api/useSesion'
 import { Destacados } from '../componentes/Destacados'
@@ -232,19 +232,19 @@ function TarjetaEnVivo({ evento: e }: { evento: Evento }) {
 }
 
 function Proximos() {
-  const eventos = useEventos({ estado: 'PROXIMA' })
   const { data: tiendas = [] } = useTiendasActivas()
   const esJugador = useSesion()?.rol === 'JUGADOR'
   const mias = useMisInscripciones({ enabled: esJugador }).data ?? []
   const { primero } = useTiendasSeguidas()
   const [zona, setZona] = useState('')
+  const eventos = useProximos(PROXIMOS_A_LA_VISTA, zona)
   const tiendaDe = (e: Evento) => tiendas.find((t) => t.id === e.tiendaId)
-  const proximos = primero([...(eventos.data ?? [])].reverse(), (e) => e.tiendaId) // los de las tiendas que sigo y después el más próximo
+  const proximos = primero(porJugar([...(eventos.data ?? [])].sort((a, b) => a.id - b.id)), (e) => e.tiendaId) // los de las tiendas que sigo y después el más próximo
     .filter((e) => !zona || tiendaDe(e)?.provincia === zona).slice(0, PROXIMOS_A_LA_VISTA)
   return (
     <Bloque titulo="Próximos eventos" verTodos={{ to: '/eventos', texto: 'Ver todos' }}>
       <FiltroZona zona={zona} elegir={setZona} />
-      {eventos.isPending ? <Cargando texto="Cargando los eventos…" />
+      {eventos.isPending || (eventos.isPlaceholderData && !proximos.length) ? <Cargando texto="Cargando los eventos…" />
         : eventos.isError ? <MensajeError error={eventos.error} reintentar={() => void eventos.refetch()} />
           : proximos.length === 0 ? <Vacio titulo={zona ? `No hay eventos próximos en ${zona}` : 'Todavía no hay eventos publicados'} />
             : (
@@ -266,13 +266,13 @@ interface Posicion { id: string; nombre: string; donde: string; fecha: string; t
 function Posiciones() {
   const { primero } = useTiendasSeguidas()
   const { data: tiendas = [] } = useTiendasActivas()
-  const { data: general } = useTablaGeneral()
+  const { data: general } = useResumenGeneral()
   const yo = useMiCuenta({ enabled: useSesion()?.rol === 'JUGADOR' }).data?.jugadorId
   const [zona, setZona] = useState('')
   const [elegida, setElegida] = useState<string>()
   const tiendaDe = (id: number) => tiendas.find((x) => x.id === id)
 
-  const ligas: Posicion[] = primero(useLigasAbiertas().data ?? [], (t) => t.liga.tiendaId).map(({ liga, filas }) => ({
+  const ligas: Posicion[] = primero(useResumenLigas().data ?? [], (t) => t.liga.tiendaId).map(({ liga, filas }) => ({
     id: `l${liga.id}`, nombre: liga.nombre, donde: [liga.tienda, tiendaDe(liga.tiendaId)?.provincia].filter(Boolean).join(', '),
     fecha: textoFecha(liga), to: `/ligas/${liga.id}`, tiendas: [liga.tiendaId],
     filas: filas.map((f) => ({ posicion: f.posicion, id: f.jugadorId, nombre: f.nombre, fechas: f.eventosJugados, puntos: f.total })),

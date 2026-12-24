@@ -23,9 +23,9 @@ export function Eventos() {
 
 function DeLaTienda() {
   useTitulo('Eventos')
-  const eventos = useEventosDeMiTienda()
   const aviso = (useLocation().state as { aviso?: string } | null)?.aviso
   const [ver, setVer] = useState<'proximos' | 'anteriores'>('proximos')
+  const eventos = useEventosDeMiTienda({ terminados: ver === 'anteriores' })
   const lista = ver === 'proximos' ? porJugar(eventos.data ?? []) : (eventos.data ?? []).filter((e) => e.estado === 'TERMINADA')
   return (
     <div className="flex flex-col gap-4.5 md:gap-7">

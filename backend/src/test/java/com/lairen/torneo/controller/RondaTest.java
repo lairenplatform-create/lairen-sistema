@@ -3,7 +3,9 @@ package com.lairen.torneo.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -206,6 +208,10 @@ class RondaTest extends PruebaDeIntegracion {
                 .andExpect(jsonPath("$.filas[3].total").value(2 * victorias.get(3) + 1));
         mvc.perform(get("/api/ligas")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].liga.id").value(liga)).andExpect(jsonPath("$[0].filas", hasSize(4)));
+        // resumida: el primero y el que pregunta
+        String resumida = "?primeros=1&jugador=" + ids.get(3);
+        mvc.perform(get("/api/ligas" + resumida)).andExpect(jsonPath("$[0].filas[*].jugadorId", contains(ids.get(0), ids.get(3))));
+        mvc.perform(get("/api/ligas/" + liga + resumida)).andExpect(jsonPath("$.filas[*].jugadorId", contains(ids.get(0), ids.get(3))));
 
         String ajuste = "{\"jugadorId\":%d,\"puntos\":%d,\"motivo\":\"Llegó tarde\"}";
         pedir(dealers, post(base + "/ajustes").content(ajuste.formatted(ids.get(0).longValue(), 0))).andExpect(status().isBadRequest());
@@ -772,6 +778,8 @@ class RondaTest extends PruebaDeIntegracion {
         accion(evento, "/terminar").andExpect(status().isBadRequest());
         pedir(dealers, post("/api/tienda/eventos/" + evento + "/terminar?sinCorte=true")).andExpect(jsonPath("$.siguiente").value("TERMINADA"));
         pedir(dealers, get("/api/tienda/eventos")).andExpect(jsonPath("$[0].jugaron").value(4)).andExpect(jsonPath("$[0].campeon").isNotEmpty());
+        pedir(dealers, get("/api/tienda/eventos?terminados=true")).andExpect(jsonPath("$[*].id", contains((int) evento)));
+        pedir(dealers, get("/api/tienda/eventos?terminados=false")).andExpect(jsonPath("$[*].id", not(hasItem((int) evento))));
     }
 
     @Test

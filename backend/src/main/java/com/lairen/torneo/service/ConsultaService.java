@@ -63,6 +63,11 @@ public class ConsultaService {
         return listado(eventos.listarPublicados(tiendaId, estado == null ? EnumSet.allOf(EstadoEvento.class) : EnumSet.of(estado)));
     }
 
+    /** Los próximos del inicio: los más cercanos, primero los de las tiendas que sigue. La provincia es opcional. */
+    public List<EventoPublicaResponse> proximos(int cuantos, String provincia, List<Long> seguidas) {
+        return listado(eventos.listarProximos(Math.clamp(cuantos, 1, MAXIMO_BUSQUEDA), provincia, seguidas));
+    }
+
     /** Los que tienen todas esas palabras, sin importar tildes ni mayúsculas; los más recientes. */
     public List<EventoPublicaResponse> buscarEventos(String texto) {
         List<String> palabras = Arrays.stream(JugadorConsultaService.normalizar(texto).split("\\s+")).distinct()

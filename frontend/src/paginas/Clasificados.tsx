@@ -76,10 +76,11 @@ export function ListasDeClasificados({ children }: { children?: ReactNode }) {
 /** Si ya clasifiqué en la temporada en curso, y cómo. */
 function MiPase({ nacional }: { nacional: boolean }) {
   const perfil = usePerfil(useMiCuenta().data?.jugadorId ?? undefined).data
-  const ligas = useLigasAbiertas({ enabled: nacional }).data ?? []
-  const eventos = useEventosPorJugar({ enabled: !nacional }).data ?? []
+  const motivos = (nacional ? perfil?.pasesNacional : perfil?.pasesConclave) ?? []
+  const buscar = !!perfil && !motivos.length // al que ya clasificó no hace falta decirle cómo viene
+  const ligas = useLigasAbiertas({ enabled: buscar && nacional }).data ?? []
+  const eventos = useEventosPorJugar({ enabled: buscar && !nacional }).data ?? []
   if (!perfil) return null
-  const motivos = nacional ? perfil.pasesNacional : perfil.pasesConclave
   const falta = nacional ? comoVengo(ligas, perfil.id) : proximoClasificatorio(eventos)
   return (
     <p className="px-4 py-3.5 bg-gradient-to-r from-secondary-container to-surface-container-low to-60% text-[15px]">

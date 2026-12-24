@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useAvisarSinMazo, useEventosDeMiTienda, useListaEvento, useMisLigas, useRondas, useTablaLiga, useTiendasActivas } from '../../api/consultas'
+import { useAvisarSinMazo, useEventosDeMiTienda, useListaEvento, useMisLigas, useRondas, useResumenLiga, useTiendasActivas } from '../../api/consultas'
 import type { EventoDeTienda, Liga, Rondas } from '../../api/tipos'
 import { usePuede, useSesion } from '../../api/useSesion'
 import { mmss, useTiempo } from '../../componentes/evento/reloj'
@@ -31,7 +31,8 @@ export function Resumen() {
   const eventos = useEventosDeMiTienda()
   const ligas = (useMisLigas().data ?? []).filter((l) => l.estado === 'APROBADO' && !l.cerrada)
   const [proximo, ...despues] = porJugar(eventos.data ?? [])
-  const nueva = eventos.data?.length === 0
+  const viejos = useEventosDeMiTienda({ terminados: true, enabled: eventos.data?.length === 0 }) // sin nada por jugar: ¿es nueva o ya jugó?
+  const nueva = eventos.data?.length === 0 && viejos.data?.length === 0
 
   return (
     <div className="flex flex-col gap-7 md:gap-9">
@@ -42,7 +43,7 @@ export function Resumen() {
         </div>
         {!nueva && <Link to={NUEVO} className={proximo?.estado === 'EN_CURSO' ? BOTON_SECUNDARIO : BOTON_PRINCIPAL}>Crear evento</Link>}
       </header>
-      {eventos.isPending ? <Cargando /> : eventos.isError ? <MensajeError error={eventos.error} reintentar={() => void eventos.refetch()} /> : nueva ? <Arrancar /> : (
+      {eventos.isPending || (eventos.data?.length === 0 && viejos.isPending) ? <Cargando /> : eventos.isError ? <MensajeError error={eventos.error} reintentar={() => void eventos.refetch()} /> : nueva ? <Arrancar /> : (
         <div className={`grid grid-cols-1 gap-9 items-start ${ligas.length ? 'lg:grid-cols-[minmax(0,1fr)_330px] lg:gap-14' : ''}`}>
           <div className="min-w-0 flex flex-col gap-9">
             {!proximo ? <p className="text-[15px] text-on-surface-variant">No tenés eventos por jugar.</p>
@@ -198,7 +199,7 @@ function Ahora({ datos }: { datos: Rondas }) {
 }
 
 function MiLiga({ liga }: { liga: Liga }) {
-  const filas = useTablaLiga(liga.id).data?.filas ?? []
+  const filas = useResumenLiga(liga.id).data?.filas ?? []
   return (
     <Link to={`/admin/tienda/ligas/${liga.id}`} className={`flex flex-col gap-2.5 p-4 md:p-5 transition-colors ${filaClara(false)}`}>
       <span className="font-headline-sm text-[22px] leading-[1.2]">{liga.nombre}</span>

@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
@@ -43,6 +44,7 @@ class PublicoControllerTest {
     @Autowired MockMvc mvc;
     @Autowired CargaDePrueba carga;
     @Autowired JugadorService jugadorService;
+    @Autowired JdbcTemplate jdbc;
 
     long dealers, antigua, citadel;
     long eventoDealers, eventoAntigua, eventoCitadel;
@@ -97,6 +99,25 @@ class PublicoControllerTest {
                 .andExpect(jsonPath("$.filas[*].jugador.nombre", contains("Mateo", "Carlos", "Lucía")))
                 .andExpect(jsonPath("$.filas[*].total", contains(15, 12, 3)))
                 .andExpect(jsonPath("$.filas[0].jugador.id").value(mateo));
+        mvc.perform(get("/api/tablas/general?primeros=1")).andExpect(jsonPath("$.filas[*].jugador.nombre", contains("Mateo")));
+    }
+
+    @Test
+    void losProximosDelInicioSonLosMasCercanosYPrimeroLosDeLasTiendasSeguidas() throws Exception {
+        jdbc.update("delete from evento where estado = 'PROXIMA'");
+        long lejos = proximo(citadel, 20), cerca = proximo(antigua, 10), medio = proximo(antigua, 15);
+        mvc.perform(get("/api/eventos?estado=PROXIMA&primeros=2")).andExpect(jsonPath("$[*].id", contains((int) cerca, (int) medio)));
+        mvc.perform(get("/api/eventos?estado=PROXIMA&primeros=2&seguidas=" + citadel)).andExpect(jsonPath("$[*].id", contains((int) lejos, (int) cerca)));
+        jdbc.update("update tienda set provincia = 'Córdoba' where id = ?", citadel);
+        mvc.perform(get("/api/eventos").param("estado", "PROXIMA").param("primeros", "4").param("provincia", "Córdoba"))
+                .andExpect(jsonPath("$[*].id", contains((int) lejos)));
+        mvc.perform(get("/api/eventos?primeros=-3")).andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    private long proximo(long tienda, int dias) {
+        long id = carga.evento(tienda, 90 + dias, EstadoEvento.PROXIMA).guardar();
+        jdbc.update("update evento set inicio = now() + make_interval(days => ?), publicado = true where id = ?", dias, id);
+        return id;
     }
 
     @Test

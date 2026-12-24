@@ -85,10 +85,25 @@ export function useTiendas() {
   })
 }
 
+const PUESTOS_DEL_RESUMEN = 8 // los que muestra el inicio
+
+/** Qué pedir de una tabla que se muestra en una lista: los primeros puestos y el mío. `listo` cuando ya se sabe quién soy. */
+function useResumen() {
+  const esJugador = useSesion()?.rol === 'JUGADOR'
+  const cuenta = useMiCuenta({ enabled: esJugador })
+  return { resumen: { primeros: PUESTOS_DEL_RESUMEN, jugador: cuenta.data?.jugadorId ?? undefined }, listo: !esJugador || !cuenta.isPending }
+}
+
+/** La tabla general para una lista. */
+export function useResumenGeneral({ enabled = true } = {}) {
+  const { resumen, listo } = useResumen()
+  return useQuery({ queryKey: [...claves.tablaGeneral, resumen], queryFn: ({ signal }) => api.tablaGeneral(resumen, { signal }), enabled: enabled && listo })
+}
+
 export function useTablaGeneral({ enVivo = false, enabled = true } = {}) {
   return useQuery({
     queryKey: claves.tablaGeneral,
-    queryFn: ({ signal }) => api.tablaGeneral({ signal }),
+    queryFn: ({ signal }) => api.tablaGeneral({}, { signal }),
     enabled,
     refetchInterval: enVivo ? REFRESCO_EN_VIVO_MS : false,
   })
@@ -131,12 +146,18 @@ export function useEventos(filtros: FiltrosEventos, { enVivo = false, enabled = 
   })
 }
 
+/** Los próximos más cercanos, para el inicio: primero los de las tiendas que sigo. */
+export function useProximos(primeros: number, provincia: string) {
+  const { ids, listo } = useTiendasSeguidas()
+  return useEventos({ estado: 'PROXIMA', primeros, provincia, seguidas: ids.join() }, { enabled: listo })
+}
+
 /** Eventos que se están jugando ahora (para el banner y la pestaña "En vivo"). */
 export function useEventosEnCurso() {
   return useEventos({ estado: 'EN_CURSO' }, { enVivo: true })
 }
 
-/** Los que faltan jugar, del más lejano al que ya empezó: son las dos listas que ya pide el inicio. */
+/** Los que faltan jugar, del más lejano al que ya empezó. */
 export function useEventosPorJugar({ enabled = true } = {}) {
   const enCurso = useEventos({ estado: 'EN_CURSO' }, { enabled }), proximos = useEventos({ estado: 'PROXIMA' }, { enabled })
   const cuando = (e: Evento) => e.inicio ?? '9999'
@@ -325,8 +346,9 @@ export function useRechazarInvitacion() {
 
 // ------------------------------------------------------- panel de tienda
 
-export function useEventosDeMiTienda({ enabled = true } = {}) {
-  return useQuery({ queryKey: claves.miTiendaEventos, queryFn: ({ signal }) => api.eventosDeMiTienda({ signal }), enabled })
+/** Los que faltan jugar, o los terminados. El back viejo manda todos juntos: quien los muestra igual filtra. */
+export function useEventosDeMiTienda({ terminados = false, enabled = true } = {}) {
+  return useQuery({ queryKey: [...claves.miTiendaEventos, terminados], queryFn: ({ signal }) => api.eventosDeMiTienda(terminados, { signal }), enabled })
 }
 
 export function usePremiosMiTienda(id: number) {
@@ -518,11 +540,12 @@ export function useMisInscripciones({ enabled = true } = {}) {
 
 /** Las tiendas que sigo (con cuenta de jugador). `primero` pone lo de esas tiendas adelante, sin cambiar el resto del orden. */
 export function useTiendasSeguidas() {
-  const { data: ids = [] } = useQuery({
-    queryKey: claves.tiendasSeguidas, queryFn: ({ signal }) => api.tiendasSeguidas({ signal }), enabled: !!useSesion()?.modos.jugador })
+  const esJugador = !!useSesion()?.modos.jugador
+  const { data: ids = [], isPending } = useQuery({
+    queryKey: claves.tiendasSeguidas, queryFn: ({ signal }) => api.tiendasSeguidas({ signal }), enabled: esJugador })
   const sigo = (tiendaId: number) => ids.includes(tiendaId)
   return {
-    sigo,
+    ids, listo: !esJugador || !isPending, sigo,
     primero: <T,>(lista: T[], tiendaDe: (x: T) => number) => [...lista].sort((a, b) => Number(sigo(tiendaDe(b))) - Number(sigo(tiendaDe(a)))),
   }
 }
@@ -660,9 +683,20 @@ export const useSancion = (id: number) =>
 
 // -------------------------------------------------------------- ligas (B16)
 
-/** Las ligas en juego, cada una con su tabla. */
+/** Las ligas en juego para una lista: de cada tabla, los primeros puestos y el mío. */
+export function useResumenLigas() {
+  const { resumen, listo } = useResumen()
+  return useQuery({ queryKey: [...claves.ligasAbiertas, resumen], queryFn: ({ signal }) => api.ligasAbiertas(resumen, { signal }), enabled: listo })
+}
+
+export function useResumenLiga(id: number) {
+  const { resumen, listo } = useResumen()
+  return useQuery({ queryKey: [...claves.tablaLiga(id), resumen], queryFn: ({ signal }) => api.tablaLiga(id, { signal }, resumen), enabled: listo })
+}
+
+/** Las ligas en juego, cada una con su tabla entera. */
 export function useLigasAbiertas({ enabled = true } = {}) {
-  return useQuery({ queryKey: claves.ligasAbiertas, queryFn: ({ signal }) => api.ligasAbiertas({ signal }), enabled })
+  return useQuery({ queryKey: claves.ligasAbiertas, queryFn: ({ signal }) => api.ligasAbiertas({}, { signal }), enabled })
 }
 
 export function useTablaLiga(id: number | undefined) {

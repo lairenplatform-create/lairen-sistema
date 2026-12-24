@@ -75,9 +75,11 @@ export function handlersLigas(espera: number) {
   const esperar = () => (espera > 0 ? delay(espera) : undefined)
   const buscar = (id: unknown) => estado.ligas.find((l) => l.id === Number(id))
   return [
-    http.get(url('/api/ligas'), async () => {
+    http.get(url('/api/ligas'), async ({ request }) => {
       await esperar()
-      return HttpResponse.json(estado.ligas.filter((l) => l.estado === 'APROBADO' && !l.cerrada).map(tabla))
+      const q = new URL(request.url).searchParams, primeros = Number(q.get('primeros') ?? Infinity), jugador = Number(q.get('jugador'))
+      return HttpResponse.json(estado.ligas.filter((l) => l.estado === 'APROBADO' && !l.cerrada).map(tabla)
+        .map((t) => ({ ...t, filas: t.filas.filter((f) => f.posicion <= primeros || f.jugadorId === jugador) })))
     }),
     http.get(url('/api/ligas/:id'), async ({ params }) => {
       await esperar()

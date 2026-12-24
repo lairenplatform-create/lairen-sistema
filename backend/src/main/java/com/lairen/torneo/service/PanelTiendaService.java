@@ -22,6 +22,7 @@ import com.lairen.torneo.repository.JuezEventoRepository;
 import com.lairen.torneo.repository.TiendaRepository;
 import com.lairen.torneo.repository.UsuarioRepository;
 import com.lairen.torneo.repository.MiembroTiendaRepository;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -88,16 +89,21 @@ public class PanelTiendaService {
         return TiendaResponse.de(tiendaDe(usuarioId, tiendaId, Tarea.EL_DIA));
     }
 
-    /** Los de la tienda; a un juez, los que le faltan arbitrar, sean de la tienda que sean. */
+    /**
+     * Los de la tienda; a un juez, los que le faltan arbitrar, sean de la tienda que sean.
+     *
+     * @param terminados true solo los terminados, false solo los que faltan jugar, null todos
+     */
     @Transactional(readOnly = true)
-    public List<EventoDeTiendaResponse> eventos(Long usuarioId, Long tiendaId) {
+    public List<EventoDeTiendaResponse> eventos(Long usuarioId, Long tiendaId, Boolean terminados) {
         MiembroTienda miembro = miembroDe(usuarioId, tiendaId, Tarea.EL_DIA);
         List<Evento> suyos = miembro.getRol() == RolTienda.JUEZ ? eventos.listarParaArbitrar(usuarioId)
-                : eventos.listarDeTienda(miembro.getTienda().getId());
+                : eventos.listarDeTienda(miembro.getTienda().getId(), Arrays.stream(EstadoEvento.values())
+                        .filter(e -> terminados == null || terminados == (e == EstadoEvento.TERMINADA)).toList());
         Map<Long, Long> anotados = inscripciones.contarDeProximos(false);
-        List<Long> terminados = idsDe(suyos, EstadoEvento.TERMINADA);
-        Map<Long, Integer> jugaron = resultados.contarPorEvento(terminados);
-        Map<Long, String> campeones = resultados.campeones(terminados);
+        List<Long> jugados = idsDe(suyos, EstadoEvento.TERMINADA);
+        Map<Long, Integer> jugaron = resultados.contarPorEvento(jugados);
+        Map<Long, String> campeones = resultados.campeones(jugados);
         Map<Long, String> rondas = partidos.rondaActual(idsDe(suyos, EstadoEvento.EN_CURSO));
         return suyos.stream().map(e -> new EventoDeTiendaResponse(EventoResponse.paraTienda(e), anotados.getOrDefault(e.getId(), 0L),
                 rondas.get(e.getId()), jugaron.get(e.getId()), campeones.get(e.getId()))).toList();

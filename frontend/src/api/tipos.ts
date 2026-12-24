@@ -115,6 +115,16 @@ export interface FiltrosEventos {
   tienda?: number
   estado?: EstadoEvento
   buscar?: string
+  /** Solo los próximos más cercanos, para el inicio; `seguidas` son las tiendas (separadas por coma) que van adelante. */
+  primeros?: number
+  provincia?: string
+  seguidas?: string
+}
+
+/** Para mostrar una tabla en una lista: solo los primeros puestos y el de ese jugador. */
+export interface ResumenTabla {
+  primeros?: number
+  jugador?: number
 }
 
 export interface FilaStanding {

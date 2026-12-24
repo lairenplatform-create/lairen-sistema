@@ -2,7 +2,7 @@
 
 import { consulta, pedir } from './cliente'
 import type {
-  CaraACara, Ronda, Clasificado, DestinoPase, Temporada, PasesEvento, Repechaje, LigaPedida, MiembroDeTienda, CuentaJugador, CuentaJugadorDetalle, HistorialPedido, Evento, EventoAdmin, EventoDetalle, EventoDeTienda, FiltrosEventos, FiltrosPartidos, JugadorAdmin,
+  CaraACara, Ronda, Clasificado, DestinoPase, Temporada, PasesEvento, Repechaje, LigaPedida, MiembroDeTienda, CuentaJugador, CuentaJugadorDetalle, HistorialPedido, Evento, EventoAdmin, EventoDetalle, EventoDeTienda, FiltrosEventos, FiltrosPartidos, ResumenTabla, JugadorAdmin,
   JugadorBusqueda, LoginRespuesta, PartidoJugador, Perfil, Tabla, Tienda, Entretienda,
   Cuenta, HistorialSinCuenta, MisDatos, Privacidad, EstadisticasTienda, RespuestaGoogle, AgregarJugador, DatosDelAdmin, EventoDelAdmin, DatosEvento, Inscriptos, InscripcionesTienda,
   MiInscripcion, MiMesa, Rondas, Vivo, NuevaCuenta, NuevaInvitacion, Premio, PremioJuez, PremioTienda, SesionRespuesta, TipoSancion,
@@ -14,7 +14,7 @@ type Senal = { signal?: AbortSignal }
 export const api = {
   // ------------------------------------------------------------ públicos
   tiendas: ({ signal }: Senal = {}) => pedir<Tienda[]>('/api/tiendas/todas', { signal }),
-  tablaGeneral: ({ signal }: Senal = {}) => pedir<Tabla>('/api/tablas/general', { signal }),
+  tablaGeneral: (resumen: ResumenTabla = {}, { signal }: Senal = {}) => pedir<Tabla>(`/api/tablas/general${consulta(resumen)}`, { signal }),
   entretiendas: ({ signal }: Senal = {}) => pedir<Entretienda[]>('/api/entretiendas', { signal }),
   tablaEntretienda: (id: number, { signal }: Senal = {}) => pedir<Tabla>(`/api/entretiendas/${id}/tabla`, { signal }),
   eventos: (filtros: FiltrosEventos = {}, { signal }: Senal = {}) =>
@@ -141,7 +141,7 @@ export const api = {
     return pedir<TiendaDetalle>('/api/tienda/pagina/logo', { metodo: 'POST', cuerpo, admin: true })
   },
   todasLasTiendas: ({ signal }: Senal = {}) => pedir<TiendaDetalle[]>('/api/admin/tiendas', { admin: true, signal }),
-  eventosDeMiTienda: ({ signal }: Senal = {}) => pedir<EventoDeTienda[]>('/api/tienda/eventos', { admin: true, signal }),
+  eventosDeMiTienda: (terminados: boolean, { signal }: Senal = {}) => pedir<EventoDeTienda[]>(`/api/tienda/eventos${consulta({ terminados })}`, { admin: true, signal }),
   crearTorneo: (datos: DatosEvento & { nombre: string }) =>
     pedir<EventoAdmin>('/api/tienda/torneos', { metodo: 'POST', cuerpo: datos, admin: true }),
   eventosDelAdmin: ({ signal }: Senal = {}) => pedir<EventoDelAdmin[]>('/api/admin/eventos', { admin: true, signal }),
@@ -200,8 +200,8 @@ export const api = {
     pedir<Rondas>(`/api/tienda/eventos/${id}/sanciones/${sancionId}`, { metodo: 'DELETE', admin: true }),
 
   // ligas (B16)
-  ligasAbiertas: ({ signal }: Senal = {}) => pedir<TablaLiga[]>('/api/ligas', { signal }),
-  tablaLiga: (id: number, { signal }: Senal = {}) => pedir<TablaLiga>(`/api/ligas/${id}`, { signal }),
+  ligasAbiertas: (resumen: ResumenTabla = {}, { signal }: Senal = {}) => pedir<TablaLiga[]>(`/api/ligas${consulta(resumen)}`, { signal }),
+  tablaLiga: (id: number, { signal }: Senal = {}, resumen: ResumenTabla = {}) => pedir<TablaLiga>(`/api/ligas/${id}${consulta(resumen)}`, { signal }),
   ligasDeTienda: (tiendaId: number, { signal }: Senal = {}) => pedir<Liga[]>(`/api/tiendas/${tiendaId}/ligas`, { signal }),
   misLigas: ({ signal }: Senal = {}) => pedir<LigaDeTienda[]>('/api/tienda/ligas', { admin: true, signal }),
   miTablaLiga: (id: number, { signal }: Senal = {}) => pedir<TablaLiga>(`/api/tienda/ligas/${id}`, { admin: true, signal }),

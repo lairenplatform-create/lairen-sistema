@@ -29,6 +29,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** B16: la liga de una tienda. La tabla es pública; la arman el dueño, los organizadores o el admin. */
@@ -42,16 +43,18 @@ public class LigaController {
     private final LigasAbiertas abiertas;
     private final RepechajeService repechajes;
 
-    @Operation(summary = "Ligas en juego", description = "Las aprobadas que no cerraron, cada una con su tabla. Pública; puede atrasarse unos segundos.")
+    @Operation(summary = "Ligas en juego", description = "Las aprobadas que no cerraron, cada una con su tabla. Con primeros, solo esos puestos "
+            + "y el de jugador. Pública; puede atrasarse unos segundos.")
     @GetMapping("/api/ligas")
-    public List<LigaResponse.Tabla> abiertas() {
-        return abiertas.listar();
+    public List<LigaResponse.Tabla> abiertas(@RequestParam(required = false) Integer primeros, @RequestParam(required = false) Long jugador) {
+        return abiertas.listar().stream().map(t -> t.resumida(primeros, jugador)).toList();
     }
 
-    @Operation(summary = "Tabla de una liga", description = "Con sus reglas, fechas y ajustes. Pública.")
+    @Operation(summary = "Tabla de una liga", description = "Con sus reglas, fechas y ajustes. Con primeros, solo esos puestos y el de jugador, sin el detalle de cada fecha. Pública.")
     @GetMapping("/api/ligas/{id}")
-    public LigaResponse.Tabla tabla(@PathVariable long id) {
-        return ligas.tabla(id);
+    public LigaResponse.Tabla tabla(@PathVariable long id, @RequestParam(required = false) Integer primeros,
+                                    @RequestParam(required = false) Long jugador) {
+        return ligas.tabla(id).resumida(primeros, jugador);
     }
 
     @Operation(summary = "Ligas de una tienda", description = "Pública.")

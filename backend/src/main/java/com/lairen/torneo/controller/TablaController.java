@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** B19: el Torneo Entretienda, la suma de las ligas que elige el admin. Las tablas son públicas. */
@@ -33,10 +34,10 @@ public class TablaController {
     private final EntretiendaService entretiendas;
 
     @Operation(summary = "Tabla general", description = "La del último Entretienda: suma sus ligas por semana de calendario "
-            + "con el descarte semanal. Incluye el evento en curso (provisorio).")
+            + "con el descarte semanal. Incluye el evento en curso (provisorio). Con primeros, solo esos puestos y el de jugador.")
     @GetMapping("/api/tablas/general")
-    public TablaResponse general() {
-        return entretiendas.tablaActual();
+    public TablaResponse general(@RequestParam(required = false) Integer primeros, @RequestParam(required = false) Long jugador) {
+        return entretiendas.tablaActual().resumida(primeros, jugador);
     }
 
     @Operation(summary = "Los Entretienda", description = "Del más nuevo al más viejo, con sus ligas.")

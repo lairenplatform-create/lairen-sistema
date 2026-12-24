@@ -1,8 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { EVENTOS } from '../../mocks/datos'
 import { ESTADISTICAS_DE_EJEMPLO, TIENDA_DEL_MOCK } from '../../mocks/handlers'
 import { renderizarEn } from '../../test/renderizar'
+import { servidor, url } from '../../test/servidor'
 import { entrarComo } from '../../test/sesiones'
 
 const expira = () => new Date(Date.now() + 3_600_000).toISOString()
@@ -71,5 +73,18 @@ describe('El juez en el panel de tienda', () => {
     const nav = screen.getAllByRole('navigation', { name: 'Tienda' })[0]
     await waitFor(() => expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Mis eventos', 'En curso']))
     expect(screen.getAllByText('Modo juez').length).toBeGreaterThan(0)
+  })
+
+  it('sin nada por jugar, la que ya jugó no aparece como tienda nueva', async () => {
+    entrarComo('TIENDA')
+    let hayViejos = true
+    servidor.use(http.get(url('/api/tienda/eventos'), ({ request }) => HttpResponse.json(
+      hayViejos && new URL(request.url).searchParams.get('terminados') === 'true' ? [{ id: 1, estado: 'TERMINADA' }] : [])))
+    renderizarEn('/admin/tienda/resumen')
+    expect(await screen.findByText('No tenés eventos por jugar.')).toBeInTheDocument()
+    cleanup()
+    hayViejos = false
+    renderizarEn('/admin/tienda/resumen')
+    expect(await screen.findByText('Armá tu página')).toBeInTheDocument()
   })
 })

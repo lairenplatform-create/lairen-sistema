@@ -74,6 +74,20 @@ public class EventoRepository extends RepositorioBase<Evento> {
                 .getResultList();
     }
 
+    /** Los publicados que no empezaron, primero los de esas tiendas y después el más cercano. */
+    public List<Evento> listarProximos(int maximo, String provincia, Collection<Long> primero) {
+        return em.createQuery("""
+                        from Evento f
+                        join fetch f.tienda t
+                        where f.publicado = true and f.estado = PROXIMA and (:cualquiera = true or t.provincia = :provincia)
+                        order by case when t.id in :primero then 0 else 1 end, f.inicio nulls last, f.id""", Evento.class)
+                .setParameter("cualquiera", provincia == null || provincia.isBlank())
+                .setParameter("provincia", provincia == null ? "" : provincia)
+                .setParameter("primero", primero)
+                .setMaxResults(maximo)
+                .getResultList();
+    }
+
     /** Los publicados que tienen todas esas palabras (ya sin tildes) en su nombre, su tienda o su tipo. */
     public List<Evento> buscarPublicados(List<String> palabras, int maximo) {
         String tipo = Arrays.stream(TipoEvento.values()).map(t -> "when " + t.name() + " then '" + t.texto() + "'")
@@ -116,13 +130,14 @@ public class EventoRepository extends RepositorioBase<Evento> {
     }
 
     /** Eventos de una tienda, del más reciente al más viejo, listos para la API (con quién lo cargó). */
-    public List<Evento> listarDeTienda(Long tiendaId) {
+    public List<Evento> listarDeTienda(Long tiendaId, Collection<EstadoEvento> estados) {
         return em.createQuery("""
                         from Evento f
                         join fetch f.tienda t
                         left join fetch f.cargadaPor
-                        where t.id = :tiendaId
+                        where t.id = :tiendaId and f.estado in :estados
                         order by f.dia desc nulls first, f.id desc""", Evento.class)
+                .setParameter("estados", estados)
                 .setParameter("tiendaId", tiendaId)
                 .getResultList();
     }
