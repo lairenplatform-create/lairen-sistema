@@ -21,16 +21,17 @@ import { urlLogo } from '../../ui/tiendas'
 import { EN_MI_CUENTA } from './hojas'
 import { ErrorFormulario } from './piezas'
 
-/** Con una hoja abierta (Mis datos, Mi vitrina), va en lugar de las pestañas; en el celular, sola. */
+/** Con una hoja abierta (Mis datos, Mi vitrina), va en lugar de las pestañas; en el celular, sola.
+    En el celular las pestañas van después del nombre, y los pases y los números de la ficha al final. */
 export function MiPerfil({ perfil, avisos, cuenta, hoja }: { perfil: Perfil; avisos: ReactNode; cuenta: ReactNode; hoja?: ReactNode }) {
   const { data: tiendas = [] } = useTiendasActivas()
   const [ver, setVer] = useState<'resultados' | 'rivales' | 'cuenta'>(useLocation().hash === EN_MI_CUENTA ? 'cuenta' : 'resultados')
   return (
     <div className="contenedor pt-5 pb-8 md:py-space-xl grid grid-cols-1 lg:grid-cols-[340px_1fr] items-start gap-5 lg:gap-14">
       {!hoja && <div className="lg:col-span-2 flex flex-col gap-5 empty:hidden">{avisos}</div>}
-      <div className={hoja ? 'hidden lg:block' : ''}><Ficha perfil={perfil} tiendas={tiendas} /></div>
+      <div className={hoja ? 'hidden lg:block' : 'max-lg:contents'}><Ficha perfil={perfil} tiendas={tiendas} /></div>
       {hoja ?? (
-        <div className="min-w-0 flex flex-col gap-5">
+        <div className="min-w-0 flex flex-col gap-5 max-lg:order-1">
           <Pestanas etiqueta="Qué ver" valor={ver} elegir={setVer} opciones={[
             { valor: 'resultados', texto: 'Resultados' }, { valor: 'rivales', texto: 'Rivales' }, { valor: 'cuenta', texto: 'Mi cuenta' }]} />
           {ver === 'cuenta' ? cuenta : ver === 'resultados' ? <Resultados perfil={perfil} tiendas={tiendas} /> : <Rivales perfil={perfil} />}
@@ -47,7 +48,7 @@ function Ficha({ perfil, tiendas }: { perfil: Perfil; tiendas: Tienda[] }) {
   const { torneos, ligas } = titulosDe(perfil.historial)
   const fechas = perfil.historial.filter((h) => h.deLiga).length
   return (
-    <aside aria-label="Mi perfil" className="flex flex-col gap-4.5 lg:gap-5 lg:p-7 lg:bg-gradient-to-b lg:from-dorado-oscuro lg:to-surface-container-low lg:to-40%">
+    <aside aria-label="Mi perfil" className="max-lg:contents lg:flex flex-col lg:gap-5 lg:p-7 lg:bg-gradient-to-b lg:from-dorado-oscuro lg:to-surface-container-low lg:to-40%">
       <div className="flex lg:flex-col items-center lg:items-start gap-4 lg:gap-5">
         <Foto perfil={perfil} />
         <div className="min-w-0">
@@ -58,11 +59,11 @@ function Ficha({ perfil, tiendas }: { perfil: Perfil; tiendas: Tienda[] }) {
           </p>
         </div>
       </div>
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5 max-lg:order-2">
         <Pases perfil={perfil} soyYo />
         <Link to="/clasificados" className="self-start text-sm leading-6 text-primary underline hover:text-primary-fixed">Ver clasificados</Link>
       </div>
-      <div className="flex flex-col gap-4 p-4 lg:p-0 lg:pt-5 bg-surface-container-low lg:bg-transparent lg:border-t border-surface-container-highest">
+      <div className="max-lg:order-3 flex flex-col gap-4 p-4 lg:p-0 lg:pt-5 bg-surface-container-low lg:bg-transparent lg:border-t border-surface-container-highest">
         <Balance perfil={perfil} />
         <p className="flex items-center gap-3.5 border-t border-surface-container-highest pt-3.5 text-[15px] leading-5 font-semibold">
           <span className="font-headline-md text-[38px] leading-none lining-nums">{perfil.historial.length}</span>

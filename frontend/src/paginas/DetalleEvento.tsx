@@ -112,29 +112,31 @@ function Datos({ evento: e, tienda }: { evento: Evento; tienda: TiendaDetalle | 
   const m = e.inicio ? momentoArgentina(e.inicio) : null
   const proximo = e.estado === 'PROXIMA'
   const direccion = e.direccion ?? tienda?.direccion
+  // jugándose, en el celular van en un renglón: lo que se busca son las mesas
+  const chico = e.estado === 'EN_CURSO'
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-      <Dato etiqueta="Cuándo" titulo={m ? m.hora : 'Sin hora'} texto={m?.largo ?? (diaCorto(e.dia) || 'Sin día')}
+    <div className={`md:grid md:grid-cols-3 md:gap-2 ${chico ? 'flex flex-wrap gap-x-4 gap-y-1' : 'grid grid-cols-1 gap-2'}`}>
+      <Dato chico={chico} etiqueta="Cuándo" titulo={m ? m.hora : 'Sin hora'} texto={m?.largo ?? (diaCorto(e.dia) || 'Sin día')}
         sello={m ? <>{m.semana}<span className="font-headline-md text-[28px] leading-7 lining-nums">{m.numero}</span>{m.mes}</> : <Icono nombre="event" />}>
         {proximo && e.inicio && <a href={linkCalendario(e.nombre, e.inicio, direccion ?? e.tienda)} target="_blank" rel="noopener noreferrer" className={BOTON_CHICO}>Agregar al calendario</a>}
       </Dato>
-      <Dato etiqueta="Dónde" titulo={direccion?.split(',')[0] ?? e.tienda} texto={[e.tienda, !e.direccion && lugarDe(tienda)].filter(Boolean).join(', ')}
+      <Dato chico={chico} etiqueta="Dónde" titulo={direccion?.split(',')[0] ?? e.tienda} texto={[e.tienda, !e.direccion && lugarDe(tienda)].filter(Boolean).join(', ')}
         sello={<Icono nombre="location_on" className="text-[26px]" />}>
         {proximo && direccion && <a href={linkGoogleMaps(direccion)} target="_blank" rel="noopener noreferrer" className={BOTON_CHICO}>Ver en Google Maps</a>}
       </Dato>
-      <Dato etiqueta="Formato" titulo={e.formato ?? tipoDe(e)} sello={<Icono nombre="playing_cards" className="text-[26px]" />}
+      <Dato chico={chico} etiqueta="Formato" titulo={e.formato ?? tipoDe(e)} sello={<Icono nombre="playing_cards" className="text-[26px]" />}
         texto={comoSeJuega(e)} />
     </div>
   )
 }
 
-function Dato({ etiqueta, titulo, texto, sello, children }: { etiqueta: string; titulo: string; texto: string; sello: ReactNode; children?: ReactNode }) {
+function Dato({ chico, etiqueta, titulo, texto, sello, children }: { chico: boolean; etiqueta: string; titulo: string; texto: string; sello: ReactNode; children?: ReactNode }) {
   return (
-    <section aria-label={etiqueta} className="flex gap-4 p-4 md:p-5.5 bg-surface-container-low">
-      <span aria-hidden="true" className="flex-none w-15 h-17 flex flex-col items-center justify-center bg-dorado-oscuro text-primary text-xs leading-[15px]">{sello}</span>
+    <section aria-label={etiqueta} className={`flex gap-4 md:p-5.5 md:bg-surface-container-low ${chico ? '' : 'p-4 bg-surface-container-low'}`}>
+      <span aria-hidden="true" className={`${chico ? 'max-md:hidden' : ''} flex-none w-15 h-17 flex flex-col items-center justify-center bg-dorado-oscuro text-primary text-xs leading-[15px]`}>{sello}</span>
       <div className="min-w-0 flex flex-col items-start">
-        <span className="font-headline-sm text-2xl leading-7 font-semibold text-on-surface lining-nums">{titulo}</span>
-        <span className="font-body-md text-body-md text-on-surface-variant">{texto}</span>
+        <span className={`${chico ? 'max-md:font-body-md max-md:text-[15px] max-md:leading-[22px]' : ''} font-headline-sm text-2xl leading-7 font-semibold text-on-surface lining-nums`}>{titulo}</span>
+        <span className={`${chico ? 'max-md:sr-only' : ''} font-body-md text-body-md text-on-surface-variant`}>{texto}</span>
         {children && <span className="pt-3">{children}</span>}
       </div>
     </section>
